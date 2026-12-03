@@ -457,4 +457,56 @@ exception when insufficient_privilege then raise notice 'ok: other trainer canno
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- Chat
+-- ---------------------------------------------------------------------------
+-- group chat of "Jeugd": trainer, minor's parent and adult player are in; another club's trainer is not
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer: group chat listed before first use',
+  (select count(*) from public.my_channels() where kind = 'group' and title = 'Jeugd'), 1);
+-- the app opens the channel first, then posts (two requests)
+select public.group_channel('30000000-0000-0000-0000-000000000001') as group_chat \gset
+insert into public.chat_message (channel_id, author_id, body)
+values (:'group_chat', '00000000-0000-0000-0000-000000000002', 'Welkom!');
+-- 1-on-1 with the minor
+select public.direct_channel('20000000-0000-0000-0000-000000000001') as direct_chat \gset
+insert into public.chat_message (channel_id, author_id, body)
+values (:'direct_chat', '00000000-0000-0000-0000-000000000002', 'Goed gespeeld');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent reads group chat and the minor''s 1-on-1', (select count(*) from public.chat_message), 2);
+select pg_temp.expect('parent: unread in both', (select sum(unread)::bigint from public.my_channels()), 2);
+insert into public.chat_message (channel_id, author_id, body)
+select id, '00000000-0000-0000-0000-000000000006', 'Dank je' from public.chat_channel where kind = 'direct';
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000013');
+select pg_temp.expect('other club trainer: no chats of this group', (select count(*) from public.chat_message), 0);
+do $$ begin
+  perform public.group_channel('30000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: outsider opened group chat';
+exception when insufficient_privilege then raise notice 'ok: outsider cannot open group chat';
+end $$;
+do $$ begin
+  perform public.direct_channel('20000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: outsider opened direct chat';
+exception when insufficient_privilege then raise notice 'ok: outsider cannot start a 1-on-1';
+end $$;
+select set_config('test.group_chat', :'group_chat', false) \g /dev/null
+do $$ begin
+  insert into public.chat_message (channel_id, author_id, body)
+  values (current_setting('test.group_chat')::uuid, '00000000-0000-0000-0000-000000000013', 'x');
+  raise exception 'FAILED: outsider posted';
+exception when insufficient_privilege then raise notice 'ok: outsider cannot post';
+end $$;
+reset role;
+
+-- messages cannot be changed or removed
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+update public.chat_message set body = 'gewijzigd';
+delete from public.chat_message;
+reset role;
+select pg_temp.expect('messages kept unchanged', (select count(*) from public.chat_message where body <> 'gewijzigd'), 3);
+
 \echo 'All access tests passed.'

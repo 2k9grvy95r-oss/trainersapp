@@ -11,6 +11,7 @@ import {
   removeGroupTrainer,
   renameGroup,
 } from "../../clubs/actions";
+import { openGroupChat } from "../../chat/actions";
 
 const GROUP_KINDS = ["youth", "development", "competition", "recreational", "other"] as const;
 
@@ -137,6 +138,10 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
         </p>
       </div>
       <Flash msg={msg} />
+      <form action={openGroupChat}>
+        <input type="hidden" name="group_id" value={id} />
+        <button className="btn-secondary">💬 {t("chat")}</button>
+      </form>
 
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("trainers")}</h2>

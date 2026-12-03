@@ -21,7 +21,8 @@
     "trainings": "Trainings",
     "exercises": "Exercises",
     "groups": "Groups",
-    "more": "More"
+    "more": "More",
+    "chat": "Chat"
   },
   "home": {
     "welcome": "Welcome {name}",
@@ -306,7 +307,8 @@
     "search": "Search",
     "searchHelp": "You find the active players of all clubs in this province or wing here.",
     "noResults": "No players found.",
-    "noRegionalTrainerChoices": "First add provincial trainers on the province or wing page to choose them here."
+    "noRegionalTrainerChoices": "First add provincial trainers on the province or wing page to choose them here.",
+    "chat": "Group chat"
   },
   "flash": {
     "saved": "Saved.",
@@ -384,7 +386,8 @@
     "consents": "Consents",
     "consentUntil": "yes, until {date}",
     "consentNo": "no",
-    "consentHelp": "Only parents, guardians or the player (from 16) can give or withdraw consent."
+    "consentHelp": "Only parents, guardians or the player (from 16) can give or withdraw consent.",
+    "chat": "Chat with this player"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -442,5 +445,17 @@
       "given": "Given",
       "cancelled": "Cancelled"
     }
+  },
+  "chat": {
+    "title": "Chat",
+    "intro": "Your group chats and conversations with players. For minors, parents always read along.",
+    "empty": "No chats yet. A group chat appears here as soon as you are in a group.",
+    "groupHelp": "Everyone in the group sees these messages: trainers, players and parents of minor players.",
+    "minorHelp": "The parents of this minor player always read along.",
+    "directHelp": "Conversation between you and this person.",
+    "noMessages": "No messages yet.",
+    "placeholder": "Type a message",
+    "send": "Send",
+    "removedUser": "Removed user"
   }
 }

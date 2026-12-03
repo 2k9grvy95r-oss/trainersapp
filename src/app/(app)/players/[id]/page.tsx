@@ -7,6 +7,7 @@ import { Flash } from "@/components/flash";
 import { CONSENT_TYPES, RELATIONSHIPS } from "@/lib/consent";
 import { addGuardian, createInvitation, removeGuardian } from "../../privacy/actions";
 import { setPlayerLogin } from "../../clubs/actions";
+import { openDirectChat } from "../../chat/actions";
 
 type Guardian = {
   id: string;
@@ -36,11 +37,12 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
     .maybeSingle();
   if (!player) notFound();
 
-  const [{ data: canManage }, { data: details }, { data: guardians }, { data: consents }] = await Promise.all([
+  const [{ data: canManage }, { data: details }, { data: guardians }, { data: consents }, { data: access }] = await Promise.all([
     supabase.rpc("is_club_manager_of_player", { p_player: id }),
     supabase.rpc("can_view_player_details", { p_player: id }),
     supabase.from("guardian").select("id, first_name, last_name, email, relationship, is_primary, user_id").eq("player_id", id).order("created_at"),
     supabase.from("current_consent").select("consent_type, active, granted_at, expires_at").eq("player_id", id),
+    supabase.rpc("player_access", { p_player: id }),
   ]);
   const consentByType = new Map((consents ?? []).map((c) => [c.consent_type as string, c]));
   const club = player.club as unknown as { name: string } | null;
@@ -64,6 +66,12 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
         </p>
       </div>
       <Flash msg={sp.msg} />
+      {access === "staff" && (
+        <form action={openDirectChat}>
+          <input type="hidden" name="player_id" value={id} />
+          <button className="btn-secondary">💬 {t("chat")}</button>
+        </form>
+      )}
 
       {canManage && (
         <section className="card flex flex-col gap-2">

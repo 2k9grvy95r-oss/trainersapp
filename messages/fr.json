@@ -21,7 +21,8 @@
     "trainings": "Entraînements",
     "exercises": "Exercices",
     "groups": "Groupes",
-    "more": "Plus"
+    "more": "Plus",
+    "chat": "Chat"
   },
   "home": {
     "welcome": "Bienvenue {name}",
@@ -306,7 +307,8 @@
     "search": "Chercher",
     "searchHelp": "Vous trouvez ici les joueurs actifs de tous les clubs de cette province ou aile.",
     "noResults": "Aucun joueur trouvé.",
-    "noRegionalTrainerChoices": "Ajoutez d'abord des entraîneurs provinciaux sur la page de la province ou de l'aile pour les choisir ici."
+    "noRegionalTrainerChoices": "Ajoutez d'abord des entraîneurs provinciaux sur la page de la province ou de l'aile pour les choisir ici.",
+    "chat": "Chat du groupe"
   },
   "flash": {
     "saved": "Enregistré.",
@@ -384,7 +386,8 @@
     "consents": "Consentements",
     "consentUntil": "oui, jusqu'au {date}",
     "consentNo": "non",
-    "consentHelp": "Seuls les parents, tuteurs ou le joueur (dès 16 ans) peuvent donner ou retirer un consentement."
+    "consentHelp": "Seuls les parents, tuteurs ou le joueur (dès 16 ans) peuvent donner ou retirer un consentement.",
+    "chat": "Chat avec ce joueur"
   },
   "privacy": {
     "title": "Vie privée & RGPD",
@@ -442,5 +445,17 @@
       "given": "Donné",
       "cancelled": "Annulé"
     }
+  },
+  "chat": {
+    "title": "Chat",
+    "intro": "Vos chats de groupe et conversations avec des joueurs. Pour les mineurs, les parents lisent toujours.",
+    "empty": "Pas encore de chat. Un chat de groupe apparaît ici dès que vous êtes dans un groupe.",
+    "groupHelp": "Tout le groupe voit ces messages : entraîneurs, joueurs et parents des joueurs mineurs.",
+    "minorHelp": "Les parents de ce joueur mineur lisent toujours les messages.",
+    "directHelp": "Conversation entre vous et cette personne.",
+    "noMessages": "Pas encore de messages.",
+    "placeholder": "Tapez un message",
+    "send": "Envoyer",
+    "removedUser": "Utilisateur supprimé"
   }
 }

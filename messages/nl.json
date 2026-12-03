@@ -21,7 +21,8 @@
     "trainings": "Trainingen",
     "exercises": "Oefenbank",
     "groups": "Groepen",
-    "more": "Meer"
+    "more": "Meer",
+    "chat": "Chat"
   },
   "home": {
     "welcome": "Welkom {name}",
@@ -306,7 +307,8 @@
     "search": "Zoeken",
     "searchHelp": "Je vindt hier de actieve spelers van alle clubs in deze provincie of vleugel.",
     "noResults": "Geen spelers gevonden.",
-    "noRegionalTrainerChoices": "Voeg eerst provinciale trainers toe op de pagina van de provincie of vleugel om ze hier te kiezen."
+    "noRegionalTrainerChoices": "Voeg eerst provinciale trainers toe op de pagina van de provincie of vleugel om ze hier te kiezen.",
+    "chat": "Groepschat"
   },
   "flash": {
     "saved": "Bewaard.",
@@ -384,7 +386,8 @@
     "consents": "Toestemmingen",
     "consentUntil": "ja, tot {date}",
     "consentNo": "nee",
-    "consentHelp": "Enkel ouders, voogden of de speler (vanaf 16) kunnen toestemmingen geven of intrekken."
+    "consentHelp": "Enkel ouders, voogden of de speler (vanaf 16) kunnen toestemmingen geven of intrekken.",
+    "chat": "Chat met deze speler"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -442,5 +445,17 @@
       "given": "Gegeven",
       "cancelled": "Afgelast"
     }
+  },
+  "chat": {
+    "title": "Chat",
+    "intro": "Je groepschats en gesprekken met spelers. Bij minderjarigen lezen de ouders altijd mee.",
+    "empty": "Nog geen chats. Een groepschat verschijnt hier zodra je in een groep zit.",
+    "groupHelp": "Iedereen van de groep ziet deze berichten: trainers, spelers en ouders van minderjarige spelers.",
+    "minorHelp": "De ouders van deze minderjarige speler lezen altijd mee.",
+    "directHelp": "Gesprek tussen jou en deze persoon.",
+    "noMessages": "Nog geen berichten.",
+    "placeholder": "Typ een bericht",
+    "send": "Verstuur",
+    "removedUser": "Verwijderde gebruiker"
   }
 }
