@@ -4,6 +4,8 @@ Web-app (installeerbaar op gsm) voor tafeltennistrainers van alle Belgische club
 oefenbank, trainingen van 60 minuten voorbereiden, aanwezigheid en beoordelingen.
 Het productplan staat in het Claude-project "Trainers app".
 
+**Testversie:** https://trainersapp-eight.vercel.app
+
 **Stack:** Next.js (TypeScript, Tailwind) · Supabase (PostgreSQL, Auth, Storage) · next-intl (NL/FR/EN).
 In de testfase draait de app op Vercel + Supabase (regio Frankfurt). Alles is verhuisbaar naar een
 eigen server: de app bouwt als Docker-image, Supabase kan zelf gehost worden, alle instellingen
