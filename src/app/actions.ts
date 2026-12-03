@@ -38,3 +38,22 @@ export async function updateName(formData: FormData) {
   await supabase.from("profile").update({ full_name: fullName }).eq("id", data.user.id);
   revalidatePath("/more");
 }
+
+// Set or change the own password, so the user can also log in with e-mail + password.
+// Forgotten password: log in with an e-mail link, then set a new one here.
+export async function setPassword(formData: FormData) {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/login");
+  if (password.length < 8) redirect("/more?msg=passwordShort#password");
+  if (password !== confirm) redirect("/more?msg=passwordMismatch#password");
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    console.error("updateUser password failed:", error.status, error.code, error.message);
+    const weak = error.code === "weak_password" || error.code === "same_password";
+    redirect(`/more?msg=${weak ? "passwordWeak" : "error"}#password`);
+  }
+  redirect("/more?msg=passwordSet#password");
+}
