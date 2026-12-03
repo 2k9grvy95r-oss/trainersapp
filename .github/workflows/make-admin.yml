@@ -24,9 +24,10 @@ jobs:
           EMAIL: ${{ inputs.email }}
         run: |
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -v email="$EMAIL" -q <<'SQL'
+          select set_config('app.admin_email', :'email', false) \g /dev/null
           do $$
           declare
-            v_email text := nullif(trim(:'email'), '');
+            v_email text := nullif(trim(current_setting('app.admin_email', true)), '');
             v_count int;
           begin
             if v_email is not null then
