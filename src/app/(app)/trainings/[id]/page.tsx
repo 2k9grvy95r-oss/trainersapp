@@ -7,6 +7,7 @@ import { CardBadge } from "@/components/card-badge";
 import { TrainingParams } from "@/components/training-params";
 import { focusName } from "@/components/player-analysis";
 import { CARD_TYPES, exerciseLabel, withTranslations, type ExerciseRow } from "@/lib/exercises";
+import { EXECUTION_FORMS, guideTips, periodMix, type Period } from "@/lib/guide";
 import { BLOCK_GOALS, groupPlayers, loadTraining, rotation, themeName, TRAINING_STATUS } from "@/lib/trainings";
 import {
   addBlock,
@@ -17,6 +18,7 @@ import {
   moveBlock,
   removeExercise,
   saveAsTemplate,
+  setExecution,
   updateBlock,
   updateTraining,
 } from "../actions";
@@ -30,6 +32,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
   const q = one(sp.q).trim();
   const type = one(sp.type);
   const t = await getTranslations("trainings");
+  const tgd = await getTranslations("guide");
   const te = await getTranslations("trainingEnums");
   const tc = await getTranslations("enums");
   const format = await getFormatter();
@@ -98,6 +101,8 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
     found = await withTranslations(supabase, (data ?? []) as ExerciseRow[], locale);
   }
 
+  const mix = periodMix(training.period as Period | null, blocks);
+  const tips = canEdit ? guideTips(training, blocks) : [];
   const total = blocks.reduce((s, b) => s + (b.end_min - b.start_min), 0);
   const tables = training.table_count ?? 0;
   const names = players.map((p) => `${p.first_name} ${p.last_name.slice(0, 1)}.`);
@@ -119,6 +124,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         <p className="text-sm text-slate-600">
           {[
             te(`status.${training.status}`),
+            training.period ? te(`period.${training.period}`) : null,
             t("total", { min: total }),
             training.level ? "★".repeat(training.level) : null,
             training.age_category ? te(`ageCategory.${training.age_category}`) : null,
@@ -157,6 +163,43 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
             ))}
           </p>
           <p className="text-xs text-slate-600">{t("groupFocusHelp")}</p>
+        </section>
+      )}
+
+      {canEdit && (
+        <section className="card flex flex-col gap-2 border-sky-200 bg-sky-50">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">📘 {tgd("boxTitle")}</h2>
+            <Link href="/guide" className="text-sm text-brand underline">
+              {tgd("readGuide")}
+            </Link>
+          </div>
+          {mix && (
+            <div className="flex flex-col gap-1">
+              <p className="text-xs text-slate-600">{tgd("mixTitle", { period: te(`period.${training.period}`) })}</p>
+              {mix.parts.map((p) => (
+                <div key={p.part} className="flex items-center gap-2 text-sm">
+                  <span className="w-36 shrink-0">{tgd(`mix.${p.part}`)}</span>
+                  <span className="relative h-3 flex-1 rounded bg-white">
+                    <span className={`absolute inset-y-0 left-0 rounded ${p.off ? "bg-amber-400" : "bg-sky-500"}`} style={{ width: `${Math.min(100, p.actual)}%` }} />
+                    <span className="absolute inset-y-[-2px] w-0.5 bg-slate-700" style={{ left: `${p.target}%` }} />
+                  </span>
+                  <span className={`w-28 shrink-0 text-right text-xs ${p.off ? "font-semibold text-amber-800" : "text-slate-600"}`}>
+                    {tgd("mixValue", { actual: p.actual, target: p.target })}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {tips.length > 0 ? (
+            <ul className="flex list-disc flex-col gap-0.5 pl-5 text-sm">
+              {tips.map((tip, i) => (
+                <li key={i}>{tgd(`tips.${tip.key}`, tip.values)}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-slate-600">✓ {tgd("allGood")}</p>
+          )}
         </section>
       )}
 
@@ -264,6 +307,37 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
                           </form>
                         )}
                       </div>
+                      {ex.exercise && (canEdit ? (
+                        <form action={setExecution} className="mt-1 flex flex-wrap items-center gap-1 text-xs">
+                          {hidden}
+                          <input type="hidden" name="block_id" value={b.id} />
+                          <input type="hidden" name="id" value={ex.id} />
+                          <span className="text-slate-500">{tgd("execution")}:</span>
+                          <select name="execution_form" defaultValue={ex.execution_form ?? ""} aria-label={tgd("execution")} className="input px-1 py-0.5 text-xs">
+                            <option value="">—</option>
+                            {EXECUTION_FORMS.map((f) => (
+                              <option key={f} value={f}>
+                                {tgd(`form.${f}`)}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            name="execution_count"
+                            type="number"
+                            min={1}
+                            max={50}
+                            defaultValue={ex.execution_count ?? ""}
+                            aria-label={tgd("contacts")}
+                            placeholder={tgd("contacts")}
+                            className="input w-20 px-1 py-0.5 text-xs"
+                          />
+                          <button className="text-brand hover:underline">{t("save")}</button>
+                        </form>
+                      ) : ex.execution ? (
+                        <p className="mt-1 text-xs text-slate-600">
+                          {tgd("execution")}: <span className="font-semibold">{ex.execution}</span>
+                        </p>
+                      ) : null)}
                       {rot && (
                         <p className="mt-1 text-xs text-slate-500">
                           {rot.perTable.map((pair, i) => `${t("table", { n: i + 1 })}: ${pair.join(" – ")}`).join(" · ")}

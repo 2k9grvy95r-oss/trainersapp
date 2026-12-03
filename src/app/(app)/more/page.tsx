@@ -109,6 +109,11 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
         </section>
       )}
 
+      <Link href="/guide" className="card block hover:border-brand">
+        <h2 className="font-semibold">📘 {t("guide")}</h2>
+        <p className="text-sm text-slate-600">{t("guideText")}</p>
+      </Link>
+
       <Link href="/matches" className="card block hover:border-brand">
         <h2 className="font-semibold">{t("matches")}</h2>
         <p className="text-sm text-slate-600">{t("matchesText")}</p>

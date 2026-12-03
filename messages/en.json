@@ -121,7 +121,9 @@
     "easierVariant": "easier variant",
     "forPlayers": "{count, plural, one {# player} other {# players}}",
     "groupFocus": "Work points of this group",
-    "groupFocusHelp": "From the players’ ratings and work points of the last 3 months. With \"+ Choose exercise\" in a block you see matching cards."
+    "groupFocusHelp": "From the players’ ratings and work points of the last 3 months. With \"+ Choose exercise\" in a block you see matching cards.",
+    "period": "Period",
+    "periodHelp": "Sets the advised split between control, footwork and tactics."
   },
   "groups": {
     "title": "Groups",
@@ -165,7 +167,9 @@
     "calendarStepPhone": "iPhone or Mac: tap \"Add to my calendar\" and confirm with \"Subscribe\".",
     "calendarStepGoogle": "Google Calendar: copy the link above. Open calendar.google.com on a computer, click + next to \"Other calendars\", choose \"From URL\", paste the link and click \"Add calendar\".",
     "calendarStepOutlook": "Outlook: Add calendar → Subscribe from web → paste the link.",
-    "calendarReset": "Make a new link (the old one stops working)"
+    "calendarReset": "Make a new link (the old one stops working)",
+    "guide": "Training guide",
+    "guideText": "Structure, warm-up, periods and variations, from the booklet that comes with the exercise cards."
   },
   "roles": {
     "admin": "Admin",
@@ -216,7 +220,9 @@
     "difficulty": "My difficulty rating",
     "stars": "{n} stars",
     "average": "Average {avg} ★ ({count} trainers)",
-    "noRatings": "No ratings from trainers yet."
+    "noRatings": "No ratings from trainers yet.",
+    "program": "Program",
+    "whichVariant": "Which variation suits the playing style?"
   },
   "enums": {
     "cardType": {
@@ -503,6 +509,12 @@
       "planned": "Planned",
       "given": "Given",
       "cancelled": "Cancelled"
+    },
+    "period": {
+      "preparation_1": "1st preparation period",
+      "preparation_2": "2nd preparation period",
+      "competition": "Competition period",
+      "transition": "Transition period"
     }
   },
   "chat": {
@@ -700,5 +712,138 @@
     "suggestions": "Suggested exercises",
     "easierVariant": "easier variant of a hard exercise",
     "addToTraining": "Add"
+  },
+  "guide": {
+    "back": "Trainings",
+    "title": "Training guide",
+    "intro": "A short summary of the booklet that comes with the exercise cards. The training builder uses these principles for its tips.",
+    "source": "Summarised from the booklet of the card box “1000 + 1 table tennis exercises”. These are guide values: adapt them to each player.",
+    "boxTitle": "Guide",
+    "readGuide": "Read the guide",
+    "allGood": "This training follows the guide.",
+    "mixTitle": "Table time ({period}): planned / advised",
+    "mixValue": "{actual}% / {target}%",
+    "mix": {
+      "control": "Control",
+      "footwork": "Footwork",
+      "drills": "Control + footwork",
+      "tactical": "Tactics + match"
+    },
+    "execution": "Execution",
+    "contacts": "contacts",
+    "form": {
+      "point": "○ win the point after",
+      "free_play": "< free play after",
+      "pyramid": "△ pyramid up to"
+    },
+    "tips": {
+      "choosePeriod": "Choose the season period under ‘Details’ to see the advised split between control, footwork and tactics.",
+      "transition": "Transition period: active rest. Train less and lighter, another sport is fine.",
+      "warmupFirst": "Start with a warm-up: general first (running, gymnastics), then at the table with simple control exercises.",
+      "cooldown": "Add a short cool-down: easy running or a small game to loosen up.",
+      "techniqueFirst": "“{block}” (technique) comes after footwork or tactics. Technique is best learned fresh and focused, before the harder parts.",
+      "tooManyExercises": "“{block}” leaves only about {min} minutes per exercise. Plan 9 to 11 minutes per exercise.",
+      "oneLongExercise": "“{block}” has one exercise of {min} minutes. Two exercises of about 10 minutes keep it varied.",
+      "chooseExecution": "Choose the execution in “{block}”: ○ (win the point after x balls), < (free play after x balls) or △ (pyramid).",
+      "mixOff": "The split is far from the advised one for this period. Change the block minutes if that is not intended.",
+      "youth": "Youth (basic training): technique comes first, with plenty of movement and games. Train fitness and mental skills in general.",
+      "simpleServes": "Lower level: use simple serves when serve and return interrupt the exercise too often."
+    },
+    "sections": [
+      {
+        "id": "structure",
+        "title": "Structure of a training",
+        "items": [
+          "Introduction: general warm-up, then at the table. Goal: prepare body and mind for the load.",
+          "Main part: technique before fitness. Fatigue disturbs coordination and technique needs full focus.",
+          "Order at the table: new or difficult elements and control exercises first, then footwork, then tactical exercises, and finally free play or matches. The intensity rises.",
+          "Alternative: put the hardest part in the middle and lower the intensity afterwards.",
+          "For fitness: specific before general, speed before strength, strength before endurance.",
+          "Cool-down: easy running or a small game. Often forgotten, but it helps recovery."
+        ]
+      },
+      {
+        "id": "warmup",
+        "title": "Warm-up",
+        "items": [
+          "Warming up makes the muscles warmer and more supple, so you can react quickly from the first rally.",
+          "General part: easy running with changing speeds and forms, mobilise the joints, stretch, shake loose.",
+          "Specific part at the table: simple control exercises at an easy pace.",
+          "Before a match: build up through combined and footwork exercises to tactical exercises and free play.",
+          "Agree a fixed warm-up routine for matches with each player.",
+          "Card AP 1 in the exercise bank is a full warm-up program (running, gymnastics, easy running)."
+        ]
+      },
+      {
+        "id": "periods",
+        "title": "Periods in the season",
+        "items": [
+          "Plan two peaks per season. Each period has four stages.",
+          "1st preparation period: high volume, medium intensity. About 70% control and footwork, 30% tactics and new or difficult strokes.",
+          "2nd preparation period: a bit less, but more intense. About 60% control and footwork, 40% tactics.",
+          "Competition period: match-like and intense, less volume. About 20% control, 30% footwork, 50% tactics or match training.",
+          "Transition period: recovery through active rest, for example another sport.",
+          "The percentages are averages. Check them for each player and adapt."
+        ]
+      },
+      {
+        "id": "phases",
+        "title": "Stages of development",
+        "items": [
+          "Basic training (about 8 to 12 years): broad movement experience, general fitness and above all the technique of the basic strokes (serve, counter, push, forehand topspin).",
+          "Build-up training (about 13 to 16 years): more and more intense training, specialising in a playing style, sport-specific fitness and smart tactics.",
+          "Top-level training (from about 17 years): many sessions a week, planning towards peaks, independence in training and matches.",
+          "Ages are guide values: look at the physical and mental development of the player."
+        ]
+      },
+      {
+        "id": "execution",
+        "title": "How to play an exercise",
+        "items": [
+          "○ n: play n times without a mistake, then try to win the point (topspin or smash).",
+          "< n: free play after n contacts.",
+          "△ pyramid: play the pattern 3 times and win the point, then 4 times, … up to 10 times, and back down.",
+          "Play each exercise about 9 to 11 minutes, then switch roles.",
+          "Start control and footwork exercises with a focused serve too. If that fails too often, use a simple serve.",
+          "You may adapt exercises to the player, as long as the goal stays: a footwork exercise stays a footwork exercise."
+        ]
+      },
+      {
+        "id": "kinds",
+        "title": "Kinds of exercises",
+        "items": [
+          "Single: forehand only or backhand only. Combined: forehand and backhand.",
+          "Regular: all ball paths are fixed. Irregular: only the first ball paths are fixed, then (partly) free. Trains reaction and focus.",
+          "Tactical: a combination that suits your playing style, up to free play or a choice.",
+          "Alternative: after some fixed balls the player chooses between two or more directions. Fast and close to a match.",
+          "Player A is always the player who trains. The numbers at the arrows give the order of the ball paths.",
+          "Card colours: yellow = control (1–131), blue = footwork (133–302), old gold = tactics (303–609), orange = warm-up (AP)."
+        ]
+      },
+      {
+        "id": "variations",
+        "title": "Variations a–d and playing style",
+        "items": [
+          "Base exercise (drawing): counter player against counter player.",
+          "Variation a: forehand topspin and backhand counter, against a partner who counters or blocks.",
+          "Variation b: forehand topspin and backhand counter, against a partner with the same style.",
+          "Variation c: forehand and backhand topspin, against a partner who counters or blocks.",
+          "Variation d: forehand and backhand topspin, against a partner with the same style.",
+          "The ball paths stay the same, only the strokes change. Left-handers play the exercise mirrored.",
+          "Exercises for attackers against defenders are on the defence cards."
+        ]
+      },
+      {
+        "id": "individual",
+        "title": "Individual and progressive training",
+        "items": [
+          "Once the basic strokes are there, each player trains to their own style, strengths and weaknesses. Players in one group do not always do the same exercise.",
+          "A counter player mainly trains counter and smash, a topspin player mainly topspin and footwork.",
+          "Increase the load step by step. Progress shows only after a period of stabilisation.",
+          "Beginners improve fast, strong players more slowly. That is normal.",
+          "Write down the exercise numbers played, so you know what each player trained (the app does this for you)."
+        ]
+      }
+    ]
   }
 }

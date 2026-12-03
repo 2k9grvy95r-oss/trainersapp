@@ -82,7 +82,7 @@ select pg_temp.expect('trainer recorded attendance', (select count(*) from publi
 insert into public.player_aspect_rating (player_id, rated_by, training_id, aspect, stars) values
   ('20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002',
    '40000000-0000-0000-0000-000000000001', 'mental', 4);
-select pg_temp.expect('trainer sees shared exercise bank', (select count(*) from public.exercise where owner_id is null), (select 1548));
+select pg_temp.expect('trainer sees shared exercise bank', (select count(*) from public.exercise where owner_id is null), (select 1549));
 insert into public.exercise (owner_id, card_type, title) values
   ('00000000-0000-0000-0000-000000000002', 'warmup', 'AP 1 tikspel');
 reset role;
@@ -426,8 +426,8 @@ insert into public.training_block (id, training_id, position, name, start_min, e
   ('41000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000020', 1, 'Opwarming', 0, 10, 'warmup'),
   ('41000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000020', 2, 'Techniek', 10, 40, 'technique'),
   ('41000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000020', 3, 'Match', 40, 70, 'match');
-insert into public.training_exercise (block_id, free_text, position) values
-  ('41000000-0000-0000-0000-000000000002', 'Forehand topspin', 1);
+insert into public.training_exercise (block_id, free_text, position, execution_form, execution_count) values
+  ('41000000-0000-0000-0000-000000000002', 'Forehand topspin', 1, 'point', 6);
 select public.layout_training_blocks('40000000-0000-0000-0000-000000000020',
   array['41000000-0000-0000-0000-000000000002', '41000000-0000-0000-0000-000000000001']::uuid[]);
 select pg_temp.expect('layout: moved block first',
@@ -444,6 +444,11 @@ select pg_temp.expect('series shares id and exercises',
    join public.training_block b on b.training_id = t.id
    join public.training_exercise e on e.block_id = b.id
    where t.date > current_date + 7 and e.free_text = 'Forehand topspin'), 1);
+select pg_temp.expect('copy keeps execution form and count',
+  (select count(*) from public.training t
+   join public.training_block b on b.training_id = t.id
+   join public.training_exercise e on e.block_id = b.id
+   where t.date > current_date + 7 and e.execution_form = 'point' and e.execution_count = 6), 3);
 select public.save_training_as_template('40000000-0000-0000-0000-000000000020', 'Mijn sjabloon');
 select pg_temp.expect('save as own template',
   (select count(*) from public.template_block b join public.template t on t.id = b.template_id
@@ -819,5 +824,14 @@ end $$;
 select pg_temp.expect('no suggestions from players one cannot see',
   (select count(*) from public.suggest_exercises(array['20000000-0000-0000-0000-000000000001'::uuid])), 0);
 reset role;
+
+-- Training guide: the booklet's 90-minute templates and the warm-up card.
+select pg_temp.expect('guide templates with 7 blocks each',
+  (select count(*) from public.template_block b join public.template t on t.id = b.template_id
+   where t.code in ('guide_90_preparation', 'guide_90_competition')), 14);
+select pg_temp.expect('guide template carries its period',
+  (select count(*) from public.template where code = 'guide_90_competition' and period = 'competition'), 1);
+select pg_temp.expect('warm-up program AP 1 in the bank',
+  (select count(*) from public.exercise where owner_id is null and card_type = 'warmup' and title = 'AP 1'), 1);
 
 \echo 'All access tests passed.'

@@ -9,6 +9,8 @@ embedded drawing per card), and produces:
     which the strokes from the variation replace the original ones,
   * parsed ball paths ("1. A: lange opslag -> VH van B" = step 1, player A,
     stroke, direction); lines that do not fit stay as free text,
+  * one warm-up program per "AP n" row (card type warm-up, no ball paths,
+    kept by its title "AP n"; drawings on several sheets are stacked),
   * every drawing converted to WebP.
 
 Usage:
@@ -18,6 +20,9 @@ Usage:
       Also upserts into PostgreSQL (safe to run again: updates on card number).
   ... --supabase-url "$SUPABASE_URL" --service-role-key "$SUPABASE_SERVICE_ROLE_KEY"
       Also uploads the drawings to the storage bucket "drawings".
+  ... --only-new
+      Only add cards that are not in the database yet; existing cards (and any
+      changes made to them in the app) are left alone.
 
 Secrets are read from the command line or the environment variables
 SUPABASE_DB_URL, SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. Never commit them.
@@ -43,7 +48,8 @@ from PIL import Image
 SHEET_CARDS = "Oefenkaarten"
 SHEET_DRAWINGS = "Tekeningen"
 
-CARD_TYPES = {"Controle": "control", "Voetenwerk": "footwork", "Tactisch": "tactical"}
+CARD_TYPES = {"Controle": "control", "Voetenwerk": "footwork", "Tactisch": "tactical", "Opwarming": "warmup"}
+WARMUP_RE = re.compile(r"^\s*AP\s*(\d+)\s*$", re.I)
 ATTACK_DEFENSE = {"Aanval": "attack", "Verdediging": "defense"}
 FORMS = {"enkelvoudig": "single", "gecombineerd": "combined"}
 REGULARITY = {"regelmatig": "regular", "onregelmatig": "irregular"}
@@ -74,7 +80,7 @@ class BallPath:
 
 @dataclass
 class Exercise:
-    number: int
+    number: int | None
     variant: str | None
     card_type: str
     attack_defense: str | None
@@ -92,10 +98,19 @@ class Exercise:
     theme_text: str | None
     drawing_path: str | None
     ball_paths: list[BallPath] = field(default_factory=list)
+    title: str | None = None  # "AP 1" for warm-up programs (no card number)
 
     @property
     def key(self) -> str:
-        return f"{self.number}{self.variant or ''}"
+        return self.title if self.number is None else f"{self.number}{self.variant or ''}"
+
+
+def card_key(value) -> int | str | None:
+    """Card number (int) or warm-up label ("AP 1") from a cell value."""
+    if isinstance(value, (int, float)):
+        return int(value)
+    m = WARMUP_RE.match(str(value or ""))
+    return f"AP {int(m.group(1))}" if m else None
 
 
 def clean(value) -> str | None:
@@ -184,18 +199,19 @@ def apply_variation(base: list[BallPath], variation: str) -> tuple[list[BallPath
     return paths, unapplied
 
 
-def extract_drawings(wb, out_dir: Path, report: list[str]) -> dict[int, str]:
-    """Map card number -> WebP file name, using the anchor row of each image."""
+def extract_drawings(wb, out_dir: Path, report: list[str]) -> dict[int | str, str]:
+    """Map card number (or "AP n") -> WebP file name, using the anchor row of each image."""
     ws = wb[SHEET_DRAWINGS]
-    numbers_by_row: dict[int, int] = {}
+    numbers_by_row: dict[int, int | str] = {}
     for row in range(1, ws.max_row + 1):
-        value = ws.cell(row, 1).value
-        if isinstance(value, (int, float)):
-            numbers_by_row[row] = int(value)
+        key = card_key(ws.cell(row, 1).value)
+        if key is not None:
+            numbers_by_row[row] = key
     sorted_rows = sorted(numbers_by_row)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    drawings: dict[int, str] = {}
+    drawings: dict[int | str, str] = {}
+    pages: dict[str, list] = {}  # warm-up programs: every sheet, stacked below each other
     for image in ws._images:
         anchor_row = image.anchor._from.row + 1  # 0-based in the drawing XML
         candidates = [r for r in sorted_rows if r <= anchor_row]
@@ -203,6 +219,10 @@ def extract_drawings(wb, out_dir: Path, report: list[str]) -> dict[int, str]:
             report.append(f"tekening op rij {anchor_row}: geen kaartnummer gevonden")
             continue
         number = numbers_by_row[candidates[-1]]
+        if isinstance(number, str):
+            with Image.open(io.BytesIO(image._data())) as img:
+                pages.setdefault(number, []).append(img.convert("RGB"))
+            continue
         if number in drawings:
             report.append(f"kaart {number}: meer dan één tekening, de eerste wordt gebruikt")
             continue
@@ -212,6 +232,16 @@ def extract_drawings(wb, out_dir: Path, report: list[str]) -> dict[int, str]:
             name = f"{number}.webp"
             img.save(out_dir / name, "WEBP", quality=82, method=6)
         drawings[number] = name
+    for label, imgs in pages.items():
+        width = max(i.width for i in imgs)
+        sheet = Image.new("RGB", (width, sum(i.height for i in imgs)), "white")
+        y = 0
+        for i in imgs:
+            sheet.paste(i, (0, y))
+            y += i.height
+        name = f"{label.replace(' ', '')}.webp"
+        sheet.save(out_dir / name, "WEBP", quality=82, method=6)
+        drawings[label] = name
     return drawings
 
 
@@ -228,15 +258,29 @@ def read_cards(path: Path, drawings_dir: Path) -> tuple[list[Exercise], list[str
     drawings = extract_drawings(wb, drawings_dir, report)
 
     exercises: list[Exercise] = []
-    stats = {"base": 0, "variants": 0, "unparsed_lines": 0, "unapplied_variation_parts": 0,
+    stats = {"base": 0, "variants": 0, "warmup": 0, "unparsed_lines": 0, "unapplied_variation_parts": 0,
              "with_remarks": 0, "without_drawing": []}
 
     for row in ws.iter_rows(min_row=2, values_only=True):
-        number = row[col["Nr"]]
+        number = card_key(row[col["Nr"]])
         if number is None:
+            if row[col["Nr"]] is not None:
+                report.append(f"rij met Nr '{row[col['Nr']]}': onbekend nummer, overgeslagen")
             continue
-        number = int(number)
         card_type_raw = get(row, "Kaartsoort")
+        if isinstance(number, str):
+            # Warm-up program: the text is a program, not ball paths.
+            exercises.append(Exercise(
+                number=None, variant=None, card_type="warmup", attack_defense=None, form=None,
+                regularity=None, serves=[], ball_paths_text=get(row, "Verloop balwegen"),
+                repeat_from=None, repeat_from_step=None, instruction=get(row, "Instructie"),
+                variation_text=None, remarks=get(row, "Opmerkingen"), level=None, duration_min=None,
+                theme_text=get(row, "Thema / doel"), drawing_path=drawings.get(number), title=number,
+            ))
+            stats["warmup"] += 1
+            if not drawings.get(number):
+                stats["without_drawing"].append(number)
+            continue
         if card_type_raw not in CARD_TYPES:
             report.append(f"kaart {number}: onbekende kaartsoort '{card_type_raw}', overgeslagen")
             continue
@@ -309,6 +353,8 @@ def read_cards(path: Path, drawings_dir: Path) -> tuple[list[Exercise], list[str
 # ---------------------------------------------------------------------------
 # Database
 # ---------------------------------------------------------------------------
+WARMUP_COLUMNS = ("card_type", "ball_paths_text", "instruction", "remarks", "drawing_path")
+
 UPSERT_SQL = """
 insert into public.exercise as e (
   owner_id, number, variant, base_exercise_id, card_type, attack_defense, form, regularity,
@@ -339,12 +385,42 @@ returning id
 """
 
 
-def write_database(exercises: list[Exercise], database_url: str) -> None:
+def write_warmup(cur, ex: Exercise, only_new: bool) -> None:
+    """Warm-up programs have no card number: they are kept by their title ("AP 1")."""
+    values = {c: getattr(ex, c) for c in WARMUP_COLUMNS}
+    cur.execute("select id from public.exercise where owner_id is null and number is null and title = %s",
+                (ex.title,))
+    found = cur.fetchone()
+    if found and not only_new:
+        cur.execute(
+            "update public.exercise set " + ", ".join(f"{c} = %({c})s" for c in WARMUP_COLUMNS)
+            + " where id = %(id)s", {**values, "id": found[0]})
+    elif not found:
+        cur.execute(
+            "insert into public.exercise (owner_id, title, source, " + ", ".join(WARMUP_COLUMNS) + ") "
+            "values (null, %(title)s, 'import', " + ", ".join(f"%({c})s" for c in WARMUP_COLUMNS) + ")",
+            {**values, "title": ex.title})
+
+
+def write_database(exercises: list[Exercise], database_url: str, only_new: bool = False) -> None:
     import psycopg  # imported here so parse-only runs need no database driver
 
     base_ids: dict[int, str] = {}
     with psycopg.connect(database_url) as conn, conn.cursor() as cur:
+        existing: set[str] = set()
+        if only_new:
+            cur.execute("select number::text || coalesce(variant, ''), id from public.exercise "
+                        "where owner_id is null and number is not null")
+            for key, exercise_id in cur.fetchall():
+                existing.add(key)
+                if not key[-1].isalpha():
+                    base_ids[int(key)] = exercise_id
         for ex in exercises:  # base cards come before their variants
+            if ex.number is None:
+                write_warmup(cur, ex, only_new)
+                continue
+            if ex.key in existing:
+                continue
             params = {
                 "number": ex.number,
                 "variant": ex.variant,
@@ -440,6 +516,7 @@ def main() -> int:
     parser.add_argument("--service-role-key", default=os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
     parser.add_argument("--parse-only", action="store_true", help="ignore database and storage settings")
     parser.add_argument("--skip-database", action="store_true", help="only upload the drawings")
+    parser.add_argument("--only-new", action="store_true", help="only add cards that are not in the database yet")
     args = parser.parse_args()
 
     drawings_dir = args.out / "drawings"
@@ -452,6 +529,7 @@ def main() -> int:
     summary = [
         f"Basisoefeningen: {stats['base']} (verwacht 608)",
         f"Varianten: {stats['variants']} (verwacht 940)",
+        f"Opwarmingsprogramma's: {stats['warmup']}",
         f"Totaal: {stats['base'] + stats['variants']}",
         f"Tekeningen: {len(list(drawings_dir.glob('*.webp')))}",
         f"Kaarten zonder tekening: {stats['without_drawing'] or 'geen'}",
@@ -466,7 +544,7 @@ def main() -> int:
     if args.parse_only:
         return 0
     if args.database_url and not args.skip_database:
-        write_database(exercises, args.database_url)
+        write_database(exercises, args.database_url, args.only_new)
         print("Database bijgewerkt.")
     if args.supabase_url and args.service_role_key:
         n = upload_drawings(drawings_dir, args.supabase_url, args.service_role_key)

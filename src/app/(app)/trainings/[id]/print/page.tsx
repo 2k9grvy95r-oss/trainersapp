@@ -57,7 +57,7 @@ export default async function PrintTrainingPage({ params }: PageProps<"/training
       const r = tables > 0 && names.length ? rotation(names, tables, round++) : null;
       boxes.push({
         key: e.id,
-        title: `${t("exercise")} ${e.label}${b.goal ? ` · ${te(`blockGoal.${b.goal}`)}` : ""}`,
+        title: `${t("exercise")} ${e.label}${e.execution ? ` (${e.execution})` : ""}${b.goal ? ` · ${te(`blockGoal.${b.goal}`)}` : ""}`,
         minutes: i === 0 ? `${b.name} · ${minutes}` : b.name,
         lines: [...ex.lines.slice(0, 4), ...(i === 0 ? free : [])],
         drawing: drawingUrl(ex.drawing_path ?? (ex.base_exercise_id ? baseDrawing.get(ex.base_exercise_id) : null)),
