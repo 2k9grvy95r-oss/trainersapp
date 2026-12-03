@@ -45,6 +45,7 @@ export function LoginForm() {
       >
         {mode === "link" ? t("usePassword") : t("useLink")}
       </button>
+      {mode === "password" && <p className="text-xs text-slate-500">{t("forgot")}</p>}
     </form>
   );
 }

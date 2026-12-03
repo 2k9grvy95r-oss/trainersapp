@@ -2,10 +2,12 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { getContexts } from "@/lib/context";
-import { updateName } from "@/app/actions";
+import { setPassword, updateName } from "@/app/actions";
+import { Flash } from "@/components/flash";
 import { LocalePicker } from "@/components/locale-picker";
 
-export default async function MorePage() {
+export default async function MorePage({ searchParams }: PageProps<"/more">) {
+  const { msg } = await searchParams;
   const t = await getTranslations("more");
   const tr = await getTranslations("roles");
   const { supabase, user } = await requireUser();
@@ -17,6 +19,7 @@ export default async function MorePage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">{t("title")}</h1>
+      <Flash msg={msg} />
 
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("account")}</h2>
@@ -24,6 +27,35 @@ export default async function MorePage() {
         <form action={updateName} className="flex gap-2">
           <input name="full_name" defaultValue={profile?.full_name ?? ""} className="input flex-1" aria-label={t("name")} />
           <button className="btn-secondary">{t("save")}</button>
+        </form>
+      </section>
+
+      <section id="password" className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("password")}</h2>
+        <p className="text-sm text-slate-600">{t("passwordHelp")}</p>
+        <form action={setPassword} className="flex flex-col gap-2">
+          <input type="email" name="username" autoComplete="username" defaultValue={profile?.email ?? ""} hidden readOnly />
+          <input
+            name="password"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            placeholder={t("newPassword")}
+            aria-label={t("newPassword")}
+            className="input"
+          />
+          <input
+            name="confirm"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            placeholder={t("repeatPassword")}
+            aria-label={t("repeatPassword")}
+            className="input"
+          />
+          <button className="btn-secondary self-start">{t("setPassword")}</button>
         </form>
       </section>
 

@@ -1,7 +1,7 @@
 {
   "login": {
     "title": "Sign in",
-    "intro": "You will receive a sign-in link by email. No password needed.",
+    "intro": "Log in with a link by email, or with your email address and password.",
     "email": "Email address",
     "password": "Password",
     "sendLink": "Send sign-in link",
@@ -10,7 +10,8 @@
     "useLink": "Sign in with email link",
     "linkSent": "Check your inbox: we sent you a sign-in link.",
     "error": "Sign-in failed. Check your details and try again.",
-    "linkError": "The sign-in link did not work (or has expired). Request a new link and open it in the same browser, or try again in a few minutes."
+    "linkError": "The sign-in link did not work (or has expired). Request a new link and open it in the same browser, or try again in a few minutes.",
+    "forgot": "Forgot your password, or don't have one yet? Request a login link, then set a (new) password under More > Password."
   },
   "context": {
     "label": "Choose profile",
@@ -64,7 +65,12 @@
     "allClubs": "All clubs (admin)",
     "manageClub": "Manage {club}",
     "privacy": "Privacy & GDPR",
-    "privacyText": "View and change consents for your child or yourself"
+    "privacyText": "View and change consents for your child or yourself",
+    "password": "Password",
+    "passwordHelp": "Set a password to log in with your email address and password. At least 8 characters. You can also keep using the email link.",
+    "newPassword": "New password",
+    "repeatPassword": "Repeat password",
+    "setPassword": "Save password"
   },
   "roles": {
     "admin": "Admin",
@@ -236,7 +242,11 @@
     "invalidEmail": "This email address is not valid.",
     "notAllowed": "You are not allowed to do this.",
     "noSeason": "No current season has been set.",
-    "consentSaved": "Your consents have been saved."
+    "consentSaved": "Your consents have been saved.",
+    "passwordSet": "Your password is saved. You can now log in with your email and password.",
+    "passwordShort": "The password needs at least 8 characters.",
+    "passwordMismatch": "The two passwords don't match.",
+    "passwordWeak": "Choose a different, stronger password."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",

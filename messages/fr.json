@@ -1,7 +1,7 @@
 {
   "login": {
     "title": "Connexion",
-    "intro": "Vous recevez un lien de connexion par e-mail. Pas de mot de passe nécessaire.",
+    "intro": "Connectez-vous avec un lien par e-mail, ou avec votre adresse e-mail et votre mot de passe.",
     "email": "Adresse e-mail",
     "password": "Mot de passe",
     "sendLink": "Envoyer le lien",
@@ -10,7 +10,8 @@
     "useLink": "Se connecter avec un lien",
     "linkSent": "Consultez votre boîte mail : nous vous avons envoyé un lien de connexion.",
     "error": "La connexion a échoué. Vérifiez vos données et réessayez.",
-    "linkError": "Le lien de connexion ne fonctionne pas (ou plus). Demandez un nouveau lien et ouvrez-le dans le même navigateur, ou réessayez dans quelques minutes."
+    "linkError": "Le lien de connexion ne fonctionne pas (ou plus). Demandez un nouveau lien et ouvrez-le dans le même navigateur, ou réessayez dans quelques minutes.",
+    "forgot": "Mot de passe oublié ou pas encore de mot de passe ? Demandez un lien de connexion, puis définissez un (nouveau) mot de passe via Plus > Mot de passe."
   },
   "context": {
     "label": "Choisir le profil",
@@ -64,7 +65,12 @@
     "allClubs": "Tous les clubs (admin)",
     "manageClub": "Gérer {club}",
     "privacy": "Vie privée & RGPD",
-    "privacyText": "Voir et modifier les consentements pour votre enfant ou vous-même"
+    "privacyText": "Voir et modifier les consentements pour votre enfant ou vous-même",
+    "password": "Mot de passe",
+    "passwordHelp": "Définissez un mot de passe pour vous connecter avec votre adresse e-mail et votre mot de passe. Au moins 8 caractères. Vous pouvez aussi continuer à utiliser le lien par e-mail.",
+    "newPassword": "Nouveau mot de passe",
+    "repeatPassword": "Répétez le mot de passe",
+    "setPassword": "Enregistrer le mot de passe"
   },
   "roles": {
     "admin": "Admin",
@@ -236,7 +242,11 @@
     "invalidEmail": "Cette adresse e-mail n'est pas valable.",
     "notAllowed": "Vous n'avez pas les droits pour cela.",
     "noSeason": "Aucune saison en cours n'est définie.",
-    "consentSaved": "Vos consentements sont enregistrés."
+    "consentSaved": "Vos consentements sont enregistrés.",
+    "passwordSet": "Votre mot de passe est enregistré. Vous pouvez maintenant vous connecter avec votre e-mail et votre mot de passe.",
+    "passwordShort": "Le mot de passe doit contenir au moins 8 caractères.",
+    "passwordMismatch": "Les deux mots de passe ne correspondent pas.",
+    "passwordWeak": "Choisissez un autre mot de passe, plus fort."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",

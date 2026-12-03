@@ -1,7 +1,7 @@
 {
   "login": {
     "title": "Inloggen",
-    "intro": "Je krijgt een inloglink per e-mail. Geen wachtwoord nodig.",
+    "intro": "Log in met een link per e-mail, of met je e-mailadres en wachtwoord.",
     "email": "E-mailadres",
     "password": "Wachtwoord",
     "sendLink": "Stuur inloglink",
@@ -10,7 +10,8 @@
     "useLink": "Inloggen met e-maillink",
     "linkSent": "Kijk in je mailbox: we stuurden je een inloglink.",
     "error": "Inloggen lukte niet. Controleer je gegevens en probeer opnieuw.",
-    "linkError": "De inloglink werkt niet (meer). Vraag een nieuwe link aan en open die in dezelfde browser, of probeer het opnieuw over enkele minuten."
+    "linkError": "De inloglink werkt niet (meer). Vraag een nieuwe link aan en open die in dezelfde browser, of probeer het opnieuw over enkele minuten.",
+    "forgot": "Wachtwoord vergeten of nog geen wachtwoord? Vraag een inloglink aan en stel daarna een (nieuw) wachtwoord in via Meer > Wachtwoord."
   },
   "context": {
     "label": "Profiel kiezen",
@@ -64,7 +65,12 @@
     "allClubs": "Alle clubs (admin)",
     "manageClub": "{club} beheren",
     "privacy": "Privacy & GDPR",
-    "privacyText": "Toestemmingen voor je kind of jezelf bekijken en wijzigen"
+    "privacyText": "Toestemmingen voor je kind of jezelf bekijken en wijzigen",
+    "password": "Wachtwoord",
+    "passwordHelp": "Stel een wachtwoord in om voortaan met e-mailadres en wachtwoord in te loggen. Minstens 8 tekens. Je kan ook gewoon de e-maillink blijven gebruiken.",
+    "newPassword": "Nieuw wachtwoord",
+    "repeatPassword": "Herhaal wachtwoord",
+    "setPassword": "Wachtwoord bewaren"
   },
   "roles": {
     "admin": "Admin",
@@ -236,7 +242,11 @@
     "invalidEmail": "Dit e-mailadres klopt niet.",
     "notAllowed": "Je hebt geen rechten om dit te doen.",
     "noSeason": "Er is geen huidig seizoen ingesteld.",
-    "consentSaved": "Je toestemmingen zijn bewaard."
+    "consentSaved": "Je toestemmingen zijn bewaard.",
+    "passwordSet": "Je wachtwoord is bewaard. Je kan nu inloggen met je e-mailadres en wachtwoord.",
+    "passwordShort": "Het wachtwoord moet minstens 8 tekens hebben.",
+    "passwordMismatch": "De twee wachtwoorden zijn niet gelijk.",
+    "passwordWeak": "Kies een ander, sterker wachtwoord."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
