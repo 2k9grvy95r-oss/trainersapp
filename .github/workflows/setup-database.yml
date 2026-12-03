@@ -21,7 +21,7 @@ jobs:
         with:
           version: latest
       - name: Apply migrations
-        run: supabase db push --db-url "$SUPABASE_DB_URL" --include-all
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --include-all --yes
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       - uses: actions/setup-python@v5
