@@ -9,21 +9,51 @@ import { clearTabtCredentials, saveTabtCredentials } from "./actions";
 type Province = { id: string; name: string; wing: { code: string } | null };
 type Club = { id: string; name: string; city: string | null; tabt_code: string | null; province_id: string; active: boolean };
 
+const PAGE_SIZE = 50;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
-  const { msg } = await searchParams;
+  const sp = await searchParams;
+  const msg = sp.msg;
+  const q = one(sp.q).trim();
+  const wing = one(sp.wing);
+  const provinceFilter = one(sp.province);
+  const page = Math.max(1, Number(one(sp.page)) || 1);
   const t = await getTranslations("admin");
   const { supabase } = await requireUser();
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) notFound();
 
-  const [{ data: provinces }, { data: clubs }, { data: settings }] = await Promise.all([
+  const [{ data: provinces }, { data: clubs, count }, { data: settings }] = await Promise.all([
     supabase.from("province").select("id, name, wing(code)").order("name"),
-    supabase.from("club").select("id, name, city, tabt_code, province_id, active").order("name"),
+    (() => {
+      let query = supabase
+        .from("club")
+        .select("id, name, city, tabt_code, province_id, active, province!inner(code, wing!inner(code))", { count: "exact" })
+        .order("name")
+        .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+      if (wing === "VTTL" || wing === "AFTT") query = query.eq("province.wing.code", wing);
+      if (provinceFilter) query = query.eq("province_id", provinceFilter);
+      if (q) {
+        const safe = q.replace(/[,()%*\\]/g, " ");
+        query = query.or(`name.ilike.%${safe}%,tabt_code.ilike.%${safe}%,city.ilike.%${safe}%`);
+      }
+      return query;
+    })(),
     supabase.from("app_setting").select("key, value").in("key", ["tabt_account", "tabt_password_set_at"]),
   ]);
   const setting = (key: string) => settings?.find((s) => s.key === key)?.value ?? null;
   const tabtAccount = setting("tabt_account");
   const tabtPasswordSet = !!setting("tabt_password_set_at");
+  const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+  const link = (p: number) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (wing) params.set("wing", wing);
+    if (provinceFilter) params.set("province", provinceFilter);
+    params.set("page", String(p));
+    return `/admin?${params}`;
+  };
   const byProvince = new Map<string, Club[]>();
   for (const c of (clubs ?? []) as Club[]) {
     byProvince.set(c.province_id, [...(byProvince.get(c.province_id) ?? []), c]);
@@ -90,7 +120,31 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">{t("clubs", { count: clubs?.length ?? 0 })}</h2>
+        <h2 className="font-semibold">{t("clubs", { count: count ?? 0 })}</h2>
+        <form action="/admin" className="card grid gap-2 sm:grid-cols-4">
+          <input
+            name="q"
+            type="search"
+            defaultValue={q}
+            placeholder={t("search")}
+            aria-label={t("search")}
+            className="input sm:col-span-2"
+          />
+          <select name="wing" defaultValue={wing} aria-label={t("wing")} className="input">
+            <option value="">{t("allWings")}</option>
+            <option value="VTTL">VTTL</option>
+            <option value="AFTT">AFTT</option>
+          </select>
+          <select name="province" defaultValue={provinceFilter} aria-label={t("province")} className="input">
+            <option value="">{t("allProvinces")}</option>
+            {((provinces ?? []) as unknown as Province[]).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.wing?.code} · {p.name}
+              </option>
+            ))}
+          </select>
+          <button className="btn-primary sm:col-span-4">{t("filter")}</button>
+        </form>
         {((provinces ?? []) as unknown as Province[])
           .filter((p) => byProvince.has(p.id))
           .map((p) => (
@@ -110,6 +164,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               </ul>
             </div>
           ))}
+        {pages > 1 && (
+          <nav className="flex items-center justify-between text-sm">
+            {page > 1 ? <Link className="btn-secondary" href={link(page - 1)}>{t("previous")}</Link> : <span />}
+            <span>{t("page", { page, pages })}</span>
+            {page < pages ? <Link className="btn-secondary" href={link(page + 1)}>{t("next")}</Link> : <span />}
+          </nav>
+        )}
         {!clubs?.length && <p className="card text-slate-600">{t("noClubs")}</p>}
       </section>
     </div>
