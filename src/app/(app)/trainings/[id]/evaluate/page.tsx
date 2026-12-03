@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { StarInput } from "@/components/star-input";
+import { FillStars } from "@/components/fill-stars";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
@@ -11,17 +13,8 @@ const STATUSES = ["present", "late", "absent", "excused", "injured"] as const;
 const ASPECTS = ["physical", "mental", "behaviour"] as const;
 const DIFFICULTY = ["too_easy", "ok", "too_hard"] as const;
 
-function Stars({ name, value }: { name: string; value?: number | null }) {
-  return (
-    <select name={name} defaultValue={value ?? ""} className="input w-20 py-1 text-sm" aria-label={name}>
-      <option value="">–</option>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <option key={n} value={n}>
-          {"★".repeat(n)}
-        </option>
-      ))}
-    </select>
-  );
+function Stars({ name, value, small }: { name: string; value?: number | null; small?: boolean }) {
+  return <StarInput name={name} value={value} small={small} />;
 }
 
 // "Na de training": attendance, stars per exercise and per player, quick scores, evaluation.
@@ -147,7 +140,7 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
                           {p.first_name} {p.last_name}
                         </span>
                         <span className="flex gap-1">
-                          <Stars name={`stars_${p.id}`} value={r?.stars} />
+                          <Stars name={`stars_${p.id}`} value={r?.stars} small />
                           <input name={`note_${p.id}`} defaultValue={r?.note ?? ""} placeholder={t("note")} aria-label={t("note")} className="input w-32 py-1 text-sm" />
                         </span>
                       </li>
@@ -157,7 +150,10 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
               ) : (
                 <p className="text-xs text-slate-500">{t("attendanceFirst")}</p>
               )}
-              <button className="btn-secondary self-start">{tt("save")}</button>
+              <div className="flex flex-wrap gap-2">
+                <FillStars label={t("fillThree")} prefix="stars_" />
+                <button className="btn-secondary self-start">{tt("save")}</button>
+              </div>
             </form>
           </section>
         );
@@ -191,7 +187,7 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
                       </td>
                       {ASPECTS.map((a) => (
                         <td key={a} className="py-1 pr-1">
-                          <Stars name={`${a}_${p.id}`} value={asp.get(`${a}:${p.id}`)} />
+                          <Stars name={`${a}_${p.id}`} value={asp.get(`${a}:${p.id}`)} small />
                         </td>
                       ))}
                     </tr>
@@ -199,7 +195,10 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
                 </tbody>
               </table>
             </div>
-            <button className="btn-secondary self-start">{tt("save")}</button>
+            <div className="flex flex-wrap gap-2">
+              <FillStars label={t("fillThree")} />
+              <button className="btn-secondary self-start">{tt("save")}</button>
+            </div>
           </form>
         ) : (
           <p className="text-xs text-slate-500">{t("attendanceFirst")}</p>

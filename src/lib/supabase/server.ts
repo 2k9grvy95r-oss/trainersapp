@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { supabaseEnv } from "@/lib/env";
 
@@ -23,8 +24,10 @@ export async function createClient() {
   });
 }
 
-export async function requireUser() {
+// Once per request: the layout and the page share the same login check. The proxy has
+// already refreshed the session, so the user is read from the verified session cookie.
+export const requireUser = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   return { supabase, user: data.user };
-}
+});

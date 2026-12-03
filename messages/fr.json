@@ -574,7 +574,8 @@
       "injury": "Blessure",
       "school": "École",
       "other": "Autre"
-    }
+    },
+    "fillThree": "3 étoiles pour tous ceux sans score"
   },
   "tracking": {
     "absences": "Signaler une absence",

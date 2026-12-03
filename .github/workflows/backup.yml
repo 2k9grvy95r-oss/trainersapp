@@ -1,0 +1,57 @@
+# Nightly backup of the whole database (all data, roles' rights and functions).
+# The dump is encrypted before it leaves the runner and kept 30 days as a workflow artifact
+# (Actions > "Back-up database" > a run > Artifacts). Passphrase: the BACKUP_PASSPHRASE
+# secret if set, otherwise the SUPABASE_DB_URL secret itself (whoever has that can read the
+# database anyway). Restoring: see docs/backup.md.
+name: Back-up database
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "45 2 * * *"
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+      - name: Dump and encrypt
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y-%m-%d)
+          mkdir -p backup
+          # Application data: the public schema plus logins (auth) and the vault (TabT password, encrypted).
+          /usr/lib/postgresql/17/bin/pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
+            --schema=public --schema=auth --schema=vault --file=backup/db.dump
+          size=$(du -h backup/db.dump | cut -f1)
+          pass="${BACKUP_PASSPHRASE:-$SUPABASE_DB_URL}"
+          printf '%s' "$pass" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "backup/trainersapp-$stamp.dump.gpg" backup/db.dump
+          rm backup/db.dump
+          echo "stamp=$stamp" >> "$GITHUB_ENV"
+          {
+            echo "## Back-up $stamp"
+            echo ""
+            echo "Database-dump: $size (versleuteld). Wordt 30 dagen bewaard bij deze run onder Artifacts."
+            echo "Terugzetten: zie docs/backup.md."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trainersapp-backup-${{ env.stamp }}
+          path: backup/*.gpg
+          retention-days: 30
+          if-no-files-found: error

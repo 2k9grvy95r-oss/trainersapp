@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
-import { AutoRefresh } from "@/components/auto-refresh";
+import { LiveChatRefresh } from "@/components/live-chat-refresh";
+import { supabaseEnv } from "@/lib/env";
 import { sendMessage } from "../actions";
 
 type Message = { id: string; body: string; created_at: string; author_id: string | null; author: { full_name: string | null; email: string | null } | null };
@@ -45,7 +46,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/cha
 
   return (
     <div className="flex flex-col gap-3">
-      <AutoRefresh />
+      <LiveChatRefresh url={supabaseEnv().url} anonKey={supabaseEnv().key} channelId={id} />
       <div>
         <Link href="/chat" className="text-sm text-brand hover:underline">
           ← {t("title")}

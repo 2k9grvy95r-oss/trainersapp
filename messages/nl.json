@@ -574,7 +574,8 @@
       "injury": "Blessure",
       "school": "School",
       "other": "Andere"
-    }
+    },
+    "fillThree": "Iedereen zonder score 3 sterren"
   },
   "tracking": {
     "absences": "Afmelden",
