@@ -1,0 +1,265 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { AGE_CATEGORIES, BLOCK_GOALS, EQUIPMENT, scaleBlocks, TRAINING_STATUS } from "@/lib/trainings";
+
+// Building trainings. Everything runs as the logged-in user; the database rules decide
+// who may plan for which group (trainer of the group, head trainer, club manager, ...).
+
+function str(formData: FormData, name: string) {
+  return String(formData.get(name) ?? "").trim();
+}
+function int(formData: FormData, name: string, min: number, max: number): number | null {
+  const v = Number(str(formData, name));
+  return Number.isInteger(v) && v >= min && v <= max ? v : null;
+}
+function oneOf<T extends readonly string[]>(value: string, options: T): T[number] | null {
+  return (options as readonly string[]).includes(value) ? (value as T[number]) : null;
+}
+
+async function client() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/login");
+  return { supabase, userId: data.user.id };
+}
+
+function back(id: string, msg: string, extra = ""): never {
+  revalidatePath(`/trainings/${id}`);
+  redirect(`/trainings/${id}?msg=${msg}${extra}`);
+}
+
+function trainingParams(formData: FormData) {
+  return {
+    lesson_goal: str(formData, "lesson_goal") || null,
+    sub_goal: str(formData, "sub_goal") || null,
+    level: int(formData, "level", 1, 5),
+    age_category: oneOf(str(formData, "age_category"), AGE_CATEGORIES),
+    table_count: int(formData, "table_count", 1, 30),
+    player_count: int(formData, "player_count", 1, 100),
+    theme_id: str(formData, "theme_id") || null,
+    equipment: formData.getAll("equipment").map(String).filter((e) => (EQUIPMENT as readonly string[]).includes(e)),
+  };
+}
+
+export async function createTraining(formData: FormData) {
+  const { supabase, userId } = await client();
+  const groupId = str(formData, "group_id");
+  const date = str(formData, "date");
+  const templateId = str(formData, "template_id");
+  if (!groupId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) redirect("/trainings/new?msg=missing");
+
+  const { data: template } = templateId
+    ? await supabase
+        .from("template")
+        .select("id, duration_min, template_block(position, name_nl, description_nl, start_min, end_min, suggested_card_type, goal)")
+        .eq("id", templateId)
+        .maybeSingle()
+    : { data: null };
+  const duration = int(formData, "duration_min", 15, 300) ?? template?.duration_min ?? 60;
+
+  const { data: training, error } = await supabase
+    .from("training")
+    .insert({
+      group_id: groupId,
+      trainer_id: userId,
+      created_by: userId,
+      date,
+      start_time: str(formData, "start_time") || null,
+      template_id: template?.id ?? null,
+      duration_min: duration,
+      ...trainingParams(formData),
+    })
+    .select("id")
+    .single();
+  if (error || !training) redirect(`/trainings/new?msg=${error?.code === "42501" ? "notAllowed" : "error"}`);
+
+  type TB = { position: number; name_nl: string; description_nl: string | null; start_min: number; end_min: number; suggested_card_type: string | null; goal: string | null };
+  const tBlocks = ((template?.template_block ?? []) as TB[]).sort((a, b) => a.position - b.position);
+  const blocks = tBlocks.length
+    ? scaleBlocks(tBlocks, duration)
+    : scaleBlocks(
+        [
+          { position: 1, name_nl: "Opwarming", description_nl: null, start_min: 0, end_min: 10, suggested_card_type: null, goal: "warmup" },
+          { position: 2, name_nl: "Oefening", description_nl: null, start_min: 10, end_min: 50, suggested_card_type: null, goal: "technique" },
+          { position: 3, name_nl: "Cooldown", description_nl: null, start_min: 50, end_min: 60, suggested_card_type: null, goal: "cooldown" },
+        ],
+        duration,
+      );
+  await supabase.from("training_block").insert(
+    blocks.map((b, i) => ({
+      training_id: training.id,
+      position: i + 1,
+      name: b.name_nl,
+      notes: b.description_nl,
+      start_min: b.start_min,
+      end_min: b.end_min,
+      suggested_card_type: b.suggested_card_type,
+      goal: b.goal,
+    })),
+  );
+  revalidatePath("/trainings");
+  redirect(`/trainings/${training.id}`);
+}
+
+export async function updateTraining(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const date = str(formData, "date");
+  const { error } = await supabase
+    .from("training")
+    .update({
+      ...(date ? { date } : {}),
+      start_time: str(formData, "start_time") || null,
+      status: oneOf(str(formData, "status"), TRAINING_STATUS) ?? "draft",
+      ...trainingParams(formData),
+    })
+    .eq("id", id);
+  back(id, error ? "error" : "saved");
+}
+
+export async function deleteTraining(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const { error } = await supabase.from("training").delete().eq("id", id);
+  if (error) back(id, "error");
+  revalidatePath("/trainings");
+  redirect("/trainings?msg=removed");
+}
+
+// --- Blocks -------------------------------------------------------------------
+
+export async function updateBlock(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const blockId = str(formData, "block_id");
+  const minutes = int(formData, "minutes", 1, 180);
+  const name = str(formData, "name");
+  if (!name || !minutes) back(id, "missing");
+  const { data: block } = await supabase.from("training_block").select("start_min").eq("id", blockId).single();
+  const { error } = await supabase
+    .from("training_block")
+    .update({
+      name,
+      goal: oneOf(str(formData, "goal"), BLOCK_GOALS),
+      notes: str(formData, "notes") || null,
+      end_min: (block?.start_min ?? 0) + minutes,
+    })
+    .eq("id", blockId);
+  if (!error) await supabase.rpc("layout_training_blocks", { p_training: id, p_order: null });
+  back(id, error ? "error" : "saved", `#block-${blockId}`);
+}
+
+export async function moveBlock(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const blockId = str(formData, "block_id");
+  const dir = str(formData, "dir") === "up" ? -1 : 1;
+  const { data: blocks } = await supabase.from("training_block").select("id").eq("training_id", id).order("position");
+  const order = (blocks ?? []).map((b) => b.id);
+  const i = order.indexOf(blockId);
+  const j = i + dir;
+  if (i >= 0 && j >= 0 && j < order.length) {
+    [order[i], order[j]] = [order[j], order[i]];
+    const { error } = await supabase.rpc("layout_training_blocks", { p_training: id, p_order: order });
+    if (error) back(id, "error");
+  }
+  back(id, "saved", `#block-${blockId}`);
+}
+
+export async function addBlock(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const name = str(formData, "name");
+  const minutes = int(formData, "minutes", 1, 180) ?? 10;
+  if (!name) back(id, "missing");
+  const { data: last } = await supabase
+    .from("training_block")
+    .select("position, end_min")
+    .eq("training_id", id)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const start = last?.end_min ?? 0;
+  const { error } = await supabase.from("training_block").insert({
+    training_id: id,
+    position: (last?.position ?? 0) + 1,
+    name,
+    goal: oneOf(str(formData, "goal"), BLOCK_GOALS),
+    start_min: start,
+    end_min: start + minutes,
+  });
+  if (!error) await supabase.rpc("layout_training_blocks", { p_training: id, p_order: null });
+  back(id, error ? "error" : "saved");
+}
+
+export async function deleteBlock(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const { error } = await supabase.from("training_block").delete().eq("id", str(formData, "block_id"));
+  if (!error) await supabase.rpc("layout_training_blocks", { p_training: id, p_order: null });
+  back(id, error ? "error" : "removed");
+}
+
+// --- Exercises in a block ----------------------------------------------------------
+
+export async function addExercise(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const blockId = str(formData, "block_id");
+  const exerciseId = str(formData, "exercise_id") || null;
+  const freeText = str(formData, "free_text") || null;
+  if (!exerciseId && !freeText) back(id, "missing");
+  const { data: last } = await supabase
+    .from("training_exercise")
+    .select("position")
+    .eq("block_id", blockId)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { error } = await supabase.from("training_exercise").insert({
+    block_id: blockId,
+    exercise_id: exerciseId,
+    free_text: freeText,
+    position: (last?.position ?? 0) + 1,
+  });
+  back(id, error ? "error" : "exerciseAdded", `#block-${blockId}`);
+}
+
+export async function removeExercise(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const blockId = str(formData, "block_id");
+  const { error } = await supabase.from("training_exercise").delete().eq("id", str(formData, "id"));
+  back(id, error ? "error" : "removed", `#block-${blockId}`);
+}
+
+// --- Reuse ----------------------------------------------------------------------------
+
+export async function copyTraining(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const first = str(formData, "date");
+  const weeks = int(formData, "weeks", 1, 20) ?? 1;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(first)) back(id, "missing");
+  const dates = Array.from({ length: weeks }, (_, i) => {
+    const d = new Date(`${first}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 7 * i);
+    return d.toISOString().slice(0, 10);
+  });
+  const { data, error } = await supabase.rpc("copy_training", { p_training: id, p_dates: dates });
+  if (error || !data?.length) back(id, "error");
+  revalidatePath("/trainings");
+  redirect(`/trainings/${data[0]}?msg=${weeks > 1 ? "seriesCreated" : "copied"}`);
+}
+
+export async function saveAsTemplate(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const name = str(formData, "name");
+  if (!name) back(id, "missing");
+  const { error } = await supabase.rpc("save_training_as_template", { p_training: id, p_name: name });
+  back(id, error ? "error" : "templateSaved");
+}

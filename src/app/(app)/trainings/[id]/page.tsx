@@ -1,0 +1,382 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { requireUser } from "@/lib/supabase/server";
+import { Flash } from "@/components/flash";
+import { CardBadge } from "@/components/card-badge";
+import { TrainingParams } from "@/components/training-params";
+import { CARD_TYPES, exerciseLabel, withTranslations, type ExerciseRow } from "@/lib/exercises";
+import { BLOCK_GOALS, groupPlayers, loadTraining, rotation, themeName, TRAINING_STATUS } from "@/lib/trainings";
+import {
+  addBlock,
+  addExercise,
+  copyTraining,
+  deleteBlock,
+  deleteTraining,
+  moveBlock,
+  removeExercise,
+  saveAsTemplate,
+  updateBlock,
+  updateTraining,
+} from "../actions";
+
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+export default async function TrainingPage({ params, searchParams }: PageProps<"/trainings/[id]">) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const pick = one(sp.pick);
+  const q = one(sp.q).trim();
+  const type = one(sp.type);
+  const t = await getTranslations("trainings");
+  const te = await getTranslations("trainingEnums");
+  const tc = await getTranslations("enums");
+  const format = await getFormatter();
+  const locale = await getLocale();
+  const { supabase } = await requireUser();
+
+  const loaded = await loadTraining(supabase, id, locale);
+  if (!loaded) notFound();
+  const { training, blocks } = loaded;
+  const [{ data: canEdit }, { data: themes }, players] = await Promise.all([
+    supabase.rpc("can_edit_training", { p_training: id }),
+    supabase.from("theme").select("id, name_nl, name_fr, name_en").order("name_nl"),
+    groupPlayers(supabase, training.group_id),
+  ]);
+
+  // Exercise picker for one block: search the bank by number or text.
+  let found: (ExerciseRow & { untranslated: boolean })[] = [];
+  if (canEdit && pick && (q || type)) {
+    let query = supabase
+      .from("exercise")
+      .select("id, owner_id, number, variant, card_type, title, instruction, ball_paths_text")
+      .eq("active", true)
+      .order("number", { ascending: true, nullsFirst: false })
+      .order("variant", { ascending: true, nullsFirst: true })
+      .limit(30);
+    if (q) {
+      const m = q.match(/^(\d+)([a-d])?$/i);
+      if (m) {
+        query = query.eq("number", Number(m[1]));
+        if (m[2]) query = query.eq("variant", m[2].toLowerCase());
+      } else {
+        const safe = q.replace(/[,()%*\\]/g, " ");
+        query = query.or(`ball_paths_text.ilike.%${safe}%,instruction.ilike.%${safe}%,title.ilike.%${safe}%`);
+      }
+    }
+    if ((CARD_TYPES as readonly string[]).includes(type)) query = query.eq("card_type", type);
+    if (training.equipment.length === 0) query = query.eq("equipment", "{}");
+    const { data } = await query;
+    found = await withTranslations(supabase, (data ?? []) as ExerciseRow[], locale);
+  }
+
+  const total = blocks.reduce((s, b) => s + (b.end_min - b.start_min), 0);
+  const tables = training.table_count ?? 0;
+  const names = players.map((p) => `${p.first_name} ${p.last_name.slice(0, 1)}.`);
+  let round = 0;
+  const hidden = <input type="hidden" name="training_id" value={id} />;
+  const label = "flex flex-col gap-1 text-sm font-medium";
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <Link href="/trainings" className="text-sm text-brand hover:underline">
+          ← {t("back")}
+        </Link>
+        <h1 className="text-2xl font-bold">
+          {training.training_group?.name} ·{" "}
+          {format.dateTime(new Date(training.date), { weekday: "short", day: "numeric", month: "short" })}
+          {training.start_time ? ` · ${training.start_time.slice(0, 5)}` : ""}
+        </h1>
+        <p className="text-sm text-slate-600">
+          {[
+            te(`status.${training.status}`),
+            t("total", { min: total }),
+            training.level ? "★".repeat(training.level) : null,
+            training.age_category ? te(`ageCategory.${training.age_category}`) : null,
+            themeName(training.theme, locale),
+            ...training.equipment.map((e) => te(`equipment.${e}`)),
+            training.series_id ? t("series") : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        {training.lesson_goal && <p className="mt-1 font-medium">{training.lesson_goal}</p>}
+        {training.sub_goal && <p className="text-sm text-slate-600">{training.sub_goal}</p>}
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Link href={`/trainings/${id}/live`} className="btn-primary">
+            {t("live")}
+          </Link>
+          <Link href={`/trainings/${id}/print`} className="btn-secondary">
+            {t("print")}
+          </Link>
+        </div>
+      </div>
+      <Flash msg={sp.msg} />
+
+      {canEdit && (
+        <details className="card">
+          <summary className="cursor-pointer font-semibold">{t("details")}</summary>
+          <form action={updateTraining} className="mt-3 grid gap-3 sm:grid-cols-2">
+            {hidden}
+            <label className={label}>
+              {t("date")}
+              <input name="date" type="date" required defaultValue={training.date} className="input" />
+            </label>
+            <label className={label}>
+              {t("startTime")}
+              <input name="start_time" type="time" defaultValue={training.start_time?.slice(0, 5) ?? ""} className="input" />
+            </label>
+            <label className={label}>
+              {t("status")}
+              <select name="status" defaultValue={training.status} className="input">
+                {TRAINING_STATUS.map((s) => (
+                  <option key={s} value={s}>
+                    {te(`status.${s}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div />
+            <TrainingParams themes={themes ?? []} values={training} />
+            <button className="btn-primary sm:col-span-2">{t("save")}</button>
+          </form>
+        </details>
+      )}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-semibold">{t("blocks")}</h2>
+        {blocks.map((b, bi) => (
+          <article key={b.id} id={`block-${b.id}`} className="card flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="font-semibold">
+                  {b.name} <span className="text-sm font-normal text-slate-500">· {b.end_min - b.start_min} min</span>
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {b.start_min}′–{b.end_min}′{b.goal ? ` · ${te(`blockGoal.${b.goal}`)}` : ""}
+                </p>
+                {b.notes && <p className="mt-1 whitespace-pre-line text-sm">{b.notes}</p>}
+              </div>
+              {canEdit && (
+                <div className="flex gap-1">
+                  {bi > 0 && (
+                    <form action={moveBlock}>
+                      {hidden}
+                      <input type="hidden" name="block_id" value={b.id} />
+                      <input type="hidden" name="dir" value="up" />
+                      <button className="btn-secondary px-2 py-1 text-sm" aria-label={t("up")}>
+                        ↑
+                      </button>
+                    </form>
+                  )}
+                  {bi < blocks.length - 1 && (
+                    <form action={moveBlock}>
+                      {hidden}
+                      <input type="hidden" name="block_id" value={b.id} />
+                      <input type="hidden" name="dir" value="down" />
+                      <button className="btn-secondary px-2 py-1 text-sm" aria-label={t("down")}>
+                        ↓
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {b.exercises.length ? (
+              <ul className="flex flex-col gap-2">
+                {b.exercises.map((ex) => {
+                  const rot = tables > 0 && names.length > 0 && ex.exercise ? rotation(names, tables, round++) : null;
+                  return (
+                    <li key={ex.id} className="rounded-lg border border-slate-200 p-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2">
+                          {ex.exercise ? (
+                            <Link href={`/exercises/${ex.exercise.id}`}>
+                              <CardBadge type={ex.exercise.card_type} label={ex.label} />
+                            </Link>
+                          ) : null}
+                          <div className="text-sm">
+                            {ex.exercise ? (
+                              <ol className="list-decimal pl-4">
+                                {ex.exercise.lines.slice(0, 4).map((l, i) => (
+                                  <li key={i}>{l}</li>
+                                ))}
+                              </ol>
+                            ) : (
+                              <span className="whitespace-pre-line">{ex.free_text}</span>
+                            )}
+                          </div>
+                        </div>
+                        {canEdit && (
+                          <form action={removeExercise}>
+                            {hidden}
+                            <input type="hidden" name="block_id" value={b.id} />
+                            <input type="hidden" name="id" value={ex.id} />
+                            <button className="text-sm text-red-700 hover:underline">{t("remove")}</button>
+                          </form>
+                        )}
+                      </div>
+                      {rot && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          {rot.perTable.map((pair, i) => `${t("table", { n: i + 1 })}: ${pair.join(" – ")}`).join(" · ")}
+                          {rot.waiting.length ? ` · ${t("waiting")}: ${rot.waiting.join(", ")}` : ""}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-500">{t("noExercises")}</p>
+            )}
+
+            {canEdit && (
+              <div className="flex flex-col gap-2">
+                {pick === b.id ? (
+                  <div className="flex flex-col gap-2 rounded-lg bg-slate-50 p-2">
+                    <form method="get" action={`/trainings/${id}#block-${b.id}`} className="flex flex-wrap gap-2">
+                      <input type="hidden" name="pick" value={b.id} />
+                      <input name="q" defaultValue={q} placeholder={t("search")} aria-label={t("search")} className="input flex-1" />
+                      <select name="type" defaultValue={type} aria-label={t("pickExercise")} className="input">
+                        <option value="">—</option>
+                        {CARD_TYPES.map((c) => (
+                          <option key={c} value={c}>
+                            {tc(`cardType.${c}`)}
+                          </option>
+                        ))}
+                      </select>
+                      <button className="btn-secondary">{t("search")}</button>
+                      <Link href={`/trainings/${id}#block-${b.id}`} className="self-center text-sm text-slate-600 underline">
+                        {t("closePicker")}
+                      </Link>
+                    </form>
+                    <p className="text-xs text-slate-500">{t("searchHelp")}</p>
+                    {(q || type) && !found.length && <p className="text-sm text-slate-600">{t("noResults")}</p>}
+                    <ul className="flex flex-col divide-y divide-slate-200">
+                      {found.map((e) => (
+                        <li key={e.id} className="flex items-center justify-between gap-2 py-1.5">
+                          <span className="flex items-center gap-2 text-sm">
+                            <CardBadge type={e.card_type} label={exerciseLabel(e)} />
+                            <span className="line-clamp-2">{e.title ?? e.ball_paths_text ?? e.instruction}</span>
+                          </span>
+                          <form action={addExercise}>
+                            {hidden}
+                            <input type="hidden" name="block_id" value={b.id} />
+                            <input type="hidden" name="exercise_id" value={e.id} />
+                            <button className="text-sm text-brand hover:underline">{t("add")}</button>
+                          </form>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <Link href={`/trainings/${id}?pick=${b.id}#block-${b.id}`} className="text-sm text-brand underline">
+                    + {t("pickExercise")}
+                  </Link>
+                )}
+                <form action={addExercise} className="flex gap-2">
+                  {hidden}
+                  <input type="hidden" name="block_id" value={b.id} />
+                  <input name="free_text" placeholder={t("freeText")} aria-label={t("freeText")} className="input flex-1" />
+                  <button className="btn-secondary">{t("add")}</button>
+                </form>
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-slate-600">{t("details")}</summary>
+                  <form action={updateBlock} className="mt-2 grid gap-2 sm:grid-cols-3">
+                    {hidden}
+                    <input type="hidden" name="block_id" value={b.id} />
+                    <label className={label}>
+                      {t("blockName")}
+                      <input name="name" required defaultValue={b.name} className="input" />
+                    </label>
+                    <label className={label}>
+                      {t("minutes")}
+                      <input name="minutes" type="number" min={1} max={180} required defaultValue={b.end_min - b.start_min} className="input" />
+                    </label>
+                    <label className={label}>
+                      {t("goal")}
+                      <select name="goal" defaultValue={b.goal ?? ""} className="input">
+                        <option value="">{t("none")}</option>
+                        {BLOCK_GOALS.map((g) => (
+                          <option key={g} value={g}>
+                            {te(`blockGoal.${g}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className={`${label} sm:col-span-3`}>
+                      {t("notes")}
+                      <textarea name="notes" rows={2} defaultValue={b.notes ?? ""} className="input" />
+                    </label>
+                    <button className="btn-primary sm:col-span-3">{t("save")}</button>
+                  </form>
+                  <form action={deleteBlock} className="mt-2">
+                    {hidden}
+                    <input type="hidden" name="block_id" value={b.id} />
+                    <button className="text-red-700 hover:underline">{t("remove")}</button>
+                  </form>
+                </details>
+              </div>
+            )}
+          </article>
+        ))}
+
+        {canEdit && (
+          <form action={addBlock} className="card grid gap-2 sm:grid-cols-4">
+            {hidden}
+            <input name="name" required placeholder={t("blockName")} aria-label={t("blockName")} className="input sm:col-span-2" />
+            <input name="minutes" type="number" min={1} max={180} defaultValue={10} aria-label={t("minutes")} className="input" />
+            <select name="goal" defaultValue="" aria-label={t("goal")} className="input">
+              <option value="">{t("goal")}</option>
+              {BLOCK_GOALS.map((g) => (
+                <option key={g} value={g}>
+                  {te(`blockGoal.${g}`)}
+                </option>
+              ))}
+            </select>
+            <button className="btn-secondary sm:col-span-4">{t("addBlock")}</button>
+          </form>
+        )}
+      </section>
+
+      {tables > 0 && names.length > 0 && <p className="text-xs text-slate-500">{t("rotationHelp")}</p>}
+
+      {canEdit && (
+        <section className="card flex flex-col gap-3">
+          <h2 className="font-semibold">{t("copy")}</h2>
+          <p className="text-sm text-slate-600">{t("copyHelp")}</p>
+          <form action={copyTraining} className="flex flex-wrap items-end gap-2">
+            {hidden}
+            <label className={label}>
+              {t("firstDate")}
+              <input name="date" type="date" required className="input" />
+            </label>
+            <label className={label}>
+              {t("weeks")}
+              <input name="weeks" type="number" min={1} max={20} defaultValue={1} className="input w-24" />
+            </label>
+            <button className="btn-secondary">{t("copyButton")}</button>
+          </form>
+          <form action={saveAsTemplate} className="flex flex-wrap items-end gap-2">
+            {hidden}
+            <label className={`${label} flex-1`}>
+              {t("templateName")}
+              <input name="name" required className="input" />
+            </label>
+            <button className="btn-secondary">{t("saveTemplate")}</button>
+          </form>
+          <details className="text-sm">
+            <summary className="cursor-pointer text-red-700">{t("delete")}</summary>
+            <form action={deleteTraining} className="mt-2 flex items-center gap-2">
+              {hidden}
+              <span className="text-slate-600">{t("deleteConfirm")}</span>
+              <button className="rounded-lg bg-red-700 px-3 py-1 font-semibold text-white">{t("deleteYes")}</button>
+            </form>
+          </details>
+        </section>
+      )}
+    </div>
+  );
+}
