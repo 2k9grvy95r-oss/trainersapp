@@ -647,4 +647,56 @@ exception when insufficient_privilege then raise notice 'ok: other trainer canno
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- Matches: coach ratings
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.expect('coach may create events for the club', (select count(*) from public.my_event_clubs()), 1);
+insert into public.event (club_id, kind, name, date, created_by)
+values ('10000000-0000-0000-0000-000000000001', 'tournament', 'Jeugdtornooi', current_date, '00000000-0000-0000-0000-000000000003')
+returning id as ev_id \gset
+select pg_temp.expect('creator is event coach', (select count(*) from public.event_coach where event_id = :'ev_id'), 1);
+select pg_temp.expect('event gets the current season', (select count(*) from public.event where id = :'ev_id' and season_id is not null), 1);
+insert into public.event_player (event_id, player_id) values
+  (:'ev_id', '20000000-0000-0000-0000-000000000001'), (:'ev_id', '20000000-0000-0000-0000-000000000002');
+insert into public.match (event_id, player_id, opponent_name, sets, won)
+values (:'ev_id', '20000000-0000-0000-0000-000000000001', 'Tegenstander', '{11-8,9-11,11-6,11-9}', true)
+returning id as m1 \gset
+insert into public.match (event_id, player_id, opponent_name, won)
+values (:'ev_id', '20000000-0000-0000-0000-000000000002', 'Iemand', false)
+returning id as m2 \gset
+insert into public.match_rating (match_id, coach_id, aspect, stars) values
+  (:'m1', '00000000-0000-0000-0000-000000000003', 'tactics', 4),
+  (:'m2', '00000000-0000-0000-0000-000000000003', 'mental', 2);
+insert into public.match_note (match_id, kind, text, created_by)
+values (:'m1', 'work_point', 'Service kort houden', '00000000-0000-0000-0000-000000000003');
+select pg_temp.expect('coach sees the event in my_events', (select count(*) from public.my_events() where id = :'ev_id' and can_edit and match_count = 2), 1);
+reset role;
+select pg_temp.expect('match evaluations are audited',
+  (select count(*) from public.audit_log where action = 'UPDATE_EVALUATION' and details ? 'match_id'), 3);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent sees the child''s match rating', (select count(*) from public.match_rating), 1);
+select pg_temp.expect('parent sees the child''s work point', (select count(*) from public.match_note), 1);
+select pg_temp.expect('parent sees the event', (select count(*) from public.my_events()), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('adult player sees only own match', (select count(*) from public.match), 1);
+select set_config('test.m1', :'m1', false);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('club trainer cannot create events in that club', (select count(*) from public.my_event_clubs() where id = '10000000-0000-0000-0000-000000000001'), 0);
+do $$ begin
+  insert into public.event (club_id, kind, name, date)
+  values ('10000000-0000-0000-0000-000000000001', 'interclub', 'X', current_date);
+  raise exception 'FAILED: trainer created an event';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot create events';
+end $$;
+do $$ begin
+  insert into public.match_rating (match_id, coach_id, aspect, stars)
+  values (current_setting('test.m1')::uuid, '00000000-0000-0000-0000-000000000002', 'mental', 3);
+  raise exception 'FAILED: trainer rated a match';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot rate matches';
+end $$;
+reset role;
+
 \echo 'All access tests passed.'

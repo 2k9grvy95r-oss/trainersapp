@@ -35,7 +35,9 @@
     "clubs": "Clubs",
     "clubsText": "Create clubs and appoint club managers",
     "myClub": "My club",
-    "myClubText": "Manage groups, trainers and players"
+    "myClubText": "Manage groups, trainers and players",
+    "matches": "Matches",
+    "matchesText": "Interclub and tournaments: selection, results and coach rating."
   },
   "trainings": {
     "title": "Trainings",
@@ -149,7 +151,9 @@
     "setPassword": "Save password",
     "regions": "Provinces and wings",
     "myPlayers": "My player profile",
-    "myPlayersHelp": "Absences, injuries and your progress."
+    "myPlayersHelp": "Absences, injuries and your progress.",
+    "matches": "Matches",
+    "matchesText": "Interclub and tournaments, with the coach’s rating."
   },
   "roles": {
     "admin": "Admin",
@@ -345,7 +349,9 @@
     "erasureRequested": "Your request was sent to the club manager.",
     "erasureCancelled": "The deletion was cancelled.",
     "erasureConfirmed": "Confirmed: the player is hidden and will be deleted for good after 30 days.",
-    "absenceReported": "The absence was passed on to the trainers."
+    "absenceReported": "The absence was passed on to the trainers.",
+    "eventCreated": "Created. Now choose the players.",
+    "matchAdded": "Match added. Now give your rating."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -562,5 +568,70 @@
     "evolution": "Progress (last 90 days)",
     "attendanceRate": "Present at {present} of {total} trainings.",
     "evolutionHelp": "Average stars per aspect and the latest ratings per exercise."
+  },
+  "matches": {
+    "title": "Matches",
+    "new": "New match day",
+    "none": "No interclub or tournament yet. A coach or club manager can create one.",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "counts": "{players} players · {matches} matches",
+    "kind": {
+      "interclub": "Interclub",
+      "tournament": "Tournament"
+    },
+    "kindLabel": "Type",
+    "club": "Club",
+    "name": "Name",
+    "namePlaceholder": "e.g. Interclub vs TTC Example",
+    "date": "Date",
+    "location": "Location",
+    "create": "Create",
+    "noClubs": "Only a coach or club manager can create a match day.",
+    "matchesTitle": "Matches",
+    "noPlayers": "No players selected yet.",
+    "record": "{won} won, {lost} lost",
+    "vs": "vs",
+    "unknownOpponent": "unknown opponent",
+    "addMatch": "Add match",
+    "player": "Player",
+    "opponent": "Opponent",
+    "opponentRanking": "Opponent ranking",
+    "sets": "Sets (e.g. 11-8 9-11 11-6)",
+    "result": "Result",
+    "resultFromSets": "Work out from sets",
+    "won": "Won",
+    "lost": "Lost",
+    "addAndRate": "Add and rate",
+    "selection": "Selection",
+    "selectionHelp": "Tick the players who take part. For a player you don’t train in your own club, a parent may need to give consent.",
+    "editEvent": "Edit details",
+    "deleteHelp": "Also deletes all matches and ratings of this day.",
+    "deleteEvent": "Delete match day",
+    "ratings": "Coach rating",
+    "note": "Note",
+    "noRatings": "No rating yet.",
+    "coach": "coach",
+    "aspect": {
+      "technique": "Technique",
+      "tactics": "Tactics",
+      "physical": "Physical",
+      "mental": "Mental",
+      "behaviour": "Behaviour"
+    },
+    "notes": "What went well and work points",
+    "noteKind": {
+      "good": "What went well",
+      "work_point": "Work points"
+    },
+    "noteKindLabel": "Type",
+    "linkExercise": "Link to exercise (optional)",
+    "noteText": "Text",
+    "addNote": "Add",
+    "remove": "remove",
+    "exercise": "exercise",
+    "editMatch": "Edit match",
+    "deleteMatch": "Delete match",
+    "recent": "Recent matches"
   }
 }

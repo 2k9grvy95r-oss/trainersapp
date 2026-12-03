@@ -35,7 +35,9 @@
     "clubs": "Clubs",
     "clubsText": "Clubs aanmaken en clubverantwoordelijken aanstellen",
     "myClub": "Mijn club",
-    "myClubText": "Groepen, trainers en spelers beheren"
+    "myClubText": "Groepen, trainers en spelers beheren",
+    "matches": "Wedstrijden",
+    "matchesText": "Interclub en tornooien: selectie, uitslagen en coachbeoordeling."
   },
   "trainings": {
     "title": "Trainingen",
@@ -149,7 +151,9 @@
     "setPassword": "Wachtwoord bewaren",
     "regions": "Provincies en vleugels",
     "myPlayers": "Mijn spelersprofiel",
-    "myPlayersHelp": "Afmelden, blessures en je evolutie."
+    "myPlayersHelp": "Afmelden, blessures en je evolutie.",
+    "matches": "Wedstrijden",
+    "matchesText": "Interclub en tornooien, met de beoordeling van de coach."
   },
   "roles": {
     "admin": "Admin",
@@ -345,7 +349,9 @@
     "erasureRequested": "Je aanvraag is verstuurd naar de clubverantwoordelijke.",
     "erasureCancelled": "De verwijdering is geannuleerd.",
     "erasureConfirmed": "Bevestigd: de speler is verborgen en wordt na 30 dagen definitief verwijderd.",
-    "absenceReported": "De afmelding is doorgegeven aan de trainers."
+    "absenceReported": "De afmelding is doorgegeven aan de trainers.",
+    "eventCreated": "Aangemaakt. Kies nu de spelers.",
+    "matchAdded": "Wedstrijd toegevoegd. Geef nu je beoordeling."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -562,5 +568,70 @@
     "evolution": "Evolutie (laatste 90 dagen)",
     "attendanceRate": "Aanwezig op {present} van {total} trainingen.",
     "evolutionHelp": "Gemiddelde sterren per onderdeel en de laatste beoordelingen per oefening."
+  },
+  "matches": {
+    "title": "Wedstrijden",
+    "new": "Nieuwe wedstrijddag",
+    "none": "Nog geen interclub of tornooi. Een coach of clubverantwoordelijke kan er een aanmaken.",
+    "upcoming": "Komend",
+    "past": "Voorbij",
+    "counts": "{players} spelers · {matches} wedstrijden",
+    "kind": {
+      "interclub": "Interclub",
+      "tournament": "Tornooi"
+    },
+    "kindLabel": "Soort",
+    "club": "Club",
+    "name": "Naam",
+    "namePlaceholder": "bv. Interclub tegen TTC Voorbeeld",
+    "date": "Datum",
+    "location": "Plaats",
+    "create": "Aanmaken",
+    "noClubs": "Alleen een coach of clubverantwoordelijke kan een wedstrijddag aanmaken.",
+    "matchesTitle": "Wedstrijden",
+    "noPlayers": "Nog geen spelers geselecteerd.",
+    "record": "{won} gewonnen, {lost} verloren",
+    "vs": "tegen",
+    "unknownOpponent": "onbekende tegenstander",
+    "addMatch": "Wedstrijd toevoegen",
+    "player": "Speler",
+    "opponent": "Tegenstander",
+    "opponentRanking": "Klassement tegenstander",
+    "sets": "Sets (bv. 11-8 9-11 11-6)",
+    "result": "Uitslag",
+    "resultFromSets": "Uit de sets halen",
+    "won": "Gewonnen",
+    "lost": "Verloren",
+    "addAndRate": "Toevoegen en beoordelen",
+    "selection": "Selectie",
+    "selectionHelp": "Vink de spelers aan die meedoen. Bij een speler die je niet in je eigen club traint, kan de ouder toestemming moeten geven.",
+    "editEvent": "Gegevens aanpassen",
+    "deleteHelp": "Verwijdert ook alle wedstrijden en beoordelingen van deze dag.",
+    "deleteEvent": "Wedstrijddag verwijderen",
+    "ratings": "Beoordeling coach",
+    "note": "Opmerking",
+    "noRatings": "Nog geen beoordeling.",
+    "coach": "coach",
+    "aspect": {
+      "technique": "Techniek",
+      "tactics": "Tactiek",
+      "physical": "Fysiek",
+      "mental": "Mentaal",
+      "behaviour": "Gedrag"
+    },
+    "notes": "Wat ging goed en werkpunten",
+    "noteKind": {
+      "good": "Wat ging goed",
+      "work_point": "Werkpunten"
+    },
+    "noteKindLabel": "Soort",
+    "linkExercise": "Koppel aan oefening (optioneel)",
+    "noteText": "Tekst",
+    "addNote": "Toevoegen",
+    "remove": "verwijderen",
+    "exercise": "oefening",
+    "editMatch": "Wedstrijd aanpassen",
+    "deleteMatch": "Wedstrijd verwijderen",
+    "recent": "Laatste wedstrijden"
   }
 }

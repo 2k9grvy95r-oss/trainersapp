@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addInjury, deleteAbsence, reportAbsence, setInjuryRecovered } from "@/app/(app)/players/actions";
@@ -17,6 +18,7 @@ export async function PlayerTracking({
   access: string | null;
 }) {
   const t = await getTranslations("tracking");
+  const tm = await getTranslations("matches");
   const te = await getTranslations("evaluate");
   const format = await getFormatter();
   const today = new Date().toISOString().slice(0, 10);
@@ -24,7 +26,7 @@ export async function PlayerTracking({
   since.setUTCDate(since.getUTCDate() - 90);
   const sinceDate = since.toISOString().slice(0, 10);
 
-  const [{ data: canInjury }, { data: absences }, { data: attendance }, { data: aspects }, { data: exRatings }] = await Promise.all([
+  const [{ data: canInjury }, { data: absences }, { data: attendance }, { data: aspects }, { data: exRatings }, { data: matches }] = await Promise.all([
     supabase.rpc("can_view_injury", { p_player: playerId }),
     supabase.from("absence").select("id, from_date, to_date, reason, remark").eq("player_id", playerId).gte("to_date", today).order("from_date"),
     supabase.from("attendance").select("status, training!inner(date)").eq("player_id", playerId).gte("training.date", sinceDate),
@@ -34,6 +36,12 @@ export async function PlayerTracking({
       .select("stars, note, rated_at, training_exercise(exercise(number, variant, title))")
       .eq("player_id", playerId)
       .order("rated_at", { ascending: false })
+      .limit(10),
+    supabase
+      .from("match")
+      .select("id, event_id, opponent_name, sets, won, event!inner(name, date), match_rating(stars), match_note(kind, text)")
+      .eq("player_id", playerId)
+      .order("created_at", { ascending: false })
       .limit(10),
   ]);
   const { data: injuries } = canInjury
@@ -177,6 +185,37 @@ export async function PlayerTracking({
         )}
         <p className="text-xs text-slate-500">{t("evolutionHelp")}</p>
       </section>
+
+      {!!matches?.length && (
+        <section id="matches" className="card flex flex-col gap-2">
+          <h2 className="font-semibold">{tm("recent")}</h2>
+          <ul className="flex flex-col divide-y divide-slate-100 text-sm">
+            {matches.map((m) => {
+              const ev = m.event as unknown as { name: string; date: string };
+              const stars = (m.match_rating ?? []) as { stars: number }[];
+              const avgStars = stars.length ? (stars.reduce((x, r) => x + r.stars, 0) / stars.length).toFixed(1) : null;
+              const work = ((m.match_note ?? []) as { kind: string; text: string }[]).filter((n) => n.kind === "work_point");
+              return (
+                <li key={m.id} className="flex flex-col py-1.5">
+                  <Link href={`/matches/${m.event_id}/m/${m.id}`} className="text-brand hover:underline">
+                    {m.won == null ? "·" : m.won ? "✅" : "❌"} {tm("vs")} {m.opponent_name || tm("unknownOpponent")}
+                    {m.sets?.length ? ` (${m.sets.join(" ")})` : ""}
+                  </Link>
+                  <span className="text-xs text-slate-500">
+                    {ev.name} · {date(ev.date)}
+                    {avgStars ? ` · ★ ${avgStars}` : ""}
+                  </span>
+                  {work.length > 0 && (
+                    <span className="text-xs text-slate-700">
+                      {tm("noteKind.work_point")}: {work.map((n) => n.text).join("; ")}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

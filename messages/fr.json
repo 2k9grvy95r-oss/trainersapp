@@ -35,7 +35,9 @@
     "clubs": "Clubs",
     "clubsText": "Créer des clubs et désigner les responsables",
     "myClub": "Mon club",
-    "myClubText": "Gérer groupes, entraîneurs et joueurs"
+    "myClubText": "Gérer groupes, entraîneurs et joueurs",
+    "matches": "Matchs",
+    "matchesText": "Interclubs et tournois : sélection, résultats et évaluation du coach."
   },
   "trainings": {
     "title": "Entraînements",
@@ -149,7 +151,9 @@
     "setPassword": "Enregistrer le mot de passe",
     "regions": "Provinces et ailes",
     "myPlayers": "Mon profil de joueur",
-    "myPlayersHelp": "Absences, blessures et votre évolution."
+    "myPlayersHelp": "Absences, blessures et votre évolution.",
+    "matches": "Matchs",
+    "matchesText": "Interclubs et tournois, avec l’évaluation du coach."
   },
   "roles": {
     "admin": "Admin",
@@ -345,7 +349,9 @@
     "erasureRequested": "Votre demande a été envoyée au responsable du club.",
     "erasureCancelled": "La suppression a été annulée.",
     "erasureConfirmed": "Confirmé : le joueur est masqué et sera définitivement supprimé après 30 jours.",
-    "absenceReported": "L'absence a été transmise aux entraîneurs."
+    "absenceReported": "L'absence a été transmise aux entraîneurs.",
+    "eventCreated": "Créé. Choisissez maintenant les joueurs.",
+    "matchAdded": "Match ajouté. Donnez maintenant votre évaluation."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -562,5 +568,70 @@
     "evolution": "Évolution (90 derniers jours)",
     "attendanceRate": "Présent à {present} entraînements sur {total}.",
     "evolutionHelp": "Moyenne des étoiles par aspect et dernières évaluations par exercice."
+  },
+  "matches": {
+    "title": "Matchs",
+    "new": "Nouvelle journée de match",
+    "none": "Pas encore d’interclub ou de tournoi. Un coach ou le responsable du club peut en créer un.",
+    "upcoming": "À venir",
+    "past": "Passés",
+    "counts": "{players} joueurs · {matches} matchs",
+    "kind": {
+      "interclub": "Interclub",
+      "tournament": "Tournoi"
+    },
+    "kindLabel": "Type",
+    "club": "Club",
+    "name": "Nom",
+    "namePlaceholder": "p. ex. Interclub contre TTC Exemple",
+    "date": "Date",
+    "location": "Lieu",
+    "create": "Créer",
+    "noClubs": "Seul un coach ou le responsable du club peut créer une journée de match.",
+    "matchesTitle": "Matchs",
+    "noPlayers": "Aucun joueur sélectionné.",
+    "record": "{won} gagnés, {lost} perdus",
+    "vs": "contre",
+    "unknownOpponent": "adversaire inconnu",
+    "addMatch": "Ajouter un match",
+    "player": "Joueur",
+    "opponent": "Adversaire",
+    "opponentRanking": "Classement adversaire",
+    "sets": "Sets (p. ex. 11-8 9-11 11-6)",
+    "result": "Résultat",
+    "resultFromSets": "Déduire des sets",
+    "won": "Gagné",
+    "lost": "Perdu",
+    "addAndRate": "Ajouter et évaluer",
+    "selection": "Sélection",
+    "selectionHelp": "Cochez les joueurs qui participent. Pour un joueur que vous n’entraînez pas dans votre club, le parent peut devoir donner son accord.",
+    "editEvent": "Modifier les données",
+    "deleteHelp": "Supprime aussi tous les matchs et évaluations de cette journée.",
+    "deleteEvent": "Supprimer la journée",
+    "ratings": "Évaluation du coach",
+    "note": "Remarque",
+    "noRatings": "Pas encore d’évaluation.",
+    "coach": "coach",
+    "aspect": {
+      "technique": "Technique",
+      "tactics": "Tactique",
+      "physical": "Physique",
+      "mental": "Mental",
+      "behaviour": "Comportement"
+    },
+    "notes": "Points positifs et points de travail",
+    "noteKind": {
+      "good": "Ce qui a bien marché",
+      "work_point": "Points de travail"
+    },
+    "noteKindLabel": "Type",
+    "linkExercise": "Lier à un exercice (facultatif)",
+    "noteText": "Texte",
+    "addNote": "Ajouter",
+    "remove": "supprimer",
+    "exercise": "exercice",
+    "editMatch": "Modifier le match",
+    "deleteMatch": "Supprimer le match",
+    "recent": "Derniers matchs"
   }
 }

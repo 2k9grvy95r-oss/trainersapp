@@ -1,0 +1,220 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { requireUser } from "@/lib/supabase/server";
+import { Flash } from "@/components/flash";
+import { MATCH_ASPECTS } from "@/lib/matches";
+import { exerciseLabel } from "@/lib/exercises";
+import { addMatchNote, deleteMatch, deleteMatchNote, saveMatchRatings, updateMatch } from "../../../actions";
+
+type Rating = { coach_id: string; aspect: string; stars: number; note: string | null; profile: { full_name: string | null } | null };
+type Note = {
+  id: string;
+  kind: "good" | "work_point";
+  text: string;
+  exercise: { id: string; number: number | null; variant: string | null; title: string | null } | null;
+};
+
+function Stars({ name, value }: { name: string; value?: number | null }) {
+  return (
+    <select name={name} defaultValue={value ?? ""} className="input w-24 py-1 text-sm" aria-label={name}>
+      <option value="">–</option>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <option key={n} value={n}>
+          {"★".repeat(n)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+// Coach's view of one match: result, stars per aspect, what went well and work points.
+export default async function MatchPage({ params, searchParams }: PageProps<"/matches/[id]/m/[match]">) {
+  const { id, match: matchId } = await params;
+  const { msg } = await searchParams;
+  const t = await getTranslations("matches");
+  const tt = await getTranslations("trainings");
+  const { supabase, user } = await requireUser();
+  const { data: match } = await supabase
+    .from("match")
+    .select("id, event_id, player_id, opponent_name, opponent_ranking, sets, won, player(first_name, last_name), event(name)")
+    .eq("id", matchId)
+    .eq("event_id", id)
+    .maybeSingle();
+  if (!match) notFound();
+  const [{ data: canEdit }, { data: ratings }, { data: notes }] = await Promise.all([
+    supabase.rpc("can_edit_event", { p_event: id }),
+    supabase.from("match_rating").select("coach_id, aspect, stars, note, profile(full_name)").eq("match_id", matchId),
+    supabase.from("match_note").select("id, kind, text, exercise(id, number, variant, title)").eq("match_id", matchId),
+  ]);
+  const { data: canRate } = canEdit ? await supabase.rpc("can_rate_player", { p_player: match.player_id }) : { data: false };
+  const { data: exercises } = canRate
+    ? await supabase.from("exercise").select("id, number, variant, title").order("number", { nullsFirst: false }).order("variant").limit(500)
+    : { data: [] };
+  const all = (ratings ?? []) as unknown as Rating[];
+  const mine = new Map(all.filter((r) => r.coach_id === user!.id).map((r) => [r.aspect, r]));
+  const others = all.filter((r) => r.coach_id !== user!.id || !canRate);
+  const noteList = (notes ?? []) as unknown as Note[];
+  const player = match.player as unknown as { first_name: string; last_name: string } | null;
+  const event = match.event as unknown as { name: string } | null;
+  const hidden = (
+    <>
+      <input type="hidden" name="event_id" value={id} />
+      <input type="hidden" name="match_id" value={matchId} />
+    </>
+  );
+  const label = "flex flex-col gap-1 text-sm font-medium";
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <Link href={`/matches/${id}`} className="text-sm text-brand hover:underline">
+          ← {event?.name}
+        </Link>
+        <h1 className="text-2xl font-bold">
+          {player?.first_name} {player?.last_name} {t("vs")} {match.opponent_name || t("unknownOpponent")}
+        </h1>
+        <p className="text-slate-600">
+          {match.won == null ? "" : match.won ? `✅ ${t("won")}` : `❌ ${t("lost")}`}
+          {match.sets?.length ? ` · ${match.sets.join("  ")}` : ""}
+          {match.opponent_ranking ? ` · ${t("opponentRanking")}: ${match.opponent_ranking}` : ""}
+        </p>
+      </div>
+      <Flash msg={msg} />
+
+      <section id="ratings" className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("ratings")}</h2>
+        {canRate ? (
+          <form action={saveMatchRatings} className="flex flex-col gap-2">
+            {hidden}
+            <ul className="flex flex-col divide-y divide-slate-100">
+              {MATCH_ASPECTS.map((a) => (
+                <li key={a} className="flex flex-wrap items-center gap-2 py-2">
+                  <span className="w-28 text-sm font-medium">{t(`aspect.${a}`)}</span>
+                  <Stars name={`stars_${a}`} value={mine.get(a)?.stars} />
+                  <input
+                    name={`note_${a}`}
+                    defaultValue={mine.get(a)?.note ?? ""}
+                    placeholder={t("note")}
+                    aria-label={t("note")}
+                    className="input min-w-40 flex-1 py-1 text-sm"
+                  />
+                </li>
+              ))}
+            </ul>
+            <button className="btn-primary self-start">{tt("save")}</button>
+          </form>
+        ) : null}
+        {others.length > 0 && (
+          <ul className="flex flex-col gap-1 text-sm">
+            {others.map((r) => (
+              <li key={`${r.coach_id}:${r.aspect}`}>
+                <span className="font-medium">{t(`aspect.${r.aspect}`)}</span> <span className="text-amber-600">{"★".repeat(r.stars)}</span>
+                {r.note ? ` · ${r.note}` : ""}
+                <span className="ml-1 text-xs text-slate-500">({r.profile?.full_name ?? t("coach")})</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!canRate && !others.length && <p className="text-sm text-slate-600">{t("noRatings")}</p>}
+      </section>
+
+      <section id="notes" className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("notes")}</h2>
+        {(["good", "work_point"] as const).map((kind) => {
+          const items = noteList.filter((n) => n.kind === kind);
+          return (
+            <div key={kind} className="flex flex-col gap-1">
+              <h3 className="text-sm font-semibold">{t(`noteKind.${kind}`)}</h3>
+              {!items.length && <p className="text-sm text-slate-500">–</p>}
+              <ul className="flex flex-col gap-1 text-sm">
+                {items.map((n) => (
+                  <li key={n.id} className="flex items-center justify-between gap-2">
+                    <span>
+                      {n.text}
+                      {n.exercise && (
+                        <Link href={`/exercises/${n.exercise.id}`} className="ml-1 text-brand hover:underline">
+                          → {t("exercise")} {exerciseLabel(n.exercise)}
+                        </Link>
+                      )}
+                    </span>
+                    {canRate && (
+                      <form action={deleteMatchNote}>
+                        {hidden}
+                        <input type="hidden" name="note_id" value={n.id} />
+                        <button className="text-xs text-red-700 hover:underline">{t("remove")}</button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+        {canRate && (
+          <form action={addMatchNote} className="grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2">
+            {hidden}
+            <label className={label}>
+              {t("noteKindLabel")}
+              <select name="kind" defaultValue="work_point" className="input">
+                <option value="good">{t("noteKind.good")}</option>
+                <option value="work_point">{t("noteKind.work_point")}</option>
+              </select>
+            </label>
+            <label className={label}>
+              {t("linkExercise")}
+              <select name="exercise_id" defaultValue="" className="input">
+                <option value="">–</option>
+                {(exercises ?? []).map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {exerciseLabel(e)}
+                    {e.number != null && e.title ? ` · ${e.title}` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={`${label} sm:col-span-2`}>
+              {t("noteText")}
+              <input name="text" required className="input" />
+            </label>
+            <button className="btn-secondary self-start">{t("addNote")}</button>
+          </form>
+        )}
+      </section>
+
+      {canRate && (
+        <details className="card">
+          <summary className="cursor-pointer font-semibold">{t("editMatch")}</summary>
+          <form action={updateMatch} className="mt-3 grid gap-3 sm:grid-cols-2">
+            {hidden}
+            <label className={label}>
+              {t("opponent")}
+              <input name="opponent_name" defaultValue={match.opponent_name ?? ""} className="input" />
+            </label>
+            <label className={label}>
+              {t("opponentRanking")}
+              <input name="opponent_ranking" defaultValue={match.opponent_ranking ?? ""} className="input" />
+            </label>
+            <label className={label}>
+              {t("sets")}
+              <input name="sets" defaultValue={(match.sets ?? []).join(" ")} className="input" />
+            </label>
+            <label className={label}>
+              {t("result")}
+              <select name="result" defaultValue={match.won == null ? "" : match.won ? "won" : "lost"} className="input">
+                <option value="">{t("resultFromSets")}</option>
+                <option value="won">{t("won")}</option>
+                <option value="lost">{t("lost")}</option>
+              </select>
+            </label>
+            <button className="btn-secondary self-start">{tt("save")}</button>
+          </form>
+          <form action={deleteMatch} className="mt-4 border-t border-slate-100 pt-3">
+            {hidden}
+            <button className="btn-secondary text-red-700">{t("deleteMatch")}</button>
+          </form>
+        </details>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,176 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { EVENT_KINDS as KINDS, MATCH_ASPECTS } from "@/lib/matches";
+
+// Interclub and tournament days, the selected players, their matches and the coach's
+// ratings. The database rules decide who may (club manager, club coach, event coach).
+
+async function client() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/login");
+  return { supabase, userId: data.user.id };
+}
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+function to(path: string, msg: string, anchor = ""): never {
+  revalidatePath(path);
+  redirect(`${path}?msg=${msg}${anchor}`);
+}
+
+// "11-8 9-11 11-6" or "11-8, 9-11" → ["11-8","9-11","11-6"]; who won follows from the sets.
+function parseSets(raw: string) {
+  const sets = raw
+    .split(/[\s,;]+/)
+    .map((s) => s.trim())
+    .filter((s) => /^\d{1,2}-\d{1,2}$/.test(s));
+  const won = sets.filter((s) => {
+    const [a, b] = s.split("-").map(Number);
+    return a > b;
+  }).length;
+  return { sets, wonSets: won, lostSets: sets.length - won };
+}
+
+export async function createEvent(formData: FormData) {
+  const { supabase, userId } = await client();
+  const kind = str(formData, "kind");
+  const name = str(formData, "name");
+  const date = str(formData, "date");
+  const clubId = str(formData, "club_id");
+  if (!name || !date || !clubId || !(KINDS as readonly string[]).includes(kind)) to("/matches/new", "missing");
+  const { data, error } = await supabase
+    .from("event")
+    .insert({ club_id: clubId, kind, name, date, location: str(formData, "location") || null, created_by: userId })
+    .select("id")
+    .single();
+  if (error || !data) to("/matches/new", error?.code === "42501" ? "notAllowed" : "error");
+  to(`/matches/${data.id}`, "eventCreated");
+}
+
+export async function updateEvent(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "event_id");
+  const kind = str(formData, "kind");
+  if (!str(formData, "name") || !str(formData, "date") || !(KINDS as readonly string[]).includes(kind)) to(`/matches/${id}`, "missing");
+  const { error } = await supabase
+    .from("event")
+    .update({ kind, name: str(formData, "name"), date: str(formData, "date"), location: str(formData, "location") || null })
+    .eq("id", id);
+  to(`/matches/${id}`, error ? "error" : "saved");
+}
+
+export async function deleteEvent(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "event_id");
+  const { error } = await supabase.from("event").delete().eq("id", id);
+  if (error) to(`/matches/${id}`, "error");
+  to("/matches", "removed");
+}
+
+export async function setEventPlayers(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "event_id");
+  const chosen = new Set(formData.getAll("player_id").map(String));
+  const { data: current } = await supabase.from("event_player").select("player_id").eq("event_id", id);
+  const have = new Set((current ?? []).map((r) => r.player_id as string));
+  const add = [...chosen].filter((p) => !have.has(p)).map((player_id) => ({ event_id: id, player_id }));
+  const remove = [...have].filter((p) => !chosen.has(p));
+  let error = null;
+  if (add.length) ({ error } = await supabase.from("event_player").insert(add));
+  if (!error && remove.length) ({ error } = await supabase.from("event_player").delete().eq("event_id", id).in("player_id", remove));
+  to(`/matches/${id}`, error ? "error" : "saved", "#players");
+}
+
+export async function addMatch(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "event_id");
+  const playerId = str(formData, "player_id");
+  if (!playerId) to(`/matches/${id}`, "missing", "#matches");
+  const { sets, wonSets, lostSets } = parseSets(str(formData, "sets"));
+  const result = str(formData, "result");
+  const won = result === "won" ? true : result === "lost" ? false : sets.length ? wonSets > lostSets : null;
+  const { data, error } = await supabase
+    .from("match")
+    .insert({
+      event_id: id,
+      player_id: playerId,
+      opponent_name: str(formData, "opponent_name") || null,
+      opponent_ranking: str(formData, "opponent_ranking") || null,
+      sets,
+      won,
+    })
+    .select("id")
+    .single();
+  if (error || !data) to(`/matches/${id}`, "error", "#matches");
+  to(`/matches/${id}/m/${data.id}`, "matchAdded");
+}
+
+export async function updateMatch(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "event_id");
+  const matchId = str(formData, "match_id");
+  const { sets, wonSets, lostSets } = parseSets(str(formData, "sets"));
+  const result = str(formData, "result");
+  const won = result === "won" ? true : result === "lost" ? false : sets.length ? wonSets > lostSets : null;
+  const { error } = await supabase
+    .from("match")
+    .update({
+      opponent_name: str(formData, "opponent_name") || null,
+      opponent_ranking: str(formData, "opponent_ranking") || null,
+      sets,
+      won,
+    })
+    .eq("id", matchId);
+  to(`/matches/${id}/m/${matchId}`, error ? "error" : "saved");
+}
+
+export async function deleteMatch(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "event_id");
+  const { error } = await supabase.from("match").delete().eq("id", str(formData, "match_id"));
+  to(`/matches/${id}`, error ? "error" : "removed", "#matches");
+}
+
+export async function saveMatchRatings(formData: FormData) {
+  const { supabase, userId } = await client();
+  const id = str(formData, "event_id");
+  const matchId = str(formData, "match_id");
+  const rows = MATCH_ASPECTS.map((aspect) => ({
+    aspect,
+    stars: Number(str(formData, `stars_${aspect}`)),
+    note: str(formData, `note_${aspect}`) || null,
+  }));
+  const keep = rows.filter((r) => Number.isInteger(r.stars) && r.stars >= 1 && r.stars <= 5);
+  const drop = rows.filter((r) => !keep.includes(r)).map((r) => r.aspect);
+  let error = null;
+  if (keep.length)
+    ({ error } = await supabase
+      .from("match_rating")
+      .upsert(keep.map((r) => ({ ...r, match_id: matchId, coach_id: userId })), { onConflict: "match_id,coach_id,aspect" }));
+  if (!error && drop.length)
+    ({ error } = await supabase.from("match_rating").delete().eq("match_id", matchId).eq("coach_id", userId).in("aspect", drop));
+  to(`/matches/${id}/m/${matchId}`, error ? "error" : "saved", "#ratings");
+}
+
+export async function addMatchNote(formData: FormData) {
+  const { supabase, userId } = await client();
+  const id = str(formData, "event_id");
+  const matchId = str(formData, "match_id");
+  const kind = str(formData, "kind");
+  const text = str(formData, "text");
+  if (!text || !["good", "work_point"].includes(kind)) to(`/matches/${id}/m/${matchId}`, "missing", "#notes");
+  const { error } = await supabase
+    .from("match_note")
+    .insert({ match_id: matchId, kind, text, exercise_id: str(formData, "exercise_id") || null, created_by: userId });
+  to(`/matches/${id}/m/${matchId}`, error ? "error" : "saved", "#notes");
+}
+
+export async function deleteMatchNote(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "event_id");
+  const matchId = str(formData, "match_id");
+  const { error } = await supabase.from("match_note").delete().eq("id", str(formData, "note_id"));
+  to(`/matches/${id}/m/${matchId}`, error ? "error" : "removed", "#notes");
+}
