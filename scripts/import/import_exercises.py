@@ -31,6 +31,8 @@ import json
 import os
 import re
 import sys
+import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -377,24 +379,54 @@ def write_database(exercises: list[Exercise], database_url: str) -> None:
         conn.commit()
 
 
+def supabase_base_url(url: str) -> str:
+    """Keep only scheme and host, so a pasted ".../rest/v1/" still works."""
+    parts = urllib.parse.urlsplit(url.strip())
+    if not parts.scheme or not parts.netloc:
+        raise SystemExit(f"SUPABASE_URL lijkt niet geldig (verwacht https://<project>.supabase.co), kreeg: {parts.netloc or '?'}")
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def storage_request(method: str, url: str, service_key: str, data: bytes | None = None,
+                    headers: dict | None = None) -> tuple[int, str]:
+    req = urllib.request.Request(url, data=data, method=method, headers={
+        "Authorization": f"Bearer {service_key}",
+        "apikey": service_key,
+        **(headers or {}),
+    })
+    try:
+        with urllib.request.urlopen(req) as resp:
+            return resp.status, resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as err:
+        return err.code, err.read().decode("utf-8", "replace")
+
+
+def ensure_bucket(base: str, service_key: str) -> None:
+    status, body = storage_request("GET", f"{base}/storage/v1/bucket/drawings", service_key)
+    if status == 200:
+        return
+    print(f"Bucket 'drawings' niet gevonden (HTTP {status}: {body[:200]}); wordt aangemaakt.")
+    status, body = storage_request(
+        "POST", f"{base}/storage/v1/bucket", service_key,
+        data=json.dumps({"id": "drawings", "name": "drawings", "public": True}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    if status >= 300 and "already exists" not in body.lower():
+        raise SystemExit(f"Bucket aanmaken mislukt: HTTP {status}: {body[:300]}")
+
+
 def upload_drawings(drawings_dir: Path, supabase_url: str, service_key: str) -> int:
+    base = supabase_base_url(supabase_url)
+    ensure_bucket(base, service_key)
     count = 0
     for file in sorted(drawings_dir.glob("*.webp")):
-        req = urllib.request.Request(
-            f"{supabase_url.rstrip('/')}/storage/v1/object/drawings/{file.name}",
+        status, body = storage_request(
+            "POST", f"{base}/storage/v1/object/drawings/{file.name}", service_key,
             data=file.read_bytes(),
-            method="POST",
-            headers={
-                "Authorization": f"Bearer {service_key}",
-                "apikey": service_key,
-                "Content-Type": "image/webp",
-                "x-upsert": "true",
-                "Cache-Control": "max-age=31536000",
-            },
+            headers={"Content-Type": "image/webp", "x-upsert": "true", "Cache-Control": "max-age=31536000"},
         )
-        with urllib.request.urlopen(req) as resp:
-            if resp.status >= 300:
-                raise RuntimeError(f"upload {file.name}: HTTP {resp.status}")
+        if status >= 300:
+            raise SystemExit(f"Opladen van {file.name} mislukt: HTTP {status}: {body[:300]}")
         count += 1
     return count
 
@@ -407,6 +439,7 @@ def main() -> int:
     parser.add_argument("--supabase-url", default=os.environ.get("SUPABASE_URL"))
     parser.add_argument("--service-role-key", default=os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
     parser.add_argument("--parse-only", action="store_true", help="ignore database and storage settings")
+    parser.add_argument("--skip-database", action="store_true", help="only upload the drawings")
     args = parser.parse_args()
 
     drawings_dir = args.out / "drawings"
@@ -432,7 +465,7 @@ def main() -> int:
 
     if args.parse_only:
         return 0
-    if args.database_url:
+    if args.database_url and not args.skip_database:
         write_database(exercises, args.database_url)
         print("Database bijgewerkt.")
     if args.supabase_url and args.service_role_key:
