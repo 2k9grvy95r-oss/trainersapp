@@ -29,7 +29,11 @@
     "myTrainings": "My trainings",
     "myTrainingsText": "Prepare and give upcoming trainings",
     "exerciseBank": "Exercise bank",
-    "exerciseBankText": "Search and filter all exercise cards"
+    "exerciseBankText": "Search and filter all exercise cards",
+    "clubs": "Clubs",
+    "clubsText": "Create clubs and appoint club managers",
+    "myClub": "My club",
+    "myClubText": "Manage groups, trainers and players"
   },
   "trainings": {
     "title": "My trainings",
@@ -55,7 +59,10 @@
     "language": "Language",
     "profiles": "My profiles",
     "noProfiles": "No profiles yet.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "management": "Management",
+    "allClubs": "All clubs (admin)",
+    "manageClub": "Manage {club}"
   },
   "roles": {
     "admin": "Admin",
@@ -134,5 +141,79 @@
       "long_backspin": "Long serve (backspin)",
       "long_topspin": "Long serve (topspin)"
     }
+  },
+  "admin": {
+    "title": "Clubs",
+    "newClub": "New club",
+    "clubName": "Club name",
+    "province": "Province",
+    "city": "Town",
+    "tabtCode": "TabT code (e.g. L029)",
+    "create": "Create club",
+    "clubs": "{count, plural, one {# club} other {# clubs}}",
+    "noClubs": "No clubs yet."
+  },
+  "club": {
+    "groups": "Groups this season",
+    "noGroups": "No groups yet.",
+    "groupName": "Group name",
+    "groupKind": "Group type",
+    "addGroup": "Add group",
+    "playerCount": "{count, plural, one {# player} other {# players}}",
+    "staff": "People with a role",
+    "noStaff": "Nobody has a role in this club yet.",
+    "invitations": "Invitations (not logged in yet)",
+    "withdraw": "Withdraw",
+    "email": "Email address",
+    "role": "Role",
+    "addPerson": "Add",
+    "inviteHelp": "If this person has no account yet, they get the role the first time they log in to the app with this email address. Send them the app's address.",
+    "remove": "Remove",
+    "players": "Players ({count})",
+    "noPlayers": "No players yet.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "birthDate": "Date of birth",
+    "ranking": "Ranking",
+    "memberNumber": "Member number",
+    "leftHanded": "Left-handed",
+    "addPlayer": "Add player",
+    "deactivate": "Set inactive",
+    "activate": "Set active"
+  },
+  "group": {
+    "back": "Groups",
+    "trainers": "Trainers",
+    "noTrainers": "No trainer yet.",
+    "chooseTrainer": "Choose a trainer",
+    "noTrainerChoices": "Add trainers to the club first to choose them here.",
+    "players": "Players ({count})",
+    "noPlayers": "No players in this group yet.",
+    "choosePlayer": "Choose a player",
+    "noPlayerChoices": "All active club players are already in this group, or the club has no players yet.",
+    "add": "Add",
+    "remove": "Remove",
+    "settings": "Settings",
+    "name": "Name",
+    "kind": "Type",
+    "save": "Save",
+    "delete": "Delete group",
+    "deleteConfirm": "The group and its links to players and trainers will be removed.",
+    "deleteYes": "Yes, delete"
+  },
+  "flash": {
+    "saved": "Saved.",
+    "removed": "Removed.",
+    "clubCreated": "The club was created. Now add a club manager.",
+    "groupCreated": "The group was created.",
+    "roleAssigned": "The role was assigned.",
+    "invited": "Invitation saved. The role becomes active when this person first logs in.",
+    "playerAdded": "Player added.",
+    "error": "That didn't work. Please try again.",
+    "missing": "Fill in all required fields.",
+    "duplicate": "This already exists.",
+    "invalidEmail": "This email address is not valid.",
+    "notAllowed": "You are not allowed to do this.",
+    "noSeason": "No current season has been set."
   }
 }

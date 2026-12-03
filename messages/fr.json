@@ -29,7 +29,11 @@
     "myTrainings": "Mes entraînements",
     "myTrainingsText": "Préparer et donner les prochains entraînements",
     "exerciseBank": "Banque d'exercices",
-    "exerciseBankText": "Rechercher et filtrer toutes les fiches"
+    "exerciseBankText": "Rechercher et filtrer toutes les fiches",
+    "clubs": "Clubs",
+    "clubsText": "Créer des clubs et désigner les responsables",
+    "myClub": "Mon club",
+    "myClubText": "Gérer groupes, entraîneurs et joueurs"
   },
   "trainings": {
     "title": "Mes entraînements",
@@ -55,7 +59,10 @@
     "language": "Langue",
     "profiles": "Mes profils",
     "noProfiles": "Pas encore de profils.",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "management": "Gestion",
+    "allClubs": "Tous les clubs (admin)",
+    "manageClub": "Gérer {club}"
   },
   "roles": {
     "admin": "Admin",
@@ -134,5 +141,79 @@
       "long_backspin": "Service long (coupé)",
       "long_topspin": "Service long (lifté)"
     }
+  },
+  "admin": {
+    "title": "Clubs",
+    "newClub": "Nouveau club",
+    "clubName": "Nom du club",
+    "province": "Province",
+    "city": "Commune",
+    "tabtCode": "Code TabT (p. ex. H123)",
+    "create": "Créer le club",
+    "clubs": "{count, plural, one {# club} other {# clubs}}",
+    "noClubs": "Pas encore de clubs."
+  },
+  "club": {
+    "groups": "Groupes de la saison",
+    "noGroups": "Pas encore de groupes.",
+    "groupName": "Nom du groupe",
+    "groupKind": "Type de groupe",
+    "addGroup": "Ajouter le groupe",
+    "playerCount": "{count, plural, one {# joueur} other {# joueurs}}",
+    "staff": "Personnes avec un rôle",
+    "noStaff": "Personne n'a encore de rôle dans ce club.",
+    "invitations": "Invitations (pas encore connecté)",
+    "withdraw": "Retirer",
+    "email": "Adresse e-mail",
+    "role": "Rôle",
+    "addPerson": "Ajouter",
+    "inviteHelp": "Si cette personne n'a pas encore de compte, elle reçoit le rôle dès sa première connexion à l'application avec cette adresse. Envoyez-lui l'adresse de l'application.",
+    "remove": "Supprimer",
+    "players": "Joueurs ({count})",
+    "noPlayers": "Pas encore de joueurs.",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "birthDate": "Date de naissance",
+    "ranking": "Classement",
+    "memberNumber": "Numéro d'affiliation",
+    "leftHanded": "Gaucher",
+    "addPlayer": "Ajouter le joueur",
+    "deactivate": "Rendre inactif",
+    "activate": "Réactiver"
+  },
+  "group": {
+    "back": "Groupes",
+    "trainers": "Entraîneurs",
+    "noTrainers": "Pas encore d'entraîneur.",
+    "chooseTrainer": "Choisir un entraîneur",
+    "noTrainerChoices": "Ajoutez d'abord des entraîneurs au club pour les choisir ici.",
+    "players": "Joueurs ({count})",
+    "noPlayers": "Pas encore de joueurs dans ce groupe.",
+    "choosePlayer": "Choisir un joueur",
+    "noPlayerChoices": "Tous les joueurs actifs du club sont déjà dans ce groupe, ou le club n'a pas encore de joueurs.",
+    "add": "Ajouter",
+    "remove": "Supprimer",
+    "settings": "Paramètres",
+    "name": "Nom",
+    "kind": "Type",
+    "save": "Enregistrer",
+    "delete": "Supprimer le groupe",
+    "deleteConfirm": "Le groupe et ses liens avec joueurs et entraîneurs disparaissent.",
+    "deleteYes": "Oui, supprimer"
+  },
+  "flash": {
+    "saved": "Enregistré.",
+    "removed": "Supprimé.",
+    "clubCreated": "Le club est créé. Ajoutez maintenant un responsable de club.",
+    "groupCreated": "Le groupe est créé.",
+    "roleAssigned": "Le rôle est attribué.",
+    "invited": "Invitation enregistrée. Le rôle devient actif à la première connexion de cette personne.",
+    "playerAdded": "Joueur ajouté.",
+    "error": "Cela n'a pas fonctionné. Réessayez.",
+    "missing": "Remplissez tous les champs obligatoires.",
+    "duplicate": "Cela existe déjà.",
+    "invalidEmail": "Cette adresse e-mail n'est pas valable.",
+    "notAllowed": "Vous n'avez pas les droits pour cela.",
+    "noSeason": "Aucune saison en cours n'est définie."
   }
 }

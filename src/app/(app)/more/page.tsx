@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { getContexts } from "@/lib/context";
@@ -10,6 +11,8 @@ export default async function MorePage() {
   const { supabase, user } = await requireUser();
   const contexts = await getContexts(supabase);
   const { data: profile } = await supabase.from("profile").select("full_name, email").eq("id", user!.id).single();
+  const isAdmin = contexts.some((c) => c.role === "admin");
+  const managedClubs = contexts.filter((c) => c.role === "club_manager" && c.scope_id);
 
   return (
     <div className="flex flex-col gap-4">
@@ -23,6 +26,28 @@ export default async function MorePage() {
           <button className="btn-secondary">{t("save")}</button>
         </form>
       </section>
+
+      {(isAdmin || managedClubs.length > 0) && (
+        <section className="card flex flex-col gap-2">
+          <h2 className="font-semibold">{t("management")}</h2>
+          <ul className="flex flex-col gap-1">
+            {isAdmin && (
+              <li>
+                <Link href="/admin" className="text-brand hover:underline">
+                  {t("allClubs")}
+                </Link>
+              </li>
+            )}
+            {managedClubs.map((c) => (
+              <li key={c.scope_id}>
+                <Link href={`/clubs/${c.scope_id}`} className="text-brand hover:underline">
+                  {t("manageClub", { club: c.scope_name })}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card flex flex-col gap-2">
         <h2 className="font-semibold">{t("language")}</h2>
