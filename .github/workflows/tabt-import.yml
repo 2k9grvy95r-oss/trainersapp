@@ -1,6 +1,6 @@
 # Clubs and players from TabT (VTTL + AFTT).
 # By hand: Actions > "TabT inladen" > Run workflow. Also runs every night at 03:30 (Belgian winter time 04:30)
-# with the defaults: all clubs, and the players of clubs that use the app.
+# with the defaults: all clubs and all their players.
 name: TabT inladen
 
 on:
@@ -14,8 +14,8 @@ on:
       players:
         description: "Spelers ophalen van: none = geen, app_clubs = clubs die de app gebruiken, all = alle clubs"
         type: choice
-        options: [app_clubs, none, all]
-        default: app_clubs
+        options: [all, app_clubs, none]
+        default: all
       clubs:
         description: "Enkel deze clubcodes, gescheiden door komma's (leeg = alle)"
         type: string
@@ -49,7 +49,7 @@ jobs:
           TABT_ACCOUNT: ${{ secrets.TABT_ACCOUNT }}
           TABT_PASSWORD: ${{ secrets.TABT_PASSWORD }}
           FEDERATION: ${{ inputs.federation || 'both' }}
-          PLAYERS: ${{ inputs.players || 'app_clubs' }}
+          PLAYERS: ${{ inputs.players || 'all' }}
           CLUBS: ${{ inputs.clubs }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |

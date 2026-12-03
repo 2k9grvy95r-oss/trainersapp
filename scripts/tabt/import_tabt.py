@@ -13,7 +13,8 @@ What it does:
     (birth date, play style, left-handed) is kept unless TabT returns a value.
   * Players are never deleted. Players that are no longer listed are only counted in the report.
 
-Privacy: by default players are only fetched for clubs that use the app (have at least one role).
+Privacy: names, rankings and clubs are public in TabT. Only club staff and the player's own trainers
+see more than name, club and ranking in the app (row level security).
 Birth dates are only returned by TabT for accounts with administrative rights; without a birth
 date the app treats a player as a minor (safest default).
 
@@ -51,21 +52,28 @@ PREFIX_TO_PROVINCE = {
 }
 
 # Fallback on the TabT category name of the club.
-NAME_TO_PROVINCE = [
-    ("antwerp", "ANT"),
+NAME_TO_PROVINCE = [  # checked in this order, so "brabant wallon" wins over "bruxelles"
+    ("luxemb", "LUX"),       # Luxembourg / Luxemburg (before "limburg"-like codes)
     ("limburg", "LIM"),
-    ("oost-vlaanderen", "OVL"),
-    ("west-vlaanderen", "WVL"),
+    ("antwerp", "ANT"),
+    ("oost-vl", "OVL"),
+    ("o.-vl", "OVL"),
+    ("west-vl", "WVL"),
+    ("w.-vl", "WVL"),
     ("vlaams-brabant", "VBR"),
+    ("vlaams brabant", "VBR"),
+    ("vl.-b", "VBR"),
+    ("brabant wallon", "BBW"),
+    ("waals-brabant", "BBW"),
     ("brussel", "VBR"),
+    ("bruxelles", "BBW"),
     ("hainaut", "HAI"),
     ("henegouwen", "HAI"),
     ("liège", "LIE"),
     ("liege", "LIE"),
+    ("luik", "LIE"),
     ("namur", "NAM"),
-    ("luxembourg", "LUX"),
-    ("brabant wallon", "BBW"),
-    ("bruxelles", "BBW"),
+    ("namen", "NAM"),
 ]
 
 
@@ -82,6 +90,7 @@ class Report:
     players_not_listed: int = 0
     errors: list[str] = field(default_factory=list)
     with_credentials: bool = False
+    categories: dict = field(default_factory=dict)  # (TabT category name, province code) -> clubs
 
     def markdown(self, dry_run: bool) -> str:
         lines = [
@@ -100,6 +109,10 @@ class Report:
             f"| Bijgewerkte spelers | {self.players_updated} |",
             f"| Spelers in de app die niet meer in TabT staan | {self.players_not_listed} |",
         ]
+        if self.categories:
+            lines += ["", "| TabT-categorie | Provincie in de app | Clubs |", "| --- | --- | ---: |"]
+            for (cat, prov), n in sorted(self.categories.items()):
+                lines.append(f"| {cat} | {prov} | {n} |")
         if self.clubs_unmatched:
             lines += ["", "Clubs zonder provincie: " + ", ".join(self.clubs_unmatched[:50])]
         if self.errors:
@@ -107,14 +120,18 @@ class Report:
         return "\n".join(lines) + "\n"
 
 
-def province_for(code: str, category_name: str | None) -> str | None:
-    m = re.match(r"^([A-Z]+)", code.upper())
-    if m and m.group(1) in PREFIX_TO_PROVINCE:
-        return PREFIX_TO_PROVINCE[m.group(1)]
+def province_for(code: str, category_name: str | None, wing: str | None = None) -> str | None:
+    """The province of a club: the TabT category name first (it names the province),
+    the club code prefix only as a fallback. Brussels follows the wing (VTTL -> VBR, AFTT -> BBW)."""
     name = (category_name or "").lower()
+    if ("brussel" in name or "bruxelles" in name) and "brabant" not in name and wing:
+        return "VBR" if wing == "VTTL" else "BBW"
     for needle, prov in NAME_TO_PROVINCE:
         if needle in name:
             return prov
+    m = re.match(r"^([A-Z]+)", code.upper())
+    if m and m.group(1) in PREFIX_TO_PROVINCE:
+        return PREFIX_TO_PROVINCE[m.group(1)]
     return None
 
 
@@ -221,7 +238,10 @@ def run(args) -> Report:
                 seen_codes.add(code)
                 report.clubs_seen += 1
                 name = (get(c, "LongName") or get(c, "Name") or code).strip()
-                prov_code = province_for(code, get(c, "CategoryName"))
+                category = str(get(c, "CategoryName") or "?")
+                prov_code = province_for(code, category, fed)
+                key = (category, prov_code or "-")
+                report.categories[key] = report.categories.get(key, 0) + 1
                 if not prov_code or prov_code not in provinces:
                     report.clubs_unmatched.append(f"{code} ({get(c, 'CategoryName')})")
                     continue
@@ -308,8 +328,8 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--database-url", default=os.environ.get("DATABASE_URL"))
     p.add_argument("--federation", choices=["VTTL", "AFTT", "both"], default="both")
-    p.add_argument("--players", choices=["none", "app_clubs", "all"], default="app_clubs",
-                   help="Players of no clubs, of clubs that use the app (default), or of all clubs")
+    p.add_argument("--players", choices=["none", "app_clubs", "all"], default="all",
+                   help="Players of no clubs, of clubs that use the app, or of all clubs (default)")
     p.add_argument("--clubs", help="Only these club codes, comma separated (e.g. L029,A123)")
     p.add_argument("--vttl-wsdl", help=f"Default {ENDPOINTS['VTTL']}")
     p.add_argument("--aftt-wsdl", help=f"Default {ENDPOINTS['AFTT']}")
