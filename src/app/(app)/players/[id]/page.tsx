@@ -10,6 +10,7 @@ import { setPlayerLogin } from "../../clubs/actions";
 import { openDirectChat } from "../../chat/actions";
 import { AuditTrail } from "@/components/audit-trail";
 import { PlayerTracking } from "@/components/player-tracking";
+import { PlayerAnalysis } from "@/components/player-analysis";
 
 type Guardian = {
   id: string;
@@ -187,6 +188,8 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
           <p className="text-xs text-slate-500">{t("consentHelp")}</p>
         </section>
       )}
+
+      {details && <PlayerAnalysis supabase={supabase} playerId={id} staff={access === "staff"} />}
 
       {details && <PlayerTracking supabase={supabase} playerId={id} access={access as string | null} />}
 

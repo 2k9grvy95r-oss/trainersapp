@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { CardBadge } from "@/components/card-badge";
 import { TrainingParams } from "@/components/training-params";
+import { focusName } from "@/components/player-analysis";
 import { CARD_TYPES, exerciseLabel, withTranslations, type ExerciseRow } from "@/lib/exercises";
 import { BLOCK_GOALS, groupPlayers, loadTraining, rotation, themeName, TRAINING_STATUS } from "@/lib/trainings";
 import {
@@ -43,6 +44,33 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
     supabase.from("theme").select("id, name_nl, name_fr, name_en").order("name_nl"),
     groupPlayers(supabase, training.group_id),
   ]);
+
+  // Suggestions from the group's analysis: main focus areas, and cards for the open block.
+  const pickBlock = blocks.find((b) => b.id === pick);
+  const [{ data: groupFocus }, { data: suggested }, { data: areas }] = canEdit
+    ? await Promise.all([
+        supabase.rpc("training_group_focus", { p_training: id }),
+        pick && !q && !type
+          ? supabase.rpc("suggest_exercises_for_training", {
+              p_training: id,
+              p_card_type: pickBlock?.suggested_card_type ?? null,
+              p_limit: 8,
+            })
+          : Promise.resolve({ data: [] }),
+        supabase.from("focus_area").select("code, name_nl, name_fr, name_en"),
+      ])
+    : [{ data: [] }, { data: [] }, { data: [] }];
+  const focusMap = new Map(((areas ?? []) as { code: string; name_nl: string; name_fr: string; name_en: string }[]).map((f) => [f.code, f]));
+  const fname = (code: string) => focusName(focusMap.get(code), locale, code);
+  const suggestions = (suggested ?? []) as {
+    exercise_id: string;
+    number: number | null;
+    variant: string | null;
+    title: string | null;
+    card_type: string;
+    focus: string;
+    players: number;
+  }[];
 
   // Exercise picker for one block: search the bank by number or text.
   let found: (ExerciseRow & { untranslated: boolean })[] = [];
@@ -118,6 +146,19 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         </div>
       </div>
       <Flash msg={sp.msg} />
+      {canEdit && (groupFocus ?? []).length > 0 && (
+        <section className="card flex flex-col gap-1 border-amber-200 bg-amber-50">
+          <h2 className="text-sm font-semibold">{t("groupFocus")}</h2>
+          <p className="flex flex-wrap gap-2 text-sm">
+            {((groupFocus ?? []) as { code: string; players: number }[]).map((f) => (
+              <span key={f.code} className="rounded-full bg-white px-2 py-0.5">
+                🎯 {fname(f.code)} <span className="text-xs text-slate-500">({t("forPlayers", { count: f.players })})</span>
+              </span>
+            ))}
+          </p>
+          <p className="text-xs text-slate-600">{t("groupFocusHelp")}</p>
+        </section>
+      )}
 
       {canEdit && (
         <details className="card">
@@ -258,6 +299,30 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
                       </Link>
                     </form>
                     <p className="text-xs text-slate-500">{t("searchHelp")}</p>
+                    {!q && !type && suggestions.length > 0 && (
+                      <div className="flex flex-col gap-1">
+                        <h4 className="text-sm font-semibold">{t("suggestedForGroup")}</h4>
+                        <ul className="flex flex-col divide-y divide-slate-200">
+                          {suggestions.map((e) => (
+                            <li key={e.exercise_id} className="flex items-center justify-between gap-2 py-1.5">
+                              <Link href={`/exercises/${e.exercise_id}`} className="flex items-center gap-2 text-sm hover:text-brand">
+                                <CardBadge type={e.card_type} label={exerciseLabel(e)} />
+                                <span className="text-slate-600">
+                                  {e.focus === "hard_exercise" ? t("easierVariant") : fname(e.focus)}
+                                  {e.players > 1 ? ` · ${t("forPlayers", { count: e.players })}` : ""}
+                                </span>
+                              </Link>
+                              <form action={addExercise}>
+                                {hidden}
+                                <input type="hidden" name="block_id" value={b.id} />
+                                <input type="hidden" name="exercise_id" value={e.exercise_id} />
+                                <button className="text-sm text-brand hover:underline">{t("add")}</button>
+                              </form>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                     {(q || type) && !found.length && <p className="text-sm text-slate-600">{t("noResults")}</p>}
                     <ul className="flex flex-col divide-y divide-slate-200">
                       {found.map((e) => (

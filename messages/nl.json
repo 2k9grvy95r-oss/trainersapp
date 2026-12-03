@@ -116,7 +116,12 @@
     "groupHeader": "GROEP (leeftijd, klassement, aantal)",
     "ownTemplates": "Mijn sjablonen",
     "standardTemplates": "Standaard",
-    "evaluate": "Aanwezigheden en beoordelen"
+    "evaluate": "Aanwezigheden en beoordelen",
+    "suggestedForGroup": "Voorgesteld voor deze groep",
+    "easierVariant": "eenvoudiger variant",
+    "forPlayers": "{count, plural, one {# speler} other {# spelers}}",
+    "groupFocus": "Werkpunten van deze groep",
+    "groupFocusHelp": "Uit de beoordelingen en werkpunten van de spelers van de laatste 3 maanden. Bij \"+ Oefening kiezen\" in een blok zie je passende kaarten."
   },
   "groups": {
     "title": "Groepen",
@@ -679,5 +684,20 @@
       "consent_requested": "{requester} vraagt toestemming om de gegevens van {player} te bekijken.",
       "consent_expiring": "De toestemmingen voor {player} vervallen over {days} dagen. Bevestig ze opnieuw."
     }
+  },
+  "analysis": {
+    "title": "Analyse en voorstellen",
+    "help": "Op basis van de beoordelingen van de laatste 3 maanden: trainingen, wedstrijden, tornooien en werkpunten van de coach.",
+    "empty": "Nog te weinig beoordelingen voor een analyse.",
+    "trendHelp": "↗ ↘ → vergelijkt met de 3 maanden ervoor.",
+    "focus": "Werkpunten",
+    "weakAspect": "{aspect} scoort laag",
+    "hardCard": "oefening {card} gaat moeilijk",
+    "hard": "Moeilijke oefeningen",
+    "strong": "Sterke oefeningen",
+    "workPoints": "Opmerkingen van trainer en coach",
+    "suggestions": "Voorgestelde oefeningen",
+    "easierVariant": "eenvoudiger variant van een moeilijke oefening",
+    "addToTraining": "Toevoegen"
   }
 }
