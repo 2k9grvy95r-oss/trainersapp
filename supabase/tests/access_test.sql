@@ -612,4 +612,39 @@ exception when insufficient_privilege then raise notice 'ok: purge only from the
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- Attendance, ratings, absences, injuries
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+insert into public.absence (player_id, from_date, to_date, reason, reported_by)
+values ('20000000-0000-0000-0000-000000000001', current_date, current_date, 'illness', '00000000-0000-0000-0000-000000000006');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer sees the reported absence', (select count(*) from public.absence where player_id = '20000000-0000-0000-0000-000000000001'), 1);
+insert into public.attendance (training_id, player_id, status) values
+  ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'excused'),
+  ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'present')
+on conflict (training_id, player_id) do update set status = excluded.status;
+insert into public.player_aspect_rating (player_id, rated_by, training_id, aspect, stars)
+values ('20000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000001', 'mental', 4);
+delete from public.player_aspect_rating where training_id = '40000000-0000-0000-0000-000000000001' and rated_by = '00000000-0000-0000-0000-000000000002';
+insert into public.player_aspect_rating (player_id, rated_by, training_id, aspect, stars)
+values ('20000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000001', 'mental', 5);
+reset role;
+select pg_temp.expect('evaluation changes are audited',
+  (select count(*) from public.audit_log where action = 'UPDATE_EVALUATION' and player_id = '20000000-0000-0000-0000-000000000002'), 3);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('adult player sees own rating', (select count(*) from public.player_aspect_rating), 1);
+select pg_temp.expect('adult player sees own attendance', (select count(*) from public.attendance), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000013');
+do $$ begin
+  insert into public.attendance (training_id, player_id, status)
+  values ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'absent')
+  on conflict (training_id, player_id) do update set status = excluded.status;
+  raise exception 'FAILED: other trainer changed attendance';
+exception when insufficient_privilege then raise notice 'ok: other trainer cannot change attendance';
+end $$;
+reset role;
+
 \echo 'All access tests passed.'

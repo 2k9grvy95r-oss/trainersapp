@@ -113,7 +113,8 @@
     "uur": "UUR",
     "groupHeader": "GROEP (leeftijd, klassement, aantal)",
     "ownTemplates": "Mijn sjablonen",
-    "standardTemplates": "Standaard"
+    "standardTemplates": "Standaard",
+    "evaluate": "Aanwezigheden en beoordelen"
   },
   "groups": {
     "title": "Groepen",
@@ -146,7 +147,9 @@
     "newPassword": "Nieuw wachtwoord",
     "repeatPassword": "Herhaal wachtwoord",
     "setPassword": "Wachtwoord bewaren",
-    "regions": "Provincies en vleugels"
+    "regions": "Provincies en vleugels",
+    "myPlayers": "Mijn spelersprofiel",
+    "myPlayersHelp": "Afmelden, blessures en je evolutie."
   },
   "roles": {
     "admin": "Admin",
@@ -341,7 +344,8 @@
     "templateSaved": "Je sjabloon is bewaard.",
     "erasureRequested": "Je aanvraag is verstuurd naar de clubverantwoordelijke.",
     "erasureCancelled": "De verwijdering is geannuleerd.",
-    "erasureConfirmed": "Bevestigd: de speler is verborgen en wordt na 30 dagen definitief verwijderd."
+    "erasureConfirmed": "Bevestigd: de speler is verborgen en wordt na 30 dagen definitief verwijderd.",
+    "absenceReported": "De afmelding is doorgegeven aan de trainers."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -497,5 +501,66 @@
       "ERASURE_CANCELLED": "Verwijdering geannuleerd",
       "ANONYMIZED": "Geanonimiseerd"
     }
+  },
+  "evaluate": {
+    "title": "Aanwezigheden en beoordelen",
+    "attendance": "Aanwezigheden",
+    "noPlayers": "Deze groep heeft nog geen spelers.",
+    "reported": "afgemeld: {reason}",
+    "remark": "Opmerking",
+    "note": "Notitie",
+    "howWasExercise": "Hoe ging de oefening?",
+    "difficulty": "Moeilijkheid",
+    "difficultyValue": {
+      "too_easy": "Te makkelijk",
+      "ok": "Goed",
+      "too_hard": "Te moeilijk"
+    },
+    "attendanceFirst": "Bewaar eerst de aanwezigheden; enkel aanwezige spelers krijgen een beoordeling.",
+    "aspects": "Fysiek, mentaal en gedrag",
+    "aspectsHelp": "Snelle score per speler voor deze training. Laat leeg wat je niet wil beoordelen.",
+    "aspect": {
+      "physical": "Fysiek",
+      "mental": "Mentaal",
+      "behaviour": "Gedrag"
+    },
+    "evaluation": "Evaluatie van de training",
+    "evalGood": "Wat ging goed?",
+    "evalNext": "Wat doe ik volgende keer anders?",
+    "markGiven": "Training staat op 'gegeven'",
+    "status": {
+      "present": "Aanwezig",
+      "late": "Te laat",
+      "absent": "Afwezig",
+      "excused": "Verwittigd afwezig",
+      "injured": "Geblesseerd"
+    },
+    "reason": {
+      "illness": "Ziek",
+      "injury": "Blessure",
+      "school": "School",
+      "other": "Andere"
+    }
+  },
+  "tracking": {
+    "absences": "Afmelden",
+    "noAbsences": "Geen afmeldingen gepland.",
+    "fromDate": "Van",
+    "toDate": "Tot (leeg = één dag)",
+    "reason": "Reden",
+    "report": "Afmelden",
+    "remove": "Verwijderen",
+    "injuries": "Blessures",
+    "injuriesHelp": "Enkel de speler, de ouders en de eigen trainers, hoofdtrainer en clubverantwoordelijke zien dit. Bij minderjarigen enkel met toestemming voor medische gegevens.",
+    "noInjuries": "Geen blessures.",
+    "kind": "Soort blessure (bv. enkel verstuikt)",
+    "since": "Sinds",
+    "expectedReturn": "Verwachte terugkeer",
+    "addInjury": "Blessure toevoegen",
+    "recovered": "Hersteld",
+    "activeAgain": "Toch nog niet hersteld",
+    "evolution": "Evolutie (laatste 90 dagen)",
+    "attendanceRate": "Aanwezig op {present} van {total} trainingen.",
+    "evolutionHelp": "Gemiddelde sterren per onderdeel en de laatste beoordelingen per oefening."
   }
 }

@@ -113,7 +113,8 @@
     "uur": "HEURE",
     "groupHeader": "GROUPE (âge, classement, nombre)",
     "ownTemplates": "Mes modèles",
-    "standardTemplates": "Standard"
+    "standardTemplates": "Standard",
+    "evaluate": "Présences et évaluation"
   },
   "groups": {
     "title": "Groupes",
@@ -146,7 +147,9 @@
     "newPassword": "Nouveau mot de passe",
     "repeatPassword": "Répétez le mot de passe",
     "setPassword": "Enregistrer le mot de passe",
-    "regions": "Provinces et ailes"
+    "regions": "Provinces et ailes",
+    "myPlayers": "Mon profil de joueur",
+    "myPlayersHelp": "Absences, blessures et votre évolution."
   },
   "roles": {
     "admin": "Admin",
@@ -341,7 +344,8 @@
     "templateSaved": "Votre modèle est enregistré.",
     "erasureRequested": "Votre demande a été envoyée au responsable du club.",
     "erasureCancelled": "La suppression a été annulée.",
-    "erasureConfirmed": "Confirmé : le joueur est masqué et sera définitivement supprimé après 30 jours."
+    "erasureConfirmed": "Confirmé : le joueur est masqué et sera définitivement supprimé après 30 jours.",
+    "absenceReported": "L'absence a été transmise aux entraîneurs."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -497,5 +501,66 @@
       "ERASURE_CANCELLED": "Suppression annulée",
       "ANONYMIZED": "Anonymisé"
     }
+  },
+  "evaluate": {
+    "title": "Présences et évaluation",
+    "attendance": "Présences",
+    "noPlayers": "Ce groupe n'a pas encore de joueurs.",
+    "reported": "absent signalé : {reason}",
+    "remark": "Remarque",
+    "note": "Note",
+    "howWasExercise": "Comment s'est passé l'exercice ?",
+    "difficulty": "Difficulté",
+    "difficultyValue": {
+      "too_easy": "Trop facile",
+      "ok": "Bien",
+      "too_hard": "Trop difficile"
+    },
+    "attendanceFirst": "Enregistrez d'abord les présences ; seuls les joueurs présents sont évalués.",
+    "aspects": "Physique, mental et comportement",
+    "aspectsHelp": "Score rapide par joueur pour cet entraînement. Laissez vide ce que vous ne voulez pas évaluer.",
+    "aspect": {
+      "physical": "Physique",
+      "mental": "Mental",
+      "behaviour": "Comportement"
+    },
+    "evaluation": "Évaluation de l'entraînement",
+    "evalGood": "Qu'est-ce qui a bien marché ?",
+    "evalNext": "Que ferai-je autrement la prochaine fois ?",
+    "markGiven": "L'entraînement est 'donné'",
+    "status": {
+      "present": "Présent",
+      "late": "En retard",
+      "absent": "Absent",
+      "excused": "Absent excusé",
+      "injured": "Blessé"
+    },
+    "reason": {
+      "illness": "Malade",
+      "injury": "Blessure",
+      "school": "École",
+      "other": "Autre"
+    }
+  },
+  "tracking": {
+    "absences": "Signaler une absence",
+    "noAbsences": "Aucune absence prévue.",
+    "fromDate": "Du",
+    "toDate": "Au (vide = un jour)",
+    "reason": "Raison",
+    "report": "Signaler",
+    "remove": "Supprimer",
+    "injuries": "Blessures",
+    "injuriesHelp": "Seuls le joueur, les parents et ses propres entraîneurs, l'entraîneur principal et le responsable du club voient ceci. Pour les mineurs, uniquement avec consentement pour les données médicales.",
+    "noInjuries": "Aucune blessure.",
+    "kind": "Type de blessure (p. ex. entorse de la cheville)",
+    "since": "Depuis",
+    "expectedReturn": "Retour prévu",
+    "addInjury": "Ajouter une blessure",
+    "recovered": "Rétabli",
+    "activeAgain": "Pas encore rétabli",
+    "evolution": "Évolution (90 derniers jours)",
+    "attendanceRate": "Présent à {present} entraînements sur {total}.",
+    "evolutionHelp": "Moyenne des étoiles par aspect et dernières évaluations par exercice."
   }
 }

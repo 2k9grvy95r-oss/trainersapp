@@ -113,7 +113,8 @@
     "uur": "TIME",
     "groupHeader": "GROUP (age, ranking, number)",
     "ownTemplates": "My templates",
-    "standardTemplates": "Standard"
+    "standardTemplates": "Standard",
+    "evaluate": "Attendance and ratings"
   },
   "groups": {
     "title": "Groups",
@@ -146,7 +147,9 @@
     "newPassword": "New password",
     "repeatPassword": "Repeat password",
     "setPassword": "Save password",
-    "regions": "Provinces and wings"
+    "regions": "Provinces and wings",
+    "myPlayers": "My player profile",
+    "myPlayersHelp": "Absences, injuries and your progress."
   },
   "roles": {
     "admin": "Admin",
@@ -341,7 +344,8 @@
     "templateSaved": "Your template was saved.",
     "erasureRequested": "Your request was sent to the club manager.",
     "erasureCancelled": "The deletion was cancelled.",
-    "erasureConfirmed": "Confirmed: the player is hidden and will be deleted for good after 30 days."
+    "erasureConfirmed": "Confirmed: the player is hidden and will be deleted for good after 30 days.",
+    "absenceReported": "The absence was passed on to the trainers."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -497,5 +501,66 @@
       "ERASURE_CANCELLED": "Erasure cancelled",
       "ANONYMIZED": "Anonymised"
     }
+  },
+  "evaluate": {
+    "title": "Attendance and ratings",
+    "attendance": "Attendance",
+    "noPlayers": "This group has no players yet.",
+    "reported": "reported absent: {reason}",
+    "remark": "Remark",
+    "note": "Note",
+    "howWasExercise": "How did the exercise go?",
+    "difficulty": "Difficulty",
+    "difficultyValue": {
+      "too_easy": "Too easy",
+      "ok": "Good",
+      "too_hard": "Too hard"
+    },
+    "attendanceFirst": "Save the attendance first; only players who were there get a rating.",
+    "aspects": "Physical, mental and behaviour",
+    "aspectsHelp": "Quick score per player for this training. Leave empty what you don't want to rate.",
+    "aspect": {
+      "physical": "Physical",
+      "mental": "Mental",
+      "behaviour": "Behaviour"
+    },
+    "evaluation": "Training evaluation",
+    "evalGood": "What went well?",
+    "evalNext": "What will I do differently next time?",
+    "markGiven": "Mark the training as 'given'",
+    "status": {
+      "present": "Present",
+      "late": "Late",
+      "absent": "Absent",
+      "excused": "Excused",
+      "injured": "Injured"
+    },
+    "reason": {
+      "illness": "Ill",
+      "injury": "Injury",
+      "school": "School",
+      "other": "Other"
+    }
+  },
+  "tracking": {
+    "absences": "Report absence",
+    "noAbsences": "No absences planned.",
+    "fromDate": "From",
+    "toDate": "To (empty = one day)",
+    "reason": "Reason",
+    "report": "Report",
+    "remove": "Remove",
+    "injuries": "Injuries",
+    "injuriesHelp": "Only the player, the parents and the player's own trainers, head trainer and club manager see this. For minors only with consent for medical information.",
+    "noInjuries": "No injuries.",
+    "kind": "Kind of injury (e.g. sprained ankle)",
+    "since": "Since",
+    "expectedReturn": "Expected return",
+    "addInjury": "Add injury",
+    "recovered": "Recovered",
+    "activeAgain": "Not recovered yet",
+    "evolution": "Progress (last 90 days)",
+    "attendanceRate": "Present at {present} of {total} trainings.",
+    "evolutionHelp": "Average stars per aspect and the latest ratings per exercise."
   }
 }

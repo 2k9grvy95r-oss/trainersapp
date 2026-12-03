@@ -90,6 +90,22 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
         </section>
       )}
 
+      {contexts.some((c) => c.player_id) && (
+        <section className="card flex flex-col gap-2">
+          <h2 className="font-semibold">{t("myPlayers")}</h2>
+          <ul className="flex flex-col gap-1">
+            {[...new Map(contexts.filter((c) => c.player_id).map((c) => [c.player_id, c])).values()].map((c) => (
+              <li key={c.player_id}>
+                <Link href={`/players/${c.player_id}`} className="text-brand hover:underline">
+                  {c.scope_name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-slate-500">{t("myPlayersHelp")}</p>
+        </section>
+      )}
+
       <Link href="/privacy" className="card block hover:border-brand">
         <h2 className="font-semibold">{t("privacy")}</h2>
         <p className="text-sm text-slate-600">{t("privacyText")}</p>

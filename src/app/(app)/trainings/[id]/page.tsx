@@ -110,6 +110,11 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
           <Link href={`/trainings/${id}/print`} className="btn-secondary">
             {t("print")}
           </Link>
+          {canEdit && (
+            <Link href={`/trainings/${id}/evaluate`} className="btn-secondary">
+              {t("evaluate")}
+            </Link>
+          )}
         </div>
       </div>
       <Flash msg={sp.msg} />
