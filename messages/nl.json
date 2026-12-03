@@ -9,7 +9,8 @@
     "usePassword": "Inloggen met wachtwoord",
     "useLink": "Inloggen met e-maillink",
     "linkSent": "Kijk in je mailbox: we stuurden je een inloglink.",
-    "error": "Inloggen lukte niet. Controleer je gegevens en probeer opnieuw."
+    "error": "Inloggen lukte niet. Controleer je gegevens en probeer opnieuw.",
+    "linkError": "De inloglink werkt niet (meer). Vraag een nieuwe link aan en open die in dezelfde browser, of probeer het opnieuw over enkele minuten."
   },
   "context": {
     "label": "Profiel kiezen",

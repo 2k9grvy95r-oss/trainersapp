@@ -29,7 +29,12 @@ export function LoginForm() {
           <input name="password" type="password" required autoComplete="current-password" className="input" />
         </label>
       )}
-      {state.status === "error" && <p className="text-sm text-red-700">{t("error")}</p>}
+      {state.status === "error" && (
+        <p className="text-sm text-red-700">
+          {t("error")}
+          {state.message && <span className="mt-1 block font-mono text-xs">{state.message}</span>}
+        </p>
+      )}
       <button type="submit" className="btn-primary" disabled={linkPending || pwPending}>
         {mode === "link" ? t("sendLink") : t("signIn")}
       </button>
