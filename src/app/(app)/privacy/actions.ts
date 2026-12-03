@@ -71,3 +71,31 @@ export async function createInvitation(formData: FormData) {
   if (error || !data) redirect(`/players/${playerId}?msg=${error?.code === "42501" ? "notAllowed" : "error"}`);
   redirect(`/players/${playerId}?invite=${encodeURIComponent(String(data))}&guardian=${guardianId}#guardians`);
 }
+
+// --- Right to erasure (GDPR phase 3) --------------------------------------------
+
+// Parent, guardian or the player (16+) asks; the club manager confirms.
+export async function requestErasure(formData: FormData) {
+  const supabase = await client();
+  const playerId = str(formData, "player_id");
+  if (formData.get("sure") !== "on") redirect(`/privacy?msg=missing#player-${playerId}`);
+  const { error } = await supabase.rpc("request_erasure", { p_player: playerId, p_reason: str(formData, "reason") });
+  revalidatePath("/privacy");
+  redirect(`/privacy?msg=${error ? (error.code === "42501" ? "notAllowed" : "error") : "erasureRequested"}#player-${playerId}`);
+}
+
+export async function cancelErasure(formData: FormData) {
+  const supabase = await client();
+  const back = str(formData, "back") || "/privacy";
+  const { error } = await supabase.rpc("cancel_erasure", { p_request: str(formData, "request_id") });
+  revalidatePath(back);
+  redirect(`${back}?msg=${error ? "error" : "erasureCancelled"}`);
+}
+
+export async function confirmErasure(formData: FormData) {
+  const supabase = await client();
+  const back = str(formData, "back") || "/privacy";
+  const { error } = await supabase.rpc("confirm_erasure", { p_request: str(formData, "request_id") });
+  revalidatePath(back);
+  redirect(`${back}?msg=${error ? (error.code === "42501" ? "notAllowed" : "error") : "erasureConfirmed"}`);
+}

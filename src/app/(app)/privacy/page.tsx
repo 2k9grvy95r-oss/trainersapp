@@ -2,7 +2,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { CONSENT_TYPES } from "@/lib/consent";
-import { saveConsents } from "./actions";
+import { cancelErasure, requestErasure, saveConsents } from "./actions";
+import { AuditTrail } from "@/components/audit-trail";
 
 // Meer > Privacy & GDPR: for parents, guardians and players from 16.
 export default async function PrivacyPage({ searchParams }: PageProps<"/privacy">) {
@@ -24,11 +25,23 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/privacy"
 
   const details = await Promise.all(
     players.map(async (p) => {
-      const [{ data: consents }, { data: access }] = await Promise.all([
+      const [{ data: consents }, { data: access }, { data: erasure }] = await Promise.all([
         supabase.from("current_consent").select("consent_type, active, granted_at, expires_at").eq("player_id", p.id),
         supabase.rpc("player_access_overview", { p_player: p.id }),
+        supabase
+          .from("erasure_request")
+          .select("id, requested_at, confirmed_at, purge_after")
+          .eq("player_id", p.id)
+          .is("cancelled_at", null)
+          .is("done_at", null)
+          .maybeSingle(),
       ]);
-      return { player: p, consents: new Map((consents ?? []).map((c) => [c.consent_type as string, c])), access: access ?? [] };
+      return {
+        player: p,
+        consents: new Map((consents ?? []).map((c) => [c.consent_type as string, c])),
+        access: access ?? [],
+        erasure,
+      };
     }),
   );
 
@@ -42,7 +55,7 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/privacy"
 
       {!players.length && <p className="card text-slate-600">{t("none")}</p>}
 
-      {details.map(({ player, consents, access }) => {
+      {details.map(({ player, consents, access, erasure }) => {
         const club = player.club as unknown as { name: string } | null;
         return (
           <section key={player.id} id={`player-${player.id}`} className="card flex flex-col gap-4">
@@ -94,6 +107,41 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/privacy"
               )}
               <p className="mt-1 text-xs text-slate-500">{t("outsideClub")}</p>
             </div>
+
+            <div className="flex flex-col gap-2">
+              <a href={`/privacy/export/${player.id}`} className="btn-secondary self-start">
+                {t("export")}
+              </a>
+              <p className="text-xs text-slate-500">{t("exportHelp")}</p>
+              <AuditTrail supabase={supabase} playerId={player.id} />
+            </div>
+
+            <details className="text-sm">
+              <summary className="cursor-pointer font-semibold text-red-700">{t("erasure")}</summary>
+              {erasure ? (
+                <div className="mt-2 flex flex-col gap-2">
+                  <p>
+                    {erasure.confirmed_at && erasure.purge_after
+                      ? t("erasureConfirmedOn", { date: format.dateTime(new Date(erasure.purge_after), { dateStyle: "medium" }) })
+                      : t("erasureWaiting")}
+                  </p>
+                  <form action={cancelErasure}>
+                    <input type="hidden" name="request_id" value={erasure.id} />
+                    <button className="btn-secondary">{t("erasureCancel")}</button>
+                  </form>
+                </div>
+              ) : (
+                <form action={requestErasure} className="mt-2 flex flex-col gap-2">
+                  <input type="hidden" name="player_id" value={player.id} />
+                  <p className="text-slate-600">{t("erasureHelp")}</p>
+                  <textarea name="reason" rows={2} placeholder={t("erasureReason")} aria-label={t("erasureReason")} className="input" />
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" name="sure" required /> {t("erasureSure")}
+                  </label>
+                  <button className="self-start rounded-lg bg-red-700 px-3 py-2 font-semibold text-white">{t("erasureRequest")}</button>
+                </form>
+              )}
+            </details>
           </section>
         );
       })}

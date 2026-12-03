@@ -57,3 +57,11 @@ export async function setPassword(formData: FormData) {
   }
   redirect("/more?msg=passwordSet#password");
 }
+
+// A new secret calendar link; the old one stops working.
+export async function resetCalendarLink() {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("my_calendar_token", { p_reset: true });
+  revalidatePath("/more");
+  redirect(`/more?msg=${error ? "error" : "calendarReset"}#calendar`);
+}

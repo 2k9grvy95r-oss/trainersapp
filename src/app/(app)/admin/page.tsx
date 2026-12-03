@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { createClub } from "../clubs/actions";
-import { clearTabtCredentials, saveTabtCredentials } from "./actions";
+import { clearTabtCredentials, createSeason, saveTabtCredentials, setCurrentSeason } from "./actions";
 
 type Province = { id: string; name: string; wing: { code: string } | null };
 type Club = { id: string; name: string; city: string | null; tabt_code: string | null; province_id: string; active: boolean };
@@ -24,6 +24,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) notFound();
 
+  const { data: seasons } = await supabase.from("season").select("id, name, starts_on, ends_on, is_current").order("starts_on", { ascending: false });
   const [{ data: provinces }, { data: clubs, count }, { data: settings }] = await Promise.all([
     supabase.from("province").select("id, name, wing(code)").order("name"),
     (() => {
@@ -117,6 +118,34 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             <button className="text-sm text-red-700 hover:underline">{t("tabtClear")}</button>
           </form>
         )}
+      </section>
+
+      <section id="seasons" className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("seasons")}</h2>
+        <p className="text-sm text-slate-600">{t("seasonsHelp")}</p>
+        <ul className="flex flex-col divide-y divide-slate-100 text-sm">
+          {(seasons ?? []).map((s) => (
+            <li key={s.id} className="flex items-center justify-between gap-2 py-1.5">
+              <span>
+                <span className="font-medium">{s.name}</span> · {s.starts_on} – {s.ends_on}
+              </span>
+              {s.is_current ? (
+                <span className="rounded-full bg-emerald-100 px-2 text-xs text-emerald-800">{t("seasonCurrent")}</span>
+              ) : (
+                <form action={setCurrentSeason}>
+                  <input type="hidden" name="season_id" value={s.id} />
+                  <button className="text-brand hover:underline">{t("seasonMakeCurrent")}</button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+        <form action={createSeason} className="grid gap-2 sm:grid-cols-4">
+          <input name="name" required placeholder="2027-2028" aria-label={t("seasonName")} className="input" />
+          <input name="starts_on" type="date" required aria-label={t("seasonStart")} className="input" />
+          <input name="ends_on" type="date" required aria-label={t("seasonEnd")} className="input" />
+          <button className="btn-secondary">{t("seasonAdd")}</button>
+        </form>
       </section>
 
       <section className="flex flex-col gap-3">

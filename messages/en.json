@@ -21,7 +21,8 @@
     "trainings": "Trainings",
     "exercises": "Exercises",
     "groups": "Groups",
-    "more": "More"
+    "more": "More",
+    "chat": "Chat"
   },
   "home": {
     "welcome": "Welcome {name}",
@@ -34,7 +35,9 @@
     "clubs": "Clubs",
     "clubsText": "Create clubs and appoint club managers",
     "myClub": "My club",
-    "myClubText": "Manage groups, trainers and players"
+    "myClubText": "Manage groups, trainers and players",
+    "matches": "Matches",
+    "matchesText": "Interclub and tournaments: selection, results and coach rating."
   },
   "trainings": {
     "title": "Trainings",
@@ -112,7 +115,8 @@
     "uur": "TIME",
     "groupHeader": "GROUP (age, ranking, number)",
     "ownTemplates": "My templates",
-    "standardTemplates": "Standard"
+    "standardTemplates": "Standard",
+    "evaluate": "Attendance and ratings"
   },
   "groups": {
     "title": "Groups",
@@ -145,7 +149,18 @@
     "newPassword": "New password",
     "repeatPassword": "Repeat password",
     "setPassword": "Save password",
-    "regions": "Provinces and wings"
+    "regions": "Provinces and wings",
+    "myPlayers": "My player profile",
+    "myPlayersHelp": "Absences, injuries and your progress.",
+    "matches": "Matches",
+    "matchesText": "Interclub and tournaments, with the coach’s rating.",
+    "calendar": "Connect your calendar",
+    "calendarHelp": "With this personal link you see your trainings, interclub and tournaments (and your children’s) in your own calendar. Don’t share the link: whoever has it sees your schedule.",
+    "calendarSubscribe": "Add to my calendar",
+    "calendarStepPhone": "iPhone or Mac: tap \"Add to my calendar\" and confirm with \"Subscribe\".",
+    "calendarStepGoogle": "Google Calendar: copy the link above. Open calendar.google.com on a computer, click + next to \"Other calendars\", choose \"From URL\", paste the link and click \"Add calendar\".",
+    "calendarStepOutlook": "Outlook: Add calendar → Subscribe from web → paste the link.",
+    "calendarReset": "Make a new link (the old one stops working)"
   },
   "roles": {
     "admin": "Admin",
@@ -253,7 +268,15 @@
     "filter": "Search",
     "previous": "Previous",
     "next": "Next",
-    "page": "Page {page} of {pages}"
+    "page": "Page {page} of {pages}",
+    "seasons": "Seasons",
+    "seasonsHelp": "Create the next season in time, so clubs can carry their groups over. Make it \"current\" only when it starts.",
+    "seasonCurrent": "current",
+    "seasonMakeCurrent": "Make current",
+    "seasonName": "Name",
+    "seasonStart": "Starts on",
+    "seasonEnd": "Ends on",
+    "seasonAdd": "Add season"
   },
   "club": {
     "groups": "Groups this season",
@@ -281,7 +304,17 @@
     "leftHanded": "Left-handed",
     "addPlayer": "Add player",
     "deactivate": "Set inactive",
-    "activate": "Set active"
+    "activate": "Set active",
+    "erasures": "Requests to delete data",
+    "erasuresHelp": "After confirmation the player is hidden at once and the data is deleted for good after 30 days. First check there is no reason to keep it longer.",
+    "erasureAsked": "Requested on {date}",
+    "erasureScheduled": "Will be deleted on {date}",
+    "erasureConfirm": "Confirm",
+    "erasureCancel": "Cancel",
+    "copyGroups": "Carry groups over to a new season",
+    "copyGroupsHelp": "Creates the same groups in the chosen season, with the same trainers. Groups that already exist there are skipped.",
+    "copyMembers": "Bring the players too",
+    "copyGroupsButton": "Carry over"
   },
   "group": {
     "back": "Groups",
@@ -306,7 +339,8 @@
     "search": "Search",
     "searchHelp": "You find the active players of all clubs in this province or wing here.",
     "noResults": "No players found.",
-    "noRegionalTrainerChoices": "First add provincial trainers on the province or wing page to choose them here."
+    "noRegionalTrainerChoices": "First add provincial trainers on the province or wing page to choose them here.",
+    "chat": "Group chat"
   },
   "flash": {
     "saved": "Saved.",
@@ -330,7 +364,17 @@
     "exerciseAdded": "Exercise added.",
     "copied": "The training was copied.",
     "seriesCreated": "The series was created.",
-    "templateSaved": "Your template was saved."
+    "templateSaved": "Your template was saved.",
+    "erasureRequested": "Your request was sent to the club manager.",
+    "erasureCancelled": "The deletion was cancelled.",
+    "erasureConfirmed": "Confirmed: the player is hidden and will be deleted for good after 30 days.",
+    "absenceReported": "The absence was passed on to the trainers.",
+    "eventCreated": "Created. Now choose the players.",
+    "matchAdded": "Match added. Now give your rating.",
+    "calendarReset": "You have a new calendar link. Add it to your calendar again.",
+    "seasonSwitched": "The current season was changed.",
+    "groupsCopied": "The groups are ready in the new season.",
+    "nothingCopied": "Nothing to copy: those groups already exist in the new season."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -384,7 +428,10 @@
     "consents": "Consents",
     "consentUntil": "yes, until {date}",
     "consentNo": "no",
-    "consentHelp": "Only parents, guardians or the player (from 16) can give or withdraw consent."
+    "consentHelp": "Only parents, guardians or the player (from 16) can give or withdraw consent.",
+    "chat": "Chat with this player",
+    "personalData": "Personal data",
+    "export": "Download all data (ZIP)"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -396,7 +443,17 @@
     "save": "Save consents",
     "whoHasAccess": "Who has access",
     "noAccess": "Nobody in the club yet.",
-    "outsideClub": "Outside the club others only see name, club and ranking, unless you give consent above."
+    "outsideClub": "Outside the club others only see name, club and ranking, unless you give consent above.",
+    "export": "Download all data (ZIP)",
+    "exportHelp": "A ZIP file with everything the app keeps about this player.",
+    "erasure": "Have the data deleted",
+    "erasureHelp": "The club manager confirms the request. The player is then hidden at once, and after 30 days all data is deleted for good. Until then you can cancel.",
+    "erasureReason": "Reason (optional)",
+    "erasureSure": "I understand that all data of this player will be removed.",
+    "erasureRequest": "Request deletion",
+    "erasureWaiting": "Your request is waiting for the club manager to confirm.",
+    "erasureConfirmedOn": "Confirmed. The data will be deleted for good on {date}.",
+    "erasureCancel": "Cancel"
   },
   "consentPage": {
     "title": "Privacy preferences",
@@ -441,6 +498,176 @@
       "planned": "Planned",
       "given": "Given",
       "cancelled": "Cancelled"
+    }
+  },
+  "chat": {
+    "title": "Chat",
+    "intro": "Your group chats and conversations with players. For minors, parents always read along.",
+    "empty": "No chats yet. A group chat appears here as soon as you are in a group.",
+    "groupHelp": "Everyone in the group sees these messages: trainers, players and parents of minor players.",
+    "minorHelp": "The parents of this minor player always read along.",
+    "directHelp": "Conversation between you and this person.",
+    "noMessages": "No messages yet.",
+    "placeholder": "Type a message",
+    "send": "Send",
+    "removedUser": "Removed user"
+  },
+  "audit": {
+    "title": "Who did what (audit trail)",
+    "empty": "Nothing recorded yet.",
+    "help": "Viewing and changing injuries and evaluations, exports and consents are kept for at least 24 months.",
+    "action": {
+      "VIEW_INJURY": "Injuries viewed",
+      "UPDATE_INJURY": "Injury changed",
+      "VIEW_EVALUATION": "Evaluations viewed",
+      "UPDATE_EVALUATION": "Evaluation changed",
+      "EXPORT_PERSONAL_DATA": "Data exported",
+      "DELETE_PLAYER": "Player deleted",
+      "CONSENT_GRANTED": "Consent given",
+      "CONSENT_REVOKED": "Consent withdrawn",
+      "ERASURE_REQUESTED": "Erasure requested",
+      "ERASURE_CONFIRMED": "Erasure confirmed",
+      "ERASURE_CANCELLED": "Erasure cancelled",
+      "ANONYMIZED": "Anonymised"
+    }
+  },
+  "evaluate": {
+    "title": "Attendance and ratings",
+    "attendance": "Attendance",
+    "noPlayers": "This group has no players yet.",
+    "reported": "reported absent: {reason}",
+    "remark": "Remark",
+    "note": "Note",
+    "howWasExercise": "How did the exercise go?",
+    "difficulty": "Difficulty",
+    "difficultyValue": {
+      "too_easy": "Too easy",
+      "ok": "Good",
+      "too_hard": "Too hard"
+    },
+    "attendanceFirst": "Save the attendance first; only players who were there get a rating.",
+    "aspects": "Physical, mental and behaviour",
+    "aspectsHelp": "Quick score per player for this training. Leave empty what you don't want to rate.",
+    "aspect": {
+      "physical": "Physical",
+      "mental": "Mental",
+      "behaviour": "Behaviour"
+    },
+    "evaluation": "Training evaluation",
+    "evalGood": "What went well?",
+    "evalNext": "What will I do differently next time?",
+    "markGiven": "Mark the training as 'given'",
+    "status": {
+      "present": "Present",
+      "late": "Late",
+      "absent": "Absent",
+      "excused": "Excused",
+      "injured": "Injured"
+    },
+    "reason": {
+      "illness": "Ill",
+      "injury": "Injury",
+      "school": "School",
+      "other": "Other"
+    }
+  },
+  "tracking": {
+    "absences": "Report absence",
+    "noAbsences": "No absences planned.",
+    "fromDate": "From",
+    "toDate": "To (empty = one day)",
+    "reason": "Reason",
+    "report": "Report",
+    "remove": "Remove",
+    "injuries": "Injuries",
+    "injuriesHelp": "Only the player, the parents and the player's own trainers, head trainer and club manager see this. For minors only with consent for medical information.",
+    "noInjuries": "No injuries.",
+    "kind": "Kind of injury (e.g. sprained ankle)",
+    "since": "Since",
+    "expectedReturn": "Expected return",
+    "addInjury": "Add injury",
+    "recovered": "Recovered",
+    "activeAgain": "Not recovered yet",
+    "evolution": "Progress (last 90 days)",
+    "attendanceRate": "Present at {present} of {total} trainings.",
+    "evolutionHelp": "Average stars per aspect and the latest ratings per exercise."
+  },
+  "matches": {
+    "title": "Matches",
+    "new": "New match day",
+    "none": "No interclub or tournament yet. A coach or club manager can create one.",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "counts": "{players} players · {matches} matches",
+    "kind": {
+      "interclub": "Interclub",
+      "tournament": "Tournament"
+    },
+    "kindLabel": "Type",
+    "club": "Club",
+    "name": "Name",
+    "namePlaceholder": "e.g. Interclub vs TTC Example",
+    "date": "Date",
+    "location": "Location",
+    "create": "Create",
+    "noClubs": "Only a coach or club manager can create a match day.",
+    "matchesTitle": "Matches",
+    "noPlayers": "No players selected yet.",
+    "record": "{won} won, {lost} lost",
+    "vs": "vs",
+    "unknownOpponent": "unknown opponent",
+    "addMatch": "Add match",
+    "player": "Player",
+    "opponent": "Opponent",
+    "opponentRanking": "Opponent ranking",
+    "sets": "Sets (e.g. 11-8 9-11 11-6)",
+    "result": "Result",
+    "resultFromSets": "Work out from sets",
+    "won": "Won",
+    "lost": "Lost",
+    "addAndRate": "Add and rate",
+    "selection": "Selection",
+    "selectionHelp": "Tick the players who take part. For a player you don’t train in your own club, a parent may need to give consent.",
+    "editEvent": "Edit details",
+    "deleteHelp": "Also deletes all matches and ratings of this day.",
+    "deleteEvent": "Delete match day",
+    "ratings": "Coach rating",
+    "note": "Note",
+    "noRatings": "No rating yet.",
+    "coach": "coach",
+    "aspect": {
+      "technique": "Technique",
+      "tactics": "Tactics",
+      "physical": "Physical",
+      "mental": "Mental",
+      "behaviour": "Behaviour"
+    },
+    "notes": "What went well and work points",
+    "noteKind": {
+      "good": "What went well",
+      "work_point": "Work points"
+    },
+    "noteKindLabel": "Type",
+    "linkExercise": "Link to exercise (optional)",
+    "noteText": "Text",
+    "addNote": "Add",
+    "remove": "remove",
+    "exercise": "exercise",
+    "editMatch": "Edit match",
+    "deleteMatch": "Delete match",
+    "recent": "Recent matches"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "none": "No notifications yet.",
+    "help": "You get a notification here for an absence, a selection, a cancelled training, a consent request or an erasure request. E-mail notifications will follow.",
+    "kind": {
+      "absence": "{player} is excused from {from} to {to}.",
+      "selected": "{player} is selected for {event} on {date}.",
+      "training_cancelled": "The {group} training on {date} is cancelled.",
+      "erasure_requested": "Erasure of {player}’s data was requested. Confirm it on the club page.",
+      "consent_requested": "{requester} asks consent to view {player}’s details.",
+      "consent_expiring": "The consents for {player} expire in {days} days. Please confirm them again."
     }
   }
 }

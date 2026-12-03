@@ -457,4 +457,304 @@ exception when insufficient_privilege then raise notice 'ok: other trainer canno
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- Chat
+-- ---------------------------------------------------------------------------
+-- group chat of "Jeugd": trainer, minor's parent and adult player are in; another club's trainer is not
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer: group chat listed before first use',
+  (select count(*) from public.my_channels() where kind = 'group' and title = 'Jeugd'), 1);
+-- the app opens the channel first, then posts (two requests)
+select public.group_channel('30000000-0000-0000-0000-000000000001') as group_chat \gset
+insert into public.chat_message (channel_id, author_id, body)
+values (:'group_chat', '00000000-0000-0000-0000-000000000002', 'Welkom!');
+-- 1-on-1 with the minor
+select public.direct_channel('20000000-0000-0000-0000-000000000001') as direct_chat \gset
+insert into public.chat_message (channel_id, author_id, body)
+values (:'direct_chat', '00000000-0000-0000-0000-000000000002', 'Goed gespeeld');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent reads group chat and the minor''s 1-on-1', (select count(*) from public.chat_message), 2);
+select pg_temp.expect('parent: unread in both', (select sum(unread)::bigint from public.my_channels()), 2);
+insert into public.chat_message (channel_id, author_id, body)
+select id, '00000000-0000-0000-0000-000000000006', 'Dank je' from public.chat_channel where kind = 'direct';
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000013');
+select pg_temp.expect('other club trainer: no chats of this group', (select count(*) from public.chat_message), 0);
+do $$ begin
+  perform public.group_channel('30000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: outsider opened group chat';
+exception when insufficient_privilege then raise notice 'ok: outsider cannot open group chat';
+end $$;
+do $$ begin
+  perform public.direct_channel('20000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: outsider opened direct chat';
+exception when insufficient_privilege then raise notice 'ok: outsider cannot start a 1-on-1';
+end $$;
+select set_config('test.group_chat', :'group_chat', false) \g /dev/null
+do $$ begin
+  insert into public.chat_message (channel_id, author_id, body)
+  values (current_setting('test.group_chat')::uuid, '00000000-0000-0000-0000-000000000013', 'x');
+  raise exception 'FAILED: outsider posted';
+exception when insufficient_privilege then raise notice 'ok: outsider cannot post';
+end $$;
+reset role;
+
+-- messages cannot be changed or removed
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+update public.chat_message set body = 'gewijzigd';
+delete from public.chat_message;
+reset role;
+select pg_temp.expect('messages kept unchanged', (select count(*) from public.chat_message where body <> 'gewijzigd'), 3);
+
+-- ---------------------------------------------------------------------------
+-- GDPR phase 2: audit log and export
+-- ---------------------------------------------------------------------------
+select pg_temp.expect('consent changes are in the audit log',
+  (select (count(*) >= 3)::int from public.audit_log where action in ('CONSENT_GRANTED', 'CONSENT_REVOKED')
+     and player_id = '20000000-0000-0000-0000-000000000003'), 1);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000010');
+select pg_temp.expect('guardian exports the data',
+  (select count(*) from jsonb_object_keys(public.personal_data_export('20000000-0000-0000-0000-000000000003'))), 11);
+select pg_temp.expect('guardian sees the audit trail incl. the export',
+  (select count(*) from public.audit_log where action = 'EXPORT_PERSONAL_DATA'), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000013');
+do $$ begin
+  perform public.personal_data_export('20000000-0000-0000-0000-000000000003');
+  raise exception 'FAILED: trainer exported personal data';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot export';
+end $$;
+select pg_temp.expect('trainer: no audit trail', (select count(*) from public.audit_log), 0);
+select public.log_view('VIEW_EVALUATION', '20000000-0000-0000-0000-000000000003');
+do $$ begin
+  perform public.log_view('DELETE_PLAYER', '20000000-0000-0000-0000-000000000003');
+  raise exception 'FAILED: forged audit action';
+exception when insufficient_privilege then raise notice 'ok: only view actions can be logged by the app';
+end $$;
+do $$ begin
+  insert into public.audit_log (action, player_id) values ('VIEW_INJURY', '20000000-0000-0000-0000-000000000003');
+  raise exception 'FAILED: direct audit insert';
+exception when insufficient_privilege then raise notice 'ok: no direct audit writes';
+end $$;
+reset role;
+select pg_temp.expect('view logged with actor',
+  (select count(*) from public.audit_log where action = 'VIEW_EVALUATION' and actor_id = '00000000-0000-0000-0000-000000000013' and actor_label is not null), 1);
+
+-- ---------------------------------------------------------------------------
+-- GDPR phase 3 (erasure) and phase 4 (reminders)
+-- ---------------------------------------------------------------------------
+insert into public.player (id, club_id, first_name, last_name, birth_date) values
+  ('20000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000001', 'Weg', 'Gaand', '2015-03-03');
+insert into public.parent_child (parent_id, player_id) values
+  ('00000000-0000-0000-0000-000000000006', '20000000-0000-0000-0000-000000000004');
+insert into public.group_member (group_id, player_id) values
+  ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000004');
+insert into public.parent_consent (player_id, given_by, consent_type, granted, consent_version, granted_at, expires_at)
+values ('20000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000006', 'photos_and_media', true, 1,
+        now() - interval '358 days', now() + interval '7 days 1 hour');
+select pg_temp.expect('reminder 7 days before expiry', public.consent_reminders(), 1);
+select pg_temp.expect('no double reminder', public.consent_reminders(), 0);
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select public.request_erasure('20000000-0000-0000-0000-000000000004', 'Stopt met tafeltennis') as erasure \gset
+select set_config('test.erasure', :'erasure', false) \g /dev/null
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  perform public.confirm_erasure(current_setting('test.erasure')::uuid);
+  raise exception 'FAILED: trainer confirmed erasure';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot confirm erasure';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('club manager sees the request',
+  (select count(*) from public.pending_erasures('10000000-0000-0000-0000-000000000001')), 1);
+select public.confirm_erasure(current_setting('test.erasure')::uuid);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer: erased player hidden at once',
+  (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000004'), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent still sees the hidden player (to cancel)',
+  (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000004'), 1);
+select public.cancel_erasure(current_setting('test.erasure')::uuid);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer: visible again after cancel',
+  (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000004'), 1);
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select public.request_erasure('20000000-0000-0000-0000-000000000004') as erasure2 \gset
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select public.confirm_erasure(:'erasure2');
+reset role;
+select pg_temp.expect('not purged before 30 days', public.purge_erased_players(), 0);
+update public.erasure_request set purge_after = now() - interval '1 minute' where id = :'erasure2';
+select pg_temp.expect('purged after 30 days', public.purge_erased_players(), 1);
+select pg_temp.expect('player gone', (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000004'), 0);
+select pg_temp.expect('no name left in the audit log',
+  (select count(*) from public.audit_log where player_label like '%Gaand%' or details::text like '%Gaand%'), 0);
+select pg_temp.expect('no reminders about the erased player left',
+  (select count(*) from public.notification where payload::text like '%Gaand%'), 0);
+select pg_temp.expect('audit keeps anonymised entries',
+  (select count(*) from public.audit_log where action = 'ANONYMIZED'), 1);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  perform public.purge_erased_players();
+  raise exception 'FAILED: app user could purge';
+exception when insufficient_privilege then raise notice 'ok: purge only from the nightly job';
+end $$;
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Attendance, ratings, absences, injuries
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+insert into public.absence (player_id, from_date, to_date, reason, reported_by)
+values ('20000000-0000-0000-0000-000000000001', current_date, current_date, 'illness', '00000000-0000-0000-0000-000000000006');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer sees the reported absence', (select count(*) from public.absence where player_id = '20000000-0000-0000-0000-000000000001'), 1);
+insert into public.attendance (training_id, player_id, status) values
+  ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'excused'),
+  ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'present')
+on conflict (training_id, player_id) do update set status = excluded.status;
+insert into public.player_aspect_rating (player_id, rated_by, training_id, aspect, stars)
+values ('20000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000001', 'mental', 4);
+delete from public.player_aspect_rating where training_id = '40000000-0000-0000-0000-000000000001' and rated_by = '00000000-0000-0000-0000-000000000002';
+insert into public.player_aspect_rating (player_id, rated_by, training_id, aspect, stars)
+values ('20000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000001', 'mental', 5);
+reset role;
+select pg_temp.expect('evaluation changes are audited',
+  (select count(*) from public.audit_log where action = 'UPDATE_EVALUATION' and player_id = '20000000-0000-0000-0000-000000000002'), 3);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('adult player sees own rating', (select count(*) from public.player_aspect_rating), 1);
+select pg_temp.expect('adult player sees own attendance', (select count(*) from public.attendance), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000013');
+do $$ begin
+  insert into public.attendance (training_id, player_id, status)
+  values ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'absent')
+  on conflict (training_id, player_id) do update set status = excluded.status;
+  raise exception 'FAILED: other trainer changed attendance';
+exception when insufficient_privilege then raise notice 'ok: other trainer cannot change attendance';
+end $$;
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Matches: coach ratings
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.expect('coach may create events for the club', (select count(*) from public.my_event_clubs()), 1);
+insert into public.event (club_id, kind, name, date, created_by)
+values ('10000000-0000-0000-0000-000000000001', 'tournament', 'Jeugdtornooi', current_date, '00000000-0000-0000-0000-000000000003')
+returning id as ev_id \gset
+select pg_temp.expect('creator is event coach', (select count(*) from public.event_coach where event_id = :'ev_id'), 1);
+select pg_temp.expect('event gets the current season', (select count(*) from public.event where id = :'ev_id' and season_id is not null), 1);
+insert into public.event_player (event_id, player_id) values
+  (:'ev_id', '20000000-0000-0000-0000-000000000001'), (:'ev_id', '20000000-0000-0000-0000-000000000002');
+insert into public.match (event_id, player_id, opponent_name, sets, won)
+values (:'ev_id', '20000000-0000-0000-0000-000000000001', 'Tegenstander', '{11-8,9-11,11-6,11-9}', true)
+returning id as m1 \gset
+insert into public.match (event_id, player_id, opponent_name, won)
+values (:'ev_id', '20000000-0000-0000-0000-000000000002', 'Iemand', false)
+returning id as m2 \gset
+insert into public.match_rating (match_id, coach_id, aspect, stars) values
+  (:'m1', '00000000-0000-0000-0000-000000000003', 'tactics', 4),
+  (:'m2', '00000000-0000-0000-0000-000000000003', 'mental', 2);
+insert into public.match_note (match_id, kind, text, created_by)
+values (:'m1', 'work_point', 'Service kort houden', '00000000-0000-0000-0000-000000000003');
+select pg_temp.expect('coach sees the event in my_events', (select count(*) from public.my_events() where id = :'ev_id' and can_edit and match_count = 2), 1);
+reset role;
+select pg_temp.expect('match evaluations are audited',
+  (select count(*) from public.audit_log where action = 'UPDATE_EVALUATION' and details ? 'match_id'), 3);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent sees the child''s match rating', (select count(*) from public.match_rating), 1);
+select pg_temp.expect('parent sees the child''s work point', (select count(*) from public.match_note), 1);
+select pg_temp.expect('parent sees the event', (select count(*) from public.my_events()), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('adult player sees only own match', (select count(*) from public.match), 1);
+select set_config('test.m1', :'m1', false);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('club trainer cannot create events in that club', (select count(*) from public.my_event_clubs() where id = '10000000-0000-0000-0000-000000000001'), 0);
+do $$ begin
+  insert into public.event (club_id, kind, name, date)
+  values ('10000000-0000-0000-0000-000000000001', 'interclub', 'X', current_date);
+  raise exception 'FAILED: trainer created an event';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot create events';
+end $$;
+do $$ begin
+  insert into public.match_rating (match_id, coach_id, aspect, stars)
+  values (current_setting('test.m1')::uuid, '00000000-0000-0000-0000-000000000002', 'mental', 3);
+  raise exception 'FAILED: trainer rated a match';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot rate matches';
+end $$;
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Notifications
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer is told about the absence', (select count(*) from public.notification where kind = 'absence'), 1);
+select pg_temp.expect('trainer sees only own notifications', (select count(*) from public.notification where user_id <> auth.uid()), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent is told about the selection', (select count(*) from public.notification where kind = 'selected'), 1);
+select pg_temp.expect('parent has unread notifications', (public.unread_notifications() > 0)::int, 1);
+select public.mark_notifications_read();
+select pg_temp.expect('mark all read', public.unread_notifications(), 0);
+do $$ begin
+  perform public.player_name('20000000-0000-0000-0000-000000000003');
+  raise exception 'FAILED: player_name callable';
+exception when insufficient_privilege then raise notice 'ok: player_name is internal';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('adult player is told about the selection', (select count(*) from public.notification where kind = 'selected'), 1);
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Seasons and calendar feed
+-- ---------------------------------------------------------------------------
+insert into public.season (id, name, starts_on, ends_on)
+values ('60000000-0000-0000-0000-000000000001', '2099-2100', '2099-07-01', '2100-06-30');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  perform public.set_current_season('60000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: club manager switched the season';
+exception when insufficient_privilege then raise notice 'ok: only admin switches seasons';
+end $$;
+select pg_temp.expect('club manager copies groups to next season',
+  (select public.copy_groups_to_season('10000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', true) > 0)::int, 1);
+select pg_temp.expect('copy again makes nothing',
+  public.copy_groups_to_season('10000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', true)::bigint, 0);
+select pg_temp.expect('players come along',
+  ((select count(*) from public.group_member gm join public.training_group g on g.id = gm.group_id
+   where g.season_id = '60000000-0000-0000-0000-000000000001') > 0)::int, 1);
+do $$ begin
+  perform public.copy_groups_to_season('10000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000001', true);
+  raise exception 'FAILED: copied groups of another club';
+exception when insufficient_privilege then raise notice 'ok: only own club';
+end $$;
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select public.my_calendar_token() as cal_token \gset
+select pg_temp.expect('token is stable', (select (public.my_calendar_token() = :'cal_token')::int), 1);
+select pg_temp.expect('nobody reads tokens directly', (select count(*) from public.calendar_token), 0);
+reset role;
+set role anon;
+select pg_temp.expect('parent feed has the match day', (select count(*) from public.calendar_feed(:'cal_token') where kind = 'tournament'), 1);
+select pg_temp.expect('wrong token gives nothing', (select count(*) from public.calendar_feed('x' || :'cal_token')), 0);
+select pg_temp.expect('short token gives nothing', (select count(*) from public.calendar_feed('')), 0);
+reset role;
+
 \echo 'All access tests passed.'

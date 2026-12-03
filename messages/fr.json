@@ -21,7 +21,8 @@
     "trainings": "Entraînements",
     "exercises": "Exercices",
     "groups": "Groupes",
-    "more": "Plus"
+    "more": "Plus",
+    "chat": "Chat"
   },
   "home": {
     "welcome": "Bienvenue {name}",
@@ -34,7 +35,9 @@
     "clubs": "Clubs",
     "clubsText": "Créer des clubs et désigner les responsables",
     "myClub": "Mon club",
-    "myClubText": "Gérer groupes, entraîneurs et joueurs"
+    "myClubText": "Gérer groupes, entraîneurs et joueurs",
+    "matches": "Matchs",
+    "matchesText": "Interclubs et tournois : sélection, résultats et évaluation du coach."
   },
   "trainings": {
     "title": "Entraînements",
@@ -112,7 +115,8 @@
     "uur": "HEURE",
     "groupHeader": "GROUPE (âge, classement, nombre)",
     "ownTemplates": "Mes modèles",
-    "standardTemplates": "Standard"
+    "standardTemplates": "Standard",
+    "evaluate": "Présences et évaluation"
   },
   "groups": {
     "title": "Groupes",
@@ -145,7 +149,18 @@
     "newPassword": "Nouveau mot de passe",
     "repeatPassword": "Répétez le mot de passe",
     "setPassword": "Enregistrer le mot de passe",
-    "regions": "Provinces et ailes"
+    "regions": "Provinces et ailes",
+    "myPlayers": "Mon profil de joueur",
+    "myPlayersHelp": "Absences, blessures et votre évolution.",
+    "matches": "Matchs",
+    "matchesText": "Interclubs et tournois, avec l’évaluation du coach.",
+    "calendar": "Lier l’agenda",
+    "calendarHelp": "Avec ce lien personnel, vous voyez vos entraînements, interclubs et tournois (et ceux de vos enfants) dans votre propre agenda. Ne partagez pas ce lien : qui l’a voit votre planning.",
+    "calendarSubscribe": "Ajouter à mon agenda",
+    "calendarStepPhone": "iPhone ou Mac : touchez « Ajouter à mon agenda » et confirmez avec « S’abonner ».",
+    "calendarStepGoogle": "Google Agenda : copiez le lien ci-dessus. Ouvrez calendar.google.com sur un ordinateur, cliquez sur + à côté de « Autres agendas », choisissez « À partir de l’URL », collez le lien et cliquez « Ajouter un agenda ».",
+    "calendarStepOutlook": "Outlook : Ajouter un calendrier → S’abonner à partir du web → collez le lien.",
+    "calendarReset": "Créer un nouveau lien (l’ancien ne fonctionnera plus)"
   },
   "roles": {
     "admin": "Admin",
@@ -253,7 +268,15 @@
     "filter": "Chercher",
     "previous": "Précédent",
     "next": "Suivant",
-    "page": "Page {page} sur {pages}"
+    "page": "Page {page} sur {pages}",
+    "seasons": "Saisons",
+    "seasonsHelp": "Créez la saison suivante à temps. Les clubs peuvent alors déjà transférer leurs groupes. Ne la mettez « en cours » qu’au début de la saison.",
+    "seasonCurrent": "en cours",
+    "seasonMakeCurrent": "Mettre en cours",
+    "seasonName": "Nom",
+    "seasonStart": "Début",
+    "seasonEnd": "Fin",
+    "seasonAdd": "Ajouter une saison"
   },
   "club": {
     "groups": "Groupes de la saison",
@@ -281,7 +304,17 @@
     "leftHanded": "Gaucher",
     "addPlayer": "Ajouter le joueur",
     "deactivate": "Rendre inactif",
-    "activate": "Réactiver"
+    "activate": "Réactiver",
+    "erasures": "Demandes de suppression de données",
+    "erasuresHelp": "Après confirmation, le joueur est invisible et les données sont définitivement supprimées après 30 jours. Vérifiez d'abord qu'il n'y a pas de raison de les conserver plus longtemps.",
+    "erasureAsked": "Demandé le {date}",
+    "erasureScheduled": "Sera supprimé le {date}",
+    "erasureConfirm": "Confirmer",
+    "erasureCancel": "Annuler",
+    "copyGroups": "Transférer les groupes vers une nouvelle saison",
+    "copyGroupsHelp": "Crée les mêmes groupes dans la saison choisie, avec les mêmes entraîneurs. Les groupes qui y existent déjà sont ignorés.",
+    "copyMembers": "Reprendre aussi les joueurs",
+    "copyGroupsButton": "Transférer"
   },
   "group": {
     "back": "Groupes",
@@ -306,7 +339,8 @@
     "search": "Chercher",
     "searchHelp": "Vous trouvez ici les joueurs actifs de tous les clubs de cette province ou aile.",
     "noResults": "Aucun joueur trouvé.",
-    "noRegionalTrainerChoices": "Ajoutez d'abord des entraîneurs provinciaux sur la page de la province ou de l'aile pour les choisir ici."
+    "noRegionalTrainerChoices": "Ajoutez d'abord des entraîneurs provinciaux sur la page de la province ou de l'aile pour les choisir ici.",
+    "chat": "Chat du groupe"
   },
   "flash": {
     "saved": "Enregistré.",
@@ -330,7 +364,17 @@
     "exerciseAdded": "Exercice ajouté.",
     "copied": "L'entraînement a été copié.",
     "seriesCreated": "La série a été créée.",
-    "templateSaved": "Votre modèle est enregistré."
+    "templateSaved": "Votre modèle est enregistré.",
+    "erasureRequested": "Votre demande a été envoyée au responsable du club.",
+    "erasureCancelled": "La suppression a été annulée.",
+    "erasureConfirmed": "Confirmé : le joueur est masqué et sera définitivement supprimé après 30 jours.",
+    "absenceReported": "L'absence a été transmise aux entraîneurs.",
+    "eventCreated": "Créé. Choisissez maintenant les joueurs.",
+    "matchAdded": "Match ajouté. Donnez maintenant votre évaluation.",
+    "calendarReset": "Vous avez un nouveau lien d’agenda. Ajoutez-le à nouveau.",
+    "seasonSwitched": "La saison en cours a été modifiée.",
+    "groupsCopied": "Les groupes sont prêts dans la nouvelle saison.",
+    "nothingCopied": "Rien à copier : ces groupes existent déjà dans la nouvelle saison."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -384,7 +428,10 @@
     "consents": "Consentements",
     "consentUntil": "oui, jusqu'au {date}",
     "consentNo": "non",
-    "consentHelp": "Seuls les parents, tuteurs ou le joueur (dès 16 ans) peuvent donner ou retirer un consentement."
+    "consentHelp": "Seuls les parents, tuteurs ou le joueur (dès 16 ans) peuvent donner ou retirer un consentement.",
+    "chat": "Chat avec ce joueur",
+    "personalData": "Données personnelles",
+    "export": "Télécharger toutes les données (ZIP)"
   },
   "privacy": {
     "title": "Vie privée & RGPD",
@@ -396,7 +443,17 @@
     "save": "Enregistrer les consentements",
     "whoHasAccess": "Qui a accès",
     "noAccess": "Personne dans le club pour l'instant.",
-    "outsideClub": "Hors du club, les autres ne voient que le nom, le club et le classement, sauf si vous donnez votre accord ci-dessus."
+    "outsideClub": "Hors du club, les autres ne voient que le nom, le club et le classement, sauf si vous donnez votre accord ci-dessus.",
+    "export": "Télécharger toutes les données (ZIP)",
+    "exportHelp": "Un fichier ZIP avec tout ce que l'app conserve sur ce joueur.",
+    "erasure": "Faire supprimer les données",
+    "erasureHelp": "Le responsable du club confirme la demande. Le joueur devient alors invisible, et après 30 jours toutes les données sont définitivement supprimées. Jusque-là, vous pouvez annuler.",
+    "erasureReason": "Raison (facultatif)",
+    "erasureSure": "Je comprends que toutes les données de ce joueur disparaîtront.",
+    "erasureRequest": "Demander la suppression",
+    "erasureWaiting": "Votre demande attend la confirmation du responsable du club.",
+    "erasureConfirmedOn": "Confirmé. Les données seront définitivement supprimées le {date}.",
+    "erasureCancel": "Annuler"
   },
   "consentPage": {
     "title": "Préférences de confidentialité",
@@ -441,6 +498,176 @@
       "planned": "Prévu",
       "given": "Donné",
       "cancelled": "Annulé"
+    }
+  },
+  "chat": {
+    "title": "Chat",
+    "intro": "Vos chats de groupe et conversations avec des joueurs. Pour les mineurs, les parents lisent toujours.",
+    "empty": "Pas encore de chat. Un chat de groupe apparaît ici dès que vous êtes dans un groupe.",
+    "groupHelp": "Tout le groupe voit ces messages : entraîneurs, joueurs et parents des joueurs mineurs.",
+    "minorHelp": "Les parents de ce joueur mineur lisent toujours les messages.",
+    "directHelp": "Conversation entre vous et cette personne.",
+    "noMessages": "Pas encore de messages.",
+    "placeholder": "Tapez un message",
+    "send": "Envoyer",
+    "removedUser": "Utilisateur supprimé"
+  },
+  "audit": {
+    "title": "Qui a fait quoi (journal d'audit)",
+    "empty": "Rien d'enregistré pour l'instant.",
+    "help": "La consultation et la modification des blessures et évaluations, les exports et les consentements sont conservés au moins 24 mois.",
+    "action": {
+      "VIEW_INJURY": "Blessures consultées",
+      "UPDATE_INJURY": "Blessure modifiée",
+      "VIEW_EVALUATION": "Évaluations consultées",
+      "UPDATE_EVALUATION": "Évaluation modifiée",
+      "EXPORT_PERSONAL_DATA": "Données exportées",
+      "DELETE_PLAYER": "Joueur supprimé",
+      "CONSENT_GRANTED": "Consentement donné",
+      "CONSENT_REVOKED": "Consentement retiré",
+      "ERASURE_REQUESTED": "Suppression demandée",
+      "ERASURE_CONFIRMED": "Suppression confirmée",
+      "ERASURE_CANCELLED": "Suppression annulée",
+      "ANONYMIZED": "Anonymisé"
+    }
+  },
+  "evaluate": {
+    "title": "Présences et évaluation",
+    "attendance": "Présences",
+    "noPlayers": "Ce groupe n'a pas encore de joueurs.",
+    "reported": "absent signalé : {reason}",
+    "remark": "Remarque",
+    "note": "Note",
+    "howWasExercise": "Comment s'est passé l'exercice ?",
+    "difficulty": "Difficulté",
+    "difficultyValue": {
+      "too_easy": "Trop facile",
+      "ok": "Bien",
+      "too_hard": "Trop difficile"
+    },
+    "attendanceFirst": "Enregistrez d'abord les présences ; seuls les joueurs présents sont évalués.",
+    "aspects": "Physique, mental et comportement",
+    "aspectsHelp": "Score rapide par joueur pour cet entraînement. Laissez vide ce que vous ne voulez pas évaluer.",
+    "aspect": {
+      "physical": "Physique",
+      "mental": "Mental",
+      "behaviour": "Comportement"
+    },
+    "evaluation": "Évaluation de l'entraînement",
+    "evalGood": "Qu'est-ce qui a bien marché ?",
+    "evalNext": "Que ferai-je autrement la prochaine fois ?",
+    "markGiven": "L'entraînement est 'donné'",
+    "status": {
+      "present": "Présent",
+      "late": "En retard",
+      "absent": "Absent",
+      "excused": "Absent excusé",
+      "injured": "Blessé"
+    },
+    "reason": {
+      "illness": "Malade",
+      "injury": "Blessure",
+      "school": "École",
+      "other": "Autre"
+    }
+  },
+  "tracking": {
+    "absences": "Signaler une absence",
+    "noAbsences": "Aucune absence prévue.",
+    "fromDate": "Du",
+    "toDate": "Au (vide = un jour)",
+    "reason": "Raison",
+    "report": "Signaler",
+    "remove": "Supprimer",
+    "injuries": "Blessures",
+    "injuriesHelp": "Seuls le joueur, les parents et ses propres entraîneurs, l'entraîneur principal et le responsable du club voient ceci. Pour les mineurs, uniquement avec consentement pour les données médicales.",
+    "noInjuries": "Aucune blessure.",
+    "kind": "Type de blessure (p. ex. entorse de la cheville)",
+    "since": "Depuis",
+    "expectedReturn": "Retour prévu",
+    "addInjury": "Ajouter une blessure",
+    "recovered": "Rétabli",
+    "activeAgain": "Pas encore rétabli",
+    "evolution": "Évolution (90 derniers jours)",
+    "attendanceRate": "Présent à {present} entraînements sur {total}.",
+    "evolutionHelp": "Moyenne des étoiles par aspect et dernières évaluations par exercice."
+  },
+  "matches": {
+    "title": "Matchs",
+    "new": "Nouvelle journée de match",
+    "none": "Pas encore d’interclub ou de tournoi. Un coach ou le responsable du club peut en créer un.",
+    "upcoming": "À venir",
+    "past": "Passés",
+    "counts": "{players} joueurs · {matches} matchs",
+    "kind": {
+      "interclub": "Interclub",
+      "tournament": "Tournoi"
+    },
+    "kindLabel": "Type",
+    "club": "Club",
+    "name": "Nom",
+    "namePlaceholder": "p. ex. Interclub contre TTC Exemple",
+    "date": "Date",
+    "location": "Lieu",
+    "create": "Créer",
+    "noClubs": "Seul un coach ou le responsable du club peut créer une journée de match.",
+    "matchesTitle": "Matchs",
+    "noPlayers": "Aucun joueur sélectionné.",
+    "record": "{won} gagnés, {lost} perdus",
+    "vs": "contre",
+    "unknownOpponent": "adversaire inconnu",
+    "addMatch": "Ajouter un match",
+    "player": "Joueur",
+    "opponent": "Adversaire",
+    "opponentRanking": "Classement adversaire",
+    "sets": "Sets (p. ex. 11-8 9-11 11-6)",
+    "result": "Résultat",
+    "resultFromSets": "Déduire des sets",
+    "won": "Gagné",
+    "lost": "Perdu",
+    "addAndRate": "Ajouter et évaluer",
+    "selection": "Sélection",
+    "selectionHelp": "Cochez les joueurs qui participent. Pour un joueur que vous n’entraînez pas dans votre club, le parent peut devoir donner son accord.",
+    "editEvent": "Modifier les données",
+    "deleteHelp": "Supprime aussi tous les matchs et évaluations de cette journée.",
+    "deleteEvent": "Supprimer la journée",
+    "ratings": "Évaluation du coach",
+    "note": "Remarque",
+    "noRatings": "Pas encore d’évaluation.",
+    "coach": "coach",
+    "aspect": {
+      "technique": "Technique",
+      "tactics": "Tactique",
+      "physical": "Physique",
+      "mental": "Mental",
+      "behaviour": "Comportement"
+    },
+    "notes": "Points positifs et points de travail",
+    "noteKind": {
+      "good": "Ce qui a bien marché",
+      "work_point": "Points de travail"
+    },
+    "noteKindLabel": "Type",
+    "linkExercise": "Lier à un exercice (facultatif)",
+    "noteText": "Texte",
+    "addNote": "Ajouter",
+    "remove": "supprimer",
+    "exercise": "exercice",
+    "editMatch": "Modifier le match",
+    "deleteMatch": "Supprimer le match",
+    "recent": "Derniers matchs"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "none": "Pas encore de notifications.",
+    "help": "Vous recevez ici une notification en cas d’absence, de sélection, d’entraînement annulé, de demande d’accord ou de demande de suppression. Les notifications par e-mail suivront.",
+    "kind": {
+      "absence": "{player} est excusé(e) du {from} au {to}.",
+      "selected": "{player} est sélectionné(e) pour {event} le {date}.",
+      "training_cancelled": "L’entraînement de {group} du {date} est annulé.",
+      "erasure_requested": "La suppression des données de {player} a été demandée. Confirmez-la sur la page du club.",
+      "consent_requested": "{requester} demande l’accord pour consulter les données de {player}.",
+      "consent_expiring": "Les accords pour {player} expirent dans {days} jours. Confirmez-les à nouveau."
     }
   }
 }
