@@ -347,7 +347,8 @@ select pg_temp.expect('TD: names provincial manager',
    where assign_role = 'assigned'), 1);
 insert into public.training_group (id, season_id, wing_id, name, kind)
 select '30000000-0000-0000-0000-000000000010', s.id, w.id, 'VTTL selectie', 'competition'
-from public.season s, public.wing w where s.is_current and w.code = 'VTTL';
+from public.season s, public.wing w where s.is_current and w.code = 'VTTL'
+returning id;  -- the app reads the new id back in the same statement
 select pg_temp.expect('TD: finds player of a club in the wing',
   (select count(*) from public.search_players_for_group('30000000-0000-0000-0000-000000000010', 'ander kind')), 1);
 insert into public.group_member (group_id, player_id) values
