@@ -116,7 +116,12 @@
     "groupHeader": "GROUP (age, ranking, number)",
     "ownTemplates": "My templates",
     "standardTemplates": "Standard",
-    "evaluate": "Attendance and ratings"
+    "evaluate": "Attendance and ratings",
+    "suggestedForGroup": "Suggested for this group",
+    "easierVariant": "easier variant",
+    "forPlayers": "{count, plural, one {# player} other {# players}}",
+    "groupFocus": "Work points of this group",
+    "groupFocusHelp": "From the players’ ratings and work points of the last 3 months. With \"+ Choose exercise\" in a block you see matching cards."
   },
   "groups": {
     "title": "Groups",
@@ -679,5 +684,20 @@
       "consent_requested": "{requester} asks consent to view {player}’s details.",
       "consent_expiring": "The consents for {player} expire in {days} days. Please confirm them again."
     }
+  },
+  "analysis": {
+    "title": "Analysis and suggestions",
+    "help": "Based on the ratings of the last 3 months: trainings, matches, tournaments and the coach’s work points.",
+    "empty": "Not enough ratings yet for an analysis.",
+    "trendHelp": "↗ ↘ → compared with the 3 months before.",
+    "focus": "Work points",
+    "weakAspect": "{aspect} scores low",
+    "hardCard": "exercise {card} is hard",
+    "hard": "Hard exercises",
+    "strong": "Strong exercises",
+    "workPoints": "Remarks from trainer and coach",
+    "suggestions": "Suggested exercises",
+    "easierVariant": "easier variant of a hard exercise",
+    "addToTraining": "Add"
   }
 }

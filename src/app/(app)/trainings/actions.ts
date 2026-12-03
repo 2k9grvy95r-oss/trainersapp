@@ -263,3 +263,32 @@ export async function saveAsTemplate(formData: FormData) {
   const { error } = await supabase.rpc("save_training_as_template", { p_training: id, p_name: name });
   back(id, error ? "error" : "templateSaved");
 }
+
+// From a suggestion on the player profile: add the card to a training, in the block meant
+// for that card type (else the longest block), and open the training there.
+export async function addSuggestedExercise(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const exerciseId = str(formData, "exercise_id");
+  if (!id || !exerciseId) back(id, "missing");
+  const [{ data: blocks }, { data: exercise }] = await Promise.all([
+    supabase.from("training_block").select("id, start_min, end_min, suggested_card_type").eq("training_id", id).order("position"),
+    supabase.from("exercise").select("card_type").eq("id", exerciseId).maybeSingle(),
+  ]);
+  const list = blocks ?? [];
+  if (!list.length) back(id, "missing");
+  const block =
+    list.find((b) => b.suggested_card_type && b.suggested_card_type === exercise?.card_type) ??
+    [...list].sort((a, b) => b.end_min - b.start_min - (a.end_min - a.start_min))[0];
+  const { data: last } = await supabase
+    .from("training_exercise")
+    .select("position")
+    .eq("block_id", block.id)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { error } = await supabase
+    .from("training_exercise")
+    .insert({ block_id: block.id, exercise_id: exerciseId, position: (last?.position ?? 0) + 1 });
+  back(id, error ? "error" : "exerciseAdded", `#block-${block.id}`);
+}

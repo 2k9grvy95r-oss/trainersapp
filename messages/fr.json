@@ -116,7 +116,12 @@
     "groupHeader": "GROUPE (âge, classement, nombre)",
     "ownTemplates": "Mes modèles",
     "standardTemplates": "Standard",
-    "evaluate": "Présences et évaluation"
+    "evaluate": "Présences et évaluation",
+    "suggestedForGroup": "Proposé pour ce groupe",
+    "easierVariant": "variante plus simple",
+    "forPlayers": "{count, plural, one {# joueur} other {# joueurs}}",
+    "groupFocus": "Points de travail de ce groupe",
+    "groupFocusHelp": "D’après les évaluations et points de travail des joueurs des 3 derniers mois. Avec « + Choisir un exercice » dans un bloc, vous voyez les cartes adaptées."
   },
   "groups": {
     "title": "Groupes",
@@ -679,5 +684,20 @@
       "consent_requested": "{requester} demande l’accord pour consulter les données de {player}.",
       "consent_expiring": "Les accords pour {player} expirent dans {days} jours. Confirmez-les à nouveau."
     }
+  },
+  "analysis": {
+    "title": "Analyse et propositions",
+    "help": "Basé sur les évaluations des 3 derniers mois : entraînements, matchs, tournois et points de travail du coach.",
+    "empty": "Pas encore assez d’évaluations pour une analyse.",
+    "trendHelp": "↗ ↘ → comparé aux 3 mois précédents.",
+    "focus": "Points de travail",
+    "weakAspect": "{aspect} est faible",
+    "hardCard": "l’exercice {card} est difficile",
+    "hard": "Exercices difficiles",
+    "strong": "Exercices maîtrisés",
+    "workPoints": "Remarques de l’entraîneur et du coach",
+    "suggestions": "Exercices proposés",
+    "easierVariant": "variante plus simple d’un exercice difficile",
+    "addToTraining": "Ajouter"
   }
 }

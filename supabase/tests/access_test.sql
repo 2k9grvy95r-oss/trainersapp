@@ -798,4 +798,26 @@ select pg_temp.expect('player sees own tournament review', (select count(*) from
 select pg_temp.expect('player sees comments on the TabT match', (select count(*) from public.match_note where match_id = '71000000-0000-0000-0000-000000000001'), 1);
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- Player analysis and suggested exercises
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.expect('work point "service kort" gives the serve focus',
+  (select count(*) from jsonb_array_elements(public.player_analysis('20000000-0000-0000-0000-000000000001') -> 'focus') f
+   where f ->> 'code' in ('serve', 'short_game')), 2);
+select pg_temp.expect('exercises are suggested for the work points',
+  (select (count(*) > 0)::int::bigint from public.suggest_exercises(array['20000000-0000-0000-0000-000000000001'::uuid])), 1);
+select pg_temp.expect('suggestions filter on card type',
+  (select count(*) from public.suggest_exercises(array['20000000-0000-0000-0000-000000000001'::uuid], 'footwork') where card_type <> 'footwork'), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+do $$ begin
+  perform public.player_analysis('20000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: TD of the other wing read the analysis';
+exception when insufficient_privilege then raise notice 'ok: analysis needs full access';
+end $$;
+select pg_temp.expect('no suggestions from players one cannot see',
+  (select count(*) from public.suggest_exercises(array['20000000-0000-0000-0000-000000000001'::uuid])), 0);
+reset role;
+
 \echo 'All access tests passed.'
