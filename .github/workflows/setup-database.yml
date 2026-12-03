@@ -11,6 +11,10 @@ on:
         description: "Oefenkaarten en tekeningen (opnieuw) importeren"
         type: boolean
         default: true
+      only_new_exercises:
+        description: "Enkel nieuwe kaarten toevoegen (bestaande kaarten en aanpassingen in de app blijven ongewijzigd)"
+        type: boolean
+        default: false
       drawings_only:
         description: "Enkel de tekeningen opladen (oefeningen staan al in de database)"
         type: boolean
@@ -36,7 +40,7 @@ jobs:
         if: ${{ inputs.import_exercises }}
         run: |
           pip install -r scripts/import/requirements.txt
-          python -I scripts/import/import_exercises.py data/oefenkaarten.xlsx --out build/import ${{ inputs.drawings_only && '--skip-database' || '' }}
+          python -I scripts/import/import_exercises.py data/oefenkaarten.xlsx --out build/import ${{ inputs.drawings_only && '--skip-database' || '' }} ${{ inputs.only_new_exercises && '--only-new' || '' }}
           cat build/import/report.txt >> "$GITHUB_STEP_SUMMARY"
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

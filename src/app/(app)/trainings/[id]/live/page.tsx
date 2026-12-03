@@ -22,7 +22,7 @@ export default async function LiveTrainingPage({ params }: PageProps<"/trainings
     lines: [
       ...(b.notes ? b.notes.split(/\n+/) : []),
       ...b.exercises.map((e) =>
-        e.exercise ? `${t("exercise")} ${e.label}: ${e.exercise.lines.slice(0, 2).join(" / ")}` : e.free_text ?? "",
+        e.exercise ? `${t("exercise")} ${e.label}${e.execution ? ` (${e.execution})` : ""}: ${e.exercise.lines.slice(0, 2).join(" / ")}` : e.free_text ?? "",
       ),
     ],
   }));

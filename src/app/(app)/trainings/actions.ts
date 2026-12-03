@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AGE_CATEGORIES, BLOCK_GOALS, EQUIPMENT, scaleBlocks, TRAINING_STATUS } from "@/lib/trainings";
+import { EXECUTION_FORMS, PERIODS } from "@/lib/guide";
 
 // Building trainings. Everything runs as the logged-in user; the database rules decide
 // who may plan for which group (trainer of the group, head trainer, club manager, ...).
@@ -35,6 +36,7 @@ function trainingParams(formData: FormData) {
   return {
     lesson_goal: str(formData, "lesson_goal") || null,
     sub_goal: str(formData, "sub_goal") || null,
+    period: oneOf(str(formData, "period"), PERIODS),
     level: int(formData, "level", 1, 5),
     age_category: oneOf(str(formData, "age_category"), AGE_CATEGORIES),
     table_count: int(formData, "table_count", 1, 30),
@@ -54,7 +56,7 @@ export async function createTraining(formData: FormData) {
   const { data: template } = templateId
     ? await supabase
         .from("template")
-        .select("id, duration_min, template_block(position, name_nl, description_nl, start_min, end_min, suggested_card_type, goal)")
+        .select("id, duration_min, period, template_block(position, name_nl, description_nl, start_min, end_min, suggested_card_type, goal)")
         .eq("id", templateId)
         .maybeSingle()
     : { data: null };
@@ -71,6 +73,7 @@ export async function createTraining(formData: FormData) {
       template_id: template?.id ?? null,
       duration_min: duration,
       ...trainingParams(formData),
+      period: oneOf(str(formData, "period"), PERIODS) ?? template?.period ?? null,
     })
     .select("id")
     .single();
@@ -291,4 +294,17 @@ export async function addSuggestedExercise(formData: FormData) {
     .from("training_exercise")
     .insert({ block_id: block.id, exercise_id: exerciseId, position: (last?.position ?? 0) + 1 });
   back(id, error ? "error" : "exerciseAdded", `#block-${block.id}`);
+}
+
+// How an exercise is played: point after n contacts (○), free play after n (<), or pyramid (△).
+export async function setExecution(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const blockId = str(formData, "block_id");
+  const form = oneOf(str(formData, "execution_form"), EXECUTION_FORMS);
+  const { error } = await supabase
+    .from("training_exercise")
+    .update({ execution_form: form, execution_count: form ? int(formData, "execution_count", 1, 50) : null })
+    .eq("id", str(formData, "id"));
+  back(id, error ? "error" : "saved", `#block-${blockId}`);
 }

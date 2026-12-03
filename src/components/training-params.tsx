@@ -1,8 +1,10 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { AGE_CATEGORIES, EQUIPMENT } from "@/lib/trainings";
+import { PERIODS } from "@/lib/guide";
 
 type Theme = { id: string; name_nl: string; name_fr: string | null; name_en: string | null };
 type Values = {
+  period?: string | null;
   level?: number | null;
   age_category?: string | null;
   table_count?: number | null;
@@ -29,6 +31,18 @@ export async function TrainingParams({ themes, values = {} }: { themes: Theme[];
       <label className={`${label} sm:col-span-2`}>
         {t("subGoal")}
         <input name="sub_goal" defaultValue={values.sub_goal ?? ""} className="input" />
+      </label>
+      <label className={`${label} sm:col-span-2`}>
+        {t("period")}
+        <select name="period" defaultValue={values.period ?? ""} className="input">
+          <option value="">{t("none")}</option>
+          {PERIODS.map((p) => (
+            <option key={p} value={p}>
+              {te(`period.${p}`)}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs font-normal text-slate-500">{t("periodHelp")}</span>
       </label>
       <label className={label}>
         {t("level")}

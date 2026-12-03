@@ -121,7 +121,9 @@
     "easierVariant": "variante plus simple",
     "forPlayers": "{count, plural, one {# joueur} other {# joueurs}}",
     "groupFocus": "Points de travail de ce groupe",
-    "groupFocusHelp": "D’après les évaluations et points de travail des joueurs des 3 derniers mois. Avec « + Choisir un exercice » dans un bloc, vous voyez les cartes adaptées."
+    "groupFocusHelp": "D’après les évaluations et points de travail des joueurs des 3 derniers mois. Avec « + Choisir un exercice » dans un bloc, vous voyez les cartes adaptées.",
+    "period": "Période",
+    "periodHelp": "Détermine la répartition conseillée entre contrôle, jeu de jambes et tactique."
   },
   "groups": {
     "title": "Groupes",
@@ -165,7 +167,9 @@
     "calendarStepPhone": "iPhone ou Mac : touchez « Ajouter à mon agenda » et confirmez avec « S’abonner ».",
     "calendarStepGoogle": "Google Agenda : copiez le lien ci-dessus. Ouvrez calendar.google.com sur un ordinateur, cliquez sur + à côté de « Autres agendas », choisissez « À partir de l’URL », collez le lien et cliquez « Ajouter un agenda ».",
     "calendarStepOutlook": "Outlook : Ajouter un calendrier → S’abonner à partir du web → collez le lien.",
-    "calendarReset": "Créer un nouveau lien (l’ancien ne fonctionnera plus)"
+    "calendarReset": "Créer un nouveau lien (l’ancien ne fonctionnera plus)",
+    "guide": "Guide d'entraînement",
+    "guideText": "Structure, échauffement, périodes et variantes, d'après le livret des fiches d'exercices."
   },
   "roles": {
     "admin": "Admin",
@@ -216,7 +220,9 @@
     "difficulty": "Ma note de difficulté",
     "stars": "{n} étoiles",
     "average": "Moyenne {avg} ★ ({count} entraîneurs)",
-    "noRatings": "Pas encore de notes d'entraîneurs."
+    "noRatings": "Pas encore de notes d'entraîneurs.",
+    "program": "Programme",
+    "whichVariant": "Quelle variante convient au style de jeu ?"
   },
   "enums": {
     "cardType": {
@@ -503,6 +509,12 @@
       "planned": "Prévu",
       "given": "Donné",
       "cancelled": "Annulé"
+    },
+    "period": {
+      "preparation_1": "1re période de préparation",
+      "preparation_2": "2e période de préparation",
+      "competition": "Période de compétition",
+      "transition": "Période de transition"
     }
   },
   "chat": {
@@ -700,5 +712,138 @@
     "suggestions": "Exercices proposés",
     "easierVariant": "variante plus simple d’un exercice difficile",
     "addToTraining": "Ajouter"
+  },
+  "guide": {
+    "back": "Entraînements",
+    "title": "Guide d'entraînement",
+    "intro": "Un court résumé du livret qui accompagne les fiches d'exercices. Le constructeur d'entraînement utilise ces principes pour ses conseils.",
+    "source": "Résumé du livret du fichier « 1000 + 1 exercices de tennis de table ». Ce sont des valeurs indicatives : adaptez-les à chaque joueur.",
+    "boxTitle": "Guide",
+    "readGuide": "Lire le guide",
+    "allGood": "Cet entraînement suit le guide.",
+    "mixTitle": "Temps à la table ({period}) : prévu / conseillé",
+    "mixValue": "{actual}% / {target}%",
+    "mix": {
+      "control": "Contrôle",
+      "footwork": "Jeu de jambes",
+      "drills": "Contrôle + jeu de jambes",
+      "tactical": "Tactique + match"
+    },
+    "execution": "Exécution",
+    "contacts": "contacts",
+    "form": {
+      "point": "○ faire le point après",
+      "free_play": "< jeu libre après",
+      "pyramid": "△ pyramide jusqu'à"
+    },
+    "tips": {
+      "choosePeriod": "Choisissez la période de la saison sous « Détails » pour voir la répartition conseillée entre contrôle, jeu de jambes et tactique.",
+      "transition": "Période de transition : repos actif. S'entraîner moins et plus légèrement, un autre sport convient aussi.",
+      "warmupFirst": "Commencez par un échauffement : d'abord général (course, gymnastique), puis à la table avec des exercices de contrôle simples.",
+      "cooldown": "Prévoyez un court retour au calme : course légère ou petit jeu pour se détendre.",
+      "techniqueFirst": "« {block} » (technique) vient après le jeu de jambes ou la tactique. La technique s'apprend mieux frais et concentré, avant les parties plus dures.",
+      "tooManyExercises": "« {block} » ne laisse qu'environ {min} minutes par exercice. Comptez 9 à 11 minutes par exercice.",
+      "oneLongExercise": "« {block} » a un seul exercice de {min} minutes. Deux exercices d'environ 10 minutes apportent de la variété.",
+      "chooseExecution": "Choisissez l'exécution dans « {block} » : ○ (faire le point après x balles), < (jeu libre après x balles) ou △ (pyramide).",
+      "mixOff": "La répartition s'écarte fort de celle conseillée pour cette période. Adaptez les minutes des blocs si ce n'est pas voulu.",
+      "youth": "Jeunes (formation de base) : la technique est centrale, avec beaucoup de mouvement et de jeux. Travailler la condition et le mental de façon générale.",
+      "simpleServes": "Niveau plus bas : utilisez des services simples quand service et remise interrompent trop l'exercice."
+    },
+    "sections": [
+      {
+        "id": "structure",
+        "title": "Structure d'un entraînement",
+        "items": [
+          "Introduction : échauffement général, puis à la table. But : préparer le corps et l'esprit à l'effort.",
+          "Partie principale : la technique avant la condition. La fatigue perturbe la coordination et la technique demande une concentration totale.",
+          "Ordre à la table : d'abord les éléments nouveaux ou difficiles et les exercices de contrôle, puis le jeu de jambes, puis la tactique, enfin le jeu libre ou des matchs. L'intensité augmente.",
+          "Variante : placer la partie la plus dure au milieu et diminuer ensuite l'intensité.",
+          "Pour la condition : spécifique avant général, vitesse avant force, force avant endurance.",
+          "Retour au calme : course légère ou petit jeu. Souvent oublié, mais utile pour la récupération."
+        ]
+      },
+      {
+        "id": "warmup",
+        "title": "Échauffement",
+        "items": [
+          "L'échauffement rend les muscles plus chauds et plus souples, pour réagir vite dès le premier échange.",
+          "Partie générale : course légère à rythmes et formes variés, mobiliser les articulations, étirer, se détendre.",
+          "Partie spécifique à la table : exercices de contrôle simples à rythme calme.",
+          "Avant un match : monter par des exercices combinés et de jeu de jambes vers la tactique et le jeu libre.",
+          "Convenez avec chaque joueur d'une routine d'échauffement fixe pour les matchs.",
+          "La fiche AP 1 de la banque d'exercices est un programme d'échauffement complet (course, gymnastique, course légère)."
+        ]
+      },
+      {
+        "id": "periods",
+        "title": "Périodes de la saison",
+        "items": [
+          "Planifiez deux pics par saison. Chaque période a quatre étapes.",
+          "1re période de préparation : beaucoup de volume, intensité moyenne. Environ 70 % contrôle et jeu de jambes, 30 % tactique et gestes nouveaux ou difficiles.",
+          "2e période de préparation : un peu moins, mais plus intense. Environ 60 % contrôle et jeu de jambes, 40 % tactique.",
+          "Période de compétition : proche du match et intense, moins de volume. Environ 20 % contrôle, 30 % jeu de jambes, 50 % tactique ou entraînement de match.",
+          "Période de transition : récupération par le repos actif, par exemple un autre sport.",
+          "Les pourcentages sont des moyennes. Vérifiez-les pour chaque joueur et adaptez."
+        ]
+      },
+      {
+        "id": "phases",
+        "title": "Étapes du développement",
+        "items": [
+          "Formation de base (environ 8 à 12 ans) : large expérience motrice, condition générale et surtout la technique des coups de base (service, contre, poussette, top spin coup droit).",
+          "Formation de développement (environ 13 à 16 ans) : s'entraîner plus et plus intensément, se spécialiser dans un style, condition spécifique et tactique intelligente.",
+          "Haut niveau (à partir d'environ 17 ans) : beaucoup de séances par semaine, planification vers des pics, autonomie à l'entraînement et en match.",
+          "Les âges sont indicatifs : tenez compte du développement physique et mental du joueur."
+        ]
+      },
+      {
+        "id": "execution",
+        "title": "Exécution d'un exercice",
+        "items": [
+          "○ n : jouer n fois sans faute, puis essayer de faire le point (top spin ou smash).",
+          "< n : jeu libre après n contacts.",
+          "△ pyramide : jouer le schéma 3 fois et faire le point, puis 4 fois, … jusqu'à 10 fois, et redescendre.",
+          "Jouez chaque exercice environ 9 à 11 minutes, puis changez de rôle.",
+          "Commencez aussi les exercices de contrôle et de jeu de jambes par un service concentré. Si cela échoue trop souvent, utilisez un service simple.",
+          "Vous pouvez adapter les exercices au joueur, tant que le but reste : un exercice de jeu de jambes reste un exercice de jeu de jambes."
+        ]
+      },
+      {
+        "id": "kinds",
+        "title": "Types d'exercices",
+        "items": [
+          "Simple : uniquement coup droit ou uniquement revers. Combiné : coup droit et revers.",
+          "Régulier : toutes les trajectoires sont fixées. Irrégulier : seules les premières sont fixées, ensuite (partiellement) libres. Travaille réaction et concentration.",
+          "Tactique : une combinaison adaptée à votre style, jusqu'au jeu libre ou à un choix.",
+          "Alternatif : après quelques balles fixes, le joueur choisit entre deux directions ou plus. Rapide et proche du match.",
+          "Le joueur A est toujours celui qui s'entraîne. Les chiffres près des flèches donnent l'ordre des trajectoires.",
+          "Couleurs des fiches : jaune = contrôle (1–131), bleu = jeu de jambes (133–302), vieil or = tactique (303–609), orange = échauffement (AP)."
+        ]
+      },
+      {
+        "id": "variations",
+        "title": "Variantes a–d et style de jeu",
+        "items": [
+          "Exercice de base (dessin) : joueur de contre contre joueur de contre.",
+          "Variante a : top spin coup droit et contre revers, contre un partenaire qui contre ou bloque.",
+          "Variante b : top spin coup droit et contre revers, contre un partenaire du même style.",
+          "Variante c : top spin coup droit et revers, contre un partenaire qui contre ou bloque.",
+          "Variante d : top spin coup droit et revers, contre un partenaire du même style.",
+          "Les trajectoires restent les mêmes, seuls les coups changent. Les gauchers jouent l'exercice en miroir.",
+          "Les exercices pour attaquants contre défenseurs se trouvent sur les fiches de défense."
+        ]
+      },
+      {
+        "id": "individual",
+        "title": "Entraînement individuel et progressif",
+        "items": [
+          "Dès que les coups de base sont acquis, chaque joueur s'entraîne selon son style, ses forces et ses faiblesses. Les joueurs d'un groupe ne font donc pas toujours le même exercice.",
+          "Un joueur de contre travaille surtout le contre et le smash, un joueur de top spin surtout le top spin et le jeu de jambes.",
+          "Augmentez la charge pas à pas. Le progrès n'apparaît qu'après une période de stabilisation.",
+          "Les débutants progressent vite, les bons joueurs plus lentement. C'est normal.",
+          "Notez les numéros d'exercices joués pour savoir ce que chaque joueur a travaillé (l'app le fait pour vous)."
+        ]
+      }
+    ]
   }
 }

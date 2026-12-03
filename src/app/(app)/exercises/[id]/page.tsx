@@ -108,11 +108,14 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[id
         <section className="card">
           <h2 className="font-semibold">{t("variation")}</h2>
           <p>{exercise.variation_text}</p>
+          <Link href="/guide#variations" className="text-sm text-brand underline">
+            {t("whichVariant")}
+          </Link>
         </section>
       )}
 
       <section className="card">
-        <h2 className="mb-2 font-semibold">{t("ballPaths")}</h2>
+        <h2 className="mb-2 font-semibold">{exercise.card_type === "warmup" ? t("program") : t("ballPaths")}</h2>
         {showParsed && ballPaths.length > 0 ? (
           <ol className="flex flex-col gap-1">
             {ballPaths.map((p, i) => (

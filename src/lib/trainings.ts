@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { executionLabel } from "@/lib/guide";
 import { exerciseLabel, withTranslations, type ExerciseRow } from "@/lib/exercises";
 
 export const AGE_CATEGORIES = ["youth", "adults", "veterans"] as const;
@@ -12,6 +13,9 @@ export type TrainingExercise = {
   free_text: string | null;
   remark: string | null;
   duration_min: number | null;
+  execution_form: string | null;
+  execution_count: number | null;
+  execution: string | null;
   exercise: (ExerciseRow & { untranslated: boolean; lines: string[] }) | null;
   label: string;
 };
@@ -35,6 +39,7 @@ export type Training = {
   date: string;
   start_time: string | null;
   status: (typeof TRAINING_STATUS)[number];
+  period: string | null;
   duration_min: number | null;
   lesson_goal: string | null;
   sub_goal: string | null;
@@ -51,7 +56,7 @@ export type Training = {
 };
 
 const TRAINING_FIELDS =
-  "id, group_id, trainer_id, date, start_time, status, duration_min, lesson_goal, sub_goal, level, age_category, " +
+  "id, group_id, trainer_id, date, start_time, status, period, duration_min, lesson_goal, sub_goal, level, age_category, " +
   "table_count, player_count, theme_id, equipment, series_id, training_group(id, name, club_id), " +
   "trainer:profile!training_trainer_id_fkey(full_name, email), theme(name_nl, name_fr, name_en)";
 
@@ -72,13 +77,13 @@ export async function loadTraining(supabase: SupabaseClient, id: string, locale:
     .from("training_block")
     .select(
       "id, position, name, goal, notes, start_min, end_min, suggested_card_type, " +
-        "training_exercise(id, position, free_text, remark, duration_min, exercise(*))",
+        "training_exercise(id, position, free_text, remark, duration_min, execution_form, execution_count, exercise(*))",
     )
     .eq("training_id", id)
     .order("position");
 
   type RawBlock = Omit<TrainingBlock, "exercises"> & {
-    training_exercise: { id: string; position: number; free_text: string | null; remark: string | null; duration_min: number | null; exercise: ExerciseRow | null }[];
+    training_exercise: { id: string; position: number; free_text: string | null; remark: string | null; duration_min: number | null; execution_form: string | null; execution_count: number | null; exercise: ExerciseRow | null }[];
   };
   const raw = (blocks ?? []) as unknown as RawBlock[];
   const allExercises = raw.flatMap((b) => b.training_exercise.map((te) => te.exercise).filter((e): e is ExerciseRow => !!e));
@@ -103,6 +108,9 @@ export async function loadTraining(supabase: SupabaseClient, id: string, locale:
           free_text: te.free_text,
           remark: te.remark,
           duration_min: te.duration_min,
+          execution_form: te.execution_form,
+          execution_count: te.execution_count,
+          execution: executionLabel(te.execution_form, te.execution_count),
           exercise: ex ? { ...ex, lines: cardLines(ex) } : null,
           label: ex ? exerciseLabel(ex) : te.free_text ?? "",
         };

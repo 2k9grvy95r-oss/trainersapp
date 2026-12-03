@@ -121,7 +121,9 @@
     "easierVariant": "eenvoudiger variant",
     "forPlayers": "{count, plural, one {# speler} other {# spelers}}",
     "groupFocus": "Werkpunten van deze groep",
-    "groupFocusHelp": "Uit de beoordelingen en werkpunten van de spelers van de laatste 3 maanden. Bij \"+ Oefening kiezen\" in een blok zie je passende kaarten."
+    "groupFocusHelp": "Uit de beoordelingen en werkpunten van de spelers van de laatste 3 maanden. Bij \"+ Oefening kiezen\" in een blok zie je passende kaarten.",
+    "period": "Periode",
+    "periodHelp": "Bepaalt de aanbevolen verhouding controle / voetenwerk / tactisch."
   },
   "groups": {
     "title": "Groepen",
@@ -165,7 +167,9 @@
     "calendarStepPhone": "iPhone of Mac: tik op \"Toevoegen aan mijn agenda\" en bevestig met \"Abonneer\".",
     "calendarStepGoogle": "Google Agenda: kopieer de link hierboven. Open calendar.google.com op een computer, klik links naast \"Andere agenda's\" op +, kies \"Via URL\", plak de link en klik \"Agenda toevoegen\".",
     "calendarStepOutlook": "Outlook: Agenda toevoegen → Abonneren via internet → plak de link.",
-    "calendarReset": "Nieuwe link maken (de oude werkt dan niet meer)"
+    "calendarReset": "Nieuwe link maken (de oude werkt dan niet meer)",
+    "guide": "Leidraad trainingen",
+    "guideText": "Opbouw, opwarmen, periodes en variaties, volgens het boekje bij de oefenkaarten."
   },
   "roles": {
     "admin": "Admin",
@@ -216,7 +220,9 @@
     "difficulty": "Mijn moeilijkheidsscore",
     "stars": "{n} sterren",
     "average": "Gemiddeld {avg} ★ ({count} trainers)",
-    "noRatings": "Nog geen scores van trainers."
+    "noRatings": "Nog geen scores van trainers.",
+    "program": "Programma",
+    "whichVariant": "Welke variatie past bij de speelwijze?"
   },
   "enums": {
     "cardType": {
@@ -503,6 +509,12 @@
       "planned": "Gepland",
       "given": "Gegeven",
       "cancelled": "Afgelast"
+    },
+    "period": {
+      "preparation_1": "1e voorbereidingsperiode",
+      "preparation_2": "2e voorbereidingsperiode",
+      "competition": "Wedstrijdperiode",
+      "transition": "Overgangsperiode"
     }
   },
   "chat": {
@@ -700,5 +712,138 @@
     "suggestions": "Voorgestelde oefeningen",
     "easierVariant": "eenvoudiger variant van een moeilijke oefening",
     "addToTraining": "Toevoegen"
+  },
+  "guide": {
+    "back": "Trainingen",
+    "title": "Leidraad voor de training",
+    "intro": "Een korte samenvatting van het begeleidend boekje bij de oefenkaarten. De trainingsbouwer gebruikt deze principes voor zijn tips.",
+    "source": "Samengevat uit het begeleidend boekje bij de kaartenbak „1000 + 1 oefening voor de tafeltennistraining”. Het zijn richtwaarden: pas ze aan aan elke speler.",
+    "boxTitle": "Leidraad",
+    "readGuide": "Lees de leidraad",
+    "allGood": "Deze training volgt de leidraad.",
+    "mixTitle": "Verdeling van de tafeltijd ({period}): gepland / aanbevolen",
+    "mixValue": "{actual}% / {target}%",
+    "mix": {
+      "control": "Controle",
+      "footwork": "Voetenwerk",
+      "drills": "Controle + voetenwerk",
+      "tactical": "Tactisch + wedstrijd"
+    },
+    "execution": "Uitvoering",
+    "contacts": "balcontacten",
+    "form": {
+      "point": "○ punt maken na",
+      "free_play": "< vrij spel na",
+      "pyramid": "△ piramide tot"
+    },
+    "tips": {
+      "choosePeriod": "Kies bij ‘Details’ de periode van het seizoen. Dan zie je de aanbevolen verhouding tussen controle, voetenwerk en tactiek.",
+      "transition": "Overgangsperiode: actieve rust. Minder en lichter trainen, gerust een andere sport.",
+      "warmupFirst": "Begin met een opwarming: eerst algemeen (lopen, gymnastiek), dan aan tafel met eenvoudige controle-oefeningen.",
+      "cooldown": "Voorzie een korte afsluiting: uitlopen of een klein spel om los te maken.",
+      "techniqueFirst": "„{block}” (techniek) staat na voetenwerk of tactiek. Techniek leer je best fris en geconcentreerd, dus vóór de zwaardere delen.",
+      "tooManyExercises": "In „{block}” blijft maar ongeveer {min} minuten per oefening over. Reken op 9 à 11 minuten per oefening.",
+      "oneLongExercise": "„{block}” heeft één oefening van {min} minuten. Twee oefeningen van ongeveer 10 minuten houden het afwisselend.",
+      "chooseExecution": "Kies in „{block}” de uitvoering: ○ (punt maken na x ballen), < (vrij spel na x ballen) of △ (piramide).",
+      "mixOff": "De verdeling wijkt sterk af van de aanbevolen verhouding voor deze periode. Pas de minuten van de blokken aan als dat niet de bedoeling is.",
+      "youth": "Jeugd (basistraining): techniek staat centraal, met veel bewegingservaring en spelvormen. Conditie en mentale kant algemeen trainen.",
+      "simpleServes": "Lager niveau: gebruik eenvoudige opslagen als opslag en terugslag de oefening te veel onderbreken."
+    },
+    "sections": [
+      {
+        "id": "structure",
+        "title": "Opbouw van een training",
+        "items": [
+          "Inleiding: algemene opwarming, daarna specifiek aan tafel. Doel: lichaam en hoofd klaarmaken voor de belasting.",
+          "Kern: techniek vóór conditie. Vermoeidheid stoort de coördinatie en techniek vraagt volle concentratie.",
+          "Volgorde aan tafel: eerst nieuwe of moeilijke elementen en controle-oefeningen, dan voetenwerk, dan tactische oefeningen en tot slot vrij spel of wedstrijden. Zo stijgt de intensiteit.",
+          "Alternatief: het zwaarste deel in het midden van de training en daarna de intensiteit weer afbouwen.",
+          "Bij conditietraining: specifiek vóór algemeen, snelheid vóór kracht, kracht vóór uithouding.",
+          "Afsluiting: uitlopen of een klein spel om los te maken. Wordt vaak vergeten, maar helpt het herstel."
+        ]
+      },
+      {
+        "id": "warmup",
+        "title": "Opwarmen",
+        "items": [
+          "Opwarmen maakt de spieren warmer en soepeler, zodat je vanaf de eerste rally snel kan reageren.",
+          "Algemeen deel: rustig inlopen met wisselende tempo's en loopvormen, gewrichten soepel maken, spieren rekken, losschudden.",
+          "Specifiek deel aan tafel: eenvoudige controle-oefeningen op een rustig tempo.",
+          "Vóór een wedstrijd: opbouwen via gecombineerde oefeningen en voetenwerk naar tactische oefeningen en vrij spel.",
+          "Spreek met elke speler een vast inspeelprogramma af voor wedstrijden.",
+          "Kaart AP 1 in de oefenbank is een volledig opwarmingsprogramma (lopen, gymnastiek, uitlopen)."
+        ]
+      },
+      {
+        "id": "periods",
+        "title": "Periodes in het seizoen",
+        "items": [
+          "Plan per seizoen twee hoogtepunten. Elke periode heeft vier etappes.",
+          "1e voorbereidingsperiode: veel trainen, gemiddelde intensiteit. Ongeveer 70% controle en voetenwerk, 30% tactisch en nieuwe of moeilijke bewegingen.",
+          "2e voorbereidingsperiode: iets minder, maar intensiever. Ongeveer 60% controle en voetenwerk, 40% tactisch.",
+          "Wedstrijdperiode: wedstrijdgericht en intensief, minder omvang. Ongeveer 20% controle, 30% voetenwerk, 50% tactisch of wedstrijdtraining.",
+          "Overgangsperiode: herstel door actieve rust, bijvoorbeeld een andere sport.",
+          "De percentages zijn gemiddelden. Toets ze per speler en pas ze aan."
+        ]
+      },
+      {
+        "id": "phases",
+        "title": "Fasen van de ontwikkeling",
+        "items": [
+          "Basistraining (ongeveer 8 tot 12 jaar): brede bewegingservaring, algemene conditie en vooral techniek van de basisslagen (opslag, contra, snijden, VH-topspin).",
+          "Opbouwtraining (ongeveer 13 tot 16 jaar): meer en intensiever trainen, specialiseren in een speelwijze, sportspecifieke conditie en tactisch slim spelen.",
+          "Topsporttraining (vanaf ongeveer 17 jaar): veel trainingen per week, plannen naar hoogtepunten, zelfstandigheid in training en wedstrijd.",
+          "Leeftijden zijn richtwaarden: kijk naar de lichamelijke en mentale ontwikkeling van de speler."
+        ]
+      },
+      {
+        "id": "execution",
+        "title": "Uitvoering van een oefening",
+        "items": [
+          "○ n: n keer zonder fout spelen en daarna het punt proberen te maken (topspin of smash).",
+          "< n: na n balcontacten vrij spel.",
+          "△ piramide: de balweg 3 keer spelen en dan het punt maken, dan 4 keer, … tot 10 keer, en weer terug.",
+          "Speel elke oefening ongeveer 9 à 11 minuten. Wissel daarna van rol.",
+          "Begin ook controle- en voetenwerkoefeningen met een geconcentreerde opslag. Gaat dat te vaak mis, gebruik dan een eenvoudige opslag.",
+          "Je mag oefeningen aanpassen aan de speler, zolang het doel blijft: een voetenwerkoefening blijft een voetenwerkoefening."
+        ]
+      },
+      {
+        "id": "kinds",
+        "title": "Soorten oefeningen",
+        "items": [
+          "Enkelvoudig: alleen voorhand of alleen rughand. Gecombineerd: voorhand en rughand.",
+          "Regelmatig: alle balwegen liggen vast. Onregelmatig: alleen de eerste balwegen liggen vast, daarna (deels) vrij. Traint reactie en concentratie.",
+          "Tactisch: een spelcombinatie die bij je speelwijze past, tot vrij spel of een keuze.",
+          "Alternatief: na een aantal vaste ballen kiest de speler tussen twee of meer richtingen. Op hoog tempo en dicht bij de wedstrijd.",
+          "Speler A is altijd de speler die traint. De cijfers bij de pijlen geven de volgorde van de balwegen.",
+          "Kleuren van de kaarten: geel = controle (1–131), blauw = voetenwerk (133–302), oudgoud = tactisch (303–609), oranje = opwarming (AP)."
+        ]
+      },
+      {
+        "id": "variations",
+        "title": "Variaties a–d en speelwijze",
+        "items": [
+          "Basisoefening (tekening): contraspeler tegen contraspeler.",
+          "Variatie a: VH-topspin en RH-contra, tegen een partner die contra speelt of blokt.",
+          "Variatie b: VH-topspin en RH-contra, tegen een partner met dezelfde speelwijze.",
+          "Variatie c: VH- en RH-topspin, tegen een partner die contra speelt of blokt.",
+          "Variatie d: VH- en RH-topspin, tegen een partner met dezelfde speelwijze.",
+          "De balwegen blijven gelijk, alleen de slagen veranderen. Linkshandigen spelen de oefening gespiegeld.",
+          "Oefeningen voor aanvallers tegen verdedigers staan bij de verdedigingskaarten."
+        ]
+      },
+      {
+        "id": "individual",
+        "title": "Individueel en progressief trainen",
+        "items": [
+          "Zodra de basisslagen er zijn, traint elke speler volgens zijn eigen speelwijze, sterktes en zwaktes. Spelers van één groep doen dus niet altijd dezelfde oefening.",
+          "Een contraspeler traint vooral contra en smash, een topspinspeler vooral topspin en voetenwerk.",
+          "Verhoog de belasting stap voor stap. De vooruitgang komt pas na een periode van stabilisatie.",
+          "Beginners gaan snel vooruit, sterke spelers trager. Dat is normaal.",
+          "Noteer de oefennummers die gespeeld zijn. Zo hou je zicht op wat elke speler getraind heeft (de app doet dat voor je)."
+        ]
+      }
+    ]
   }
 }
