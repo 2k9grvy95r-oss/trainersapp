@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Apply all migrations to a fresh PostgreSQL database, import the exercises
+# and run the access tests.
+#   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres supabase/tests/run.sh
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+: "${DATABASE_URL:?set DATABASE_URL to an empty test database}"
+PYTHON="${PYTHON:-python3}"
+
+psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f supabase/tests/supabase_stub.sql
+for f in supabase/migrations/*.sql; do
+  echo "migrate: $f"
+  psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$f"
+done
+"$PYTHON" -I scripts/import/import_exercises.py data/oefenkaarten.xlsx --out build/import --database-url "$DATABASE_URL"
+psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/access_test.sql

@@ -1,0 +1,137 @@
+{
+  "login": {
+    "title": "Sign in",
+    "intro": "You will receive a sign-in link by email. No password needed.",
+    "email": "Email address",
+    "password": "Password",
+    "sendLink": "Send sign-in link",
+    "signIn": "Sign in",
+    "usePassword": "Sign in with password",
+    "useLink": "Sign in with email link",
+    "linkSent": "Check your inbox: we sent you a sign-in link.",
+    "error": "Sign-in failed. Check your details and try again."
+  },
+  "context": {
+    "label": "Choose profile",
+    "none": "No profile yet"
+  },
+  "nav": {
+    "trainings": "Trainings",
+    "exercises": "Exercises",
+    "groups": "Groups",
+    "more": "More"
+  },
+  "home": {
+    "welcome": "Welcome {name}",
+    "actingAs": "You are working as {role} at {scope}.",
+    "noRoles": "You don't have a role in a club yet. Ask your club manager to add you.",
+    "myTrainings": "My trainings",
+    "myTrainingsText": "Prepare and give upcoming trainings",
+    "exerciseBank": "Exercise bank",
+    "exerciseBankText": "Search and filter all exercise cards"
+  },
+  "trainings": {
+    "title": "My trainings",
+    "empty": "No trainings are planned for you yet."
+  },
+  "groups": {
+    "title": "Groups",
+    "empty": "No groups visible for this season."
+  },
+  "groupKind": {
+    "provincial_selection": "Provincial selection",
+    "youth": "Youth",
+    "development": "Development",
+    "competition": "Competition",
+    "recreational": "Recreational",
+    "other": "Other"
+  },
+  "more": {
+    "title": "More",
+    "account": "Account",
+    "name": "Name",
+    "save": "Save",
+    "language": "Language",
+    "profiles": "My profiles",
+    "noProfiles": "No profiles yet.",
+    "signOut": "Sign out"
+  },
+  "roles": {
+    "admin": "Admin",
+    "national_technical_director": "National technical director",
+    "technical_director": "Technical director",
+    "provincial_manager": "Provincial manager",
+    "provincial_trainer": "Provincial trainer",
+    "club_manager": "Club manager",
+    "head_trainer": "Head trainer",
+    "trainer": "Trainer",
+    "coach": "Coach",
+    "sparring": "Sparring partner",
+    "player": "Player",
+    "parent": "Parent"
+  },
+  "exercises": {
+    "title": "Exercise bank",
+    "searchPlaceholder": "Search by number (e.g. 45a) or text",
+    "baseOnly": "Base cards only",
+    "mineOnly": "My exercises only",
+    "apply": "Filter",
+    "count": "{count, plural, one {# exercise} other {# exercises}}",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages}",
+    "filter": {
+      "type": "All card types",
+      "ad": "Attack and defence",
+      "form": "Any form",
+      "reg": "Any regularity",
+      "serve": "Any serve"
+    }
+  },
+  "exercise": {
+    "back": "Exercise bank",
+    "favorite": "Favourite",
+    "notTranslated": "not translated",
+    "level": "Level {level}",
+    "duration": "{min} min",
+    "drawingAlt": "Drawing of card {label}",
+    "variants": "Variants",
+    "variation": "Variation",
+    "ballPaths": "Ball sequence",
+    "alternative": "Option {section}",
+    "repeatFrom": "Repeat from: {from}",
+    "instruction": "Instruction",
+    "remarks": "Remarks",
+    "difficulty": "My difficulty rating",
+    "stars": "{n} stars",
+    "average": "Average {avg} ★ ({count} trainers)",
+    "noRatings": "No ratings from trainers yet."
+  },
+  "enums": {
+    "cardType": {
+      "control": "Control",
+      "footwork": "Footwork",
+      "tactical": "Tactical",
+      "warmup": "Warm-up",
+      "custom": "Own exercise"
+    },
+    "attackDefense": {
+      "attack": "Attack",
+      "defense": "Defence"
+    },
+    "form": {
+      "single": "Single",
+      "combined": "Combined"
+    },
+    "regularity": {
+      "regular": "Regular",
+      "irregular": "Irregular"
+    },
+    "serve": {
+      "short": "Short serve",
+      "long": "Long serve",
+      "long_backspin": "Long serve (backspin)",
+      "long_topspin": "Long serve (topspin)"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+-- Local development seed (runs after migrations on 'supabase db reset'). Exercises come from scripts/import.

@@ -1,0 +1,137 @@
+{
+  "login": {
+    "title": "Connexion",
+    "intro": "Vous recevez un lien de connexion par e-mail. Pas de mot de passe nécessaire.",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "sendLink": "Envoyer le lien",
+    "signIn": "Se connecter",
+    "usePassword": "Se connecter avec un mot de passe",
+    "useLink": "Se connecter avec un lien",
+    "linkSent": "Consultez votre boîte mail : nous vous avons envoyé un lien de connexion.",
+    "error": "La connexion a échoué. Vérifiez vos données et réessayez."
+  },
+  "context": {
+    "label": "Choisir le profil",
+    "none": "Pas encore de profil"
+  },
+  "nav": {
+    "trainings": "Entraînements",
+    "exercises": "Exercices",
+    "groups": "Groupes",
+    "more": "Plus"
+  },
+  "home": {
+    "welcome": "Bienvenue {name}",
+    "actingAs": "Vous travaillez comme {role} à {scope}.",
+    "noRoles": "Vous n'avez pas encore de rôle dans un club. Demandez au responsable de votre club de vous ajouter.",
+    "myTrainings": "Mes entraînements",
+    "myTrainingsText": "Préparer et donner les prochains entraînements",
+    "exerciseBank": "Banque d'exercices",
+    "exerciseBankText": "Rechercher et filtrer toutes les fiches"
+  },
+  "trainings": {
+    "title": "Mes entraînements",
+    "empty": "Aucun entraînement n'est encore prévu pour vous."
+  },
+  "groups": {
+    "title": "Groupes",
+    "empty": "Aucun groupe visible pour cette saison."
+  },
+  "groupKind": {
+    "provincial_selection": "Sélection provinciale",
+    "youth": "Jeunes",
+    "development": "Formation",
+    "competition": "Compétition",
+    "recreational": "Récréatifs",
+    "other": "Autre"
+  },
+  "more": {
+    "title": "Plus",
+    "account": "Compte",
+    "name": "Nom",
+    "save": "Enregistrer",
+    "language": "Langue",
+    "profiles": "Mes profils",
+    "noProfiles": "Pas encore de profils.",
+    "signOut": "Se déconnecter"
+  },
+  "roles": {
+    "admin": "Admin",
+    "national_technical_director": "Directeur technique national",
+    "technical_director": "Directeur technique",
+    "provincial_manager": "Responsable provincial",
+    "provincial_trainer": "Entraîneur provincial",
+    "club_manager": "Responsable du club",
+    "head_trainer": "Entraîneur principal",
+    "trainer": "Entraîneur",
+    "coach": "Coach",
+    "sparring": "Sparring",
+    "player": "Joueur",
+    "parent": "Parent"
+  },
+  "exercises": {
+    "title": "Banque d'exercices",
+    "searchPlaceholder": "Rechercher par numéro (ex. 45a) ou texte",
+    "baseOnly": "Fiches de base uniquement",
+    "mineOnly": "Mes exercices uniquement",
+    "apply": "Filtrer",
+    "count": "{count, plural, one {# exercice} other {# exercices}}",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "page": "Page {page} sur {pages}",
+    "filter": {
+      "type": "Tous les types",
+      "ad": "Attaque et défense",
+      "form": "Toute forme",
+      "reg": "Toute régularité",
+      "serve": "Tout service"
+    }
+  },
+  "exercise": {
+    "back": "Banque d'exercices",
+    "favorite": "Favori",
+    "notTranslated": "non traduit",
+    "level": "Niveau {level}",
+    "duration": "{min} min",
+    "drawingAlt": "Dessin de la fiche {label}",
+    "variants": "Variantes",
+    "variation": "Variation",
+    "ballPaths": "Déroulement des balles",
+    "alternative": "Variante {section}",
+    "repeatFrom": "Répéter à partir de : {from}",
+    "instruction": "Instruction",
+    "remarks": "Remarques",
+    "difficulty": "Ma note de difficulté",
+    "stars": "{n} étoiles",
+    "average": "Moyenne {avg} ★ ({count} entraîneurs)",
+    "noRatings": "Pas encore de notes d'entraîneurs."
+  },
+  "enums": {
+    "cardType": {
+      "control": "Contrôle",
+      "footwork": "Jeu de jambes",
+      "tactical": "Tactique",
+      "warmup": "Échauffement",
+      "custom": "Exercice personnel"
+    },
+    "attackDefense": {
+      "attack": "Attaque",
+      "defense": "Défense"
+    },
+    "form": {
+      "single": "Simple",
+      "combined": "Combiné"
+    },
+    "regularity": {
+      "regular": "Régulier",
+      "irregular": "Irrégulier"
+    },
+    "serve": {
+      "short": "Service court",
+      "long": "Service long",
+      "long_backspin": "Service long (coupé)",
+      "long_topspin": "Service long (lifté)"
+    }
+  }
+}

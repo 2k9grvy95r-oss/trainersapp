@@ -1,0 +1,445 @@
+#!/usr/bin/env python3
+"""Import the exercise cards from the Excel file into the database.
+
+Reads sheet "Oefenkaarten" (one row per card) and sheet "Tekeningen" (one
+embedded drawing per card), and produces:
+
+  * one base exercise per card (608),
+  * one extra exercise per variation a-d (940), with its own ball paths in
+    which the strokes from the variation replace the original ones,
+  * parsed ball paths ("1. A: lange opslag -> VH van B" = step 1, player A,
+    stroke, direction); lines that do not fit stay as free text,
+  * every drawing converted to WebP.
+
+Usage:
+  python import_exercises.py data/oefenkaarten.xlsx --out build/import
+      Parse only; writes exercises.json, drawings/*.webp and report.txt.
+  ... --database-url "$SUPABASE_DB_URL"
+      Also upserts into PostgreSQL (safe to run again: updates on card number).
+  ... --supabase-url "$SUPABASE_URL" --service-role-key "$SUPABASE_SERVICE_ROLE_KEY"
+      Also uploads the drawings to the storage bucket "drawings".
+
+Secrets are read from the command line or the environment variables
+SUPABASE_DB_URL, SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. Never commit them.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import io
+import json
+import os
+import re
+import sys
+import urllib.request
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import openpyxl
+from PIL import Image
+
+SHEET_CARDS = "Oefenkaarten"
+SHEET_DRAWINGS = "Tekeningen"
+
+CARD_TYPES = {"Controle": "control", "Voetenwerk": "footwork", "Tactisch": "tactical"}
+ATTACK_DEFENSE = {"Aanval": "attack", "Verdediging": "defense"}
+FORMS = {"enkelvoudig": "single", "gecombineerd": "combined"}
+REGULARITY = {"regelmatig": "regular", "onregelmatig": "irregular"}
+SERVES = {
+    "korte opslag": "short",
+    "lange opslag": "long",
+    "lange opslag (onderspin)": "long_backspin",
+    "lange opslag (overspin)": "long_topspin",
+}
+
+STEP_RE = re.compile(r"^\s*(\d+)\.\s*(?:([AB]):\s*)?(.+?)\s*(?:→\s*(.+?))?\s*$")
+SECTION_RE = re.compile(r"^\s*Variant\s+(I{1,3}|IV)\s*:\s*$")
+VARIATION_PART_RE = re.compile(r"^(?:(I{1,3}|IV)\s+)?(\d+(?:\s*(?:en|,)\s*\d+)*):\s*(.+)$")
+REPEAT_STEP_RE = re.compile(r"balweg\s+(\d+)")
+
+
+@dataclass
+class BallPath:
+    position: int
+    raw: str
+    section: str | None = None
+    step: int | None = None
+    player: str | None = None
+    stroke: str | None = None
+    direction: str | None = None
+    parsed: bool = True
+
+
+@dataclass
+class Exercise:
+    number: int
+    variant: str | None
+    card_type: str
+    attack_defense: str | None
+    form: str | None
+    regularity: str | None
+    serves: list[str]
+    ball_paths_text: str | None
+    repeat_from: str | None
+    repeat_from_step: int | None
+    instruction: str | None
+    variation_text: str | None
+    remarks: str | None
+    level: int | None
+    duration_min: int | None
+    theme_text: str | None
+    drawing_path: str | None
+    ball_paths: list[BallPath] = field(default_factory=list)
+
+    @property
+    def key(self) -> str:
+        return f"{self.number}{self.variant or ''}"
+
+
+def clean(value) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def parse_serves(value: str | None, report: list[str], number: int) -> list[str]:
+    if not value:
+        return []
+    serves = []
+    for part in value.split(" of "):
+        part = part.strip()
+        if part in SERVES:
+            serves.append(SERVES[part])
+        else:
+            report.append(f"kaart {number}: onbekende opslag '{part}'")
+    return serves
+
+
+def parse_ball_paths(text: str | None) -> list[BallPath]:
+    if not text:
+        return []
+    paths: list[BallPath] = []
+    section = None
+    for line in text.split("\n"):
+        if not line.strip():
+            continue
+        m = SECTION_RE.match(line)
+        if m:
+            section = m.group(1)
+            continue
+        m = STEP_RE.match(line)
+        if m:
+            paths.append(BallPath(
+                position=len(paths) + 1,
+                raw=line.strip(),
+                section=section,
+                step=int(m.group(1)),
+                player=m.group(2),
+                stroke=m.group(3),
+                direction=m.group(4),
+            ))
+        else:
+            paths.append(BallPath(position=len(paths) + 1, raw=line.strip(), section=section, parsed=False))
+    return paths
+
+
+def rebuild_raw(bp: BallPath) -> str:
+    text = f"{bp.step}. "
+    if bp.player:
+        text += f"{bp.player}: "
+    text += bp.stroke or ""
+    if bp.direction:
+        text += f" → {bp.direction}"
+    return text
+
+
+def apply_variation(base: list[BallPath], variation: str) -> tuple[list[BallPath], list[str]]:
+    """Copy the ball paths and replace strokes per the variation text.
+
+    "3: voorhand topspin · 4: rughand block" replaces the stroke of steps 3 and 4.
+    "9 en 11: ..." applies to several steps; "I 3: ..." only within Variant I.
+    Returns the new paths and the parts that could not be applied.
+    """
+    paths = copy.deepcopy(base)
+    unapplied: list[str] = []
+    for part in variation.split(" · "):
+        part = part.strip()
+        m = VARIATION_PART_RE.match(part)
+        if not m:
+            unapplied.append(part)
+            continue
+        section, steps_text, stroke = m.group(1), m.group(2), m.group(3).strip()
+        steps = [int(s) for s in re.findall(r"\d+", steps_text)]
+        for step in steps:
+            hits = [p for p in paths if p.parsed and p.step == step and (section is None or p.section == section)]
+            if not hits:
+                unapplied.append(part)
+                continue
+            for p in hits:
+                p.stroke = stroke
+                p.raw = rebuild_raw(p)
+    return paths, unapplied
+
+
+def extract_drawings(wb, out_dir: Path, report: list[str]) -> dict[int, str]:
+    """Map card number -> WebP file name, using the anchor row of each image."""
+    ws = wb[SHEET_DRAWINGS]
+    numbers_by_row: dict[int, int] = {}
+    for row in range(1, ws.max_row + 1):
+        value = ws.cell(row, 1).value
+        if isinstance(value, (int, float)):
+            numbers_by_row[row] = int(value)
+    sorted_rows = sorted(numbers_by_row)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    drawings: dict[int, str] = {}
+    for image in ws._images:
+        anchor_row = image.anchor._from.row + 1  # 0-based in the drawing XML
+        candidates = [r for r in sorted_rows if r <= anchor_row]
+        if not candidates:
+            report.append(f"tekening op rij {anchor_row}: geen kaartnummer gevonden")
+            continue
+        number = numbers_by_row[candidates[-1]]
+        if number in drawings:
+            report.append(f"kaart {number}: meer dan één tekening, de eerste wordt gebruikt")
+            continue
+        data = image._data()
+        with Image.open(io.BytesIO(data)) as img:
+            img = img.convert("RGBA") if img.mode in ("P", "LA", "RGBA") else img.convert("RGB")
+            name = f"{number}.webp"
+            img.save(out_dir / name, "WEBP", quality=82, method=6)
+        drawings[number] = name
+    return drawings
+
+
+def read_cards(path: Path, drawings_dir: Path) -> tuple[list[Exercise], list[str], dict]:
+    report: list[str] = []
+    wb = openpyxl.load_workbook(path)
+    ws = wb[SHEET_CARDS]
+    header = [clean(c.value) for c in ws[1]]
+    col = {name: idx for idx, name in enumerate(header) if name}
+
+    def get(row, name):
+        return clean(row[col[name]]) if name in col else None
+
+    drawings = extract_drawings(wb, drawings_dir, report)
+
+    exercises: list[Exercise] = []
+    stats = {"base": 0, "variants": 0, "unparsed_lines": 0, "unapplied_variation_parts": 0,
+             "with_remarks": 0, "without_drawing": []}
+
+    for row in ws.iter_rows(min_row=2, values_only=True):
+        number = row[col["Nr"]]
+        if number is None:
+            continue
+        number = int(number)
+        card_type_raw = get(row, "Kaartsoort")
+        if card_type_raw not in CARD_TYPES:
+            report.append(f"kaart {number}: onbekende kaartsoort '{card_type_raw}', overgeslagen")
+            continue
+        ball_text = get(row, "Verloop balwegen")
+        repeat_from = get(row, "Herhalen vanaf")
+        m = REPEAT_STEP_RE.search(repeat_from or "")
+        level = get(row, "Niveau")
+        duration = get(row, "Duur (min)")
+        remarks = get(row, "Opmerkingen")
+        base = Exercise(
+            number=number,
+            variant=None,
+            card_type=CARD_TYPES[card_type_raw],
+            attack_defense=ATTACK_DEFENSE.get(get(row, "Aanval / Verdediging") or ""),
+            form=FORMS.get(get(row, "Vorm") or ""),
+            regularity=REGULARITY.get(get(row, "Regelmaat") or ""),
+            serves=parse_serves(get(row, "Opslag"), report, number),
+            ball_paths_text=ball_text,
+            repeat_from=repeat_from,
+            repeat_from_step=int(m.group(1)) if m else None,
+            instruction=get(row, "Instructie"),
+            variation_text=None,
+            remarks=remarks,
+            level=int(float(level)) if level and level.replace(".", "").isdigit() else None,
+            duration_min=int(float(duration)) if duration and duration.replace(".", "").isdigit() else None,
+            theme_text=get(row, "Thema / doel"),
+            drawing_path=drawings.get(number),
+            ball_paths=parse_ball_paths(ball_text),
+        )
+        exercises.append(base)
+        stats["base"] += 1
+        stats["unparsed_lines"] += sum(1 for p in base.ball_paths if not p.parsed)
+        if remarks:
+            stats["with_remarks"] += 1
+            report.append(f"kaart {number}: opmerking: {remarks}")
+        if not base.drawing_path:
+            stats["without_drawing"].append(number)
+
+        for letter in "abcd":
+            variation = get(row, f"Variatie {letter}")
+            if not variation:
+                continue
+            paths, unapplied = apply_variation(base.ball_paths, variation)
+            for part in unapplied:
+                report.append(f"kaart {number}{letter}: variatie niet toegepast op balwegen: '{part}'")
+            stats["unapplied_variation_parts"] += len(unapplied)
+            text = "\n".join(p.raw for p in paths) if paths else ball_text
+            if any(p.section for p in paths):
+                # keep the "Variant I:" headers in the readable text
+                lines, current = [], None
+                for p in paths:
+                    if p.section != current and p.section:
+                        lines.append(f"Variant {p.section}:")
+                        current = p.section
+                    lines.append(("   " if p.section else "") + p.raw)
+                text = "\n".join(lines)
+            exercises.append(Exercise(
+                **{**asdict(base), "ball_paths": paths},
+            ))
+            variant = exercises[-1]
+            variant.variant = letter
+            variant.variation_text = variation
+            variant.ball_paths_text = text
+            variant.remarks = None
+            stats["variants"] += 1
+
+    return exercises, report, stats
+
+
+# ---------------------------------------------------------------------------
+# Database
+# ---------------------------------------------------------------------------
+UPSERT_SQL = """
+insert into public.exercise as e (
+  owner_id, number, variant, base_exercise_id, card_type, attack_defense, form, regularity,
+  serves, ball_paths_text, repeat_from, repeat_from_step, instruction, variation_text,
+  level, duration_min, remarks, drawing_path, source)
+values (null, %(number)s, %(variant)s, %(base_id)s, %(card_type)s, %(attack_defense)s, %(form)s,
+  %(regularity)s, %(serves)s::public.serve_type[], %(ball_paths_text)s, %(repeat_from)s,
+  %(repeat_from_step)s, %(instruction)s, %(variation_text)s, %(level)s, %(duration_min)s,
+  %(remarks)s, %(drawing_path)s, 'import')
+on conflict (number, coalesce(variant, '')) where owner_id is null do update set
+  base_exercise_id = excluded.base_exercise_id,
+  card_type = excluded.card_type,
+  attack_defense = excluded.attack_defense,
+  form = excluded.form,
+  regularity = excluded.regularity,
+  serves = excluded.serves,
+  ball_paths_text = excluded.ball_paths_text,
+  repeat_from = excluded.repeat_from,
+  repeat_from_step = excluded.repeat_from_step,
+  instruction = excluded.instruction,
+  variation_text = excluded.variation_text,
+  -- level and duration are filled in the app; only overwrite when the Excel has a value
+  level = coalesce(excluded.level, e.level),
+  duration_min = coalesce(excluded.duration_min, e.duration_min),
+  remarks = excluded.remarks,
+  drawing_path = excluded.drawing_path
+returning id
+"""
+
+
+def write_database(exercises: list[Exercise], database_url: str) -> None:
+    import psycopg  # imported here so parse-only runs need no database driver
+
+    base_ids: dict[int, str] = {}
+    with psycopg.connect(database_url) as conn, conn.cursor() as cur:
+        for ex in exercises:  # base cards come before their variants
+            params = {
+                "number": ex.number,
+                "variant": ex.variant,
+                "base_id": base_ids.get(ex.number) if ex.variant else None,
+                "card_type": ex.card_type,
+                "attack_defense": ex.attack_defense,
+                "form": ex.form,
+                "regularity": ex.regularity,
+                "serves": ex.serves,
+                "ball_paths_text": ex.ball_paths_text,
+                "repeat_from": ex.repeat_from,
+                "repeat_from_step": ex.repeat_from_step,
+                "instruction": ex.instruction,
+                "variation_text": ex.variation_text,
+                "level": ex.level,
+                "duration_min": ex.duration_min,
+                "remarks": ex.remarks,
+                "drawing_path": ex.drawing_path,
+            }
+            cur.execute(UPSERT_SQL, params)
+            exercise_id = cur.fetchone()[0]
+            if not ex.variant:
+                base_ids[ex.number] = exercise_id
+            cur.execute("delete from public.ball_path where exercise_id = %s", (exercise_id,))
+            cur.executemany(
+                """insert into public.ball_path
+                   (exercise_id, position, section, step, player, stroke, direction, raw, parsed)
+                   values (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                [(exercise_id, p.position, p.section, p.step, p.player, p.stroke, p.direction, p.raw, p.parsed)
+                 for p in ex.ball_paths],
+            )
+        conn.commit()
+
+
+def upload_drawings(drawings_dir: Path, supabase_url: str, service_key: str) -> int:
+    count = 0
+    for file in sorted(drawings_dir.glob("*.webp")):
+        req = urllib.request.Request(
+            f"{supabase_url.rstrip('/')}/storage/v1/object/drawings/{file.name}",
+            data=file.read_bytes(),
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {service_key}",
+                "apikey": service_key,
+                "Content-Type": "image/webp",
+                "x-upsert": "true",
+                "Cache-Control": "max-age=31536000",
+            },
+        )
+        with urllib.request.urlopen(req) as resp:
+            if resp.status >= 300:
+                raise RuntimeError(f"upload {file.name}: HTTP {resp.status}")
+        count += 1
+    return count
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("xlsx", type=Path)
+    parser.add_argument("--out", type=Path, default=Path("build/import"))
+    parser.add_argument("--database-url", default=os.environ.get("SUPABASE_DB_URL"))
+    parser.add_argument("--supabase-url", default=os.environ.get("SUPABASE_URL"))
+    parser.add_argument("--service-role-key", default=os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
+    parser.add_argument("--parse-only", action="store_true", help="ignore database and storage settings")
+    args = parser.parse_args()
+
+    drawings_dir = args.out / "drawings"
+    exercises, report, stats = read_cards(args.xlsx, drawings_dir)
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "exercises.json").write_text(
+        json.dumps([asdict(e) for e in exercises], ensure_ascii=False, indent=1), encoding="utf-8")
+
+    summary = [
+        f"Basisoefeningen: {stats['base']} (verwacht 608)",
+        f"Varianten: {stats['variants']} (verwacht 940)",
+        f"Totaal: {stats['base'] + stats['variants']}",
+        f"Tekeningen: {len(list(drawings_dir.glob('*.webp')))}",
+        f"Kaarten zonder tekening: {stats['without_drawing'] or 'geen'}",
+        f"Balweg-regels als vrije tekst: {stats['unparsed_lines']}",
+        f"Variatie-delen niet toegepast op balwegen: {stats['unapplied_variation_parts']}",
+        f"Kaarten met opmerkingen: {stats['with_remarks']}",
+    ]
+    (args.out / "report.txt").write_text("\n".join(summary + ["", *report]) + "\n", encoding="utf-8")
+    print("\n".join(summary))
+    print(f"Rapport: {args.out / 'report.txt'}")
+
+    if args.parse_only:
+        return 0
+    if args.database_url:
+        write_database(exercises, args.database_url)
+        print("Database bijgewerkt.")
+    if args.supabase_url and args.service_role_key:
+        n = upload_drawings(drawings_dir, args.supabase_url, args.service_role_key)
+        print(f"{n} tekeningen opgeladen.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

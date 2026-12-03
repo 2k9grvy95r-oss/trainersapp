@@ -1,0 +1,137 @@
+{
+  "login": {
+    "title": "Inloggen",
+    "intro": "Je krijgt een inloglink per e-mail. Geen wachtwoord nodig.",
+    "email": "E-mailadres",
+    "password": "Wachtwoord",
+    "sendLink": "Stuur inloglink",
+    "signIn": "Inloggen",
+    "usePassword": "Inloggen met wachtwoord",
+    "useLink": "Inloggen met e-maillink",
+    "linkSent": "Kijk in je mailbox: we stuurden je een inloglink.",
+    "error": "Inloggen lukte niet. Controleer je gegevens en probeer opnieuw."
+  },
+  "context": {
+    "label": "Profiel kiezen",
+    "none": "Nog geen profiel"
+  },
+  "nav": {
+    "trainings": "Trainingen",
+    "exercises": "Oefenbank",
+    "groups": "Groepen",
+    "more": "Meer"
+  },
+  "home": {
+    "welcome": "Welkom {name}",
+    "actingAs": "Je werkt als {role} bij {scope}.",
+    "noRoles": "Je hebt nog geen rol in een club. Vraag je clubverantwoordelijke om je toe te voegen.",
+    "myTrainings": "Mijn trainingen",
+    "myTrainingsText": "Komende trainingen voorbereiden en geven",
+    "exerciseBank": "Oefenbank",
+    "exerciseBankText": "Zoek en filter alle oefenkaarten"
+  },
+  "trainings": {
+    "title": "Mijn trainingen",
+    "empty": "Er staan nog geen trainingen voor je gepland."
+  },
+  "groups": {
+    "title": "Groepen",
+    "empty": "Je ziet nog geen groepen voor dit seizoen."
+  },
+  "groupKind": {
+    "provincial_selection": "Provinciale selectie",
+    "youth": "Jeugd",
+    "development": "Opbouw",
+    "competition": "Competitie",
+    "recreational": "Recreanten",
+    "other": "Andere"
+  },
+  "more": {
+    "title": "Meer",
+    "account": "Account",
+    "name": "Naam",
+    "save": "Bewaren",
+    "language": "Taal",
+    "profiles": "Mijn profielen",
+    "noProfiles": "Nog geen profielen.",
+    "signOut": "Afmelden"
+  },
+  "roles": {
+    "admin": "Admin",
+    "national_technical_director": "Nationaal technisch directeur",
+    "technical_director": "Technisch directeur",
+    "provincial_manager": "Provinciaal verantwoordelijke",
+    "provincial_trainer": "Provinciaal trainer",
+    "club_manager": "Clubverantwoordelijke",
+    "head_trainer": "Hoofdtrainer",
+    "trainer": "Trainer",
+    "coach": "Coach",
+    "sparring": "Sparring",
+    "player": "Speler",
+    "parent": "Ouder"
+  },
+  "exercises": {
+    "title": "Oefenbank",
+    "searchPlaceholder": "Zoek op nummer (bv. 45a) of tekst",
+    "baseOnly": "Enkel basiskaarten",
+    "mineOnly": "Enkel mijn oefeningen",
+    "apply": "Filter",
+    "count": "{count, plural, one {# oefening} other {# oefeningen}}",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "page": "Pagina {page} van {pages}",
+    "filter": {
+      "type": "Alle kaartsoorten",
+      "ad": "Aanval en verdediging",
+      "form": "Elke vorm",
+      "reg": "Elke regelmaat",
+      "serve": "Elke opslag"
+    }
+  },
+  "exercise": {
+    "back": "Oefenbank",
+    "favorite": "Favoriet",
+    "notTranslated": "niet vertaald",
+    "level": "Niveau {level}",
+    "duration": "{min} min",
+    "drawingAlt": "Tekening van kaart {label}",
+    "variants": "Varianten",
+    "variation": "Variatie",
+    "ballPaths": "Verloop balwegen",
+    "alternative": "Variant {section}",
+    "repeatFrom": "Herhalen vanaf: {from}",
+    "instruction": "Instructie",
+    "remarks": "Opmerkingen",
+    "difficulty": "Mijn moeilijkheidsscore",
+    "stars": "{n} sterren",
+    "average": "Gemiddeld {avg} ★ ({count} trainers)",
+    "noRatings": "Nog geen scores van trainers."
+  },
+  "enums": {
+    "cardType": {
+      "control": "Controle",
+      "footwork": "Voetenwerk",
+      "tactical": "Tactisch",
+      "warmup": "Opwarming",
+      "custom": "Eigen oefening"
+    },
+    "attackDefense": {
+      "attack": "Aanval",
+      "defense": "Verdediging"
+    },
+    "form": {
+      "single": "Enkelvoudig",
+      "combined": "Gecombineerd"
+    },
+    "regularity": {
+      "regular": "Regelmatig",
+      "irregular": "Onregelmatig"
+    },
+    "serve": {
+      "short": "Korte opslag",
+      "long": "Lange opslag",
+      "long_backspin": "Lange opslag (onderspin)",
+      "long_topspin": "Lange opslag (overspin)"
+    }
+  }
+}
