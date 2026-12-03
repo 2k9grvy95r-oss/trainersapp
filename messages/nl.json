@@ -70,7 +70,8 @@
     "passwordHelp": "Stel een wachtwoord in om voortaan met e-mailadres en wachtwoord in te loggen. Minstens 8 tekens. Je kan ook gewoon de e-maillink blijven gebruiken.",
     "newPassword": "Nieuw wachtwoord",
     "repeatPassword": "Herhaal wachtwoord",
-    "setPassword": "Wachtwoord bewaren"
+    "setPassword": "Wachtwoord bewaren",
+    "regions": "Provincies en vleugels"
   },
   "roles": {
     "admin": "Admin",
@@ -226,7 +227,12 @@
     "save": "Bewaren",
     "delete": "Groep verwijderen",
     "deleteConfirm": "De groep en de koppelingen met spelers en trainers verdwijnen.",
-    "deleteYes": "Ja, verwijderen"
+    "deleteYes": "Ja, verwijderen",
+    "searchPlayer": "Zoek een speler op naam of lidnummer",
+    "search": "Zoeken",
+    "searchHelp": "Je vindt hier de actieve spelers van alle clubs in deze provincie of vleugel.",
+    "noResults": "Geen spelers gevonden.",
+    "noRegionalTrainerChoices": "Voeg eerst provinciale trainers toe op de pagina van de provincie of vleugel om ze hier te kiezen."
   },
   "flash": {
     "saved": "Bewaard.",
@@ -321,5 +327,17 @@
     "confirm": "Bevestigen",
     "invalid": "Deze link is ongeldig, al gebruikt of verlopen. Vraag de club om een nieuwe link.",
     "thanks": "Bedankt, je keuzes zijn bewaard. Je kunt ze later wijzigen via de app (Meer → Privacy & GDPR) of via een nieuwe link van de club."
+  },
+  "regions": {
+    "title": "Provincies en vleugels",
+    "intro": "Provinciale en vleugeltrainingen (VTTL/AFTT) met hun eigen groepen en trainers. Spelers blijven lid van hun eigen club.",
+    "none": "Je hebt geen rol in een provincie of vleugel.",
+    "wings": "Vleugels",
+    "provinces": "Provincies",
+    "province": "Provincie · {wing}",
+    "wing": "Vleugel",
+    "groups": "Selectiegroepen dit seizoen",
+    "groupsHelp": "Een speler kan tegelijk in een clubgroep, een provinciale groep en een vleugelgroep zitten.",
+    "noStaff": "Nog niemand met een rol hier."
   }
 }

@@ -15,6 +15,8 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
   const { data: profile } = await supabase.from("profile").select("full_name, email").eq("id", user!.id).single();
   const isAdmin = contexts.some((c) => c.role === "admin");
   const managedClubs = contexts.filter((c) => c.role === "club_manager" && c.scope_id);
+  const { data: regions } = await supabase.rpc("my_regions");
+  const hasRegions = (regions?.length ?? 0) > 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -59,7 +61,7 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
         </form>
       </section>
 
-      {(isAdmin || managedClubs.length > 0) && (
+      {(isAdmin || managedClubs.length > 0 || hasRegions) && (
         <section className="card flex flex-col gap-2">
           <h2 className="font-semibold">{t("management")}</h2>
           <ul className="flex flex-col gap-1">
@@ -67,6 +69,13 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
               <li>
                 <Link href="/admin" className="text-brand hover:underline">
                   {t("allClubs")}
+                </Link>
+              </li>
+            )}
+            {hasRegions && (
+              <li>
+                <Link href="/regions" className="text-brand hover:underline">
+                  {t("regions")}
                 </Link>
               </li>
             )}

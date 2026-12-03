@@ -330,4 +330,87 @@ exception when insufficient_privilege then raise notice 'ok: trainer cannot invi
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- Provincial and wing groups
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-000000000012', 'provman-lim@test'),
+  ('00000000-0000-0000-0000-000000000013', 'wingtrainer@test');
+insert into public.role_assignment (user_id, role, club_id) values
+  ('00000000-0000-0000-0000-000000000013', 'trainer', '10000000-0000-0000-0000-000000000002');
+
+-- the VTTL technical director names a provincial manager and creates a wing group
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect('TD: names provincial manager',
+  (select count(*) from public.assign_role('provman-lim@test', 'provincial_manager',
+     p_province => (select id from public.province where code = 'LIM'))
+   where assign_role = 'assigned'), 1);
+insert into public.training_group (id, season_id, wing_id, name, kind)
+select '30000000-0000-0000-0000-000000000010', s.id, w.id, 'VTTL selectie', 'competition'
+from public.season s, public.wing w where s.is_current and w.code = 'VTTL';
+select pg_temp.expect('TD: finds player of a club in the wing',
+  (select count(*) from public.search_players_for_group('30000000-0000-0000-0000-000000000010', 'ander kind')), 1);
+insert into public.group_member (group_id, player_id) values
+  ('30000000-0000-0000-0000-000000000010', '20000000-0000-0000-0000-000000000003');
+insert into public.group_trainer (group_id, user_id) values
+  ('30000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000013');
+select pg_temp.expect('TD: sees own wing group', (select count(*) from public.training_group where wing_id is not null), 1);
+select pg_temp.expect('TD: my_regions has wing and its provinces',
+  (select count(*) from public.my_regions() where kind = 'wing'), 1);
+reset role;
+
+-- the AFTT technical director can neither see nor create VTTL wing groups
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.expect('AFTT TD: no VTTL wing group', (select count(*) from public.training_group where wing_id is not null), 0);
+do $$ begin
+  insert into public.training_group (season_id, wing_id, name)
+  select s.id, w.id, 'x' from public.season s, public.wing w where s.is_current and w.code = 'VTTL';
+  raise exception 'FAILED: AFTT TD created VTTL group';
+exception when insufficient_privilege then raise notice 'ok: AFTT TD cannot create VTTL group';
+end $$;
+do $$ begin
+  perform public.search_players_for_group('30000000-0000-0000-0000-000000000010', 'kind');
+  raise exception 'FAILED: AFTT TD could search';
+exception when insufficient_privilege then raise notice 'ok: AFTT TD cannot search';
+end $$;
+reset role;
+
+-- the provincial manager creates a provincial group and names a provincial trainer
+select pg_temp.act_as('00000000-0000-0000-0000-000000000012');
+insert into public.training_group (id, season_id, province_id, name, kind)
+select '30000000-0000-0000-0000-000000000011', s.id, p.id, 'Limburg selectie', 'competition'
+from public.season s, public.province p where s.is_current and p.code = 'LIM';
+insert into public.group_member (group_id, player_id) values
+  ('30000000-0000-0000-0000-000000000011', '20000000-0000-0000-0000-000000000003');
+select pg_temp.expect('provincial manager: names trainer',
+  (select count(*) from public.assign_role('trainer@test', 'provincial_trainer',
+     p_province => (select id from public.province where code = 'LIM'))
+   where assign_role = 'assigned'), 1);
+do $$ begin
+  perform public.assign_role('x@test', 'technical_director', p_wing => (select id from public.wing where code = 'VTTL'));
+  raise exception 'FAILED: provincial manager named a technical director';
+exception when insufficient_privilege then raise notice 'ok: provincial manager cannot name TD';
+end $$;
+reset role;
+select pg_temp.expect('player in club, province and wing groups at once',
+  (select count(*) from public.group_member gm join public.training_group g on g.id = gm.group_id
+   where gm.player_id = '20000000-0000-0000-0000-000000000003'
+     and (g.club_id is not null or g.province_id is not null or g.wing_id is not null)), 2);
+insert into public.group_member (group_id, player_id) values
+  ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003');
+
+-- a wing-group trainer from another club: basic without consent, details with national selection sharing
+select pg_temp.act_as('00000000-0000-0000-0000-000000000013');
+select pg_temp.expect('wing trainer: basic without consent',
+  (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000003' and public.can_view_player_details(id)), 0);
+select pg_temp.expect('wing trainer: sees the player', (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000003'), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000010');
+select public.set_consents('20000000-0000-0000-0000-000000000003', '{"national_selection_sharing": true}');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000013');
+select pg_temp.expect('wing trainer: details with national selection consent',
+  (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000003' and public.can_view_player_details(id)), 1);
+reset role;
+
 \echo 'All access tests passed.'

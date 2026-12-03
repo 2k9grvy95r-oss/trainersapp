@@ -8,7 +8,7 @@ export default async function GroupsPage() {
   const { supabase } = await requireUser();
   const { data: groups } = await supabase
     .from("training_group")
-    .select("id, name, kind, club(name), province(name), season!inner(is_current)")
+    .select("id, name, kind, club(name), province(name), wing(name), season!inner(is_current)")
     .eq("season.is_current", true)
     .order("name");
 
@@ -20,7 +20,7 @@ export default async function GroupsPage() {
       ) : (
         <ul className="flex flex-col gap-2">
           {groups.map((g) => {
-            const owner = (g.club ?? g.province) as unknown as { name: string } | null;
+            const owner = (g.club ?? g.province ?? g.wing) as unknown as { name: string } | null;
             return (
               <li key={g.id}>
                 <Link href={`/groups/${g.id}`} className="card block hover:border-brand">
