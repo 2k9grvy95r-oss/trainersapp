@@ -223,4 +223,28 @@ select pg_temp.expect('admin assigns club manager in other club',
   (select count(*) from (select public.assign_role('trainer@test', 'club_manager', '10000000-0000-0000-0000-000000000002') as r) x where r = 'assigned'), 1);
 reset role;
 
+
+-- ---------------------------------------------------------------------------
+-- Settings: only admins set the TabT login; the password is never readable via the app
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  perform public.set_tabt_credentials('x', 'y');
+  raise exception 'FAILED: club manager could set TabT credentials';
+exception when insufficient_privilege then raise notice 'ok: only admins set TabT credentials';
+end $$;
+select pg_temp.expect('club manager sees no settings', (select count(*) from public.app_setting), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.set_tabt_credentials('account1', 'geheim');
+select public.set_tabt_credentials('account2', '');
+select pg_temp.expect('admin sees account', (select count(*) from public.app_setting where key = 'tabt_account' and value = 'account2'), 1);
+do $$ begin
+  perform 1 from vault.decrypted_secrets;
+  raise exception 'FAILED: app user could read the vault';
+exception when insufficient_privilege then raise notice 'ok: vault not readable from the app';
+end $$;
+reset role;
+select pg_temp.expect('password kept when left empty', (select count(*) from vault.decrypted_secrets where name = 'tabt_password' and decrypted_secret = 'geheim'), 1);
+
 \echo 'All access tests passed.'

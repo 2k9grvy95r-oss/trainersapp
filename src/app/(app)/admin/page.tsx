@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { createClub } from "../clubs/actions";
+import { clearTabtCredentials, saveTabtCredentials } from "./actions";
 
 type Province = { id: string; name: string; wing: { code: string } | null };
 type Club = { id: string; name: string; city: string | null; tabt_code: string | null; province_id: string; active: boolean };
@@ -15,10 +16,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) notFound();
 
-  const [{ data: provinces }, { data: clubs }] = await Promise.all([
+  const [{ data: provinces }, { data: clubs }, { data: settings }] = await Promise.all([
     supabase.from("province").select("id, name, wing(code)").order("name"),
     supabase.from("club").select("id, name, city, tabt_code, province_id, active").order("name"),
+    supabase.from("app_setting").select("key, value").in("key", ["tabt_account", "tabt_password_set_at"]),
   ]);
+  const setting = (key: string) => settings?.find((s) => s.key === key)?.value ?? null;
+  const tabtAccount = setting("tabt_account");
+  const tabtPasswordSet = !!setting("tabt_password_set_at");
   const byProvince = new Map<string, Club[]>();
   for (const c of (clubs ?? []) as Club[]) {
     byProvince.set(c.province_id, [...(byProvince.get(c.province_id) ?? []), c]);
@@ -47,6 +52,41 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           <input name="tabt_code" placeholder={t("tabtCode")} aria-label={t("tabtCode")} className="input" />
           <button className="btn-primary sm:col-span-2">{t("create")}</button>
         </form>
+      </section>
+
+      <section className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("tabt")}</h2>
+        <p className="text-sm text-slate-600">{t("tabtHelp")}</p>
+        <p className="text-sm">
+          {tabtAccount
+            ? t("tabtStatus", { account: tabtAccount, password: tabtPasswordSet ? t("tabtPasswordSet") : t("tabtPasswordMissing") })
+            : t("tabtNone")}
+        </p>
+        <form action={saveTabtCredentials} className="grid gap-2 sm:grid-cols-2">
+          <input
+            name="account"
+            required
+            defaultValue={tabtAccount ?? ""}
+            autoComplete="off"
+            placeholder={t("tabtAccount")}
+            aria-label={t("tabtAccount")}
+            className="input"
+          />
+          <input
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            placeholder={tabtPasswordSet ? t("tabtPasswordKeep") : t("tabtPassword")}
+            aria-label={t("tabtPassword")}
+            className="input"
+          />
+          <button className="btn-primary sm:col-span-2">{t("tabtSave")}</button>
+        </form>
+        {tabtAccount && (
+          <form action={clearTabtCredentials}>
+            <button className="text-sm text-red-700 hover:underline">{t("tabtClear")}</button>
+          </form>
+        )}
       </section>
 
       <section className="flex flex-col gap-3">

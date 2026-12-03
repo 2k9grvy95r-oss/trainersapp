@@ -53,7 +53,7 @@ Rechten worden in de database zelf afgedwongen (`supabase/migrations/*_access.sq
    heeft, krijgt de rol zodra die voor het eerst inlogt met dat e-mailadres.
 
 8. **TabT (optioneel):** Actions → *TabT inladen* haalt alle clubs van VTTL en AFTT op, en de spelers van de clubs
-   die de app gebruiken. Dit draait ook elke nacht. Met de secrets `TABT_ACCOUNT` en `TABT_PASSWORD` (een TabT-account)
+   die de app gebruiken. Dit draait ook elke nacht. Met de secrets `TABT_ACCOUNT` en `TABT_PASSWORD` (een TabT-account; of stel de login in de app in via Meer → Alle clubs → TabT-koppeling)
    komen er extra gegevens mee; geboortedata enkel met een account met beheerrechten.
 
 ## Lokaal ontwikkelen
