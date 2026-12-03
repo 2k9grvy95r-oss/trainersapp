@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import {
   addPlayer,
+  copyGroupsToSeason,
   assignRole,
   createGroup,
   removeRole,
@@ -73,6 +74,11 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
   const erasures = (erasureData ?? []) as Erasure[];
   const province = club.province as unknown as { name: string } | null;
   const hidden = <input type="hidden" name="club_id" value={id} />;
+  const { data: seasons } = canManage
+    ? await supabase.from("season").select("id, name, starts_on, is_current").order("starts_on")
+    : { data: [] };
+  const currentStart = (seasons ?? []).find((s) => s.is_current)?.starts_on ?? "";
+  const nextSeasons = (seasons ?? []).filter((s) => !s.is_current && s.starts_on > currentStart);
 
   return (
     <div className="flex flex-col gap-4">
@@ -154,6 +160,26 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
               ))}
             </select>
             <button className="btn-primary">{t("addGroup")}</button>
+          </form>
+        )}
+        {canManage && nextSeasons.length > 0 && !!groups?.length && (
+          <form action={copyGroupsToSeason} className="flex flex-col gap-2 border-t border-slate-100 pt-3">
+            {hidden}
+            <h3 className="text-sm font-semibold">{t("copyGroups")}</h3>
+            <p className="text-xs text-slate-500">{t("copyGroupsHelp")}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <select name="season_id" aria-label={t("copyGroups")} className="input">
+                {nextSeasons.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              <label className="flex items-center gap-1 text-sm">
+                <input type="checkbox" name="members" defaultChecked /> {t("copyMembers")}
+              </label>
+              <button className="btn-secondary">{t("copyGroupsButton")}</button>
+            </div>
           </form>
         )}
       </section>

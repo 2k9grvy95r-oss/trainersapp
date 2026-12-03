@@ -217,3 +217,18 @@ export async function setPlayerLogin(formData: FormData) {
   const { error } = await supabase.from("player").update({ login_email: email || null }).eq("id", playerId);
   back(path, error ? "error" : "saved");
 }
+
+// --- New season: carry the groups over ---------------------------------------
+
+export async function copyGroupsToSeason(formData: FormData) {
+  const supabase = await client();
+  const clubId = str(formData, "club_id");
+  const path = `/clubs/${clubId}`;
+  const { data, error } = await supabase.rpc("copy_groups_to_season", {
+    p_club: clubId,
+    p_to: str(formData, "season_id"),
+    p_members: formData.get("members") === "on",
+  });
+  if (error) back(path, error.code === "42501" ? "notAllowed" : "error");
+  back(path, Number(data ?? 0) > 0 ? "groupsCopied" : "nothingCopied");
+}

@@ -153,7 +153,14 @@
     "myPlayers": "Mon profil de joueur",
     "myPlayersHelp": "Absences, blessures et votre évolution.",
     "matches": "Matchs",
-    "matchesText": "Interclubs et tournois, avec l’évaluation du coach."
+    "matchesText": "Interclubs et tournois, avec l’évaluation du coach.",
+    "calendar": "Lier l’agenda",
+    "calendarHelp": "Avec ce lien personnel, vous voyez vos entraînements, interclubs et tournois (et ceux de vos enfants) dans votre propre agenda. Ne partagez pas ce lien : qui l’a voit votre planning.",
+    "calendarSubscribe": "Ajouter à mon agenda",
+    "calendarStepPhone": "iPhone ou Mac : touchez « Ajouter à mon agenda » et confirmez avec « S’abonner ».",
+    "calendarStepGoogle": "Google Agenda : copiez le lien ci-dessus. Ouvrez calendar.google.com sur un ordinateur, cliquez sur + à côté de « Autres agendas », choisissez « À partir de l’URL », collez le lien et cliquez « Ajouter un agenda ».",
+    "calendarStepOutlook": "Outlook : Ajouter un calendrier → S’abonner à partir du web → collez le lien.",
+    "calendarReset": "Créer un nouveau lien (l’ancien ne fonctionnera plus)"
   },
   "roles": {
     "admin": "Admin",
@@ -261,7 +268,15 @@
     "filter": "Chercher",
     "previous": "Précédent",
     "next": "Suivant",
-    "page": "Page {page} sur {pages}"
+    "page": "Page {page} sur {pages}",
+    "seasons": "Saisons",
+    "seasonsHelp": "Créez la saison suivante à temps. Les clubs peuvent alors déjà transférer leurs groupes. Ne la mettez « en cours » qu’au début de la saison.",
+    "seasonCurrent": "en cours",
+    "seasonMakeCurrent": "Mettre en cours",
+    "seasonName": "Nom",
+    "seasonStart": "Début",
+    "seasonEnd": "Fin",
+    "seasonAdd": "Ajouter une saison"
   },
   "club": {
     "groups": "Groupes de la saison",
@@ -295,7 +310,11 @@
     "erasureAsked": "Demandé le {date}",
     "erasureScheduled": "Sera supprimé le {date}",
     "erasureConfirm": "Confirmer",
-    "erasureCancel": "Annuler"
+    "erasureCancel": "Annuler",
+    "copyGroups": "Transférer les groupes vers une nouvelle saison",
+    "copyGroupsHelp": "Crée les mêmes groupes dans la saison choisie, avec les mêmes entraîneurs. Les groupes qui y existent déjà sont ignorés.",
+    "copyMembers": "Reprendre aussi les joueurs",
+    "copyGroupsButton": "Transférer"
   },
   "group": {
     "back": "Groupes",
@@ -351,7 +370,11 @@
     "erasureConfirmed": "Confirmé : le joueur est masqué et sera définitivement supprimé après 30 jours.",
     "absenceReported": "L'absence a été transmise aux entraîneurs.",
     "eventCreated": "Créé. Choisissez maintenant les joueurs.",
-    "matchAdded": "Match ajouté. Donnez maintenant votre évaluation."
+    "matchAdded": "Match ajouté. Donnez maintenant votre évaluation.",
+    "calendarReset": "Vous avez un nouveau lien d’agenda. Ajoutez-le à nouveau.",
+    "seasonSwitched": "La saison en cours a été modifiée.",
+    "groupsCopied": "Les groupes sont prêts dans la nouvelle saison.",
+    "nothingCopied": "Rien à copier : ces groupes existent déjà dans la nouvelle saison."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",

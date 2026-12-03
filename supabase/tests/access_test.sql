@@ -721,4 +721,40 @@ select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
 select pg_temp.expect('adult player is told about the selection', (select count(*) from public.notification where kind = 'selected'), 1);
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- Seasons and calendar feed
+-- ---------------------------------------------------------------------------
+insert into public.season (id, name, starts_on, ends_on)
+values ('60000000-0000-0000-0000-000000000001', '2099-2100', '2099-07-01', '2100-06-30');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  perform public.set_current_season('60000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: club manager switched the season';
+exception when insufficient_privilege then raise notice 'ok: only admin switches seasons';
+end $$;
+select pg_temp.expect('club manager copies groups to next season',
+  (select public.copy_groups_to_season('10000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', true) > 0)::int, 1);
+select pg_temp.expect('copy again makes nothing',
+  public.copy_groups_to_season('10000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', true)::bigint, 0);
+select pg_temp.expect('players come along',
+  ((select count(*) from public.group_member gm join public.training_group g on g.id = gm.group_id
+   where g.season_id = '60000000-0000-0000-0000-000000000001') > 0)::int, 1);
+do $$ begin
+  perform public.copy_groups_to_season('10000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000001', true);
+  raise exception 'FAILED: copied groups of another club';
+exception when insufficient_privilege then raise notice 'ok: only own club';
+end $$;
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select public.my_calendar_token() as cal_token \gset
+select pg_temp.expect('token is stable', (select (public.my_calendar_token() = :'cal_token')::int), 1);
+select pg_temp.expect('nobody reads tokens directly', (select count(*) from public.calendar_token), 0);
+reset role;
+set role anon;
+select pg_temp.expect('parent feed has the match day', (select count(*) from public.calendar_feed(:'cal_token') where kind = 'tournament'), 1);
+select pg_temp.expect('wrong token gives nothing', (select count(*) from public.calendar_feed('x' || :'cal_token')), 0);
+select pg_temp.expect('short token gives nothing', (select count(*) from public.calendar_feed('')), 0);
+reset role;
+
 \echo 'All access tests passed.'

@@ -153,7 +153,14 @@
     "myPlayers": "Mijn spelersprofiel",
     "myPlayersHelp": "Afmelden, blessures en je evolutie.",
     "matches": "Wedstrijden",
-    "matchesText": "Interclub en tornooien, met de beoordeling van de coach."
+    "matchesText": "Interclub en tornooien, met de beoordeling van de coach.",
+    "calendar": "Agenda koppelen",
+    "calendarHelp": "Met deze persoonlijke link zie je je trainingen, interclubs en tornooien (en die van je kinderen) in je eigen agenda. Deel de link niet: wie hem heeft, ziet je planning.",
+    "calendarSubscribe": "Toevoegen aan mijn agenda",
+    "calendarStepPhone": "iPhone of Mac: tik op \"Toevoegen aan mijn agenda\" en bevestig met \"Abonneer\".",
+    "calendarStepGoogle": "Google Agenda: kopieer de link hierboven. Open calendar.google.com op een computer, klik links naast \"Andere agenda's\" op +, kies \"Via URL\", plak de link en klik \"Agenda toevoegen\".",
+    "calendarStepOutlook": "Outlook: Agenda toevoegen → Abonneren via internet → plak de link.",
+    "calendarReset": "Nieuwe link maken (de oude werkt dan niet meer)"
   },
   "roles": {
     "admin": "Admin",
@@ -261,7 +268,15 @@
     "filter": "Zoeken",
     "previous": "Vorige",
     "next": "Volgende",
-    "page": "Pagina {page} van {pages}"
+    "page": "Pagina {page} van {pages}",
+    "seasons": "Seizoenen",
+    "seasonsHelp": "Maak het volgende seizoen op tijd aan. Clubs kunnen dan hun groepen alvast overzetten. Zet het nieuwe seizoen pas op \"huidig\" als het begint.",
+    "seasonCurrent": "huidig",
+    "seasonMakeCurrent": "Maak huidig",
+    "seasonName": "Naam",
+    "seasonStart": "Begint op",
+    "seasonEnd": "Eindigt op",
+    "seasonAdd": "Seizoen toevoegen"
   },
   "club": {
     "groups": "Groepen dit seizoen",
@@ -295,7 +310,11 @@
     "erasureAsked": "Gevraagd op {date}",
     "erasureScheduled": "Wordt verwijderd op {date}",
     "erasureConfirm": "Bevestigen",
-    "erasureCancel": "Annuleren"
+    "erasureCancel": "Annuleren",
+    "copyGroups": "Groepen overzetten naar een nieuw seizoen",
+    "copyGroupsHelp": "Maakt dezelfde groepen aan in het gekozen seizoen, met dezelfde trainers. Groepen die daar al bestaan, worden overgeslagen.",
+    "copyMembers": "Spelers ook meenemen",
+    "copyGroupsButton": "Overzetten"
   },
   "group": {
     "back": "Groepen",
@@ -351,7 +370,11 @@
     "erasureConfirmed": "Bevestigd: de speler is verborgen en wordt na 30 dagen definitief verwijderd.",
     "absenceReported": "De afmelding is doorgegeven aan de trainers.",
     "eventCreated": "Aangemaakt. Kies nu de spelers.",
-    "matchAdded": "Wedstrijd toegevoegd. Geef nu je beoordeling."
+    "matchAdded": "Wedstrijd toegevoegd. Geef nu je beoordeling.",
+    "calendarReset": "Je hebt een nieuwe agenda-link. Voeg die opnieuw toe aan je agenda.",
+    "seasonSwitched": "Het huidige seizoen is aangepast.",
+    "groupsCopied": "De groepen staan klaar in het nieuwe seizoen.",
+    "nothingCopied": "Er was niets te kopiëren: die groepen bestaan al in het nieuwe seizoen."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { getContexts } from "@/lib/context";
-import { setPassword, updateName } from "@/app/actions";
+import { resetCalendarLink, setPassword, updateName } from "@/app/actions";
+import { siteUrl } from "@/lib/site";
 import { Flash } from "@/components/flash";
 import { LocalePicker } from "@/components/locale-picker";
 
@@ -17,6 +18,8 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
   const managedClubs = contexts.filter((c) => c.role === "club_manager" && c.scope_id);
   const { data: regions } = await supabase.rpc("my_regions");
   const hasRegions = (regions?.length ?? 0) > 0;
+  const { data: calToken } = await supabase.rpc("my_calendar_token");
+  const calUrl = calToken ? `${await siteUrl()}/cal/${calToken}.ics` : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -110,6 +113,25 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
         <h2 className="font-semibold">{t("matches")}</h2>
         <p className="text-sm text-slate-600">{t("matchesText")}</p>
       </Link>
+
+      {calUrl && (
+        <section id="calendar" className="card flex flex-col gap-2">
+          <h2 className="font-semibold">{t("calendar")}</h2>
+          <p className="text-sm text-slate-600">{t("calendarHelp")}</p>
+          <input readOnly value={calUrl} aria-label={t("calendar")} className="input font-mono text-xs" />
+          <a href={calUrl.replace(/^https?:/, "webcal:")} className="btn-primary self-start">
+            {t("calendarSubscribe")}
+          </a>
+          <ol className="list-decimal pl-5 text-xs text-slate-600">
+            <li>{t("calendarStepPhone")}</li>
+            <li>{t("calendarStepGoogle")}</li>
+            <li>{t("calendarStepOutlook")}</li>
+          </ol>
+          <form action={resetCalendarLink}>
+            <button className="text-xs text-red-700 hover:underline">{t("calendarReset")}</button>
+          </form>
+        </section>
+      )}
 
       <Link href="/privacy" className="card block hover:border-brand">
         <h2 className="font-semibold">{t("privacy")}</h2>

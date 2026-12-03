@@ -21,3 +21,23 @@ export async function clearTabtCredentials() {
   revalidatePath("/admin");
   redirect(`/admin?msg=${error ? "error" : "removed"}`);
 }
+
+// --- Seasons ----------------------------------------------------------------
+
+export async function createSeason(formData: FormData) {
+  const supabase = await createClient();
+  const name = String(formData.get("name") ?? "").trim();
+  const starts = String(formData.get("starts_on") ?? "");
+  const ends = String(formData.get("ends_on") ?? "");
+  if (!name || !starts || !ends || ends <= starts) redirect("/admin?msg=missing#seasons");
+  const { error } = await supabase.from("season").insert({ name, starts_on: starts, ends_on: ends });
+  revalidatePath("/admin");
+  redirect(`/admin?msg=${error ? (error.code === "23505" ? "duplicate" : "error") : "saved"}#seasons`);
+}
+
+export async function setCurrentSeason(formData: FormData) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_current_season", { p_season: String(formData.get("season_id") ?? "") });
+  revalidatePath("/", "layout");
+  redirect(`/admin?msg=${error ? "error" : "seasonSwitched"}#seasons`);
+}
