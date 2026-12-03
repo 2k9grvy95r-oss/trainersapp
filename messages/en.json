@@ -633,5 +633,18 @@
     "editMatch": "Edit match",
     "deleteMatch": "Delete match",
     "recent": "Recent matches"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "none": "No notifications yet.",
+    "help": "You get a notification here for an absence, a selection, a cancelled training, a consent request or an erasure request. E-mail notifications will follow.",
+    "kind": {
+      "absence": "{player} is excused from {from} to {to}.",
+      "selected": "{player} is selected for {event} on {date}.",
+      "training_cancelled": "The {group} training on {date} is cancelled.",
+      "erasure_requested": "Erasure of {player}’s data was requested. Confirm it on the club page.",
+      "consent_requested": "{requester} asks consent to view {player}’s details.",
+      "consent_expiring": "The consents for {player} expire in {days} days. Please confirm them again."
+    }
   }
 }

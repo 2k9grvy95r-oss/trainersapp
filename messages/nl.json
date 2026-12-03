@@ -633,5 +633,18 @@
     "editMatch": "Wedstrijd aanpassen",
     "deleteMatch": "Wedstrijd verwijderen",
     "recent": "Laatste wedstrijden"
+  },
+  "notifications": {
+    "title": "Meldingen",
+    "none": "Nog geen meldingen.",
+    "help": "Je krijgt hier een melding bij een afmelding, een selectie, een afgelaste training, een vraag om toestemming of een aanvraag tot verwijdering. Meldingen per e-mail volgen later.",
+    "kind": {
+      "absence": "{player} is afgemeld van {from} tot {to}.",
+      "selected": "{player} is geselecteerd voor {event} op {date}.",
+      "training_cancelled": "De training van {group} op {date} gaat niet door.",
+      "erasure_requested": "Er is gevraagd om de gegevens van {player} te verwijderen. Bevestig dit op de clubpagina.",
+      "consent_requested": "{requester} vraagt toestemming om de gegevens van {player} te bekijken.",
+      "consent_expiring": "De toestemmingen voor {player} vervallen over {days} dagen. Bevestig ze opnieuw."
+    }
   }
 }

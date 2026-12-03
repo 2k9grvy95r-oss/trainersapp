@@ -21,4 +21,5 @@ jobs:
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -qAt <<'SQL' | tee -a "$GITHUB_STEP_SUMMARY"
           select 'Definitief verwijderd: ' || public.purge_erased_players();
           select 'Herinneringen toestemming: ' || public.consent_reminders();
+          select 'Oude meldingen opgeruimd: ' || public.prune_notifications();
           SQL

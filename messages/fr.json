@@ -633,5 +633,18 @@
     "editMatch": "Modifier le match",
     "deleteMatch": "Supprimer le match",
     "recent": "Derniers matchs"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "none": "Pas encore de notifications.",
+    "help": "Vous recevez ici une notification en cas d’absence, de sélection, d’entraînement annulé, de demande d’accord ou de demande de suppression. Les notifications par e-mail suivront.",
+    "kind": {
+      "absence": "{player} est excusé(e) du {from} au {to}.",
+      "selected": "{player} est sélectionné(e) pour {event} le {date}.",
+      "training_cancelled": "L’entraînement de {group} du {date} est annulé.",
+      "erasure_requested": "La suppression des données de {player} a été demandée. Confirmez-la sur la page du club.",
+      "consent_requested": "{requester} demande l’accord pour consulter les données de {player}.",
+      "consent_expiring": "Les accords pour {player} expirent dans {days} jours. Confirmez-les à nouveau."
+    }
   }
 }

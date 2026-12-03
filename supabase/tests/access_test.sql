@@ -699,4 +699,26 @@ exception when insufficient_privilege then raise notice 'ok: trainer cannot rate
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- Notifications
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer is told about the absence', (select count(*) from public.notification where kind = 'absence'), 1);
+select pg_temp.expect('trainer sees only own notifications', (select count(*) from public.notification where user_id <> auth.uid()), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent is told about the selection', (select count(*) from public.notification where kind = 'selected'), 1);
+select pg_temp.expect('parent has unread notifications', (public.unread_notifications() > 0)::int, 1);
+select public.mark_notifications_read();
+select pg_temp.expect('mark all read', public.unread_notifications(), 0);
+do $$ begin
+  perform public.player_name('20000000-0000-0000-0000-000000000003');
+  raise exception 'FAILED: player_name callable';
+exception when insufficient_privilege then raise notice 'ok: player_name is internal';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('adult player is told about the selection', (select count(*) from public.notification where kind = 'selected'), 1);
+reset role;
+
 \echo 'All access tests passed.'
