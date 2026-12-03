@@ -173,13 +173,26 @@ exception when insufficient_privilege then raise notice 'ok: club manager limite
 end $$;
 reset role;
 
--- Injury (health data): not visible to the club manager, visible to the group trainer
+-- Injury (health data) of a minor: staff only with consent for medical information
 insert into public.injury (player_id, kind, start_date) values ('20000000-0000-0000-0000-000000000001', 'enkel', current_date);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
-select pg_temp.expect('club manager does not see injuries', (select count(*) from public.injury), 0);
+select pg_temp.expect('club manager: no injuries without medical consent', (select count(*) from public.injury), 0);
 reset role;
 select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
-select pg_temp.expect('group trainer sees injury', (select count(*) from public.injury), 1);
+select pg_temp.expect('group trainer: no injuries without medical consent', (select count(*) from public.injury), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent sees injury', (select count(*) from public.injury), 1);
+select public.set_consents('20000000-0000-0000-0000-000000000001', '{"medical_information": true}', '127.0.0.1', 'test');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('group trainer sees injury after consent', (select count(*) from public.injury), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('club manager sees injury after consent', (select count(*) from public.injury), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect('technical director never sees injuries', (select count(*) from public.injury), 0);
 reset role;
 
 
@@ -246,5 +259,75 @@ exception when insufficient_privilege then raise notice 'ok: vault not readable 
 end $$;
 reset role;
 select pg_temp.expect('password kept when left empty', (select count(*) from vault.decrypted_secrets where name = 'tabt_password' and decrypted_secret = 'geheim'), 1);
+
+
+-- ---------------------------------------------------------------------------
+-- GDPR phase 1: guardians, consent by link, revoking
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.guardian (id, player_id, first_name, last_name, email, relationship)
+values ('50000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003', 'Moeder', 'Kind', 'Moeder@Test.be', 'mother');
+create temp table tok as select public.create_consent_invitation('50000000-0000-0000-0000-000000000001') as t;
+reset role;
+grant select on tok to anon, authenticated;
+
+set role anon;
+select pg_temp.expect('link shows 9 consent types', (select count(*) from public.consent_invitation_info((select t from tok))), 9);
+select pg_temp.expect('link: both choices stored',
+  (select public.submit_consent_invitation((select t from tok), '{"cross_club_visibility": true, "photos_and_media": false}', '10.0.0.1', 'Firefox')), 2);
+do $$ begin
+  perform public.submit_consent_invitation((select t from tok), '{"photos_and_media": true}');
+  raise exception 'FAILED: link could be used twice';
+exception when insufficient_privilege then raise notice 'ok: link works once';
+end $$;
+do $$ begin
+  insert into public.parent_consent (player_id, consent_type, granted, consent_version)
+  values ('20000000-0000-0000-0000-000000000003', 'photos_and_media', true, 1);
+  raise exception 'FAILED: anon could write consent';
+exception when insufficient_privilege then raise notice 'ok: consent only through the link';
+end $$;
+reset role;
+
+select pg_temp.expect('consent stored with ip', (select count(*) from public.parent_consent
+  where player_id = '20000000-0000-0000-0000-000000000003' and ip_address = '10.0.0.1' and expires_at > now() + interval '364 days'), 1);
+
+-- cross-club visibility gives the technical director details of this minor
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect('TD: details with cross-club consent',
+  (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000003' and public.can_view_player_details(id)), 1);
+reset role;
+
+-- the guardian logs in later: linked as parent, can revoke
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000010', 'moeder@test.be');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000010');
+select pg_temp.expect('guardian linked as parent', (select count(*) from public.player), 1);
+select public.set_consents('20000000-0000-0000-0000-000000000003', '{"cross_club_visibility": false}');
+select pg_temp.expect('guardian sees consent history', (select count(*) from public.parent_consent), 3);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect('TD: basic again after revoke',
+  (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000003' and public.can_view_player_details(id)), 0);
+reset role;
+
+-- the player gets an own login, separate from the parent
+update public.player set login_email = 'Kind3@Test.be' where id = '20000000-0000-0000-0000-000000000003';
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000011', 'kind3@test.be');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000011');
+select pg_temp.expect('player has own login', (select count(*) from public.my_contexts() where role = 'player'), 1);
+reset role;
+
+-- a trainer may not decide or invite
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  perform public.set_consents('20000000-0000-0000-0000-000000000003', '{"photos_and_media": true}');
+  raise exception 'FAILED: trainer could set consent';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot set consent';
+end $$;
+do $$ begin
+  perform public.create_consent_invitation('50000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: trainer could invite';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot invite';
+end $$;
+reset role;
 
 \echo 'All access tests passed.'

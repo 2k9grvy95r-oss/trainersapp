@@ -200,9 +200,9 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
             {(players as Player[]).map((p) => (
               <li key={p.id} className={`flex items-center justify-between gap-2 py-2 ${p.active ? "" : "opacity-50"}`}>
                 <div>
-                  <div className="font-medium">
+                  <Link href={`/players/${p.id}`} className="font-medium hover:text-brand">
                     {p.last_name} {p.first_name}
-                  </div>
+                  </Link>
                   <div className="text-sm text-slate-500">
                     {[p.ranking, p.birth_date?.slice(0, 4), p.member_number].filter(Boolean).join(" · ")}
                   </div>

@@ -62,7 +62,9 @@
     "signOut": "Afmelden",
     "management": "Beheer",
     "allClubs": "Alle clubs (admin)",
-    "manageClub": "{club} beheren"
+    "manageClub": "{club} beheren",
+    "privacy": "Privacy & GDPR",
+    "privacyText": "Toestemmingen voor je kind of jezelf bekijken en wijzigen"
   },
   "roles": {
     "admin": "Admin",
@@ -233,6 +235,81 @@
     "duplicate": "Dit bestaat al.",
     "invalidEmail": "Dit e-mailadres klopt niet.",
     "notAllowed": "Je hebt geen rechten om dit te doen.",
-    "noSeason": "Er is geen huidig seizoen ingesteld."
+    "noSeason": "Er is geen huidig seizoen ingesteld.",
+    "consentSaved": "Je toestemmingen zijn bewaard."
+  },
+  "consentTypes": {
+    "profile_visibility": "Profiel zichtbaar",
+    "profile_visibility_help": "Naam, foto en sportieve gegevens zichtbaar voor trainers en ploeggenoten in de app.",
+    "medical_information": "Blessuregegevens",
+    "medical_information_help": "Eigen trainers, hoofdtrainer en clubverantwoordelijke mogen blessures zien en opvolgen.",
+    "training_evaluations": "Evaluaties van trainingen",
+    "training_evaluations_help": "Trainers mogen beoordelingen van trainingen bijhouden en bekijken.",
+    "cross_club_visibility": "Zichtbaar buiten de eigen club",
+    "cross_club_visibility_help": "Trainers van andere clubs, de provincie of de vleugel mogen het profiel en evaluaties zien.",
+    "photos_and_media": "Foto's",
+    "photos_and_media_help": "Foto's van trainingen en wedstrijden gebruiken.",
+    "videos_and_recordings": "Video-opnames",
+    "videos_and_recordings_help": "Video's van trainingen en wedstrijden maken en gebruiken.",
+    "performance_tracking": "Prestaties opvolgen",
+    "performance_tracking_help": "Resultaten en evolutie bijhouden en analyseren.",
+    "provincial_selection_sharing": "Provinciale selectie",
+    "provincial_selection_sharing_help": "Gegevens delen met de provinciale trainers en selecties.",
+    "national_selection_sharing": "Nationale selectie",
+    "national_selection_sharing_help": "Gegevens delen met de vleugel en de nationale selecties."
+  },
+  "relationship": {
+    "mother": "Moeder",
+    "father": "Vader",
+    "guardian": "Voogd",
+    "other": "Andere"
+  },
+  "player": {
+    "ownLogin": "Eigen login van de speler",
+    "loginHelp": "Vul het e-mailadres van de speler zelf in (niet dat van een ouder). Bij de eerste login met dit adres krijgt de speler een eigen account.",
+    "loginLinked": "De speler heeft een eigen account.",
+    "playerEmail": "E-mailadres van de speler",
+    "save": "Bewaren",
+    "guardians": "Ouders en voogden",
+    "noGuardians": "Nog geen ouder of voogd toegevoegd.",
+    "primary": "eerste contact",
+    "hasAccount": "heeft een account",
+    "noAccount": "nog geen account",
+    "createInvite": "Toestemmingslink maken",
+    "remove": "Verwijderen",
+    "firstName": "Voornaam",
+    "lastName": "Achternaam",
+    "email": "E-mailadres",
+    "relationship": "Relatie",
+    "addGuardian": "Ouder of voogd toevoegen",
+    "inviteReady": "Toestemmingslink voor {name}",
+    "inviteHelp": "Deze link werkt één keer en 30 dagen lang. Hij wordt maar één keer getoond; maak anders een nieuwe.",
+    "openMail": "Open een e-mail met deze link",
+    "mailSubject": "Privacyvoorkeuren in de trainersapp",
+    "mailBody": "Beste ouder,\n\nGelieve de privacyvoorkeuren van {child} te bevestigen via deze link:\n{url}\n\nDe link werkt 30 dagen. U kunt uw keuzes later altijd wijzigen of intrekken.\n\nMet sportieve groeten",
+    "consents": "Toestemmingen",
+    "consentUntil": "ja, tot {date}",
+    "consentNo": "nee",
+    "consentHelp": "Enkel ouders, voogden of de speler (vanaf 16) kunnen toestemmingen geven of intrekken."
+  },
+  "privacy": {
+    "title": "Privacy & GDPR",
+    "intro": "Hier beheer je de toestemmingen voor je kind of voor jezelf (vanaf 16 jaar). Je kunt ze op elk moment wijzigen of intrekken, zonder tussenkomst van de club. Privacytekst versie {version}.",
+    "none": "Er zijn geen spelers waarvoor jij toestemmingen beheert.",
+    "consents": "Toestemmingen",
+    "validUntil": "Geldig tot {date}",
+    "evidence": "We bewaren bij elke wijziging datum, uur, IP-adres en browser als bewijs. Toestemmingen vervallen na een jaar; je krijgt vooraf een herinnering.",
+    "save": "Toestemmingen bewaren",
+    "whoHasAccess": "Wie heeft toegang",
+    "noAccess": "Nog niemand in de club.",
+    "outsideClub": "Buiten de club zien anderen enkel naam, club en klassement, tenzij je hierboven toestemming geeft."
+  },
+  "consentPage": {
+    "title": "Privacyvoorkeuren",
+    "intro": "Beste {guardian}, geef per onderdeel aan waarvoor {child} ({club}) gegevens mogen worden gebruikt. Wat je niet aanvinkt, gebeurt niet.",
+    "footer": "Privacytekst versie {version}. Deze link werkt één keer en tot {date}. Je kunt je keuzes later altijd wijzigen of intrekken.",
+    "confirm": "Bevestigen",
+    "invalid": "Deze link is ongeldig, al gebruikt of verlopen. Vraag de club om een nieuwe link.",
+    "thanks": "Bedankt, je keuzes zijn bewaard. Je kunt ze later wijzigen via de app (Meer → Privacy & GDPR) of via een nieuwe link van de club."
   }
 }

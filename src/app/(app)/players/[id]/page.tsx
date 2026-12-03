@@ -1,0 +1,182 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { requireUser } from "@/lib/supabase/server";
+import { siteUrl } from "@/lib/site";
+import { Flash } from "@/components/flash";
+import { CONSENT_TYPES, RELATIONSHIPS } from "@/lib/consent";
+import { addGuardian, createInvitation, removeGuardian } from "../../privacy/actions";
+import { setPlayerLogin } from "../../clubs/actions";
+
+type Guardian = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  relationship: string;
+  is_primary: boolean;
+  user_id: string | null;
+};
+
+export default async function PlayerPage({ params, searchParams }: PageProps<"/players/[id]">) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const invite = typeof sp.invite === "string" ? sp.invite : null;
+  const inviteGuardian = typeof sp.guardian === "string" ? sp.guardian : null;
+  const t = await getTranslations("player");
+  const tc = await getTranslations("consentTypes");
+  const trel = await getTranslations("relationship");
+  const format = await getFormatter();
+  const { supabase } = await requireUser();
+
+  const { data: player } = await supabase
+    .from("player")
+    .select("id, first_name, last_name, birth_date, ranking, member_number, left_handed, login_email, user_id, club_id, club(name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!player) notFound();
+
+  const [{ data: canManage }, { data: details }, { data: guardians }, { data: consents }] = await Promise.all([
+    supabase.rpc("is_club_manager_of_player", { p_player: id }),
+    supabase.rpc("can_view_player_details", { p_player: id }),
+    supabase.from("guardian").select("id, first_name, last_name, email, relationship, is_primary, user_id").eq("player_id", id).order("created_at"),
+    supabase.from("current_consent").select("consent_type, active, granted_at, expires_at").eq("player_id", id),
+  ]);
+  const consentByType = new Map((consents ?? []).map((c) => [c.consent_type as string, c]));
+  const club = player.club as unknown as { name: string } | null;
+  const base = await siteUrl();
+  const inviteUrl = invite ? `${base}/consent/${invite}` : null;
+  const inviteFor = ((guardians ?? []) as Guardian[]).find((g) => g.id === inviteGuardian);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <Link href={`/clubs/${player.club_id}`} className="text-sm text-brand hover:underline">
+          ← {club?.name}
+        </Link>
+        <h1 className="text-2xl font-bold">
+          {player.first_name} {player.last_name}
+        </h1>
+        <p className="text-sm text-slate-600">
+          {[player.ranking, player.member_number, details && player.birth_date ? format.dateTime(new Date(player.birth_date), { dateStyle: "medium" }) : null]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+      <Flash msg={sp.msg} />
+
+      {canManage && (
+        <section className="card flex flex-col gap-2">
+          <h2 className="font-semibold">{t("ownLogin")}</h2>
+          <p className="text-sm text-slate-600">{player.user_id ? t("loginLinked") : t("loginHelp")}</p>
+          <form action={setPlayerLogin} className="flex gap-2">
+            <input type="hidden" name="player_id" value={id} />
+            <input
+              name="login_email"
+              type="email"
+              defaultValue={player.login_email ?? ""}
+              placeholder={t("playerEmail")}
+              aria-label={t("playerEmail")}
+              className="input flex-1"
+            />
+            <button className="btn-secondary">{t("save")}</button>
+          </form>
+        </section>
+      )}
+
+      {(canManage || (guardians?.length ?? 0) > 0) && (
+        <section id="guardians" className="card flex flex-col gap-3">
+          <h2 className="font-semibold">{t("guardians")}</h2>
+          {inviteUrl && inviteFor && (
+            <div className="rounded-lg bg-emerald-50 p-3 text-sm">
+              <p className="font-semibold">{t("inviteReady", { name: `${inviteFor.first_name} ${inviteFor.last_name}` })}</p>
+              <p className="mt-1 break-all font-mono text-xs">{inviteUrl}</p>
+              <p className="mt-1 text-slate-600">{t("inviteHelp")}</p>
+              <a
+                className="mt-2 inline-block text-brand underline"
+                href={`mailto:${inviteFor.email}?subject=${encodeURIComponent(t("mailSubject"))}&body=${encodeURIComponent(
+                  t("mailBody", { child: player.first_name, url: inviteUrl }),
+                )}`}
+              >
+                {t("openMail")}
+              </a>
+            </div>
+          )}
+          {guardians?.length ? (
+            <ul className="flex flex-col divide-y divide-slate-100">
+              {(guardians as Guardian[]).map((g) => (
+                <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <div>
+                    <div className="font-medium">
+                      {g.first_name} {g.last_name} {g.is_primary && <span className="text-xs text-brand">· {t("primary")}</span>}
+                    </div>
+                    <div className="text-sm text-slate-500">
+                      {trel(g.relationship)} · {g.email} · {g.user_id ? t("hasAccount") : t("noAccount")}
+                    </div>
+                  </div>
+                  {canManage && (
+                    <div className="flex gap-3 text-sm">
+                      <form action={createInvitation}>
+                        <input type="hidden" name="player_id" value={id} />
+                        <input type="hidden" name="guardian_id" value={g.id} />
+                        <button className="text-brand hover:underline">{t("createInvite")}</button>
+                      </form>
+                      <form action={removeGuardian}>
+                        <input type="hidden" name="player_id" value={id} />
+                        <input type="hidden" name="guardian_id" value={g.id} />
+                        <button className="text-red-700 hover:underline">{t("remove")}</button>
+                      </form>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-slate-600">{t("noGuardians")}</p>
+          )}
+          {canManage && (
+            <form action={addGuardian} className="grid gap-2 sm:grid-cols-2">
+              <input type="hidden" name="player_id" value={id} />
+              <input name="first_name" required placeholder={t("firstName")} aria-label={t("firstName")} className="input" />
+              <input name="last_name" required placeholder={t("lastName")} aria-label={t("lastName")} className="input" />
+              <input name="email" type="email" required placeholder={t("email")} aria-label={t("email")} className="input" />
+              <select name="relationship" defaultValue="mother" aria-label={t("relationship")} className="input">
+                {RELATIONSHIPS.map((r) => (
+                  <option key={r} value={r}>
+                    {trel(r)}
+                  </option>
+                ))}
+              </select>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="is_primary" /> {t("primary")}
+              </label>
+              <button className="btn-primary">{t("addGuardian")}</button>
+            </form>
+          )}
+        </section>
+      )}
+
+      {details && (
+        <section className="card flex flex-col gap-2">
+          <h2 className="font-semibold">{t("consents")}</h2>
+          <ul className="flex flex-col divide-y divide-slate-100 text-sm">
+            {CONSENT_TYPES.map((type) => {
+              const c = consentByType.get(type);
+              return (
+                <li key={type} className="flex justify-between gap-2 py-1.5">
+                  <span>{tc(type)}</span>
+                  <span className={c?.active ? "text-emerald-700" : "text-slate-500"}>
+                    {c?.active
+                      ? t("consentUntil", { date: format.dateTime(new Date(c.expires_at), { dateStyle: "medium" }) })
+                      : t("consentNo")}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-xs text-slate-500">{t("consentHelp")}</p>
+        </section>
+      )}
+    </div>
+  );
+}

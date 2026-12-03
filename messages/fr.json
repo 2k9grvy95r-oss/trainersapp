@@ -62,7 +62,9 @@
     "signOut": "Se déconnecter",
     "management": "Gestion",
     "allClubs": "Tous les clubs (admin)",
-    "manageClub": "Gérer {club}"
+    "manageClub": "Gérer {club}",
+    "privacy": "Vie privée & RGPD",
+    "privacyText": "Voir et modifier les consentements pour votre enfant ou vous-même"
   },
   "roles": {
     "admin": "Admin",
@@ -233,6 +235,81 @@
     "duplicate": "Cela existe déjà.",
     "invalidEmail": "Cette adresse e-mail n'est pas valable.",
     "notAllowed": "Vous n'avez pas les droits pour cela.",
-    "noSeason": "Aucune saison en cours n'est définie."
+    "noSeason": "Aucune saison en cours n'est définie.",
+    "consentSaved": "Vos consentements sont enregistrés."
+  },
+  "consentTypes": {
+    "profile_visibility": "Profil visible",
+    "profile_visibility_help": "Nom, photo et données sportives visibles pour les entraîneurs et coéquipiers.",
+    "medical_information": "Données de blessures",
+    "medical_information_help": "Les entraîneurs, l'entraîneur principal et le responsable du club peuvent voir et suivre les blessures.",
+    "training_evaluations": "Évaluations des entraînements",
+    "training_evaluations_help": "Les entraîneurs peuvent noter et consulter les évaluations.",
+    "cross_club_visibility": "Visible hors du club",
+    "cross_club_visibility_help": "Les entraîneurs d'autres clubs, de la province ou de l'aile peuvent voir le profil et les évaluations.",
+    "photos_and_media": "Photos",
+    "photos_and_media_help": "Utiliser des photos d'entraînements et de matchs.",
+    "videos_and_recordings": "Vidéos",
+    "videos_and_recordings_help": "Filmer et utiliser des vidéos d'entraînements et de matchs.",
+    "performance_tracking": "Suivi des performances",
+    "performance_tracking_help": "Suivre et analyser les résultats et l'évolution.",
+    "provincial_selection_sharing": "Sélection provinciale",
+    "provincial_selection_sharing_help": "Partager les données avec les entraîneurs et sélections provinciales.",
+    "national_selection_sharing": "Sélection nationale",
+    "national_selection_sharing_help": "Partager les données avec l'aile et les sélections nationales."
+  },
+  "relationship": {
+    "mother": "Mère",
+    "father": "Père",
+    "guardian": "Tuteur",
+    "other": "Autre"
+  },
+  "player": {
+    "ownLogin": "Connexion propre du joueur",
+    "loginHelp": "Indiquez l'adresse e-mail du joueur lui-même (pas celle d'un parent). À la première connexion avec cette adresse, le joueur a son propre compte.",
+    "loginLinked": "Le joueur a son propre compte.",
+    "playerEmail": "Adresse e-mail du joueur",
+    "save": "Enregistrer",
+    "guardians": "Parents et tuteurs",
+    "noGuardians": "Aucun parent ou tuteur ajouté.",
+    "primary": "contact principal",
+    "hasAccount": "a un compte",
+    "noAccount": "pas encore de compte",
+    "createInvite": "Créer un lien de consentement",
+    "remove": "Supprimer",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "email": "Adresse e-mail",
+    "relationship": "Lien",
+    "addGuardian": "Ajouter un parent ou tuteur",
+    "inviteReady": "Lien de consentement pour {name}",
+    "inviteHelp": "Ce lien fonctionne une fois, pendant 30 jours. Il n'est affiché qu'une fois ; sinon créez-en un nouveau.",
+    "openMail": "Ouvrir un e-mail avec ce lien",
+    "mailSubject": "Préférences de confidentialité dans l'application des entraîneurs",
+    "mailBody": "Chers parents,\n\nVeuillez confirmer les préférences de confidentialité de {child} via ce lien :\n{url}\n\nLe lien est valable 30 jours. Vous pouvez toujours modifier ou retirer vos choix.\n\nSportivement",
+    "consents": "Consentements",
+    "consentUntil": "oui, jusqu'au {date}",
+    "consentNo": "non",
+    "consentHelp": "Seuls les parents, tuteurs ou le joueur (dès 16 ans) peuvent donner ou retirer un consentement."
+  },
+  "privacy": {
+    "title": "Vie privée & RGPD",
+    "intro": "Gérez ici les consentements pour votre enfant ou pour vous-même (dès 16 ans). Vous pouvez les modifier ou les retirer à tout moment, sans passer par le club. Texte de confidentialité version {version}.",
+    "none": "Aucun joueur pour lequel vous gérez des consentements.",
+    "consents": "Consentements",
+    "validUntil": "Valable jusqu'au {date}",
+    "evidence": "À chaque modification, nous conservons la date, l'heure, l'adresse IP et le navigateur comme preuve. Les consentements expirent après un an ; vous recevez un rappel.",
+    "save": "Enregistrer les consentements",
+    "whoHasAccess": "Qui a accès",
+    "noAccess": "Personne dans le club pour l'instant.",
+    "outsideClub": "Hors du club, les autres ne voient que le nom, le club et le classement, sauf si vous donnez votre accord ci-dessus."
+  },
+  "consentPage": {
+    "title": "Préférences de confidentialité",
+    "intro": "Cher/Chère {guardian}, indiquez pour chaque point à quoi les données de {child} ({club}) peuvent servir. Ce qui n'est pas coché n'est pas autorisé.",
+    "footer": "Texte de confidentialité version {version}. Ce lien fonctionne une fois et jusqu'au {date}. Vous pouvez toujours modifier ou retirer vos choix.",
+    "confirm": "Confirmer",
+    "invalid": "Ce lien n'est pas valable, a déjà été utilisé ou a expiré. Demandez un nouveau lien au club.",
+    "thanks": "Merci, vos choix sont enregistrés. Vous pouvez les modifier via l'application (Plus → Vie privée & RGPD) ou via un nouveau lien du club."
   }
 }

@@ -62,7 +62,9 @@
     "signOut": "Sign out",
     "management": "Management",
     "allClubs": "All clubs (admin)",
-    "manageClub": "Manage {club}"
+    "manageClub": "Manage {club}",
+    "privacy": "Privacy & GDPR",
+    "privacyText": "View and change consents for your child or yourself"
   },
   "roles": {
     "admin": "Admin",
@@ -233,6 +235,81 @@
     "duplicate": "This already exists.",
     "invalidEmail": "This email address is not valid.",
     "notAllowed": "You are not allowed to do this.",
-    "noSeason": "No current season has been set."
+    "noSeason": "No current season has been set.",
+    "consentSaved": "Your consents have been saved."
+  },
+  "consentTypes": {
+    "profile_visibility": "Profile visible",
+    "profile_visibility_help": "Name, photo and sports data visible to trainers and teammates in the app.",
+    "medical_information": "Injury data",
+    "medical_information_help": "Own trainers, head trainer and club manager may see and follow up injuries.",
+    "training_evaluations": "Training evaluations",
+    "training_evaluations_help": "Trainers may record and view ratings from trainings.",
+    "cross_club_visibility": "Visible outside the club",
+    "cross_club_visibility_help": "Trainers of other clubs, the province or the wing may see the profile and evaluations.",
+    "photos_and_media": "Photos",
+    "photos_and_media_help": "Use photos of trainings and matches.",
+    "videos_and_recordings": "Videos",
+    "videos_and_recordings_help": "Record and use videos of trainings and matches.",
+    "performance_tracking": "Performance tracking",
+    "performance_tracking_help": "Track and analyse results and progress.",
+    "provincial_selection_sharing": "Provincial selection",
+    "provincial_selection_sharing_help": "Share data with provincial trainers and selections.",
+    "national_selection_sharing": "National selection",
+    "national_selection_sharing_help": "Share data with the wing and national selections."
+  },
+  "relationship": {
+    "mother": "Mother",
+    "father": "Father",
+    "guardian": "Guardian",
+    "other": "Other"
+  },
+  "player": {
+    "ownLogin": "Player's own login",
+    "loginHelp": "Enter the player's own email address (not a parent's). The first login with this address gives the player their own account.",
+    "loginLinked": "The player has their own account.",
+    "playerEmail": "Player's email address",
+    "save": "Save",
+    "guardians": "Parents and guardians",
+    "noGuardians": "No parent or guardian added yet.",
+    "primary": "primary contact",
+    "hasAccount": "has an account",
+    "noAccount": "no account yet",
+    "createInvite": "Create consent link",
+    "remove": "Remove",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email address",
+    "relationship": "Relationship",
+    "addGuardian": "Add parent or guardian",
+    "inviteReady": "Consent link for {name}",
+    "inviteHelp": "This link works once, for 30 days. It is only shown once; otherwise create a new one.",
+    "openMail": "Open an email with this link",
+    "mailSubject": "Privacy preferences in the trainers app",
+    "mailBody": "Dear parent,\n\nPlease confirm the privacy preferences of {child} using this link:\n{url}\n\nThe link is valid for 30 days. You can always change or withdraw your choices later.\n\nKind regards",
+    "consents": "Consents",
+    "consentUntil": "yes, until {date}",
+    "consentNo": "no",
+    "consentHelp": "Only parents, guardians or the player (from 16) can give or withdraw consent."
+  },
+  "privacy": {
+    "title": "Privacy & GDPR",
+    "intro": "Manage the consents for your child or for yourself (from 16) here. You can change or withdraw them at any time, without involving the club. Privacy text version {version}.",
+    "none": "There are no players you manage consents for.",
+    "consents": "Consents",
+    "validUntil": "Valid until {date}",
+    "evidence": "With every change we keep the date, time, IP address and browser as proof. Consents expire after a year; you get a reminder beforehand.",
+    "save": "Save consents",
+    "whoHasAccess": "Who has access",
+    "noAccess": "Nobody in the club yet.",
+    "outsideClub": "Outside the club others only see name, club and ranking, unless you give consent above."
+  },
+  "consentPage": {
+    "title": "Privacy preferences",
+    "intro": "Dear {guardian}, please indicate for each item what the data of {child} ({club}) may be used for. Anything you leave unticked does not happen.",
+    "footer": "Privacy text version {version}. This link works once, until {date}. You can always change or withdraw your choices later.",
+    "confirm": "Confirm",
+    "invalid": "This link is invalid, already used or expired. Ask the club for a new link.",
+    "thanks": "Thank you, your choices have been saved. You can change them later in the app (More → Privacy & GDPR) or with a new link from the club."
   }
 }
