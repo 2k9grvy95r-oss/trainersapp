@@ -25,6 +25,7 @@ clubs, names and rankings.
 from __future__ import annotations
 
 import argparse
+import html
 import os
 import re
 import sys
@@ -158,6 +159,7 @@ class TabT:
         self.client = Client(wsdl, settings=Settings(strict=False, xml_huge_tree=True))
         self.credentials = {"Account": account, "Password": password} if account and password else None
         self.pause = pause
+        self._women: list[int] | None = None
 
     def call(self, name: str, **params):
         if self.credentials:
@@ -169,16 +171,35 @@ class TabT:
     def clubs(self):
         return as_list(get(self.call("GetClubs"), "ClubEntries"))
 
+    def women_categories(self) -> list[int]:
+        """Player categories differ per season; find the women's list(s) by name."""
+        if self._women is None:
+            self._women = []
+            try:
+                res = self.call("GetPlayerCategories")
+                for c in as_list(get(res, "PlayerCategoryEntries")):
+                    label = f"{get(c, 'Name') or ''} {get(c, 'ShortName') or ''}".lower()
+                    if re.search(r"dam|wom|fem|vrouw|lad", label) and get(c, "UniqueIndex") is not None:
+                        self._women.append(int(get(c, "UniqueIndex")))
+            except Exception:  # noqa: BLE001 - men only if the categories cannot be read
+                pass
+        return self._women
+
     def members(self, club: str, extended: bool):
         found = {}
-        for category in (1, 2):  # 1 = men, 2 = women (women can appear in both lists)
-            res = self.call("GetMembers", Club=club, PlayerCategory=category, ExtendedInformation=extended)
+        # Default category (men / general list), then the women's list(s).
+        lists = [None] + self.women_categories()
+        for category in lists:
+            params = {"Club": club, "ExtendedInformation": extended}
+            if category is not None:
+                params["PlayerCategory"] = category
+            res = self.call("GetMembers", **params)
             for m in as_list(get(res, "MemberEntries")):
                 idx = get(m, "UniqueIndex")
                 if idx is None:
                     continue
                 entry = found.setdefault(str(idx), {"member": m, "ranking": None, "ranking_women": None})
-                if category == 1:
+                if category is None:
                     entry["ranking"] = get(m, "Ranking")
                 else:
                     entry["ranking_women"] = get(m, "Ranking")
@@ -238,7 +259,7 @@ def run(args) -> Report:
                 seen_codes.add(code)
                 report.clubs_seen += 1
                 name = (get(c, "LongName") or get(c, "Name") or code).strip()
-                category = str(get(c, "CategoryName") or "?")
+                category = html.unescape(str(get(c, "CategoryName") or "?"))
                 prov_code = province_for(code, category, fed)
                 key = (category, prov_code or "-")
                 report.categories[key] = report.categories.get(key, 0) + 1
