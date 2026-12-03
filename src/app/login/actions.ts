@@ -16,12 +16,20 @@ async function siteUrl() {
 export async function sendMagicLink(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { status: "error", message: "email" };
-  const supabase = await createClient();
+  let supabase;
+  try {
+    supabase = await createClient();
+  } catch (e) {
+    return { status: "error", message: e instanceof Error ? e.message : String(e) };
+  }
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { emailRedirectTo: `${await siteUrl()}/auth/callback`, shouldCreateUser: true },
   });
-  if (error) return { status: "error", message: error.message };
+  if (error) {
+    console.error("signInWithOtp failed:", error.status, error.message);
+    return { status: "error", message: `${error.status ?? ""} ${error.message}`.trim() };
+  }
   return { status: "sent" };
 }
 

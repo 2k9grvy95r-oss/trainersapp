@@ -9,7 +9,8 @@
     "usePassword": "Se connecter avec un mot de passe",
     "useLink": "Se connecter avec un lien",
     "linkSent": "Consultez votre boîte mail : nous vous avons envoyé un lien de connexion.",
-    "error": "La connexion a échoué. Vérifiez vos données et réessayez."
+    "error": "La connexion a échoué. Vérifiez vos données et réessayez.",
+    "linkError": "Le lien de connexion ne fonctionne pas (ou plus). Demandez un nouveau lien et ouvrez-le dans le même navigateur, ou réessayez dans quelques minutes."
   },
   "context": {
     "label": "Choisir le profil",

@@ -9,7 +9,8 @@
     "usePassword": "Sign in with password",
     "useLink": "Sign in with email link",
     "linkSent": "Check your inbox: we sent you a sign-in link.",
-    "error": "Sign-in failed. Check your details and try again."
+    "error": "Sign-in failed. Check your details and try again.",
+    "linkError": "The sign-in link did not work (or has expired). Request a new link and open it in the same browser, or try again in a few minutes."
   },
   "context": {
     "label": "Choose profile",
