@@ -517,7 +517,7 @@ select pg_temp.expect('consent changes are in the audit log',
      and player_id = '20000000-0000-0000-0000-000000000003'), 1);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000010');
 select pg_temp.expect('guardian exports the data',
-  (select count(*) from jsonb_object_keys(public.personal_data_export('20000000-0000-0000-0000-000000000003'))), 11);
+  (select count(*) from jsonb_object_keys(public.personal_data_export('20000000-0000-0000-0000-000000000003'))), 12);
 select pg_temp.expect('guardian sees the audit trail incl. the export',
   (select count(*) from public.audit_log where action = 'EXPORT_PERSONAL_DATA'), 1);
 reset role;
@@ -755,6 +755,47 @@ set role anon;
 select pg_temp.expect('parent feed has the match day', (select count(*) from public.calendar_feed(:'cal_token') where kind = 'tournament'), 1);
 select pg_temp.expect('wrong token gives nothing', (select count(*) from public.calendar_feed('x' || :'cal_token')), 0);
 select pg_temp.expect('short token gives nothing', (select count(*) from public.calendar_feed('')), 0);
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- TabT interclub sync: comments by coach and the player's trainers; no hand edits
+-- ---------------------------------------------------------------------------
+insert into public.event (id, club_id, kind, name, date, tabt_unique_id, home_team, away_team, score)
+values ('70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'interclub',
+        'TTC Test A – Ander B', current_date - 1, '123456', 'TTC Test A', 'Ander B', '10-6');
+insert into public.event_player (event_id, player_id)
+values ('70000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002');
+insert into public.match (id, event_id, player_id, opponent_name, sets, won, tabt_position)
+values ('71000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001',
+        '20000000-0000-0000-0000-000000000002', 'Iemand Anders', '{11-7,4-11,11-8,11-5}', true, 3);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer sees the TabT match of the club', (select count(*) from public.my_events() where from_tabt), 1);
+insert into public.match_rating (match_id, coach_id, aspect, stars)
+values ('71000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', 'tactics', 4);
+insert into public.match_note (match_id, kind, text, created_by)
+values ('71000000-0000-0000-0000-000000000001', 'good', 'Goed geserveerd', '00000000-0000-0000-0000-000000000002');
+update public.match set sets = '{}' where id = '71000000-0000-0000-0000-000000000001';
+reset role;
+select pg_temp.expect('synced match cannot be edited by hand', (select count(*) from public.match where id = '71000000-0000-0000-0000-000000000001' and cardinality(sets) = 4), 1);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+do $$ begin
+  insert into public.match (event_id, player_id, opponent_name)
+  values ('70000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'X');
+  raise exception 'FAILED: hand-made match in a TabT event';
+exception when insufficient_privilege then raise notice 'ok: no hand-made matches in TabT events';
+end $$;
+do $$ begin
+  insert into public.event_review (event_id, player_id, coach_id, mental)
+  values ('70000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000003', 4);
+  raise exception 'FAILED: event review on a TabT event';
+exception when insufficient_privilege then raise notice 'ok: event review only for tournaments and abroad';
+end $$;
+insert into public.event_review (event_id, player_id, coach_id, technique, mental, went_well, work_points, report)
+values (:'ev_id', '20000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000003', 4, 3, 'Goede service', 'Backhand', 'Sterk tornooi');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('player sees own tournament review', (select count(*) from public.event_review), 1);
+select pg_temp.expect('player sees comments on the TabT match', (select count(*) from public.match_note where match_id = '71000000-0000-0000-0000-000000000001'), 1);
 reset role;
 
 \echo 'All access tests passed.'

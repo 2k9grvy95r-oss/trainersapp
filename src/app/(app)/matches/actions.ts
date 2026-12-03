@@ -167,6 +167,30 @@ export async function addMatchNote(formData: FormData) {
   to(`/matches/${id}/m/${matchId}`, error ? "error" : "saved", "#notes");
 }
 
+export async function saveEventReview(formData: FormData) {
+  const { supabase, userId } = await client();
+  const id = str(formData, "event_id");
+  const playerId = str(formData, "player_id");
+  const score = (k: string) => {
+    const n = Number(str(formData, k));
+    return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;
+  };
+  const { error } = await supabase.from("event_review").upsert(
+    {
+      event_id: id,
+      player_id: playerId,
+      coach_id: userId,
+      ...Object.fromEntries(MATCH_ASPECTS.map((a) => [a, score(a)])),
+      went_well: str(formData, "went_well") || null,
+      work_points: str(formData, "work_points") || null,
+      report: str(formData, "report") || null,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "event_id,player_id,coach_id" },
+  );
+  to(`/matches/${id}`, error ? "error" : "saved", `#review-${playerId}`);
+}
+
 export async function deleteMatchNote(formData: FormData) {
   const { supabase } = await client();
   const id = str(formData, "event_id");

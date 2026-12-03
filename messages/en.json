@@ -594,14 +594,15 @@
   },
   "matches": {
     "title": "Matches",
-    "new": "New match day",
-    "none": "No interclub or tournament yet. A coach or club manager can create one.",
+    "new": "Add tournament or abroad",
+    "none": "No matches yet. Interclub appears after the nightly TabT import; a coach can add a tournament or a match abroad.",
     "upcoming": "Upcoming",
     "past": "Past",
     "counts": "{players} players · {matches} matches",
     "kind": {
       "interclub": "Interclub",
-      "tournament": "Tournament"
+      "tournament": "Tournament",
+      "abroad": "Abroad"
     },
     "kindLabel": "Type",
     "club": "Club",
@@ -610,7 +611,7 @@
     "date": "Date",
     "location": "Location",
     "create": "Create",
-    "noClubs": "Only a coach or club manager can create a match day.",
+    "noClubs": "Only a coach or club manager can add a tournament or a match abroad.",
     "matchesTitle": "Matches",
     "noPlayers": "No players selected yet.",
     "record": "{won} won, {lost} lost",
@@ -655,7 +656,16 @@
     "exercise": "exercise",
     "editMatch": "Edit match",
     "deleteMatch": "Delete match",
-    "recent": "Recent matches"
+    "recent": "Recent matches",
+    "intro": "Interclub matches arrive automatically from TabT every night. You add tournaments and matches abroad yourself.",
+    "ratedCount": "{count} rated",
+    "week": "week {week}",
+    "fromTabt": "from TabT",
+    "tabtHelp": "Result and games come from TabT and are updated every night. Tap a game to comment and give stars.",
+    "noTabtDetails": "No games yet: TabT does not have the details yet, or no TabT login is set.",
+    "reviewTitle": "Overall review",
+    "reviewHelp": "A review of the whole tournament per player, on top of the stars per match.",
+    "reportPlaceholder": "General report"
   },
   "notifications": {
     "title": "Notifications",
