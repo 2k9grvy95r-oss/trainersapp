@@ -182,4 +182,45 @@ select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
 select pg_temp.expect('group trainer sees injury', (select count(*) from public.injury), 1);
 reset role;
 
+
+-- ---------------------------------------------------------------------------
+-- Club management: roles by e-mail, invitations claimed at first login
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('assign existing user',
+  (select count(*) from (select public.assign_role('Sparring@Test', 'head_trainer', '10000000-0000-0000-0000-000000000001') as r) x where r = 'assigned'), 1);
+select pg_temp.expect('invite unknown user',
+  (select count(*) from (select public.assign_role('nieuw@test.be', 'trainer', '10000000-0000-0000-0000-000000000001') as r) x where r = 'invited'), 1);
+select pg_temp.expect('club manager sees invitation', (select count(*) from public.invitation), 1);
+do $$ begin
+  perform public.assign_role('x@test.be', 'trainer', '10000000-0000-0000-0000-000000000002');
+  raise exception 'FAILED: club manager could invite in another club';
+exception when insufficient_privilege then raise notice 'ok: invitations limited to own club';
+end $$;
+do $$ begin
+  perform public.assign_role('x@test.be', 'technical_director', null, null, (select id from public.wing where code = 'VTTL'));
+  raise exception 'FAILED: club manager could assign a regional role';
+exception when insufficient_privilege then raise notice 'ok: no regional roles from a club';
+end $$;
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  perform public.assign_role('y@test.be', 'trainer', '10000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: trainer could assign a role';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot assign roles';
+end $$;
+select pg_temp.expect('trainer does not see invitations', (select count(*) from public.invitation), 0);
+reset role;
+
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000009', 'Nieuw@Test.be');
+select pg_temp.expect('invitation became a role',
+  (select count(*) from public.role_assignment where user_id = '00000000-0000-0000-0000-000000000009' and role = 'trainer'), 1);
+select pg_temp.expect('invitation marked accepted', (select count(*) from public.invitation where accepted_at is null), 0);
+
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.expect('admin assigns club manager in other club',
+  (select count(*) from (select public.assign_role('trainer@test', 'club_manager', '10000000-0000-0000-0000-000000000002') as r) x where r = 'assigned'), 1);
+reset role;
+
 \echo 'All access tests passed.'

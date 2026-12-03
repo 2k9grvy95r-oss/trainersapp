@@ -29,7 +29,11 @@
     "myTrainings": "Mijn trainingen",
     "myTrainingsText": "Komende trainingen voorbereiden en geven",
     "exerciseBank": "Oefenbank",
-    "exerciseBankText": "Zoek en filter alle oefenkaarten"
+    "exerciseBankText": "Zoek en filter alle oefenkaarten",
+    "clubs": "Clubs",
+    "clubsText": "Clubs aanmaken en clubverantwoordelijken aanstellen",
+    "myClub": "Mijn club",
+    "myClubText": "Groepen, trainers en spelers beheren"
   },
   "trainings": {
     "title": "Mijn trainingen",
@@ -55,7 +59,10 @@
     "language": "Taal",
     "profiles": "Mijn profielen",
     "noProfiles": "Nog geen profielen.",
-    "signOut": "Afmelden"
+    "signOut": "Afmelden",
+    "management": "Beheer",
+    "allClubs": "Alle clubs (admin)",
+    "manageClub": "{club} beheren"
   },
   "roles": {
     "admin": "Admin",
@@ -134,5 +141,79 @@
       "long_backspin": "Lange opslag (onderspin)",
       "long_topspin": "Lange opslag (overspin)"
     }
+  },
+  "admin": {
+    "title": "Clubs",
+    "newClub": "Nieuwe club",
+    "clubName": "Naam van de club",
+    "province": "Provincie",
+    "city": "Gemeente",
+    "tabtCode": "TabT-code (bv. L029)",
+    "create": "Club aanmaken",
+    "clubs": "{count, plural, one {# club} other {# clubs}}",
+    "noClubs": "Er zijn nog geen clubs."
+  },
+  "club": {
+    "groups": "Groepen dit seizoen",
+    "noGroups": "Nog geen groepen.",
+    "groupName": "Naam van de groep",
+    "groupKind": "Soort groep",
+    "addGroup": "Groep toevoegen",
+    "playerCount": "{count, plural, one {# speler} other {# spelers}}",
+    "staff": "Mensen met een rol",
+    "noStaff": "Nog niemand met een rol in deze club.",
+    "invitations": "Uitnodigingen (nog niet ingelogd)",
+    "withdraw": "Intrekken",
+    "email": "E-mailadres",
+    "role": "Rol",
+    "addPerson": "Toevoegen",
+    "inviteHelp": "Heeft deze persoon nog geen account, dan krijgt die de rol zodra die voor het eerst inlogt op de app met dit e-mailadres. Stuur de persoon het adres van de app.",
+    "remove": "Verwijderen",
+    "players": "Spelers ({count})",
+    "noPlayers": "Nog geen spelers.",
+    "firstName": "Voornaam",
+    "lastName": "Achternaam",
+    "birthDate": "Geboortedatum",
+    "ranking": "Klassement",
+    "memberNumber": "Lidnummer",
+    "leftHanded": "Linkshandig",
+    "addPlayer": "Speler toevoegen",
+    "deactivate": "Op inactief zetten",
+    "activate": "Terug actief"
+  },
+  "group": {
+    "back": "Groepen",
+    "trainers": "Trainers",
+    "noTrainers": "Nog geen trainer.",
+    "chooseTrainer": "Kies een trainer",
+    "noTrainerChoices": "Voeg eerst trainers toe aan de club om ze hier te kiezen.",
+    "players": "Spelers ({count})",
+    "noPlayers": "Nog geen spelers in deze groep.",
+    "choosePlayer": "Kies een speler",
+    "noPlayerChoices": "Alle actieve spelers van de club zitten al in deze groep, of de club heeft nog geen spelers.",
+    "add": "Toevoegen",
+    "remove": "Verwijderen",
+    "settings": "Instellingen",
+    "name": "Naam",
+    "kind": "Soort",
+    "save": "Bewaren",
+    "delete": "Groep verwijderen",
+    "deleteConfirm": "De groep en de koppelingen met spelers en trainers verdwijnen.",
+    "deleteYes": "Ja, verwijderen"
+  },
+  "flash": {
+    "saved": "Bewaard.",
+    "removed": "Verwijderd.",
+    "clubCreated": "De club is aangemaakt. Voeg nu een clubverantwoordelijke toe.",
+    "groupCreated": "De groep is aangemaakt.",
+    "roleAssigned": "De rol is toegekend.",
+    "invited": "Uitnodiging bewaard. De rol wordt actief zodra deze persoon voor het eerst inlogt.",
+    "playerAdded": "Speler toegevoegd.",
+    "error": "Dat lukte niet. Probeer opnieuw.",
+    "missing": "Vul alle verplichte velden in.",
+    "duplicate": "Dit bestaat al.",
+    "invalidEmail": "Dit e-mailadres klopt niet.",
+    "notAllowed": "Je hebt geen rechten om dit te doen.",
+    "noSeason": "Er is geen huidig seizoen ingesteld."
   }
 }

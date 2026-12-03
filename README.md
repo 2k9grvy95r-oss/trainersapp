@@ -46,10 +46,11 @@ Rechten worden in de database zelf afgedwongen (`supabase/migrations/*_access.sq
 5. **Supabase Auth:** zet onder *Authentication → URL Configuration* de Site URL op het adres van de app en voeg
    `https://<adres>/auth/callback` toe aan de redirect-URL's. Voor e-mails via de eigen mailserver:
    *Authentication → SMTP Settings*.
-6. **Eerste admin:** log één keer in op de app en voer daarna in de SQL-editor van Supabase uit:
-   ```sql
-   update public.profile set is_admin = true where email = 'jouw@adres.be';
-   ```
+6. **Eerste admin:** log één keer in op de app en start daarna Actions → *Admin aanmaken* (zonder e-mailadres maakt
+   die de enige gebruiker admin; met een e-mailadres die gebruiker).
+7. **Clubs:** de admin maakt via *Meer → Alle clubs* een club aan en voegt de clubverantwoordelijke toe met diens
+   e-mailadres. De clubverantwoordelijke voegt zelf trainers, coaches, spelers en groepen toe. Wie nog geen account
+   heeft, krijgt de rol zodra die voor het eerst inlogt met dat e-mailadres.
 
 ## Lokaal ontwikkelen
 

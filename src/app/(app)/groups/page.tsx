@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 
@@ -21,11 +22,13 @@ export default async function GroupsPage() {
           {groups.map((g) => {
             const owner = (g.club ?? g.province) as unknown as { name: string } | null;
             return (
-              <li key={g.id} className="card">
-                <div className="font-semibold">{g.name}</div>
-                <div className="text-sm text-slate-600">
-                  {owner?.name} · {tk(g.kind)}
-                </div>
+              <li key={g.id}>
+                <Link href={`/groups/${g.id}`} className="card block hover:border-brand">
+                  <div className="font-semibold">{g.name}</div>
+                  <div className="text-sm text-slate-600">
+                    {owner?.name} · {tk(g.kind)}
+                  </div>
+                </Link>
               </li>
             );
           })}

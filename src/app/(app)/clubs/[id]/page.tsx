@@ -1,0 +1,247 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { requireUser } from "@/lib/supabase/server";
+import { Flash } from "@/components/flash";
+import {
+  addPlayer,
+  assignRole,
+  createGroup,
+  removeRole,
+  setPlayerActive,
+  withdrawInvitation,
+} from "../actions";
+
+const CLUB_ROLES = ["club_manager", "head_trainer", "trainer", "coach", "sparring"] as const;
+const GROUP_KINDS = ["youth", "development", "competition", "recreational", "other"] as const;
+
+type Staff = { id: string; role: string; profile: { full_name: string | null; email: string | null } | null };
+type Player = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  birth_date: string | null;
+  ranking: string | null;
+  member_number: string | null;
+  active: boolean;
+};
+
+export default async function ClubPage({ params, searchParams }: PageProps<"/clubs/[id]">) {
+  const { id } = await params;
+  const { msg } = await searchParams;
+  const t = await getTranslations("club");
+  const tr = await getTranslations("roles");
+  const tk = await getTranslations("groupKind");
+  const { supabase } = await requireUser();
+
+  const { data: club } = await supabase
+    .from("club")
+    .select("id, name, city, tabt_code, province(name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!club) notFound();
+
+  const { data: canManage } = await supabase.rpc("can_assign_role", {
+    p_role: "trainer",
+    p_federation: null,
+    p_wing: null,
+    p_province: null,
+    p_club: id,
+  });
+
+  const [{ data: staff }, { data: invitations }, { data: players }, { data: groups }] = await Promise.all([
+    supabase.from("role_assignment").select("id, role, profile(full_name, email)").eq("club_id", id).order("role"),
+    supabase.from("invitation").select("id, email, role").eq("club_id", id).is("accepted_at", null).order("created_at"),
+    supabase
+      .from("player")
+      .select("id, first_name, last_name, birth_date, ranking, member_number, active")
+      .eq("club_id", id)
+      .order("last_name")
+      .order("first_name"),
+    supabase
+      .from("training_group")
+      .select("id, name, kind, season!inner(is_current), group_member(count)")
+      .eq("club_id", id)
+      .eq("season.is_current", true)
+      .order("name"),
+  ]);
+
+  const province = club.province as unknown as { name: string } | null;
+  const hidden = <input type="hidden" name="club_id" value={id} />;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-bold">{club.name}</h1>
+        <p className="text-sm text-slate-600">
+          {[province?.name, club.city, club.tabt_code].filter(Boolean).join(" · ")}
+        </p>
+      </div>
+      <Flash msg={msg} />
+
+      {/* Groups */}
+      <section className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("groups")}</h2>
+        {groups?.length ? (
+          <ul className="flex flex-col divide-y divide-slate-100">
+            {groups.map((g) => {
+              const count = (g.group_member as unknown as { count: number }[])[0]?.count ?? 0;
+              return (
+                <li key={g.id}>
+                  <Link href={`/groups/${g.id}`} className="flex justify-between gap-2 py-2 hover:text-brand">
+                    <span className="font-medium">{g.name}</span>
+                    <span className="text-sm text-slate-500">
+                      {tk(g.kind)} · {t("playerCount", { count })}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-slate-600">{t("noGroups")}</p>
+        )}
+        {canManage && (
+          <form action={createGroup} className="flex flex-wrap gap-2">
+            {hidden}
+            <input name="name" required placeholder={t("groupName")} aria-label={t("groupName")} className="input flex-1" />
+            <select name="kind" aria-label={t("groupKind")} className="input" defaultValue="youth">
+              {GROUP_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {tk(k)}
+                </option>
+              ))}
+            </select>
+            <button className="btn-primary">{t("addGroup")}</button>
+          </form>
+        )}
+      </section>
+
+      {/* People with a role */}
+      <section className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("staff")}</h2>
+        {staff?.length ? (
+          <ul className="flex flex-col divide-y divide-slate-100">
+            {(staff as unknown as Staff[]).map((s) => (
+              <li key={s.id} className="flex items-center justify-between gap-2 py-2">
+                <div>
+                  <div className="font-medium">{s.profile?.full_name || s.profile?.email}</div>
+                  <div className="text-sm text-slate-500">
+                    {tr(s.role)} · {s.profile?.email}
+                  </div>
+                </div>
+                {canManage && (
+                  <form action={removeRole}>
+                    {hidden}
+                    <input type="hidden" name="id" value={s.id} />
+                    <button className="text-sm text-red-700 hover:underline">{t("remove")}</button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-slate-600">{t("noStaff")}</p>
+        )}
+
+        {!!invitations?.length && (
+          <div>
+            <h3 className="text-sm font-semibold text-slate-600">{t("invitations")}</h3>
+            <ul className="flex flex-col divide-y divide-slate-100">
+              {invitations.map((i) => (
+                <li key={i.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                  <span>
+                    {i.email} · {tr(i.role)}
+                  </span>
+                  {canManage && (
+                    <form action={withdrawInvitation}>
+                      {hidden}
+                      <input type="hidden" name="id" value={i.id} />
+                      <button className="text-red-700 hover:underline">{t("withdraw")}</button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {canManage && (
+          <form action={assignRole} className="flex flex-col gap-2">
+            {hidden}
+            <div className="flex flex-wrap gap-2">
+              <input
+                name="email"
+                type="email"
+                required
+                placeholder={t("email")}
+                aria-label={t("email")}
+                className="input flex-1"
+              />
+              <select name="role" aria-label={t("role")} className="input" defaultValue="trainer">
+                {CLUB_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {tr(r)}
+                  </option>
+                ))}
+              </select>
+              <button className="btn-primary">{t("addPerson")}</button>
+            </div>
+            <p className="text-xs text-slate-500">{t("inviteHelp")}</p>
+          </form>
+        )}
+      </section>
+
+      {/* Players */}
+      <section className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("players", { count: players?.length ?? 0 })}</h2>
+        {players?.length ? (
+          <ul className="flex flex-col divide-y divide-slate-100">
+            {(players as Player[]).map((p) => (
+              <li key={p.id} className={`flex items-center justify-between gap-2 py-2 ${p.active ? "" : "opacity-50"}`}>
+                <div>
+                  <div className="font-medium">
+                    {p.last_name} {p.first_name}
+                  </div>
+                  <div className="text-sm text-slate-500">
+                    {[p.ranking, p.birth_date?.slice(0, 4), p.member_number].filter(Boolean).join(" · ")}
+                  </div>
+                </div>
+                {canManage && (
+                  <form action={setPlayerActive}>
+                    {hidden}
+                    <input type="hidden" name="id" value={p.id} />
+                    <input type="hidden" name="active" value={String(!p.active)} />
+                    <button className="text-sm text-slate-600 hover:underline">
+                      {p.active ? t("deactivate") : t("activate")}
+                    </button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-slate-600">{t("noPlayers")}</p>
+        )}
+
+        {canManage && (
+          <form action={addPlayer} className="grid gap-2 sm:grid-cols-3">
+            {hidden}
+            <input name="first_name" required placeholder={t("firstName")} aria-label={t("firstName")} className="input" />
+            <input name="last_name" required placeholder={t("lastName")} aria-label={t("lastName")} className="input" />
+            <label className="flex flex-col text-xs text-slate-600">
+              {t("birthDate")}
+              <input name="birth_date" type="date" className="input" />
+            </label>
+            <input name="ranking" placeholder={t("ranking")} aria-label={t("ranking")} className="input" />
+            <input name="member_number" placeholder={t("memberNumber")} aria-label={t("memberNumber")} className="input" />
+            <label className="flex items-center gap-2 text-sm">
+              <input name="left_handed" type="checkbox" /> {t("leftHanded")}
+            </label>
+            <button className="btn-primary sm:col-span-3">{t("addPlayer")}</button>
+          </form>
+        )}
+      </section>
+    </div>
+  );
+}
