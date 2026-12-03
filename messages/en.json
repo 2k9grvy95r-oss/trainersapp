@@ -151,7 +151,18 @@
     "tabtCode": "TabT code (e.g. L029)",
     "create": "Create club",
     "clubs": "{count, plural, one {# club} other {# clubs}}",
-    "noClubs": "No clubs yet."
+    "noClubs": "No clubs yet.",
+    "tabt": "TabT connection",
+    "tabtHelp": "Login for the nightly import of clubs and players from TabT. With an account that has admin rights, dates of birth are imported too. The password is stored encrypted and can't be read back.",
+    "tabtNone": "No TabT login set; the import only fetches public data.",
+    "tabtStatus": "Set: {account} · {password}",
+    "tabtPasswordSet": "password stored",
+    "tabtPasswordMissing": "no password",
+    "tabtAccount": "TabT username",
+    "tabtPassword": "TabT password",
+    "tabtPasswordKeep": "New password (empty = keep current)",
+    "tabtSave": "Save TabT login",
+    "tabtClear": "Remove TabT login"
   },
   "club": {
     "groups": "Groups this season",

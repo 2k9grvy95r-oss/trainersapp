@@ -151,7 +151,18 @@
     "tabtCode": "TabT-code (bv. L029)",
     "create": "Club aanmaken",
     "clubs": "{count, plural, one {# club} other {# clubs}}",
-    "noClubs": "Er zijn nog geen clubs."
+    "noClubs": "Er zijn nog geen clubs.",
+    "tabt": "TabT-koppeling",
+    "tabtHelp": "Login voor de nachtelijke import van clubs en spelers uit TabT. Met een account met beheerrechten komen ook geboortedata mee. Het wachtwoord wordt versleuteld bewaard en is nergens meer te lezen.",
+    "tabtNone": "Nog geen TabT-login ingesteld; de import haalt enkel openbare gegevens op.",
+    "tabtStatus": "Ingesteld: {account} · {password}",
+    "tabtPasswordSet": "wachtwoord bewaard",
+    "tabtPasswordMissing": "geen wachtwoord",
+    "tabtAccount": "TabT-gebruikersnaam",
+    "tabtPassword": "TabT-wachtwoord",
+    "tabtPasswordKeep": "Nieuw wachtwoord (leeg = huidig houden)",
+    "tabtSave": "TabT-login bewaren",
+    "tabtClear": "TabT-login verwijderen"
   },
   "club": {
     "groups": "Groepen dit seizoen",

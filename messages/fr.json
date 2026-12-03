@@ -151,7 +151,18 @@
     "tabtCode": "Code TabT (p. ex. H123)",
     "create": "Créer le club",
     "clubs": "{count, plural, one {# club} other {# clubs}}",
-    "noClubs": "Pas encore de clubs."
+    "noClubs": "Pas encore de clubs.",
+    "tabt": "Connexion TabT",
+    "tabtHelp": "Identifiants pour l'import nocturne des clubs et joueurs depuis TabT. Avec un compte administrateur, les dates de naissance sont aussi importées. Le mot de passe est stocké chiffré et ne peut plus être lu.",
+    "tabtNone": "Aucun identifiant TabT ; l'import ne récupère que les données publiques.",
+    "tabtStatus": "Configuré : {account} · {password}",
+    "tabtPasswordSet": "mot de passe enregistré",
+    "tabtPasswordMissing": "pas de mot de passe",
+    "tabtAccount": "Nom d'utilisateur TabT",
+    "tabtPassword": "Mot de passe TabT",
+    "tabtPasswordKeep": "Nouveau mot de passe (vide = garder l'actuel)",
+    "tabtSave": "Enregistrer la connexion TabT",
+    "tabtClear": "Supprimer la connexion TabT"
   },
   "club": {
     "groups": "Groupes de la saison",

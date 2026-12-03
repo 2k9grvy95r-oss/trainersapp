@@ -17,8 +17,9 @@ Privacy: by default players are only fetched for clubs that use the app (have at
 Birth dates are only returned by TabT for accounts with administrative rights; without a birth
 date the app treats a player as a minor (safest default).
 
-Credentials are optional (TABT_ACCOUNT / TABT_PASSWORD environment variables). Without them TabT
-still returns clubs, names and rankings.
+Credentials are optional: an admin sets them in the app (Meer > Alle clubs > TabT-koppeling), or the
+TABT_ACCOUNT / TABT_PASSWORD environment variables override them. Without them TabT still returns
+clubs, names and rankings.
 """
 from __future__ import annotations
 
@@ -80,6 +81,7 @@ class Report:
     players_updated: int = 0
     players_not_listed: int = 0
     errors: list[str] = field(default_factory=list)
+    with_credentials: bool = False
 
     def markdown(self, dry_run: bool) -> str:
         lines = [
@@ -87,6 +89,7 @@ class Report:
             "",
             "| | Aantal |",
             "| --- | ---: |",
+            f"| TabT-login gebruikt | {'ja' if self.with_credentials else 'nee'} |",
             f"| Clubs in TabT | {self.clubs_seen} |",
             f"| Nieuwe clubs | {self.clubs_new} |",
             f"| Bijgewerkte clubs | {self.clubs_updated} |",
@@ -165,6 +168,23 @@ class TabT:
         return found
 
 
+def stored_credentials(conn):
+    """TabT login set by an admin in the app: account in app_setting, password in Supabase Vault."""
+    try:
+        with conn.cursor() as cur:
+            cur.execute("select value from public.app_setting where key = 'tabt_account'")
+            row = cur.fetchone()
+            account = row[0] if row else None
+            cur.execute("select decrypted_secret from vault.decrypted_secrets where name = 'tabt_password'")
+            row = cur.fetchone()
+            password = row[0] if row else None
+        conn.commit()
+        return account, password
+    except Exception:  # noqa: BLE001 - no settings table or no vault: run without a login
+        conn.rollback()
+        return None, None
+
+
 def run(args) -> Report:
     import psycopg
 
@@ -175,11 +195,16 @@ def run(args) -> Report:
 
     with psycopg.connect(args.database_url, autocommit=False) as conn:
         cur = conn.cursor()
+        if not (account and password):
+            account, password = stored_credentials(conn)
+        report.with_credentials = bool(account and password)
         cur.execute("select code, id from public.province")
         provinces = dict(cur.fetchall())
         cur.execute("select tabt_code, id, name, province_id from public.club where tabt_code is not null")
         clubs = {row[0]: row[1:] for row in cur.fetchall()}
 
+        seen_codes: set[str] = set()
+        done_player_clubs: set[str] = set()
         for fed in feds:
             wsdl = (args.vttl_wsdl if fed == "VTTL" else args.aftt_wsdl) or ENDPOINTS[fed]
             try:
@@ -191,8 +216,9 @@ def run(args) -> Report:
 
             for c in tabt_clubs:
                 code = str(get(c, "UniqueIndex") or "").strip().upper()
-                if not code:
-                    continue
+                if not code or code in seen_codes:
+                    continue  # both federations can list the same club
+                seen_codes.add(code)
                 report.clubs_seen += 1
                 name = (get(c, "LongName") or get(c, "Name") or code).strip()
                 prov_code = province_for(code, get(c, "CategoryName"))
@@ -216,7 +242,7 @@ def run(args) -> Report:
                 continue
 
             fed_codes = [str(get(c, "UniqueIndex") or "").strip().upper() for c in tabt_clubs]
-            fed_codes = [c for c in fed_codes if c in clubs]
+            fed_codes = [c for c in dict.fromkeys(fed_codes) if c in clubs and c not in done_player_clubs]
             if args.players == "app_clubs":
                 cur.execute(
                     "select c.tabt_code from public.club c where c.tabt_code = any(%s) "
@@ -235,6 +261,7 @@ def run(args) -> Report:
                 except Exception as e:  # noqa: BLE001
                     report.errors.append(f"{code}: spelers ophalen mislukt: {e}")
                     continue
+                done_player_clubs.add(code)
                 report.player_clubs += 1
                 report.players_seen += len(members)
                 for idx, entry in members.items():
