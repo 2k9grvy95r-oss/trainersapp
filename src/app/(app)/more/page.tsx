@@ -1,0 +1,52 @@
+import { getTranslations } from "next-intl/server";
+import { requireUser } from "@/lib/supabase/server";
+import { getContexts } from "@/lib/context";
+import { updateName } from "@/app/actions";
+import { LocalePicker } from "@/components/locale-picker";
+
+export default async function MorePage() {
+  const t = await getTranslations("more");
+  const tr = await getTranslations("roles");
+  const { supabase, user } = await requireUser();
+  const contexts = await getContexts(supabase);
+  const { data: profile } = await supabase.from("profile").select("full_name, email").eq("id", user!.id).single();
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">{t("title")}</h1>
+
+      <section className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("account")}</h2>
+        <p className="text-sm text-slate-600">{profile?.email}</p>
+        <form action={updateName} className="flex gap-2">
+          <input name="full_name" defaultValue={profile?.full_name ?? ""} className="input flex-1" aria-label={t("name")} />
+          <button className="btn-secondary">{t("save")}</button>
+        </form>
+      </section>
+
+      <section className="card flex flex-col gap-2">
+        <h2 className="font-semibold">{t("language")}</h2>
+        <LocalePicker />
+      </section>
+
+      <section className="card flex flex-col gap-2">
+        <h2 className="font-semibold">{t("profiles")}</h2>
+        {contexts.length === 0 ? (
+          <p className="text-sm text-slate-600">{t("noProfiles")}</p>
+        ) : (
+          <ul className="text-sm">
+            {contexts.map((c) => (
+              <li key={`${c.role}-${c.scope_id}-${c.player_id}`}>
+                {tr(c.role)} · {c.scope_name}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <form action="/auth/signout" method="post">
+        <button className="btn-secondary w-full">{t("signOut")}</button>
+      </form>
+    </div>
+  );
+}

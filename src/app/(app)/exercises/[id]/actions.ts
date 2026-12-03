@@ -1,0 +1,40 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+
+// Each trainer rates the difficulty of an exercise on their own (1-5 stars).
+export async function rateDifficulty(formData: FormData) {
+  const exerciseId = String(formData.get("exercise_id"));
+  const stars = Number(formData.get("stars"));
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) return;
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return;
+  await supabase.from("exercise_difficulty").upsert({
+    exercise_id: exerciseId,
+    user_id: data.user.id,
+    stars,
+    updated_at: new Date().toISOString(),
+  });
+  revalidatePath(`/exercises/${exerciseId}`);
+}
+
+export async function toggleFavorite(formData: FormData) {
+  const exerciseId = String(formData.get("exercise_id"));
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return;
+  const { data: existing } = await supabase
+    .from("exercise_favorite")
+    .select("exercise_id")
+    .eq("exercise_id", exerciseId)
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+  if (existing) {
+    await supabase.from("exercise_favorite").delete().eq("exercise_id", exerciseId).eq("user_id", data.user.id);
+  } else {
+    await supabase.from("exercise_favorite").insert({ exercise_id: exerciseId, user_id: data.user.id });
+  }
+  revalidatePath(`/exercises/${exerciseId}`);
+}

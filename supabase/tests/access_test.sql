@@ -1,0 +1,185 @@
+-- Access tests: run on a database with supabase_stub.sql + all migrations applied.
+-- Fails (raises) on the first broken expectation.
+\set ON_ERROR_STOP on
+
+-- ---------------------------------------------------------------------------
+-- Fixtures (as superuser)
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000000a', 'admin@test'),
+  ('00000000-0000-0000-0000-000000000001', 'clubmanager@test'),
+  ('00000000-0000-0000-0000-000000000002', 'trainer@test'),
+  ('00000000-0000-0000-0000-000000000003', 'otherclubtrainer@test'),
+  ('00000000-0000-0000-0000-000000000004', 'td-vttl@test'),
+  ('00000000-0000-0000-0000-000000000005', 'td-aftt@test'),
+  ('00000000-0000-0000-0000-000000000006', 'parent@test'),
+  ('00000000-0000-0000-0000-000000000007', 'adultplayer@test'),
+  ('00000000-0000-0000-0000-000000000008', 'sparring@test');
+update public.profile set is_admin = true where id = '00000000-0000-0000-0000-00000000000a';
+
+insert into public.club (id, province_id, name)
+select '10000000-0000-0000-0000-000000000001', id, 'TTC Test' from public.province where code = 'LIM';
+insert into public.club (id, province_id, name)
+select '10000000-0000-0000-0000-000000000002', id, 'TTC Ander' from public.province where code = 'ANT';
+
+insert into public.role_assignment (user_id, role, club_id) values
+  ('00000000-0000-0000-0000-000000000001', 'club_manager', '10000000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-000000000002', 'trainer', '10000000-0000-0000-0000-000000000001'),
+  ('00000000-0000-0000-0000-000000000003', 'trainer', '10000000-0000-0000-0000-000000000002'),
+  ('00000000-0000-0000-0000-000000000008', 'sparring', '10000000-0000-0000-0000-000000000001');
+insert into public.role_assignment (user_id, role, wing_id)
+select '00000000-0000-0000-0000-000000000004', 'technical_director', id from public.wing where code = 'VTTL';
+insert into public.role_assignment (user_id, role, wing_id)
+select '00000000-0000-0000-0000-000000000005', 'technical_director', id from public.wing where code = 'AFTT';
+
+insert into public.player (id, club_id, user_id, first_name, last_name, birth_date) values
+  ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', null, 'Kind', 'Minder', '2014-05-01'),
+  ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000007', 'Volwassen', 'Speler', '1990-01-01'),
+  ('20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000001', null, 'Ander', 'Kind', '2013-01-01');
+insert into public.parent_child (parent_id, player_id) values
+  ('00000000-0000-0000-0000-000000000006', '20000000-0000-0000-0000-000000000001');
+
+insert into public.training_group (id, season_id, club_id, name, kind)
+select '30000000-0000-0000-0000-000000000001', id, '10000000-0000-0000-0000-000000000001', 'Jeugd', 'youth'
+from public.season where is_current;
+insert into public.group_member (group_id, player_id) values
+  ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001'),
+  ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002');
+insert into public.group_trainer (group_id, user_id) values
+  ('30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002');
+
+insert into public.training (id, group_id, trainer_id, date)
+values ('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001',
+        '00000000-0000-0000-0000-000000000002', current_date);
+insert into public.training_sparring (training_id, user_id) values
+  ('40000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000008');
+
+create function pg_temp.act_as(p uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', p::text, false);
+  execute 'set role authenticated';
+end $$;
+
+create function pg_temp.expect(label text, actual bigint, expected bigint) returns void language plpgsql as $$
+begin
+  if actual is distinct from expected then
+    raise exception 'FAILED: % (got %, expected %)', label, actual, expected;
+  end if;
+  raise notice 'ok: %', label;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Club trainer: sees own group players with details, other club players by name only
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer sees 3 club players (names)', (select count(*) from public.player), 3);
+select pg_temp.expect('trainer: details for own group player', (select count(*) from public.player where public.can_view_player_details(id)), 2);
+select pg_temp.expect('trainer sees own group', (select count(*) from public.training_group), 1);
+select pg_temp.expect('trainer sees training', (select count(*) from public.training), 1);
+insert into public.attendance (training_id, player_id, status) values
+  ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'present');
+select pg_temp.expect('trainer recorded attendance', (select count(*) from public.attendance), 1);
+insert into public.player_aspect_rating (player_id, rated_by, training_id, aspect, stars) values
+  ('20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002',
+   '40000000-0000-0000-0000-000000000001', 'mental', 4);
+select pg_temp.expect('trainer sees shared exercise bank', (select count(*) from public.exercise where owner_id is null), (select 1548));
+insert into public.exercise (owner_id, card_type, title) values
+  ('00000000-0000-0000-0000-000000000002', 'warmup', 'AP 1 tikspel');
+reset role;
+
+-- Trainer may not add to the shared bank
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  insert into public.exercise (owner_id, card_type, number) values (null, 'control', 9999);
+  raise exception 'FAILED: trainer could add a shared exercise';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot add shared exercise';
+end $$;
+-- Trainer may not make themself admin
+do $$ begin
+  update public.profile set is_admin = true where id = auth.uid();
+  raise exception 'FAILED: trainer could set is_admin';
+exception when insufficient_privilege then raise notice 'ok: is_admin is protected';
+end $$;
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Trainer of another club: nothing of this club
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.expect('other club trainer sees no players', (select count(*) from public.player), 0);
+select pg_temp.expect('other club trainer sees no attendance', (select count(*) from public.attendance), 0);
+select pg_temp.expect('private exercise of other trainer hidden', (select count(*) from public.exercise where owner_id is not null), 0);
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Technical director VTTL: sees all players of the wing, details of minors only with consent
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect('TD sees wing players', (select count(*) from public.player), 3);
+select pg_temp.expect('TD: details only for the adult', (select count(*) from public.player where public.can_view_player_details(id)), 1);
+select pg_temp.expect('TD: no attendance of minor without consent', (select count(*) from public.attendance), 0);
+insert into public.consent (player_id, requester_id, scope)
+values ('20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000004', 'wing');
+reset role;
+
+-- AFTT technical director sees nothing in VTTL
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.expect('AFTT TD sees no VTTL players', (select count(*) from public.player), 0);
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Parent approves, then the TD gets access
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent sees own child only', (select count(*) from public.player), 1);
+select pg_temp.expect('parent sees consent request', (select count(*) from public.consent), 1);
+update public.consent set status = 'approved', decided_by = auth.uid(), decided_at = now();
+select pg_temp.expect('parent sees child attendance', (select count(*) from public.attendance), 1);
+select pg_temp.expect('parent sees child aspect rating', (select count(*) from public.player_aspect_rating), 1);
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect('TD: details after consent', (select count(*) from public.player where public.can_view_player_details(id)), 2);
+select pg_temp.expect('TD: attendance after consent', (select count(*) from public.attendance), 1);
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Sparring: sees the training, not the players' data
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
+select pg_temp.expect('sparring sees own training', (select count(*) from public.training), 1);
+select pg_temp.expect('sparring sees no players', (select count(*) from public.player), 0);
+select pg_temp.expect('sparring sees no attendance', (select count(*) from public.attendance), 0);
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Adult player: own data only; profile switcher
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('player sees self', (select count(*) from public.player), 1);
+select pg_temp.expect('player has a player context', (select count(*) from public.my_contexts() where role = 'player'), 1);
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('club manager contexts', (select count(*) from public.my_contexts()), 1);
+select pg_temp.expect('club manager sees all club players', (select count(*) from public.player where public.can_view_player_details(id)), 3);
+insert into public.role_assignment (user_id, role, club_id)
+values ('00000000-0000-0000-0000-000000000003', 'coach', '10000000-0000-0000-0000-000000000001');
+do $$ begin
+  insert into public.role_assignment (user_id, role, club_id)
+  values ('00000000-0000-0000-0000-000000000003', 'coach', '10000000-0000-0000-0000-000000000002');
+  raise exception 'FAILED: club manager could assign a role in another club';
+exception when insufficient_privilege then raise notice 'ok: club manager limited to own club';
+end $$;
+reset role;
+
+-- Injury (health data): not visible to the club manager, visible to the group trainer
+insert into public.injury (player_id, kind, start_date) values ('20000000-0000-0000-0000-000000000001', 'enkel', current_date);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('club manager does not see injuries', (select count(*) from public.injury), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('group trainer sees injury', (select count(*) from public.injury), 1);
+reset role;
+
+\echo 'All access tests passed.'

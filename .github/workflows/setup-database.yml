@@ -1,0 +1,40 @@
+# Run by hand (Actions > "Database bijwerken" > Run workflow).
+# Applies new migrations to the Supabase project and (optionally) imports the
+# exercise cards and drawings from data/oefenkaarten.xlsx.
+# Needs repository secrets: SUPABASE_DB_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+name: Database bijwerken
+
+on:
+  workflow_dispatch:
+    inputs:
+      import_exercises:
+        description: "Oefenkaarten en tekeningen (opnieuw) importeren"
+        type: boolean
+        default: true
+
+jobs:
+  migrate-and-import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Apply migrations
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --include-all
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - uses: actions/setup-python@v5
+        if: ${{ inputs.import_exercises }}
+        with:
+          python-version: "3.12"
+      - name: Import exercises and drawings
+        if: ${{ inputs.import_exercises }}
+        run: |
+          pip install -r scripts/import/requirements.txt
+          python -I scripts/import/import_exercises.py data/oefenkaarten.xlsx --out build/import
+          cat build/import/report.txt >> "$GITHUB_STEP_SUMMARY"
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

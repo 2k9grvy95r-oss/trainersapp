@@ -1,0 +1,12 @@
+# Runs the web app in Docker against any Supabase (hosted or self-hosted).
+#   cp .env.example .env   # fill in the values
+#   docker compose up --build
+# For the move to the federation server, self-hosted Supabase
+# (https://supabase.com/docs/guides/self-hosting/docker) runs next to this.
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "3000:3000"
