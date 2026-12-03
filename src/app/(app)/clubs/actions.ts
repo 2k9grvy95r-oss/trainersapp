@@ -144,11 +144,18 @@ export async function renameGroup(formData: FormData) {
 export async function deleteGroup(formData: FormData) {
   const supabase = await client();
   const groupId = str(formData, "group_id");
-  const { data: group } = await supabase.from("training_group").select("club_id").eq("id", groupId).single();
+  const { data: group } = await supabase
+    .from("training_group")
+    .select("club_id, province_id, wing_id")
+    .eq("id", groupId)
+    .single();
   const { error } = await supabase.from("training_group").delete().eq("id", groupId);
   if (error) back(`/groups/${groupId}`, "error");
   revalidatePath("/groups");
-  redirect(group?.club_id ? `/clubs/${group.club_id}?msg=removed` : "/groups");
+  if (group?.club_id) redirect(`/clubs/${group.club_id}?msg=removed`);
+  if (group?.province_id) redirect(`/regions/province/${group.province_id}?msg=removed`);
+  if (group?.wing_id) redirect(`/regions/wing/${group.wing_id}?msg=removed`);
+  redirect("/groups");
 }
 
 export async function addGroupMember(formData: FormData) {
@@ -158,7 +165,14 @@ export async function addGroupMember(formData: FormData) {
   const path = `/groups/${groupId}`;
   if (!playerId) back(path, "missing");
   const { error } = await supabase.from("group_member").insert({ group_id: groupId, player_id: playerId });
-  back(path, error ? (error.code === "23505" ? "duplicate" : "error") : "saved");
+  const msg = error ? (error.code === "23505" ? "duplicate" : "error") : "saved";
+  // Regional groups: keep the name search open after adding.
+  const q = str(formData, "q");
+  if (q) {
+    revalidatePath(path);
+    redirect(`${path}?msg=${msg}&q=${encodeURIComponent(q)}`);
+  }
+  back(path, msg);
 }
 
 export async function removeGroupMember(formData: FormData) {

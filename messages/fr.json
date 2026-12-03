@@ -70,7 +70,8 @@
     "passwordHelp": "Définissez un mot de passe pour vous connecter avec votre adresse e-mail et votre mot de passe. Au moins 8 caractères. Vous pouvez aussi continuer à utiliser le lien par e-mail.",
     "newPassword": "Nouveau mot de passe",
     "repeatPassword": "Répétez le mot de passe",
-    "setPassword": "Enregistrer le mot de passe"
+    "setPassword": "Enregistrer le mot de passe",
+    "regions": "Provinces et ailes"
   },
   "roles": {
     "admin": "Admin",
@@ -226,7 +227,12 @@
     "save": "Enregistrer",
     "delete": "Supprimer le groupe",
     "deleteConfirm": "Le groupe et ses liens avec joueurs et entraîneurs disparaissent.",
-    "deleteYes": "Oui, supprimer"
+    "deleteYes": "Oui, supprimer",
+    "searchPlayer": "Chercher un joueur par nom ou numéro d'affiliation",
+    "search": "Chercher",
+    "searchHelp": "Vous trouvez ici les joueurs actifs de tous les clubs de cette province ou aile.",
+    "noResults": "Aucun joueur trouvé.",
+    "noRegionalTrainerChoices": "Ajoutez d'abord des entraîneurs provinciaux sur la page de la province ou de l'aile pour les choisir ici."
   },
   "flash": {
     "saved": "Enregistré.",
@@ -321,5 +327,17 @@
     "confirm": "Confirmer",
     "invalid": "Ce lien n'est pas valable, a déjà été utilisé ou a expiré. Demandez un nouveau lien au club.",
     "thanks": "Merci, vos choix sont enregistrés. Vous pouvez les modifier via l'application (Plus → Vie privée & RGPD) ou via un nouveau lien du club."
+  },
+  "regions": {
+    "title": "Provinces et ailes",
+    "intro": "Entraînements provinciaux et d'aile (VTTL/AFTT) avec leurs propres groupes et entraîneurs. Les joueurs restent membres de leur club.",
+    "none": "Vous n'avez pas de rôle dans une province ou une aile.",
+    "wings": "Ailes",
+    "provinces": "Provinces",
+    "province": "Province · {wing}",
+    "wing": "Aile",
+    "groups": "Groupes de sélection cette saison",
+    "groupsHelp": "Un joueur peut être en même temps dans un groupe de club, un groupe provincial et un groupe d'aile.",
+    "noStaff": "Personne n'a encore de rôle ici."
   }
 }

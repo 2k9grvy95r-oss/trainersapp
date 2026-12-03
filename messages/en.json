@@ -70,7 +70,8 @@
     "passwordHelp": "Set a password to log in with your email address and password. At least 8 characters. You can also keep using the email link.",
     "newPassword": "New password",
     "repeatPassword": "Repeat password",
-    "setPassword": "Save password"
+    "setPassword": "Save password",
+    "regions": "Provinces and wings"
   },
   "roles": {
     "admin": "Admin",
@@ -226,7 +227,12 @@
     "save": "Save",
     "delete": "Delete group",
     "deleteConfirm": "The group and its links to players and trainers will be removed.",
-    "deleteYes": "Yes, delete"
+    "deleteYes": "Yes, delete",
+    "searchPlayer": "Search a player by name or member number",
+    "search": "Search",
+    "searchHelp": "You find the active players of all clubs in this province or wing here.",
+    "noResults": "No players found.",
+    "noRegionalTrainerChoices": "First add provincial trainers on the province or wing page to choose them here."
   },
   "flash": {
     "saved": "Saved.",
@@ -321,5 +327,17 @@
     "confirm": "Confirm",
     "invalid": "This link is invalid, already used or expired. Ask the club for a new link.",
     "thanks": "Thank you, your choices have been saved. You can change them later in the app (More → Privacy & GDPR) or with a new link from the club."
+  },
+  "regions": {
+    "title": "Provinces and wings",
+    "intro": "Provincial and wing (VTTL/AFTT) trainings with their own groups and trainers. Players stay members of their own club.",
+    "none": "You have no role in a province or wing.",
+    "wings": "Wings",
+    "provinces": "Provinces",
+    "province": "Province · {wing}",
+    "wing": "Wing",
+    "groups": "Selection groups this season",
+    "groupsHelp": "A player can be in a club group, a provincial group and a wing group at the same time.",
+    "noStaff": "Nobody has a role here yet."
   }
 }
