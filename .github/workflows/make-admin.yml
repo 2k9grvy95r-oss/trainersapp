@@ -1,0 +1,50 @@
+# Run by hand (Actions > "Admin aanmaken" > Run workflow).
+# Without an e-mail address: makes the only registered user admin, and only
+# while there is no admin yet (for the very first setup).
+# With an e-mail address: makes that user admin.
+name: Admin aanmaken
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: "E-mailadres van de gebruiker (leeg = de enige gebruiker, bij de eerste installatie)"
+        type: string
+        required: false
+
+jobs:
+  make-admin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install psql
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Make admin
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          EMAIL: ${{ inputs.email }}
+        run: |
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -v email="$EMAIL" -q <<'SQL'
+          do $$
+          declare
+            v_email text := nullif(trim(:'email'), '');
+            v_count int;
+          begin
+            if v_email is not null then
+              update public.profile set is_admin = true where lower(email) = lower(v_email);
+              get diagnostics v_count = row_count;
+              if v_count = 0 then
+                raise exception 'Geen gebruiker gevonden met dit e-mailadres. Log eerst één keer in op de app.';
+              end if;
+            else
+              if exists (select 1 from public.profile where is_admin) then
+                raise exception 'Er is al een admin. Geef een e-mailadres op.';
+              end if;
+              select count(*) into v_count from public.profile;
+              if v_count <> 1 then
+                raise exception 'Er zijn % gebruikers; geef een e-mailadres op.', v_count;
+              end if;
+              update public.profile set is_admin = true;
+            end if;
+            raise notice 'Admin ingesteld.';
+          end $$;
+          SQL
