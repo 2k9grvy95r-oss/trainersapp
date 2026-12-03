@@ -25,9 +25,11 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const { data } = await supabase.auth.getUser();
+  // getClaims refreshes the session when needed and checks the token signature, locally
+  // when the project uses signing keys (no extra round trip to Supabase on every page).
+  const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
-  if (!data.user && !PUBLIC_PATHS.some((p) => path.startsWith(p))) {
+  if (!data?.claims?.sub && !PUBLIC_PATHS.some((p) => path.startsWith(p))) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
     login.search = "";

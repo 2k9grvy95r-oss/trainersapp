@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StarInput } from "@/components/star-input";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
@@ -16,16 +17,7 @@ type Note = {
 };
 
 function Stars({ name, value }: { name: string; value?: number | null }) {
-  return (
-    <select name={name} defaultValue={value ?? ""} className="input w-24 py-1 text-sm" aria-label={name}>
-      <option value="">–</option>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <option key={n} value={n}>
-          {"★".repeat(n)}
-        </option>
-      ))}
-    </select>
-  );
+  return <StarInput name={name} value={value} />;
 }
 
 // Coach's view of one match: result, stars per aspect, what went well and work points.

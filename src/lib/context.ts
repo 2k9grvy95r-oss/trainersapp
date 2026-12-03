@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -17,10 +18,15 @@ export function contextKey(c: Pick<AppContext, "role" | "scope_id" | "player_id"
   return [c.role, c.scope_id ?? "", c.player_id ?? ""].join(":");
 }
 
-export async function getContexts(supabase: SupabaseClient): Promise<AppContext[]> {
+// Once per request (layout and page both need it).
+const loadContexts = cache(async (supabase: SupabaseClient): Promise<AppContext[]> => {
   const { data, error } = await supabase.rpc("my_contexts");
   if (error) throw error;
   return (data ?? []) as AppContext[];
+});
+
+export async function getContexts(supabase: SupabaseClient): Promise<AppContext[]> {
+  return loadContexts(supabase);
 }
 
 // The current context: the cookie, else the last one saved on the profile, else the first.
