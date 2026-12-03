@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { normalizeSupabaseUrl } from "@/lib/env";
 
 const PUBLIC_PATHS = ["/login", "/auth"];
 
@@ -7,8 +8,8 @@ const PUBLIC_PATHS = ["/login", "/auth"];
 // visitors without a session to the login page.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
+  const url = normalizeSupabaseUrl(process.env.SUPABASE_URL);
+  const key = process.env.SUPABASE_ANON_KEY?.trim();
   if (!url || !key) return response;
 
   const supabase = createServerClient(url, key, {
