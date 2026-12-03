@@ -1,0 +1,101 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+type Block = { id: string; name: string; minutes: number; lines: string[] };
+type Labels = { start: string; pause: string; next: string; prev: string; reset: string; finished: string; blockOf: string; nextBlock: string };
+type State = { index: number; left: number };
+
+function signal() {
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = 880;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.6);
+  } catch {
+    // no sound available
+  }
+  navigator.vibrate?.([300, 150, 300]);
+}
+
+// Phone timer: one block at a time, counts down, beeps and vibrates at the end of a block
+// and goes on with the next block straight away.
+export function LiveTimer({ blocks, labels }: { blocks: Block[]; labels: Labels }) {
+  const [state, setState] = useState<State>({ index: 0, left: (blocks[0]?.minutes ?? 0) * 60 });
+  const [running, setRunning] = useState(false);
+  const current = useRef(state);
+  const lastTick = useRef(0);
+
+  const update = (next: State) => {
+    current.current = next;
+    setState(next);
+  };
+
+  useEffect(() => {
+    if (!running) return;
+    lastTick.current = Date.now();
+    const timer = setInterval(() => {
+      const now = Date.now();
+      const passed = Math.floor((now - lastTick.current) / 1000);
+      if (passed < 1) return;
+      lastTick.current += passed * 1000;
+      const s = current.current;
+      const left = s.left - passed;
+      if (left > 0) {
+        update({ index: s.index, left });
+        return;
+      }
+      signal();
+      if (s.index < blocks.length - 1) {
+        update({ index: s.index + 1, left: blocks[s.index + 1].minutes * 60 });
+      } else {
+        update({ index: s.index, left: 0 });
+        setRunning(false);
+      }
+    }, 250);
+    return () => clearInterval(timer);
+  }, [running, blocks]);
+
+  const go = (i: number) => update({ index: i, left: blocks[i].minutes * 60 });
+  const { index, left } = state;
+  const block = blocks[index];
+  if (!block) return null;
+  const done = index === blocks.length - 1 && left === 0;
+  const mm = String(Math.floor(left / 60)).padStart(2, "0");
+  const ss = String(left % 60).padStart(2, "0");
+  const blockOf = labels.blockOf.replace("{n}", String(index + 1)).replace("{total}", String(blocks.length));
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-slate-500">{blockOf}</p>
+      <h2 className="text-2xl font-bold">{block.name}</h2>
+      <div className={`text-center font-mono text-7xl font-bold tabular-nums ${left <= 60 && running ? "text-red-700" : ""}`}>
+        {done ? labels.finished : `${mm}:${ss}`}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <button className="btn-secondary" onClick={() => go(Math.max(0, index - 1))} disabled={index === 0}>
+          {labels.prev}
+        </button>
+        <button className="btn-primary text-lg" onClick={() => setRunning(!running)}>
+          {running ? labels.pause : labels.start}
+        </button>
+        <button className="btn-secondary" onClick={() => go(Math.min(blocks.length - 1, index + 1))} disabled={index === blocks.length - 1}>
+          {labels.next}
+        </button>
+      </div>
+      <button className="text-sm text-slate-600 underline" onClick={() => go(index)}>
+        {labels.reset}
+      </button>
+      {block.lines.length > 0 && (
+        <ul className="card flex flex-col gap-1 text-base">
+          {block.lines.map((l, i) => (
+            <li key={i}>{l}</li>
+          ))}
+        </ul>
+      )}
+      {blocks[index + 1] && <p className="text-sm text-slate-500">{labels.nextBlock.replace("{name}", blocks[index + 1].name)}</p>}
+    </div>
+  );
+}

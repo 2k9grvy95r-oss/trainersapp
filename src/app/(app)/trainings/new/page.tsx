@@ -1,0 +1,93 @@
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { requireUser } from "@/lib/supabase/server";
+import { Flash } from "@/components/flash";
+import { TrainingParams } from "@/components/training-params";
+import { createTraining } from "../actions";
+
+type Group = { id: string; name: string; owner_name: string; player_count: number };
+type Template = { id: string; name: string; duration_min: number; owner_id: string | null; code: string | null };
+
+export default async function NewTrainingPage({ searchParams }: PageProps<"/trainings/new">) {
+  const sp = await searchParams;
+  const t = await getTranslations("trainings");
+  const { supabase, user } = await requireUser();
+  const [{ data: groups }, { data: templates }, { data: themes }] = await Promise.all([
+    supabase.rpc("my_plannable_groups"),
+    supabase.from("template").select("id, name, duration_min, owner_id, code").order("name"),
+    supabase.from("theme").select("id, name_nl, name_fr, name_en").order("name_nl"),
+  ]);
+  const groupList = (groups ?? []) as Group[];
+  const all = (templates ?? []) as Template[];
+  const own = all.filter((tp) => tp.owner_id === user!.id);
+  const standard = all.filter((tp) => tp.owner_id !== user!.id);
+  const defaultTemplate = all.find((tp) => tp.code === "default_60")?.id ?? "";
+  const preGroup = typeof sp.group === "string" ? sp.group : "";
+  const label = "flex flex-col gap-1 text-sm font-medium";
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <Link href="/trainings" className="text-sm text-brand hover:underline">
+          ← {t("back")}
+        </Link>
+        <h1 className="text-2xl font-bold">{t("new")}</h1>
+      </div>
+      <Flash msg={sp.msg} />
+      {!groupList.length ? (
+        <p className="card text-slate-600">{t("noGroups")}</p>
+      ) : (
+        <form action={createTraining} className="card grid gap-3 sm:grid-cols-2">
+          <label className={`${label} sm:col-span-2`}>
+            {t("group")}
+            <select name="group_id" required defaultValue={preGroup || groupList[0].id} className="input">
+              {groupList.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name} · {g.owner_name} ({g.player_count})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={label}>
+            {t("date")}
+            <input name="date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} className="input" />
+          </label>
+          <label className={label}>
+            {t("startTime")}
+            <input name="start_time" type="time" className="input" />
+          </label>
+          <label className={label}>
+            {t("template")}
+            <select name="template_id" defaultValue={defaultTemplate} className="input">
+              <option value="">{t("noTemplate")}</option>
+              {standard.length > 0 && (
+                <optgroup label={t("standardTemplates")}>
+                  {standard.map((tp) => (
+                    <option key={tp.id} value={tp.id}>
+                      {tp.name} ({tp.duration_min} min)
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {own.length > 0 && (
+                <optgroup label={t("ownTemplates")}>
+                  {own.map((tp) => (
+                    <option key={tp.id} value={tp.id}>
+                      {tp.name} ({tp.duration_min} min)
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+          </label>
+          <label className={label}>
+            {t("duration")}
+            <input name="duration_min" type="number" min={15} max={300} step={5} defaultValue={60} className="input" />
+          </label>
+          <TrainingParams themes={themes ?? []} />
+          <button className="btn-primary sm:col-span-2">{t("create")}</button>
+        </form>
+      )}
+    </div>
+  );
+}

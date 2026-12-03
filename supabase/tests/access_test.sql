@@ -414,4 +414,47 @@ select pg_temp.expect('wing trainer: details with national selection consent',
   (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000003' and public.can_view_player_details(id)), 1);
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- Training builder
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer: plannable groups (club + province)', (select count(*) from public.my_plannable_groups()), 2);
+insert into public.training (id, group_id, trainer_id, created_by, date, duration_min, level, equipment)
+values ('40000000-0000-0000-0000-000000000020', '30000000-0000-0000-0000-000000000001',
+        '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', current_date + 7, 60, 3, '{robot}');
+insert into public.training_block (id, training_id, position, name, start_min, end_min, goal) values
+  ('41000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000020', 1, 'Opwarming', 0, 10, 'warmup'),
+  ('41000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000020', 2, 'Techniek', 10, 40, 'technique'),
+  ('41000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000020', 3, 'Match', 40, 70, 'match');
+insert into public.training_exercise (block_id, free_text, position) values
+  ('41000000-0000-0000-0000-000000000002', 'Forehand topspin', 1);
+select public.layout_training_blocks('40000000-0000-0000-0000-000000000020',
+  array['41000000-0000-0000-0000-000000000002', '41000000-0000-0000-0000-000000000001']::uuid[]);
+select pg_temp.expect('layout: moved block first',
+  (select position from public.training_block where id = '41000000-0000-0000-0000-000000000002'), 1);
+select pg_temp.expect('layout: minutes recomputed',
+  (select end_min from public.training_block where id = '41000000-0000-0000-0000-000000000003'), 70);
+select pg_temp.expect('layout: duration updated',
+  (select duration_min from public.training where id = '40000000-0000-0000-0000-000000000020'), 70);
+select pg_temp.expect('copy as weekly series',
+  (select count(*) from public.copy_training('40000000-0000-0000-0000-000000000020',
+     array[current_date + 14, current_date + 21, current_date + 28])), 3);
+select pg_temp.expect('series shares id and exercises',
+  (select count(distinct t.series_id) from public.training t
+   join public.training_block b on b.training_id = t.id
+   join public.training_exercise e on e.block_id = b.id
+   where t.date > current_date + 7 and e.free_text = 'Forehand topspin'), 1);
+select public.save_training_as_template('40000000-0000-0000-0000-000000000020', 'Mijn sjabloon');
+select pg_temp.expect('save as own template',
+  (select count(*) from public.template_block b join public.template t on t.id = b.template_id
+   where t.name = 'Mijn sjabloon'), 3);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000013');
+do $$ begin
+  perform public.copy_training('40000000-0000-0000-0000-000000000020', array[current_date]);
+  raise exception 'FAILED: other trainer copied a training';
+exception when insufficient_privilege then raise notice 'ok: other trainer cannot copy';
+end $$;
+reset role;
+
 \echo 'All access tests passed.'

@@ -12,7 +12,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <>
-      <header className="sticky top-0 z-10 bg-brand text-white">
+      <header className="sticky top-0 z-10 bg-brand text-white print:hidden">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/" className="font-bold">
             Trainersapp
@@ -23,7 +23,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-4 pb-24 md:pb-8">{children}</main>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-4 pb-24 md:pb-8 print:max-w-none print:p-0">{children}</main>
       <BottomNav />
     </>
   );

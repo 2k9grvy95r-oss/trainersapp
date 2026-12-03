@@ -1,0 +1,85 @@
+import { getLocale, getTranslations } from "next-intl/server";
+import { AGE_CATEGORIES, EQUIPMENT } from "@/lib/trainings";
+
+type Theme = { id: string; name_nl: string; name_fr: string | null; name_en: string | null };
+type Values = {
+  level?: number | null;
+  age_category?: string | null;
+  table_count?: number | null;
+  player_count?: number | null;
+  theme_id?: string | null;
+  equipment?: string[];
+  lesson_goal?: string | null;
+  sub_goal?: string | null;
+};
+
+// The parameters of a training, shared by "new" and the editor.
+export async function TrainingParams({ themes, values = {} }: { themes: Theme[]; values?: Values }) {
+  const t = await getTranslations("trainings");
+  const te = await getTranslations("trainingEnums");
+  const locale = await getLocale();
+  const themeName = (th: Theme) => (locale === "fr" ? th.name_fr : locale === "en" ? th.name_en : null) ?? th.name_nl;
+  const label = "flex flex-col gap-1 text-sm font-medium";
+  return (
+    <>
+      <label className={`${label} sm:col-span-2`}>
+        {t("lessonGoal")}
+        <input name="lesson_goal" defaultValue={values.lesson_goal ?? ""} className="input" />
+      </label>
+      <label className={`${label} sm:col-span-2`}>
+        {t("subGoal")}
+        <input name="sub_goal" defaultValue={values.sub_goal ?? ""} className="input" />
+      </label>
+      <label className={label}>
+        {t("level")}
+        <select name="level" defaultValue={values.level ?? ""} className="input">
+          <option value="">{t("none")}</option>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <option key={n} value={n}>
+              {"★".repeat(n)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={label}>
+        {t("ageCategory")}
+        <select name="age_category" defaultValue={values.age_category ?? ""} className="input">
+          <option value="">{t("none")}</option>
+          {AGE_CATEGORIES.map((a) => (
+            <option key={a} value={a}>
+              {te(`ageCategory.${a}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={label}>
+        {t("tables")}
+        <input name="table_count" type="number" min={1} max={30} defaultValue={values.table_count ?? ""} className="input" />
+      </label>
+      <label className={label}>
+        {t("players")}
+        <input name="player_count" type="number" min={1} max={100} defaultValue={values.player_count ?? ""} className="input" />
+      </label>
+      <label className={label}>
+        {t("theme")}
+        <select name="theme_id" defaultValue={values.theme_id ?? ""} className="input">
+          <option value="">{t("none")}</option>
+          {themes.map((th) => (
+            <option key={th.id} value={th.id}>
+              {themeName(th)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <fieldset className="flex flex-col gap-1 text-sm">
+        <legend className="font-medium">{t("equipment")}</legend>
+        {EQUIPMENT.map((e) => (
+          <label key={e} className="flex items-center gap-2">
+            <input type="checkbox" name="equipment" value={e} defaultChecked={values.equipment?.includes(e)} />
+            {te(`equipment.${e}`)}
+          </label>
+        ))}
+      </fieldset>
+    </>
+  );
+}
