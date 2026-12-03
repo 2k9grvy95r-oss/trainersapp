@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import {
@@ -11,6 +11,7 @@ import {
   setPlayerActive,
   withdrawInvitation,
 } from "../actions";
+import { cancelErasure, confirmErasure } from "../../privacy/actions";
 
 const CLUB_ROLES = ["club_manager", "head_trainer", "trainer", "coach", "sparring"] as const;
 const GROUP_KINDS = ["youth", "development", "competition", "recreational", "other"] as const;
@@ -32,6 +33,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
   const t = await getTranslations("club");
   const tr = await getTranslations("roles");
   const tk = await getTranslations("groupKind");
+  const format = await getFormatter();
   const { supabase } = await requireUser();
 
   const { data: club } = await supabase
@@ -66,6 +68,9 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
       .order("name"),
   ]);
 
+  type Erasure = { request_id: string; player_label: string; reason: string | null; requested_at: string; confirmed_at: string | null; purge_after: string | null };
+  const { data: erasureData } = canManage ? await supabase.rpc("pending_erasures", { p_club: id }) : { data: [] };
+  const erasures = (erasureData ?? []) as Erasure[];
   const province = club.province as unknown as { name: string } | null;
   const hidden = <input type="hidden" name="club_id" value={id} />;
 
@@ -78,6 +83,42 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
         </p>
       </div>
       <Flash msg={msg} />
+
+      {erasures.length > 0 && (
+        <section className="card flex flex-col gap-2 border-red-200">
+          <h2 className="font-semibold text-red-800">{t("erasures")}</h2>
+          <p className="text-xs text-slate-600">{t("erasuresHelp")}</p>
+          <ul className="flex flex-col divide-y divide-slate-100">
+            {erasures.map((e) => (
+              <li key={e.request_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <div>
+                  <div className="font-medium">{e.player_label}</div>
+                  <div className="text-slate-500">
+                    {e.confirmed_at && e.purge_after
+                      ? t("erasureScheduled", { date: format.dateTime(new Date(e.purge_after), { dateStyle: "medium" }) })
+                      : t("erasureAsked", { date: format.dateTime(new Date(e.requested_at), { dateStyle: "medium" }) })}
+                    {e.reason ? ` · ${e.reason}` : ""}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  {!e.confirmed_at && (
+                    <form action={confirmErasure}>
+                      <input type="hidden" name="request_id" value={e.request_id} />
+                      <input type="hidden" name="back" value={`/clubs/${id}`} />
+                      <button className="rounded-lg bg-red-700 px-3 py-1 font-semibold text-white">{t("erasureConfirm")}</button>
+                    </form>
+                  )}
+                  <form action={cancelErasure}>
+                    <input type="hidden" name="request_id" value={e.request_id} />
+                    <input type="hidden" name="back" value={`/clubs/${id}`} />
+                    <button className="btn-secondary px-3 py-1">{t("erasureCancel")}</button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Groups */}
       <section className="card flex flex-col gap-3">

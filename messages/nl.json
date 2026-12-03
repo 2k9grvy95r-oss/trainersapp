@@ -282,7 +282,13 @@
     "leftHanded": "Linkshandig",
     "addPlayer": "Speler toevoegen",
     "deactivate": "Op inactief zetten",
-    "activate": "Terug actief"
+    "activate": "Terug actief",
+    "erasures": "Aanvragen om gegevens te verwijderen",
+    "erasuresHelp": "Na bevestiging is de speler meteen onzichtbaar en worden de gegevens na 30 dagen definitief verwijderd. Kijk eerst of er geen reden is om ze langer te bewaren.",
+    "erasureAsked": "Gevraagd op {date}",
+    "erasureScheduled": "Wordt verwijderd op {date}",
+    "erasureConfirm": "Bevestigen",
+    "erasureCancel": "Annuleren"
   },
   "group": {
     "back": "Groepen",
@@ -332,7 +338,10 @@
     "exerciseAdded": "Oefening toegevoegd.",
     "copied": "De training is gekopieerd.",
     "seriesCreated": "De reeks is aangemaakt.",
-    "templateSaved": "Je sjabloon is bewaard."
+    "templateSaved": "Je sjabloon is bewaard.",
+    "erasureRequested": "Je aanvraag is verstuurd naar de clubverantwoordelijke.",
+    "erasureCancelled": "De verwijdering is geannuleerd.",
+    "erasureConfirmed": "Bevestigd: de speler is verborgen en wordt na 30 dagen definitief verwijderd."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -403,7 +412,15 @@
     "noAccess": "Nog niemand in de club.",
     "outsideClub": "Buiten de club zien anderen enkel naam, club en klassement, tenzij je hierboven toestemming geeft.",
     "export": "Download alle gegevens (ZIP)",
-    "exportHelp": "Een ZIP-bestand met alles wat de app over deze speler bijhoudt."
+    "exportHelp": "Een ZIP-bestand met alles wat de app over deze speler bijhoudt.",
+    "erasure": "Gegevens laten verwijderen",
+    "erasureHelp": "De clubverantwoordelijke bevestigt de aanvraag. Daarna is de speler meteen onzichtbaar, en na 30 dagen worden alle gegevens definitief verwijderd. Tot dan kan je annuleren.",
+    "erasureReason": "Reden (niet verplicht)",
+    "erasureSure": "Ik begrijp dat alle gegevens van deze speler verdwijnen.",
+    "erasureRequest": "Verwijdering aanvragen",
+    "erasureWaiting": "Je aanvraag wacht op bevestiging door de clubverantwoordelijke.",
+    "erasureConfirmedOn": "Bevestigd. De gegevens worden definitief verwijderd op {date}.",
+    "erasureCancel": "Annuleren"
   },
   "consentPage": {
     "title": "Privacyvoorkeuren",

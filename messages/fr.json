@@ -282,7 +282,13 @@
     "leftHanded": "Gaucher",
     "addPlayer": "Ajouter le joueur",
     "deactivate": "Rendre inactif",
-    "activate": "Réactiver"
+    "activate": "Réactiver",
+    "erasures": "Demandes de suppression de données",
+    "erasuresHelp": "Après confirmation, le joueur est invisible et les données sont définitivement supprimées après 30 jours. Vérifiez d'abord qu'il n'y a pas de raison de les conserver plus longtemps.",
+    "erasureAsked": "Demandé le {date}",
+    "erasureScheduled": "Sera supprimé le {date}",
+    "erasureConfirm": "Confirmer",
+    "erasureCancel": "Annuler"
   },
   "group": {
     "back": "Groupes",
@@ -332,7 +338,10 @@
     "exerciseAdded": "Exercice ajouté.",
     "copied": "L'entraînement a été copié.",
     "seriesCreated": "La série a été créée.",
-    "templateSaved": "Votre modèle est enregistré."
+    "templateSaved": "Votre modèle est enregistré.",
+    "erasureRequested": "Votre demande a été envoyée au responsable du club.",
+    "erasureCancelled": "La suppression a été annulée.",
+    "erasureConfirmed": "Confirmé : le joueur est masqué et sera définitivement supprimé après 30 jours."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -403,7 +412,15 @@
     "noAccess": "Personne dans le club pour l'instant.",
     "outsideClub": "Hors du club, les autres ne voient que le nom, le club et le classement, sauf si vous donnez votre accord ci-dessus.",
     "export": "Télécharger toutes les données (ZIP)",
-    "exportHelp": "Un fichier ZIP avec tout ce que l'app conserve sur ce joueur."
+    "exportHelp": "Un fichier ZIP avec tout ce que l'app conserve sur ce joueur.",
+    "erasure": "Faire supprimer les données",
+    "erasureHelp": "Le responsable du club confirme la demande. Le joueur devient alors invisible, et après 30 jours toutes les données sont définitivement supprimées. Jusque-là, vous pouvez annuler.",
+    "erasureReason": "Raison (facultatif)",
+    "erasureSure": "Je comprends que toutes les données de ce joueur disparaîtront.",
+    "erasureRequest": "Demander la suppression",
+    "erasureWaiting": "Votre demande attend la confirmation du responsable du club.",
+    "erasureConfirmedOn": "Confirmé. Les données seront définitivement supprimées le {date}.",
+    "erasureCancel": "Annuler"
   },
   "consentPage": {
     "title": "Préférences de confidentialité",

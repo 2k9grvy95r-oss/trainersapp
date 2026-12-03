@@ -543,4 +543,73 @@ reset role;
 select pg_temp.expect('view logged with actor',
   (select count(*) from public.audit_log where action = 'VIEW_EVALUATION' and actor_id = '00000000-0000-0000-0000-000000000013' and actor_label is not null), 1);
 
+-- ---------------------------------------------------------------------------
+-- GDPR phase 3 (erasure) and phase 4 (reminders)
+-- ---------------------------------------------------------------------------
+insert into public.player (id, club_id, first_name, last_name, birth_date) values
+  ('20000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000001', 'Weg', 'Gaand', '2015-03-03');
+insert into public.parent_child (parent_id, player_id) values
+  ('00000000-0000-0000-0000-000000000006', '20000000-0000-0000-0000-000000000004');
+insert into public.group_member (group_id, player_id) values
+  ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000004');
+insert into public.parent_consent (player_id, given_by, consent_type, granted, consent_version, granted_at, expires_at)
+values ('20000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000006', 'photos_and_media', true, 1,
+        now() - interval '358 days', now() + interval '7 days 1 hour');
+select pg_temp.expect('reminder 7 days before expiry', public.consent_reminders(), 1);
+select pg_temp.expect('no double reminder', public.consent_reminders(), 0);
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select public.request_erasure('20000000-0000-0000-0000-000000000004', 'Stopt met tafeltennis') as erasure \gset
+select set_config('test.erasure', :'erasure', false) \g /dev/null
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  perform public.confirm_erasure(current_setting('test.erasure')::uuid);
+  raise exception 'FAILED: trainer confirmed erasure';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot confirm erasure';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('club manager sees the request',
+  (select count(*) from public.pending_erasures('10000000-0000-0000-0000-000000000001')), 1);
+select public.confirm_erasure(current_setting('test.erasure')::uuid);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer: erased player hidden at once',
+  (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000004'), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent still sees the hidden player (to cancel)',
+  (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000004'), 1);
+select public.cancel_erasure(current_setting('test.erasure')::uuid);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer: visible again after cancel',
+  (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000004'), 1);
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select public.request_erasure('20000000-0000-0000-0000-000000000004') as erasure2 \gset
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select public.confirm_erasure(:'erasure2');
+reset role;
+select pg_temp.expect('not purged before 30 days', public.purge_erased_players(), 0);
+update public.erasure_request set purge_after = now() - interval '1 minute' where id = :'erasure2';
+select pg_temp.expect('purged after 30 days', public.purge_erased_players(), 1);
+select pg_temp.expect('player gone', (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000004'), 0);
+select pg_temp.expect('no name left in the audit log',
+  (select count(*) from public.audit_log where player_label like '%Gaand%' or details::text like '%Gaand%'), 0);
+select pg_temp.expect('no reminders about the erased player left',
+  (select count(*) from public.notification where payload::text like '%Gaand%'), 0);
+select pg_temp.expect('audit keeps anonymised entries',
+  (select count(*) from public.audit_log where action = 'ANONYMIZED'), 1);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  perform public.purge_erased_players();
+  raise exception 'FAILED: app user could purge';
+exception when insufficient_privilege then raise notice 'ok: purge only from the nightly job';
+end $$;
+reset role;
+
 \echo 'All access tests passed.'

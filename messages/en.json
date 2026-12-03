@@ -282,7 +282,13 @@
     "leftHanded": "Left-handed",
     "addPlayer": "Add player",
     "deactivate": "Set inactive",
-    "activate": "Set active"
+    "activate": "Set active",
+    "erasures": "Requests to delete data",
+    "erasuresHelp": "After confirmation the player is hidden at once and the data is deleted for good after 30 days. First check there is no reason to keep it longer.",
+    "erasureAsked": "Requested on {date}",
+    "erasureScheduled": "Will be deleted on {date}",
+    "erasureConfirm": "Confirm",
+    "erasureCancel": "Cancel"
   },
   "group": {
     "back": "Groups",
@@ -332,7 +338,10 @@
     "exerciseAdded": "Exercise added.",
     "copied": "The training was copied.",
     "seriesCreated": "The series was created.",
-    "templateSaved": "Your template was saved."
+    "templateSaved": "Your template was saved.",
+    "erasureRequested": "Your request was sent to the club manager.",
+    "erasureCancelled": "The deletion was cancelled.",
+    "erasureConfirmed": "Confirmed: the player is hidden and will be deleted for good after 30 days."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -403,7 +412,15 @@
     "noAccess": "Nobody in the club yet.",
     "outsideClub": "Outside the club others only see name, club and ranking, unless you give consent above.",
     "export": "Download all data (ZIP)",
-    "exportHelp": "A ZIP file with everything the app keeps about this player."
+    "exportHelp": "A ZIP file with everything the app keeps about this player.",
+    "erasure": "Have the data deleted",
+    "erasureHelp": "The club manager confirms the request. The player is then hidden at once, and after 30 days all data is deleted for good. Until then you can cancel.",
+    "erasureReason": "Reason (optional)",
+    "erasureSure": "I understand that all data of this player will be removed.",
+    "erasureRequest": "Request deletion",
+    "erasureWaiting": "Your request is waiting for the club manager to confirm.",
+    "erasureConfirmedOn": "Confirmed. The data will be deleted for good on {date}.",
+    "erasureCancel": "Cancel"
   },
   "consentPage": {
     "title": "Privacy preferences",
