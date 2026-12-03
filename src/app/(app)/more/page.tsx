@@ -49,6 +49,11 @@ export default async function MorePage() {
         </section>
       )}
 
+      <Link href="/privacy" className="card block hover:border-brand">
+        <h2 className="font-semibold">{t("privacy")}</h2>
+        <p className="text-sm text-slate-600">{t("privacyText")}</p>
+      </Link>
+
       <section className="card flex flex-col gap-2">
         <h2 className="font-semibold">{t("language")}</h2>
         <LocalePicker />

@@ -192,3 +192,14 @@ export async function removeGroupTrainer(formData: FormData) {
     .eq("user_id", str(formData, "user_id"));
   back(`/groups/${groupId}`, error ? "error" : "removed");
 }
+
+// The player's own login (separate from the parents'): linked at the first login with this address.
+export async function setPlayerLogin(formData: FormData) {
+  const supabase = await client();
+  const playerId = str(formData, "player_id");
+  const email = str(formData, "login_email").toLowerCase();
+  const path = `/players/${playerId}`;
+  if (email && !/^[^@\s]+@[^@\s]+$/.test(email)) back(path, "invalidEmail");
+  const { error } = await supabase.from("player").update({ login_email: email || null }).eq("id", playerId);
+  back(path, error ? "error" : "saved");
+}
