@@ -1,4 +1,4 @@
-# Clubs and players from TabT (VTTL + AFTT).
+# Clubs, players and interclub matches from TabT (VTTL + AFTT).
 # By hand: Actions > "TabT inladen" > Run workflow. Also runs every night at 01:00 Belgian time
 # (summer and winter) with the defaults: all clubs and all their players.
 name: TabT inladen
@@ -16,6 +16,11 @@ on:
         type: choice
         options: [all, app_clubs, none]
         default: all
+      matches:
+        description: "Interclubwedstrijden (met uitslag per speler) van clubs die de app gebruiken"
+        type: choice
+        options: [app_clubs, none]
+        default: app_clubs
       clubs:
         description: "Enkel deze clubcodes, gescheiden door komma's (leeg = alle)"
         type: string
@@ -66,10 +71,11 @@ jobs:
           TABT_PASSWORD: ${{ secrets.TABT_PASSWORD }}
           FEDERATION: ${{ inputs.federation || 'both' }}
           PLAYERS: ${{ inputs.players || 'all' }}
+          MATCHES: ${{ inputs.matches || 'app_clubs' }}
           CLUBS: ${{ inputs.clubs }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          args=(--federation "$FEDERATION" --players "$PLAYERS" --report "$GITHUB_STEP_SUMMARY")
+          args=(--federation "$FEDERATION" --players "$PLAYERS" --matches "$MATCHES" --report "$GITHUB_STEP_SUMMARY")
           if [ -n "$CLUBS" ]; then args+=(--clubs "$CLUBS"); fi
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           python -I scripts/tabt/import_tabt.py "${args[@]}"

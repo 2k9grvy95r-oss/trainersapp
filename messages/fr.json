@@ -594,14 +594,15 @@
   },
   "matches": {
     "title": "Matchs",
-    "new": "Nouvelle journée de match",
-    "none": "Pas encore d’interclub ou de tournoi. Un coach ou le responsable du club peut en créer un.",
+    "new": "Ajouter un tournoi ou l’étranger",
+    "none": "Pas encore de matchs. Les interclubs apparaissent après l’import TabT de la nuit ; un coach peut ajouter un tournoi ou un match à l’étranger.",
     "upcoming": "À venir",
     "past": "Passés",
     "counts": "{players} joueurs · {matches} matchs",
     "kind": {
       "interclub": "Interclub",
-      "tournament": "Tournoi"
+      "tournament": "Tournoi",
+      "abroad": "Étranger"
     },
     "kindLabel": "Type",
     "club": "Club",
@@ -610,7 +611,7 @@
     "date": "Date",
     "location": "Lieu",
     "create": "Créer",
-    "noClubs": "Seul un coach ou le responsable du club peut créer une journée de match.",
+    "noClubs": "Seul un coach ou le responsable du club peut ajouter un tournoi ou un match à l’étranger.",
     "matchesTitle": "Matchs",
     "noPlayers": "Aucun joueur sélectionné.",
     "record": "{won} gagnés, {lost} perdus",
@@ -655,7 +656,16 @@
     "exercise": "exercice",
     "editMatch": "Modifier le match",
     "deleteMatch": "Supprimer le match",
-    "recent": "Derniers matchs"
+    "recent": "Derniers matchs",
+    "intro": "Les interclubs arrivent chaque nuit automatiquement depuis TabT. Les tournois et matchs à l’étranger, vous les ajoutez vous-même.",
+    "ratedCount": "{count} évalués",
+    "week": "journée {week}",
+    "fromTabt": "de TabT",
+    "tabtHelp": "Le résultat et les parties viennent de TabT et sont mis à jour chaque nuit. Touchez une partie pour commenter et donner des étoiles.",
+    "noTabtDetails": "Pas encore de parties : TabT n’a pas encore les détails, ou aucun login TabT n’est configuré.",
+    "reviewTitle": "Évaluation globale",
+    "reviewHelp": "Une évaluation de tout le tournoi par joueur, en plus des étoiles par match.",
+    "reportPlaceholder": "Rapport général"
   },
   "notifications": {
     "title": "Notifications",

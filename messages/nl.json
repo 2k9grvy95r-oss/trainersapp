@@ -594,14 +594,15 @@
   },
   "matches": {
     "title": "Wedstrijden",
-    "new": "Nieuwe wedstrijddag",
-    "none": "Nog geen interclub of tornooi. Een coach of clubverantwoordelijke kan er een aanmaken.",
+    "new": "Tornooi of buitenland toevoegen",
+    "none": "Nog geen wedstrijden. Interclub verschijnt na de nachtelijke TabT-import; een coach kan een tornooi of buitenlandse wedstrijd toevoegen.",
     "upcoming": "Komend",
     "past": "Voorbij",
     "counts": "{players} spelers · {matches} wedstrijden",
     "kind": {
       "interclub": "Interclub",
-      "tournament": "Tornooi"
+      "tournament": "Tornooi",
+      "abroad": "Buitenland"
     },
     "kindLabel": "Soort",
     "club": "Club",
@@ -610,7 +611,7 @@
     "date": "Datum",
     "location": "Plaats",
     "create": "Aanmaken",
-    "noClubs": "Alleen een coach of clubverantwoordelijke kan een wedstrijddag aanmaken.",
+    "noClubs": "Alleen een coach of clubverantwoordelijke kan een tornooi of buitenlandse wedstrijd toevoegen.",
     "matchesTitle": "Wedstrijden",
     "noPlayers": "Nog geen spelers geselecteerd.",
     "record": "{won} gewonnen, {lost} verloren",
@@ -655,7 +656,16 @@
     "exercise": "oefening",
     "editMatch": "Wedstrijd aanpassen",
     "deleteMatch": "Wedstrijd verwijderen",
-    "recent": "Laatste wedstrijden"
+    "recent": "Laatste wedstrijden",
+    "intro": "Interclubwedstrijden komen elke nacht automatisch uit TabT. Tornooien en wedstrijden in het buitenland voeg je zelf toe.",
+    "ratedCount": "{count} beoordeeld",
+    "week": "speeldag {week}",
+    "fromTabt": "uit TabT",
+    "tabtHelp": "Uitslag en partijen komen uit TabT en worden elke nacht bijgewerkt. Tik op een partij om commentaar en sterren te geven.",
+    "noTabtDetails": "Nog geen partijen: TabT heeft de details nog niet, of er is nog geen TabT-login ingesteld.",
+    "reviewTitle": "Totaalbeoordeling",
+    "reviewHelp": "Een beoordeling van het hele tornooi per speler, bovenop de sterren per wedstrijd.",
+    "reportPlaceholder": "Algemeen verslag"
   },
   "notifications": {
     "title": "Meldingen",

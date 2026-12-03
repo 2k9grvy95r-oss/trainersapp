@@ -5,7 +5,7 @@ import { Flash } from "@/components/flash";
 
 type EventRow = {
   id: string;
-  kind: "interclub" | "tournament";
+  kind: "interclub" | "tournament" | "abroad";
   name: string;
   date: string;
   location: string | null;
@@ -13,6 +13,11 @@ type EventRow = {
   player_count: number;
   match_count: number;
   can_edit: boolean;
+  from_tabt: boolean;
+  home_team: string | null;
+  away_team: string | null;
+  score: string | null;
+  rated_count: number;
 };
 
 // Interclub and tournament days: upcoming first, then the recent past.
@@ -31,13 +36,20 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
     <li key={e.id}>
       <Link href={`/matches/${e.id}`} className="card flex items-center justify-between gap-2 hover:border-brand">
         <span>
-          <span className="font-medium">{e.name}</span>
+          <span className="font-medium">
+            {e.name}
+            {e.from_tabt && <span className="ml-1 rounded bg-slate-100 px-1 text-[10px] font-normal text-slate-600">TabT</span>}
+          </span>
           <span className="block text-sm text-slate-600">
             {t(`kind.${e.kind}`)} · {format.dateTime(new Date(e.date), { dateStyle: "medium" })}
             {e.location ? ` · ${e.location}` : ""} · {e.club_name}
           </span>
         </span>
-        <span className="shrink-0 text-xs text-slate-500">{t("counts", { players: e.player_count, matches: e.match_count })}</span>
+        <span className="shrink-0 text-right text-xs text-slate-500">
+          {e.from_tabt && e.score ? <span className="block text-base font-bold text-slate-900">{e.score}</span> : null}
+          {t("counts", { players: e.player_count, matches: e.match_count })}
+          {e.rated_count > 0 ? <span className="block text-amber-600">★ {t("ratedCount", { count: e.rated_count })}</span> : null}
+        </span>
       </Link>
     </li>
   );
@@ -53,6 +65,7 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
         )}
       </div>
       <Flash msg={msg} />
+      <p className="text-sm text-slate-600">{t("intro")}</p>
       {!list.length && <p className="card text-slate-600">{t("none")}</p>}
       {upcoming.length > 0 && (
         <section className="flex flex-col gap-2">

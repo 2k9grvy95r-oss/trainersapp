@@ -3,10 +3,36 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
-import { EVENT_KINDS } from "@/lib/matches";
-import { addMatch, deleteEvent, setEventPlayers, updateEvent } from "../actions";
+import { EVENT_KINDS, MATCH_ASPECTS } from "@/lib/matches";
+import { addMatch, deleteEvent, saveEventReview, setEventPlayers, updateEvent } from "../actions";
 
 type Player = { id: string; first_name: string; last_name: string; ranking: string | null };
+type Review = {
+  player_id: string;
+  coach_id: string;
+  technique: number | null;
+  tactics: number | null;
+  physical: number | null;
+  mental: number | null;
+  behaviour: number | null;
+  went_well: string | null;
+  work_points: string | null;
+  report: string | null;
+  profile: { full_name: string | null } | null;
+};
+
+function Stars({ name, value }: { name: string; value?: number | null }) {
+  return (
+    <select name={name} defaultValue={value ?? ""} className="input w-24 py-1 text-sm" aria-label={name}>
+      <option value="">–</option>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <option key={n} value={n}>
+          {"★".repeat(n)}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 // One interclub or tournament day: selection, matches and links to the coach rating.
 export default async function EventPage({ params, searchParams }: PageProps<"/matches/[id]">) {
@@ -15,18 +41,32 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
   const t = await getTranslations("matches");
   const tt = await getTranslations("trainings");
   const format = await getFormatter();
-  const { supabase } = await requireUser();
-  const { data: event } = await supabase.from("event").select("id, club_id, kind, name, date, location, club(name)").eq("id", id).maybeSingle();
+  const { supabase, user } = await requireUser();
+  const { data: event } = await supabase
+    .from("event")
+    .select("id, club_id, kind, name, date, location, tabt_unique_id, home_team, away_team, score, week_name, division, start_time, synced_at, club(name)")
+    .eq("id", id)
+    .maybeSingle();
   if (!event) notFound();
-  const [{ data: canEdit }, { data: selected }, { data: matches }] = await Promise.all([
+  const fromTabt = !!event.tabt_unique_id;
+  const [{ data: mayEdit }, { data: selected }, { data: matches }, { data: reviewRows }] = await Promise.all([
     supabase.rpc("can_edit_event", { p_event: id }),
     supabase.from("event_player").select("player(id, first_name, last_name, ranking)").eq("event_id", id),
     supabase
       .from("match")
       .select("id, player_id, opponent_name, opponent_ranking, sets, won, match_rating(stars)")
       .eq("event_id", id)
+      .order("tabt_position", { nullsFirst: false })
       .order("created_at"),
+    fromTabt
+      ? Promise.resolve({ data: [] })
+      : supabase
+          .from("event_review")
+          .select("player_id, coach_id, technique, tactics, physical, mental, behaviour, went_well, work_points, report, profile(full_name)")
+          .eq("event_id", id),
   ]);
+  const canEdit = !!mayEdit && !fromTabt;
+  const reviews = (reviewRows ?? []) as unknown as Review[];
   const chosen = (selected ?? [])
     .map((r) => r.player as unknown as Player | null)
     .filter((p): p is Player => !!p)
@@ -50,14 +90,24 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
         <h1 className="text-2xl font-bold">{event.name}</h1>
         <p className="text-slate-600">
           {t(`kind.${event.kind}`)} · {format.dateTime(new Date(event.date), { dateStyle: "full" })}
+          {event.start_time ? ` · ${String(event.start_time).slice(0, 5)}` : ""}
           {event.location ? ` · ${event.location}` : ""} · {club?.name}
         </p>
+        {fromTabt && (
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+            {event.score && <span className="rounded bg-slate-900 px-2 py-0.5 font-bold text-white">{event.score}</span>}
+            {event.division && <span>{event.division}</span>}
+            {event.week_name && <span>· {t("week", { week: event.week_name })}</span>}
+            <span className="rounded bg-slate-100 px-1 text-xs">{t("fromTabt")}</span>
+          </p>
+        )}
+        {fromTabt && <p className="mt-1 text-xs text-slate-500">{t("tabtHelp")}</p>}
       </div>
       <Flash msg={msg} />
 
       <section id="matches" className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("matchesTitle")}</h2>
-        {!chosen.length && <p className="text-sm text-slate-600">{t("noPlayers")}</p>}
+        {!chosen.length && <p className="text-sm text-slate-600">{fromTabt ? t("noTabtDetails") : t("noPlayers")}</p>}
         <ul className="flex flex-col gap-3">
           {chosen.map((p) => {
             const ms = byPlayer.get(p.id) ?? [];
@@ -127,6 +177,57 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
           </form>
         )}
       </section>
+
+      {!fromTabt && chosen.length > 0 && (
+        <section id="reviews" className="card flex flex-col gap-3">
+          <h2 className="font-semibold">{t("reviewTitle")}</h2>
+          <p className="text-xs text-slate-500">{t("reviewHelp")}</p>
+          {chosen.map((p) => {
+            const mine = reviews.find((r) => r.player_id === p.id && r.coach_id === user!.id);
+            const others = reviews.filter((r) => r.player_id === p.id && (r.coach_id !== user!.id || !canEdit));
+            return (
+              <div key={p.id} id={`review-${p.id}`} className="flex flex-col gap-2 border-t border-slate-100 pt-3">
+                <h3 className="font-medium">
+                  {p.first_name} {p.last_name}
+                </h3>
+                {others.map((r) => (
+                  <div key={r.coach_id} className="rounded-lg bg-slate-50 p-2 text-sm">
+                    <p className="flex flex-wrap gap-x-3">
+                      {MATCH_ASPECTS.filter((a) => r[a]).map((a) => (
+                        <span key={a}>
+                          {t(`aspect.${a}`)} <span className="text-amber-600">{"★".repeat(r[a]!)}</span>
+                        </span>
+                      ))}
+                    </p>
+                    {r.went_well && <p>👍 {r.went_well}</p>}
+                    {r.work_points && <p>🎯 {r.work_points}</p>}
+                    {r.report && <p className="whitespace-pre-line text-slate-700">{r.report}</p>}
+                    <p className="text-xs text-slate-500">— {r.profile?.full_name ?? t("coach")}</p>
+                  </div>
+                ))}
+                {canEdit && (
+                  <form action={saveEventReview} className="flex flex-col gap-2">
+                    {hidden}
+                    <input type="hidden" name="player_id" value={p.id} />
+                    <div className="flex flex-wrap gap-2">
+                      {MATCH_ASPECTS.map((a) => (
+                        <label key={a} className="flex flex-col text-xs font-medium">
+                          {t(`aspect.${a}`)}
+                          <Stars name={a} value={mine?.[a]} />
+                        </label>
+                      ))}
+                    </div>
+                    <input name="went_well" defaultValue={mine?.went_well ?? ""} placeholder={t("noteKind.good")} aria-label={t("noteKind.good")} className="input text-sm" />
+                    <input name="work_points" defaultValue={mine?.work_points ?? ""} placeholder={t("noteKind.work_point")} aria-label={t("noteKind.work_point")} className="input text-sm" />
+                    <textarea name="report" defaultValue={mine?.report ?? ""} rows={3} placeholder={t("reportPlaceholder")} aria-label={t("reportPlaceholder")} className="input text-sm" />
+                    <button className="btn-secondary self-start">{tt("save")}</button>
+                  </form>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
 
       {canEdit && (
         <section id="players" className="card flex flex-col gap-3">

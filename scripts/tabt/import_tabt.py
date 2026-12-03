@@ -12,6 +12,9 @@ What it does:
     TabT member number. Names, ranking and club are updated; data a club entered itself
     (birth date, play style, left-handed) is kept unless TabT returns a value.
   * Players are never deleted. Players that are no longer listed are only counted in the report.
+  * GetMatches (clubs that use the app, current season): each team match becomes an event of the
+    club, each game of one of the club's players a match with set scores (details need a TabT login).
+    Coach comments and ratings stay: rows are matched on the TabT keys.
 
 Privacy: names, rankings and clubs are public in TabT. Only club staff and the player's own trainers
 see more than name, club and ranking in the app (row level security).
@@ -89,6 +92,13 @@ class Report:
     players_new: int = 0
     players_updated: int = 0
     players_not_listed: int = 0
+    match_clubs: int = 0
+    team_matches: int = 0
+    events_new: int = 0
+    events_updated: int = 0
+    games: int = 0
+    games_without_player: int = 0
+    details_missing: int = 0
     errors: list[str] = field(default_factory=list)
     with_credentials: bool = False
     categories: dict = field(default_factory=dict)  # (TabT category name, province code) -> clubs
@@ -109,6 +119,13 @@ class Report:
             f"| Nieuwe spelers | {self.players_new} |",
             f"| Bijgewerkte spelers | {self.players_updated} |",
             f"| Spelers in de app die niet meer in TabT staan | {self.players_not_listed} |",
+            f"| Clubs waarvan interclubwedstrijden opgehaald zijn | {self.match_clubs} |",
+            f"| Interclubwedstrijden in TabT | {self.team_matches} |",
+            f"| Nieuwe wedstrijden in de app | {self.events_new} |",
+            f"| Bijgewerkte wedstrijden in de app | {self.events_updated} |",
+            f"| Individuele partijen van onze spelers | {self.games} |",
+            f"| Partijen van spelers die (nog) niet in de app staan | {self.games_without_player} |",
+            f"| Gespeelde wedstrijden zonder details (TabT-login nodig of nog niet ingevuld) | {self.details_missing} |",
         ]
         if self.categories:
             lines += ["", "| TabT-categorie | Provincie in de app | Clubs |", "| --- | --- | ---: |"]
@@ -185,6 +202,18 @@ class TabT:
                 pass
         return self._women
 
+    def current_season(self):
+        try:
+            return get(self.call("GetSeasons"), "CurrentSeason")
+        except Exception:  # noqa: BLE001 - TabT uses the current season by default
+            return None
+
+    def team_matches(self, club: str, season, with_details: bool):
+        params = {"Club": club, "ShowDivisionName": "short", "WithDetails": with_details}
+        if season is not None:
+            params["Season"] = season
+        return as_list(get(self.call("GetMatches", **params), "TeamMatchesEntries"))
+
     def members(self, club: str, extended: bool):
         found = {}
         # Default category (men / general list), then the women's list(s).
@@ -204,6 +233,122 @@ class TabT:
                 else:
                     entry["ranking_women"] = get(m, "Ranking")
         return found
+
+
+def parse_scores(raw, home_sets, away_sets, home_view: bool) -> tuple[list[str], int | None, int | None]:
+    """TabT writes the loser's points per set, '-' when the away player won the set:
+    '7/-4/8/5' is 11-7, 4-11, 11-8, 11-5 (home first). Returned from the player's side."""
+    sets = []
+    for part in str(raw or "").split("/"):
+        part = part.strip()
+        if not part or not re.fullmatch(r"-?\d+", part):
+            continue
+        away_won = part.startswith("-")
+        loser = int(part.lstrip("-"))
+        winner = max(11, loser + 2)
+        home, away = (loser, winner) if away_won else (winner, loser)
+        sets.append(f"{home}-{away}" if home_view else f"{away}-{home}")
+    mine, theirs = (home_sets, away_sets) if home_view else (away_sets, home_sets)
+    return sets, (int(mine) if mine is not None else None), (int(theirs) if theirs is not None else None)
+
+
+def first(value):
+    items = as_list(value)
+    return items[0] if items else None
+
+
+def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: bool, report: Report):
+    """Team matches of one app club become events; games of the club's players become matches.
+    Ratings and comments stay: events and matches are matched on the TabT keys."""
+    entries = api.team_matches(club_code, season, with_details)
+    report.match_clubs += 1
+    for e in entries:
+        unique = str(get(e, "MatchUniqueId") or "").strip()
+        date = get(e, "Date")
+        if not unique or not date:
+            continue
+        report.team_matches += 1
+        home_club = str(get(e, "HomeClub") or "").upper()
+        home_team = (get(e, "HomeTeam") or "").strip()
+        away_team = (get(e, "AwayTeam") or "").strip()
+        we_are_home = home_club == club_code
+        score = get(e, "Score")
+        venue = get(e, "VenueEntry")
+        venue = first(venue)
+        location = " ".join(filter(None, [get(venue, "Name"), get(venue, "Street"), get(venue, "Town")])) or None
+        start = get(e, "Time")
+        cur.execute(
+            """
+            insert into public.event (club_id, kind, name, date, location, tabt_unique_id, tabt_match_id,
+                                      home_team, away_team, score, week_name, division, start_time, synced_at)
+            values (%s, 'interclub', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+            on conflict (tabt_unique_id, club_id) where tabt_unique_id is not null do update set
+              name = excluded.name, date = excluded.date, location = coalesce(excluded.location, public.event.location),
+              tabt_match_id = excluded.tabt_match_id, home_team = excluded.home_team, away_team = excluded.away_team,
+              score = excluded.score, week_name = excluded.week_name, division = excluded.division,
+              start_time = excluded.start_time, synced_at = now()
+            returning id, (xmax = 0)
+            """,
+            (club_id, f"{home_team} – {away_team}", date, location, unique, get(e, "MatchId"),
+             home_team, away_team, score, get(e, "WeekName"), get(e, "DivisionName"), start or None),
+        )
+        event_id, inserted = cur.fetchone()
+        if inserted:
+            report.events_new += 1
+        else:
+            report.events_updated += 1
+
+        details = first(get(e, "MatchDetails"))
+        if not details or not get(details, "DetailsCreated"):
+            if score:
+                report.details_missing += 1
+            continue
+        side = "HomePlayers" if we_are_home else "AwayPlayers"
+        other = "AwayPlayers" if we_are_home else "HomePlayers"
+        ours = {int(get(p, "UniqueIndex")): p for p in as_list(get(first(get(details, side)), "Players")) if get(p, "UniqueIndex")}
+        theirs = {int(get(p, "UniqueIndex")): p for p in as_list(get(first(get(details, other)), "Players")) if get(p, "UniqueIndex")}
+        if not ours:
+            continue
+        cur.execute("select member_number, id from public.player where member_number = any(%s)", ([str(i) for i in ours],))
+        players = {int(k): v for k, v in cur.fetchall()}
+        for idx, pid in players.items():
+            cur.execute("insert into public.event_player (event_id, player_id) values (%s, %s) on conflict do nothing",
+                        (event_id, pid))
+        for g in as_list(get(details, "IndividualMatchResults")):
+            mine_idx = get(g, "HomePlayerUniqueIndex" if we_are_home else "AwayPlayerUniqueIndex")
+            opp_idx = get(g, "AwayPlayerUniqueIndex" if we_are_home else "HomePlayerUniqueIndex")
+            if not mine_idx or int(mine_idx) not in ours:
+                continue  # doubles or a game without our player
+            report.games += 1
+            pid = players.get(int(mine_idx))
+            if not pid:
+                report.games_without_player += 1
+                continue
+            sets, mine_sets, opp_sets = parse_scores(get(g, "Scores"), get(g, "HomeSetCount"), get(g, "AwaySetCount"), we_are_home)
+            forfeit_mine = bool(get(g, "IsHomeForfeited" if we_are_home else "IsAwayForfeited"))
+            forfeit_opp = bool(get(g, "IsAwayForfeited" if we_are_home else "IsHomeForfeited"))
+            if forfeit_mine or forfeit_opp:
+                won = forfeit_opp and not forfeit_mine
+            elif mine_sets is not None and opp_sets is not None and mine_sets != opp_sets:
+                won = mine_sets > opp_sets
+            else:
+                won = None
+            opp = theirs.get(int(opp_idx)) if opp_idx else None
+            opp_name = " ".join(filter(None, [(get(opp, "FirstName") or "").strip().title(),
+                                               (get(opp, "LastName") or "").strip().title()])) or None
+            cur.execute(
+                """
+                insert into public.match (event_id, player_id, opponent_name, opponent_ranking, opponent_member,
+                                          sets, won, tabt_position)
+                values (%s, %s, %s, %s, %s, %s, %s, %s)
+                on conflict (event_id, tabt_position) where tabt_position is not null do update set
+                  player_id = excluded.player_id, opponent_name = excluded.opponent_name,
+                  opponent_ranking = excluded.opponent_ranking, opponent_member = excluded.opponent_member,
+                  sets = excluded.sets, won = excluded.won
+                """,
+                (event_id, pid, opp_name, get(opp, "Ranking"), str(opp_idx) if opp_idx else None,
+                 sets, won, int(get(g, "Position") or 0)),
+            )
 
 
 def stored_credentials(conn):
@@ -279,6 +424,27 @@ def run(args) -> Report:
                     clubs[code] = (cur.fetchone()[0], name, prov_id)
                     report.clubs_new += 1
 
+            if args.matches != "none":
+                codes = [str(get(c, "UniqueIndex") or "").strip().upper() for c in tabt_clubs]
+                cur.execute(
+                    "select c.tabt_code, c.id from public.club c where c.tabt_code = any(%s) "
+                    "and exists (select 1 from public.role_assignment ra where ra.club_id = c.id)",
+                    (list(dict.fromkeys(codes)),),
+                )
+                match_clubs = cur.fetchall()
+                if args.clubs:
+                    wanted = {c.strip().upper() for c in args.clubs.split(",")}
+                    match_clubs = [m for m in match_clubs if m[0] in wanted]
+                season = api.current_season()
+                for code, club_id in match_clubs:
+                    try:
+                        cur.execute("savepoint club_matches")
+                        sync_club_matches(cur, api, code, club_id, season, report.with_credentials, report)
+                        cur.execute("release savepoint club_matches")
+                    except Exception as e:  # noqa: BLE001 - report and continue with the next club
+                        cur.execute("rollback to savepoint club_matches")
+                        report.errors.append(f"{code}: wedstrijden ophalen mislukt: {e}")
+
             if args.players == "none":
                 continue
 
@@ -351,6 +517,8 @@ def main(argv=None) -> int:
     p.add_argument("--federation", choices=["VTTL", "AFTT", "both"], default="both")
     p.add_argument("--players", choices=["none", "app_clubs", "all"], default="all",
                    help="Players of no clubs, of clubs that use the app, or of all clubs (default)")
+    p.add_argument("--matches", choices=["none", "app_clubs"], default="app_clubs",
+                   help="Interclub matches (with individual results) of clubs that use the app (default), or none")
     p.add_argument("--clubs", help="Only these club codes, comma separated (e.g. L029,A123)")
     p.add_argument("--vttl-wsdl", help=f"Default {ENDPOINTS['VTTL']}")
     p.add_argument("--aftt-wsdl", help=f"Default {ENDPOINTS['AFTT']}")

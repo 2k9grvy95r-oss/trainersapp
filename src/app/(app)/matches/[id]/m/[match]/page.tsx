@@ -37,7 +37,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   const { supabase, user } = await requireUser();
   const { data: match } = await supabase
     .from("match")
-    .select("id, event_id, player_id, opponent_name, opponent_ranking, sets, won, player(first_name, last_name), event(name)")
+    .select("id, event_id, player_id, opponent_name, opponent_ranking, sets, won, tabt_position, player(first_name, last_name), event(name)")
     .eq("id", matchId)
     .eq("event_id", id)
     .maybeSingle();
@@ -47,7 +47,8 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
     supabase.from("match_rating").select("coach_id, aspect, stars, note, profile(full_name)").eq("match_id", matchId),
     supabase.from("match_note").select("id, kind, text, exercise(id, number, variant, title)").eq("match_id", matchId),
   ]);
-  const { data: canRate } = canEdit ? await supabase.rpc("can_rate_player", { p_player: match.player_id }) : { data: false };
+  const { data: canRate } = await supabase.rpc("can_comment_match", { p_match: matchId });
+  const canChange = !!canEdit && !!canRate && match.tabt_position == null;
   const { data: exercises } = canRate
     ? await supabase.from("exercise").select("id, number, variant, title").order("number", { nullsFirst: false }).order("variant").limit(500)
     : { data: [] };
@@ -182,7 +183,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
         )}
       </section>
 
-      {canRate && (
+      {canChange && (
         <details className="card">
           <summary className="cursor-pointer font-semibold">{t("editMatch")}</summary>
           <form action={updateMatch} className="mt-3 grid gap-3 sm:grid-cols-2">

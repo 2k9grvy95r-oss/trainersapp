@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { MATCH_ASPECTS } from "@/lib/matches";
 import { addInjury, deleteAbsence, reportAbsence, setInjuryRecovered } from "@/app/(app)/players/actions";
 
 const REASONS = ["illness", "injury", "school", "other"] as const;
@@ -26,7 +27,7 @@ export async function PlayerTracking({
   since.setUTCDate(since.getUTCDate() - 90);
   const sinceDate = since.toISOString().slice(0, 10);
 
-  const [{ data: canInjury }, { data: absences }, { data: attendance }, { data: aspects }, { data: exRatings }, { data: matches }] = await Promise.all([
+  const [{ data: canInjury }, { data: absences }, { data: attendance }, { data: aspects }, { data: exRatings }, { data: matches }, { data: eventReviews }] = await Promise.all([
     supabase.rpc("can_view_injury", { p_player: playerId }),
     supabase.from("absence").select("id, from_date, to_date, reason, remark").eq("player_id", playerId).gte("to_date", today).order("from_date"),
     supabase.from("attendance").select("status, training!inner(date)").eq("player_id", playerId).gte("training.date", sinceDate),
@@ -39,9 +40,15 @@ export async function PlayerTracking({
       .limit(10),
     supabase
       .from("match")
-      .select("id, event_id, opponent_name, sets, won, event!inner(name, date), match_rating(stars), match_note(kind, text)")
+      .select("id, event_id, opponent_name, opponent_ranking, sets, won, event!inner(name, date, kind, score), match_rating(aspect, stars, note), match_note(kind, text)")
       .eq("player_id", playerId)
       .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("event_review")
+      .select("event_id, technique, tactics, physical, mental, behaviour, went_well, work_points, report, updated_at, event(name, date, kind), profile(full_name)")
+      .eq("player_id", playerId)
+      .order("updated_at", { ascending: false })
       .limit(10),
   ]);
   const { data: injuries } = canInjury
@@ -186,28 +193,68 @@ export async function PlayerTracking({
         <p className="text-xs text-slate-500">{t("evolutionHelp")}</p>
       </section>
 
-      {!!matches?.length && (
-        <section id="matches" className="card flex flex-col gap-2">
+      {(!!matches?.length || !!eventReviews?.length) && (
+        <section id="matches" className="card flex flex-col gap-3">
           <h2 className="font-semibold">{tm("recent")}</h2>
+          {!!eventReviews?.length && (
+            <ul className="flex flex-col gap-2 text-sm">
+              {eventReviews.map((r, i) => {
+                const ev = r.event as unknown as { name: string; date: string; kind: string } | null;
+                const coach = (r.profile as unknown as { full_name: string | null } | null)?.full_name;
+                const stars = MATCH_ASPECTS.map((a) => [a, r[a] as number | null] as const).filter(([, v]) => v);
+                return (
+                  <li key={i} className="rounded-lg bg-amber-50 p-2">
+                    <Link href={`/matches/${r.event_id}#reviews`} className="font-medium text-brand hover:underline">
+                      {tm("reviewTitle")}: {ev?.name}
+                    </Link>
+                    <span className="ml-1 text-xs text-slate-500">
+                      {ev ? `${tm(`kind.${ev.kind}`)} · ${date(ev.date)}` : ""}
+                    </span>
+                    {stars.length > 0 && (
+                      <p className="flex flex-wrap gap-x-3 text-xs">
+                        {stars.map(([a, v]) => (
+                          <span key={a}>
+                            {tm(`aspect.${a}`)} <span className="text-amber-600">{"★".repeat(v!)}</span>
+                          </span>
+                        ))}
+                      </p>
+                    )}
+                    {r.went_well && <p>👍 {r.went_well}</p>}
+                    {r.work_points && <p>🎯 {r.work_points}</p>}
+                    {r.report && <p className="whitespace-pre-line text-slate-700">{r.report}</p>}
+                    {coach && <p className="text-xs text-slate-500">— {coach}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           <ul className="flex flex-col divide-y divide-slate-100 text-sm">
-            {matches.map((m) => {
-              const ev = m.event as unknown as { name: string; date: string };
-              const stars = (m.match_rating ?? []) as { stars: number }[];
-              const avgStars = stars.length ? (stars.reduce((x, r) => x + r.stars, 0) / stars.length).toFixed(1) : null;
-              const work = ((m.match_note ?? []) as { kind: string; text: string }[]).filter((n) => n.kind === "work_point");
+            {[...(matches ?? [])]
+              .sort((a, b) => String((b.event as unknown as { date: string }).date).localeCompare(String((a.event as unknown as { date: string }).date)))
+              .map((m) => {
+              const ev = m.event as unknown as { name: string; date: string; kind: string; score: string | null };
+              const ratings = (m.match_rating ?? []) as { aspect: string; stars: number; note: string | null }[];
+              const avgStars = ratings.length ? (ratings.reduce((x, r) => x + r.stars, 0) / ratings.length).toFixed(1) : null;
+              const notes = (m.match_note ?? []) as { kind: string; text: string }[];
+              const good = notes.filter((n) => n.kind === "good");
+              const work = notes.filter((n) => n.kind === "work_point");
+              const remarks = ratings.filter((r) => r.note);
               return (
                 <li key={m.id} className="flex flex-col py-1.5">
                   <Link href={`/matches/${m.event_id}/m/${m.id}`} className="text-brand hover:underline">
                     {m.won == null ? "·" : m.won ? "✅" : "❌"} {tm("vs")} {m.opponent_name || tm("unknownOpponent")}
-                    {m.sets?.length ? ` (${m.sets.join(" ")})` : ""}
+                    {m.opponent_ranking ? ` (${m.opponent_ranking})` : ""}
+                    {m.sets?.length ? ` · ${m.sets.join(" ")}` : ""}
                   </Link>
                   <span className="text-xs text-slate-500">
                     {ev.name} · {date(ev.date)}
                     {avgStars ? ` · ★ ${avgStars}` : ""}
                   </span>
-                  {work.length > 0 && (
+                  {good.length > 0 && <span className="text-xs text-slate-700">👍 {good.map((n) => n.text).join("; ")}</span>}
+                  {work.length > 0 && <span className="text-xs text-slate-700">🎯 {work.map((n) => n.text).join("; ")}</span>}
+                  {remarks.length > 0 && (
                     <span className="text-xs text-slate-700">
-                      {tm("noteKind.work_point")}: {work.map((n) => n.text).join("; ")}
+                      💬 {remarks.map((r) => `${tm(`aspect.${r.aspect}`)}: ${r.note}`).join("; ")}
                     </span>
                   )}
                 </li>
