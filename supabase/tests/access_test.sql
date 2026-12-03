@@ -554,7 +554,7 @@ insert into public.group_member (group_id, player_id) values
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000004');
 insert into public.parent_consent (player_id, given_by, consent_type, granted, consent_version, granted_at, expires_at)
 values ('20000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000006', 'photos_and_media', true, 1,
-        now() - interval '358 days', now() + interval '7 days 1 hour');
+        now() - interval '358 days', (current_date + 7)::timestamp + interval '12 hours');
 select pg_temp.expect('reminder 7 days before expiry', public.consent_reminders(), 1);
 select pg_temp.expect('no double reminder', public.consent_reminders(), 0);
 
