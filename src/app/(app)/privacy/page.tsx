@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { CONSENT_TYPES } from "@/lib/consent";
 import { saveConsents } from "./actions";
+import { AuditTrail } from "@/components/audit-trail";
 
 // Meer > Privacy & GDPR: for parents, guardians and players from 16.
 export default async function PrivacyPage({ searchParams }: PageProps<"/privacy">) {
@@ -93,6 +94,14 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/privacy"
                 <p className="text-sm text-slate-600">{t("noAccess")}</p>
               )}
               <p className="mt-1 text-xs text-slate-500">{t("outsideClub")}</p>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <a href={`/privacy/export/${player.id}`} className="btn-secondary self-start">
+                {t("export")}
+              </a>
+              <p className="text-xs text-slate-500">{t("exportHelp")}</p>
+              <AuditTrail supabase={supabase} playerId={player.id} />
             </div>
           </section>
         );

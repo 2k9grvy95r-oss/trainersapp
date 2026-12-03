@@ -387,7 +387,9 @@
     "consentUntil": "ja, tot {date}",
     "consentNo": "nee",
     "consentHelp": "Enkel ouders, voogden of de speler (vanaf 16) kunnen toestemmingen geven of intrekken.",
-    "chat": "Chat met deze speler"
+    "chat": "Chat met deze speler",
+    "personalData": "Persoonsgegevens",
+    "export": "Download alle gegevens (ZIP)"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -399,7 +401,9 @@
     "save": "Toestemmingen bewaren",
     "whoHasAccess": "Wie heeft toegang",
     "noAccess": "Nog niemand in de club.",
-    "outsideClub": "Buiten de club zien anderen enkel naam, club en klassement, tenzij je hierboven toestemming geeft."
+    "outsideClub": "Buiten de club zien anderen enkel naam, club en klassement, tenzij je hierboven toestemming geeft.",
+    "export": "Download alle gegevens (ZIP)",
+    "exportHelp": "Een ZIP-bestand met alles wat de app over deze speler bijhoudt."
   },
   "consentPage": {
     "title": "Privacyvoorkeuren",
@@ -457,5 +461,24 @@
     "placeholder": "Typ een bericht",
     "send": "Verstuur",
     "removedUser": "Verwijderde gebruiker"
+  },
+  "audit": {
+    "title": "Wie deed wat (audit-overzicht)",
+    "empty": "Nog niets geregistreerd.",
+    "help": "Bekijken en wijzigen van blessures en evaluaties, exports en toestemmingen worden minstens 24 maanden bijgehouden.",
+    "action": {
+      "VIEW_INJURY": "Blessures bekeken",
+      "UPDATE_INJURY": "Blessure gewijzigd",
+      "VIEW_EVALUATION": "Evaluaties bekeken",
+      "UPDATE_EVALUATION": "Evaluatie gewijzigd",
+      "EXPORT_PERSONAL_DATA": "Gegevens geëxporteerd",
+      "DELETE_PLAYER": "Speler verwijderd",
+      "CONSENT_GRANTED": "Toestemming gegeven",
+      "CONSENT_REVOKED": "Toestemming ingetrokken",
+      "ERASURE_REQUESTED": "Verwijdering gevraagd",
+      "ERASURE_CONFIRMED": "Verwijdering bevestigd",
+      "ERASURE_CANCELLED": "Verwijdering geannuleerd",
+      "ANONYMIZED": "Geanonimiseerd"
+    }
   }
 }

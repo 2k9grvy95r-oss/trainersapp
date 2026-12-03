@@ -509,4 +509,38 @@ delete from public.chat_message;
 reset role;
 select pg_temp.expect('messages kept unchanged', (select count(*) from public.chat_message where body <> 'gewijzigd'), 3);
 
+-- ---------------------------------------------------------------------------
+-- GDPR phase 2: audit log and export
+-- ---------------------------------------------------------------------------
+select pg_temp.expect('consent changes are in the audit log',
+  (select (count(*) >= 3)::int from public.audit_log where action in ('CONSENT_GRANTED', 'CONSENT_REVOKED')
+     and player_id = '20000000-0000-0000-0000-000000000003'), 1);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000010');
+select pg_temp.expect('guardian exports the data',
+  (select count(*) from jsonb_object_keys(public.personal_data_export('20000000-0000-0000-0000-000000000003'))), 11);
+select pg_temp.expect('guardian sees the audit trail incl. the export',
+  (select count(*) from public.audit_log where action = 'EXPORT_PERSONAL_DATA'), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000013');
+do $$ begin
+  perform public.personal_data_export('20000000-0000-0000-0000-000000000003');
+  raise exception 'FAILED: trainer exported personal data';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot export';
+end $$;
+select pg_temp.expect('trainer: no audit trail', (select count(*) from public.audit_log), 0);
+select public.log_view('VIEW_EVALUATION', '20000000-0000-0000-0000-000000000003');
+do $$ begin
+  perform public.log_view('DELETE_PLAYER', '20000000-0000-0000-0000-000000000003');
+  raise exception 'FAILED: forged audit action';
+exception when insufficient_privilege then raise notice 'ok: only view actions can be logged by the app';
+end $$;
+do $$ begin
+  insert into public.audit_log (action, player_id) values ('VIEW_INJURY', '20000000-0000-0000-0000-000000000003');
+  raise exception 'FAILED: direct audit insert';
+exception when insufficient_privilege then raise notice 'ok: no direct audit writes';
+end $$;
+reset role;
+select pg_temp.expect('view logged with actor',
+  (select count(*) from public.audit_log where action = 'VIEW_EVALUATION' and actor_id = '00000000-0000-0000-0000-000000000013' and actor_label is not null), 1);
+
 \echo 'All access tests passed.'

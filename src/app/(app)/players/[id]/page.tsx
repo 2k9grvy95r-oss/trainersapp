@@ -8,6 +8,7 @@ import { CONSENT_TYPES, RELATIONSHIPS } from "@/lib/consent";
 import { addGuardian, createInvitation, removeGuardian } from "../../privacy/actions";
 import { setPlayerLogin } from "../../clubs/actions";
 import { openDirectChat } from "../../chat/actions";
+import { AuditTrail } from "@/components/audit-trail";
 
 type Guardian = {
   id: string;
@@ -183,6 +184,16 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
             })}
           </ul>
           <p className="text-xs text-slate-500">{t("consentHelp")}</p>
+        </section>
+      )}
+
+      {canManage && (
+        <section className="card flex flex-col gap-2">
+          <h2 className="font-semibold">{t("personalData")}</h2>
+          <a href={`/privacy/export/${id}`} className="btn-secondary self-start">
+            {t("export")}
+          </a>
+          <AuditTrail supabase={supabase} playerId={id} />
         </section>
       )}
     </div>

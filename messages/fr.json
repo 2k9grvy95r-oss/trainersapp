@@ -387,7 +387,9 @@
     "consentUntil": "oui, jusqu'au {date}",
     "consentNo": "non",
     "consentHelp": "Seuls les parents, tuteurs ou le joueur (dès 16 ans) peuvent donner ou retirer un consentement.",
-    "chat": "Chat avec ce joueur"
+    "chat": "Chat avec ce joueur",
+    "personalData": "Données personnelles",
+    "export": "Télécharger toutes les données (ZIP)"
   },
   "privacy": {
     "title": "Vie privée & RGPD",
@@ -399,7 +401,9 @@
     "save": "Enregistrer les consentements",
     "whoHasAccess": "Qui a accès",
     "noAccess": "Personne dans le club pour l'instant.",
-    "outsideClub": "Hors du club, les autres ne voient que le nom, le club et le classement, sauf si vous donnez votre accord ci-dessus."
+    "outsideClub": "Hors du club, les autres ne voient que le nom, le club et le classement, sauf si vous donnez votre accord ci-dessus.",
+    "export": "Télécharger toutes les données (ZIP)",
+    "exportHelp": "Un fichier ZIP avec tout ce que l'app conserve sur ce joueur."
   },
   "consentPage": {
     "title": "Préférences de confidentialité",
@@ -457,5 +461,24 @@
     "placeholder": "Tapez un message",
     "send": "Envoyer",
     "removedUser": "Utilisateur supprimé"
+  },
+  "audit": {
+    "title": "Qui a fait quoi (journal d'audit)",
+    "empty": "Rien d'enregistré pour l'instant.",
+    "help": "La consultation et la modification des blessures et évaluations, les exports et les consentements sont conservés au moins 24 mois.",
+    "action": {
+      "VIEW_INJURY": "Blessures consultées",
+      "UPDATE_INJURY": "Blessure modifiée",
+      "VIEW_EVALUATION": "Évaluations consultées",
+      "UPDATE_EVALUATION": "Évaluation modifiée",
+      "EXPORT_PERSONAL_DATA": "Données exportées",
+      "DELETE_PLAYER": "Joueur supprimé",
+      "CONSENT_GRANTED": "Consentement donné",
+      "CONSENT_REVOKED": "Consentement retiré",
+      "ERASURE_REQUESTED": "Suppression demandée",
+      "ERASURE_CONFIRMED": "Suppression confirmée",
+      "ERASURE_CANCELLED": "Suppression annulée",
+      "ANONYMIZED": "Anonymisé"
+    }
   }
 }

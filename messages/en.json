@@ -387,7 +387,9 @@
     "consentUntil": "yes, until {date}",
     "consentNo": "no",
     "consentHelp": "Only parents, guardians or the player (from 16) can give or withdraw consent.",
-    "chat": "Chat with this player"
+    "chat": "Chat with this player",
+    "personalData": "Personal data",
+    "export": "Download all data (ZIP)"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -399,7 +401,9 @@
     "save": "Save consents",
     "whoHasAccess": "Who has access",
     "noAccess": "Nobody in the club yet.",
-    "outsideClub": "Outside the club others only see name, club and ranking, unless you give consent above."
+    "outsideClub": "Outside the club others only see name, club and ranking, unless you give consent above.",
+    "export": "Download all data (ZIP)",
+    "exportHelp": "A ZIP file with everything the app keeps about this player."
   },
   "consentPage": {
     "title": "Privacy preferences",
@@ -457,5 +461,24 @@
     "placeholder": "Type a message",
     "send": "Send",
     "removedUser": "Removed user"
+  },
+  "audit": {
+    "title": "Who did what (audit trail)",
+    "empty": "Nothing recorded yet.",
+    "help": "Viewing and changing injuries and evaluations, exports and consents are kept for at least 24 months.",
+    "action": {
+      "VIEW_INJURY": "Injuries viewed",
+      "UPDATE_INJURY": "Injury changed",
+      "VIEW_EVALUATION": "Evaluations viewed",
+      "UPDATE_EVALUATION": "Evaluation changed",
+      "EXPORT_PERSONAL_DATA": "Data exported",
+      "DELETE_PLAYER": "Player deleted",
+      "CONSENT_GRANTED": "Consent given",
+      "CONSENT_REVOKED": "Consent withdrawn",
+      "ERASURE_REQUESTED": "Erasure requested",
+      "ERASURE_CONFIRMED": "Erasure confirmed",
+      "ERASURE_CANCELLED": "Erasure cancelled",
+      "ANONYMIZED": "Anonymised"
+    }
   }
 }
