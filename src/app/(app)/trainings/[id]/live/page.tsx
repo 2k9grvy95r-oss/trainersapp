@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { LiveTimer } from "@/components/live-timer";
 import { groupPlayers, loadTraining } from "@/lib/trainings";
+import { drawingUrl } from "@/lib/env";
 import type { RatingData } from "@/components/block-rating";
 
 // Giving the training on the phone: a timer per block with the exercises of that block.
@@ -16,6 +17,19 @@ export default async function LiveTrainingPage({ params }: PageProps<"/trainings
   if (!loaded) notFound();
   const { training, blocks } = loaded;
 
+  // Drawings as on the printout: variants use their base card's, only the table (crop/).
+  const baseIds = blocks
+    .flatMap((b) => b.exercises)
+    .map((e) => e.exercise)
+    .filter((e) => e && !e.drawing_path && e.base_exercise_id)
+    .map((e) => e!.base_exercise_id!);
+  const { data: bases } = baseIds.length ? await supabase.from("exercise").select("id, drawing_path").in("id", baseIds) : { data: [] };
+  const baseDrawing = new Map((bases ?? []).map((b) => [b.id as string, b.drawing_path as string | null]));
+  const drawingOf = (ex: NonNullable<(typeof blocks)[number]["exercises"][number]["exercise"]>) => {
+    const path = ex.drawing_path ?? (ex.base_exercise_id ? baseDrawing.get(ex.base_exercise_id) : null);
+    return drawingUrl(path && ex.card_type !== "warmup" ? `crop/${path}` : path);
+  };
+
   const timerBlocks = blocks.map((b) => ({
     id: b.id,
     name: b.name,
@@ -26,6 +40,9 @@ export default async function LiveTrainingPage({ params }: PageProps<"/trainings
         e.exercise ? `${t("exercise")} ${e.label}${e.execution ? ` (${e.execution})` : ""}: ${e.exercise.lines.slice(0, 2).join(" / ")}` : e.free_text ?? "",
       ),
     ],
+    drawings: b.exercises
+      .map((e) => ({ label: e.label, url: e.exercise ? drawingOf(e.exercise) : null }))
+      .filter((d): d is { label: string; url: string } => !!d.url),
   }));
   // Rating per block, for whoever may edit the training (not for sparring partners).
   const { data: canEdit } = await supabase.rpc("can_edit_training", { p_training: id });

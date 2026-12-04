@@ -6,13 +6,15 @@
 // Forms on the evaluate page are queued by the page itself (see offline-forms.tsx).
 const STATIC = "static-v1";
 const PAGES = "pages-v1";
+const DRAWINGS = "drawings-v1"; // exercise drawings (public storage), shown in the timer
+const DRAWING_RE = /\/storage\/v1\/object\/public\/drawings\//;
 const PAGE_RE = /^\/(?:$|trainings\/[0-9a-f-]{36}(?:\/(?:live|evaluate|print))?$)/;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== STATIC && k !== PAGES).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== STATIC && k !== PAGES && k !== DRAWINGS).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -29,6 +31,19 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+  if (DRAWING_RE.test(url.pathname)) {
+    // Drawings never change under the same name: phone first, then the network.
+    event.respondWith(
+      caches.open(DRAWINGS).then(async (cache) => {
+        const hit = await cache.match(req.url);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok || res.type === "opaque") cache.put(req.url, res.clone());
+        return res;
+      }),
+    );
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
   // Logging out: forget the pages of this person.
@@ -82,6 +97,18 @@ self.addEventListener("message", (event) => {
           if (await statics.match(a)) return;
           const r = await fetch(a);
           if (r.ok) await statics.put(a, r);
+        }));
+        // The exercise drawings of the timer, so they show without wifi too.
+        const drawings = await caches.open(DRAWINGS);
+        const urls = [...new Set(html.match(/https?:\/\/[^"'\s\\]+\/storage\/v1\/object\/public\/drawings\/[^"'\s\\]+/g) || [])];
+        await Promise.all(urls.map(async (u) => {
+          if (await drawings.match(u)) return;
+          try {
+            const r = await fetch(u, { mode: "no-cors" });
+            await drawings.put(u, r);
+          } catch {
+            // skip this drawing
+          }
         }));
         ok++;
       } catch {

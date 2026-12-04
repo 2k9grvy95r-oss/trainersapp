@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BlockRating, type RatingData, type RatingLabels } from "@/components/block-rating";
 
-type Block = { id: string; name: string; minutes: number; lines: string[] };
+type Block = { id: string; name: string; minutes: number; lines: string[]; drawings?: { label: string; url: string }[] };
 type Labels = { start: string; pause: string; next: string; prev: string; reset: string; finished: string; blockOf: string; nextBlock: string };
 type State = { index: number; left: number };
 
@@ -130,6 +130,13 @@ export function LiveTimer({
           ))}
         </ul>
       )}
+      {(block.drawings ?? []).map((d) => (
+        <figure key={d.url + d.label} className="card flex flex-col items-center gap-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={d.url} alt={d.label} className="max-h-[50vh] w-full object-contain" />
+          <figcaption className="text-sm font-semibold">{d.label}</figcaption>
+        </figure>
+      ))}
       {blocks[index + 1] && <p className="text-sm text-slate-500">{labels.nextBlock.replace("{name}", blocks[index + 1].name)}</p>}
     </div>
   );
