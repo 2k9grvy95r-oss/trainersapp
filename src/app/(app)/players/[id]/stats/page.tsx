@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { readPeriod } from "@/lib/period";
 import { scoreRows, winPct, type MatchStats, type WL } from "@/lib/match-stats";
 import { PeriodForm } from "@/components/period-form";
+import { rankingGroupLabel } from "@/lib/countries";
 
 function Row({ label, x, max, sub }: { label: React.ReactNode; x: WL; max: number; sub?: string }) {
   const lost = x.played - x.won;
@@ -112,7 +113,7 @@ export default async function PlayerStatsPage({ params, searchParams }: PageProp
           <h2 className="font-semibold">{t("perRanking")}</h2>
           <ul className="flex flex-col gap-1.5">
             {s.per_ranking.map((r) => (
-              <Row key={r.ranking} label={<span className="font-mono">{r.ranking}</span>} x={r} max={maxRank} />
+              <Row key={r.ranking} label={<span className="font-mono">{rankingGroupLabel(r.ranking)}</span>} x={r} max={maxRank} />
             ))}
           </ul>
         </section>

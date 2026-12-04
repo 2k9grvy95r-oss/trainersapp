@@ -1586,4 +1586,69 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'ok: other club trainer cannot answer';
 end $$;
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Foreign opponents and tournaments abroad
+-- ---------------------------------------------------------------------------
+update public.player set member_number = '998', ranking = 'C2' where id = '20000000-0000-0000-0000-000000000003';
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.event (id, club_id, kind, name, date, country, level, age_category, created_by) values
+  ('4e000000-0000-0000-0000-0000000000f1', '10000000-0000-0000-0000-000000000001', 'abroad', 'Open Lille',
+   current_date - 3, 'FR', 'international', 'U15', '00000000-0000-0000-0000-000000000001');
+insert into public.event_player (event_id, player_id) values
+  ('4e000000-0000-0000-0000-0000000000f1', '20000000-0000-0000-0000-000000000002');
+insert into public.opponent (id, name, country, club, ranking, ranking_be, created_by) values
+  ('4e000000-0000-0000-0000-0000000000f2', 'Jean Dupont', 'FR', 'Lille TT', '1250 pt', 'C2', '00000000-0000-0000-0000-000000000001');
+insert into public.match (event_id, player_id, opponent_id, sets, won) values
+  ('4e000000-0000-0000-0000-0000000000f1', '20000000-0000-0000-0000-000000000002', '4e000000-0000-0000-0000-0000000000f2', '{11-8,11-9,11-5}', true),
+  ('4e000000-0000-0000-0000-0000000000f1', '20000000-0000-0000-0000-000000000002', '4e000000-0000-0000-0000-0000000000f2', '{8-11,9-11,5-11}', false);
+insert into public.match (event_id, player_id, opponent_member, sets, won) values
+  ('4e000000-0000-0000-0000-0000000000f1', '20000000-0000-0000-0000-000000000002', '998', '{11-8,11-9,11-5}', true);
+select pg_temp.expect('foreign opponent fills the match',
+  (select count(*) from public.match where opponent_member = 'X4e000000-0000-0000-0000-0000000000f2'
+     and opponent_name = 'Jean Dupont' and opponent_ranking = '1250 pt'), 2);
+select pg_temp.expect('Belgian opponent picked from TabT fills the match',
+  (select count(*) from public.match where opponent_member = '998' and opponent_name = 'Ander Kind' and opponent_ranking = 'C2'), 1);
+select pg_temp.expect('head-to-head counts the foreign opponent',
+  (select (public.head_to_head('20000000-0000-0000-0000-000000000002', 'X4e000000-0000-0000-0000-0000000000f2') ->> 'played')::int), 2);
+select pg_temp.expect('opponent list shows the country',
+  (select count(*) from public.player_opponents('20000000-0000-0000-0000-000000000002') where member like 'X%' and country = 'FR'), 1);
+select pg_temp.expect('search finds foreign and Belgian opponents',
+  (select count(*) from public.search_opponents('dupont')) + (select count(*) from public.search_opponents('ander kind')), 2);
+select public.set_event_placing('4e000000-0000-0000-0000-0000000000f1', '20000000-0000-0000-0000-000000000002', 'Kwartfinale');
+select pg_temp.expect('final_result saved',
+  (select count(*) from public.event_player where event_id = '4e000000-0000-0000-0000-0000000000f1' and final_result = 'Kwartfinale'), 1);
+select pg_temp.expect('event list shows country and level',
+  (select count(*) from public.my_events() where id = '4e000000-0000-0000-0000-0000000000f1' and country = 'FR' and level = 'international'), 1);
+select pg_temp.expect('foreign opponents grouped per country in statistics',
+  (select (x ->> 'played')::int from jsonb_array_elements(
+     public.player_match_stats('20000000-0000-0000-0000-000000000002', current_date - 30, current_date) -> 'per_ranking') x
+   where x ->> 'ranking' = '🌍 FR'), 2);
+reset role;
+
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000f8', 'sparring-only@test');
+insert into public.role_assignment (user_id, role, club_id) values
+  ('00000000-0000-0000-0000-0000000000f8', 'sparring', '10000000-0000-0000-0000-000000000001');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000f8');
+select pg_temp.expect('sparring sees no foreign opponents', (select count(*) from public.opponent), 0);
+do $$ begin
+  perform public.search_opponents('dupont');
+  raise exception 'FAILED: sparring searched opponents';
+exception when insufficient_privilege then raise notice 'ok: sparring cannot search opponents';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+do $$ begin
+  insert into public.opponent (name, country) values ('Iemand', 'NL');
+  raise exception 'FAILED: parent added an opponent';
+exception when insufficient_privilege then raise notice 'ok: parent cannot add opponents';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
+do $$ begin
+  perform public.set_event_placing('4e000000-0000-0000-0000-0000000000f1', '20000000-0000-0000-0000-000000000002', 'Winnaar');
+  raise exception 'FAILED: other club trainer set a final_result';
+exception when insufficient_privilege then raise notice 'ok: other club trainer cannot set a final_result';
+end $$;
+reset role;
 \echo 'All access tests passed.'
