@@ -541,7 +541,11 @@
     "chat": "Chat avec ce joueur",
     "personalData": "Données personnelles",
     "export": "Télécharger toutes les données (ZIP)",
-    "report": "Rapport du joueur"
+    "report": "Rapport du joueur",
+    "detailsTitle": "Données",
+    "detailsHelp": "TabT ne transmet la date de naissance qu’avec un compte administrateur, et jamais la main de jeu. Complétez-les ici ; la synchronisation TabT nocturne ne les écrase pas.",
+    "birthDate": "Date de naissance",
+    "leftHanded": "Gaucher"
   },
   "privacy": {
     "title": "Vie privée & RGPD",
@@ -647,7 +651,8 @@
       "ERASURE_CANCELLED": "Suppression annulée",
       "ANONYMIZED": "Anonymisé",
       "VIEW_REPORT": "Rapport consulté",
-      "PRINT_REPORT": "Rapport imprimé (PDF)"
+      "PRINT_REPORT": "Rapport imprimé (PDF)",
+      "UPDATE_BIRTH_DATE": "Date de naissance modifiée"
     }
   },
   "evaluate": {

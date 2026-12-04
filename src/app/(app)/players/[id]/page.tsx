@@ -6,7 +6,7 @@ import { siteUrl } from "@/lib/site";
 import { Flash } from "@/components/flash";
 import { CONSENT_TYPES, RELATIONSHIPS } from "@/lib/consent";
 import { addGuardian, createInvitation, removeGuardian } from "../../privacy/actions";
-import { setPlayerLogin } from "../../clubs/actions";
+import { setPlayerDetails, setPlayerLogin } from "../../clubs/actions";
 import { openDirectChat } from "../../chat/actions";
 import { AuditTrail } from "@/components/audit-trail";
 import { PlayerTracking } from "@/components/player-tracking";
@@ -79,6 +79,24 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
           <input type="hidden" name="player_id" value={id} />
           <button className="btn-secondary">💬 {t("chat")}</button>
         </form>
+      )}
+
+      {access === "staff" && (
+        <section className="card flex flex-col gap-2">
+          <h2 className="font-semibold">{t("detailsTitle")}</h2>
+          <p className="text-sm text-slate-600">{t("detailsHelp")}</p>
+          <form action={setPlayerDetails} className="flex flex-wrap items-end gap-3">
+            <input type="hidden" name="player_id" value={id} />
+            <label className="flex flex-col text-xs text-slate-600">
+              {t("birthDate")}
+              <input name="birth_date" type="date" defaultValue={player.birth_date ?? ""} className="input" />
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input name="left_handed" type="checkbox" defaultChecked={player.left_handed} /> {t("leftHanded")}
+            </label>
+            <button className="btn-secondary">{t("save")}</button>
+          </form>
+        </section>
       )}
 
       {canManage && (

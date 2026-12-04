@@ -541,7 +541,11 @@
     "chat": "Chat met deze speler",
     "personalData": "Persoonsgegevens",
     "export": "Download alle gegevens (ZIP)",
-    "report": "Spelersrapport"
+    "report": "Spelersrapport",
+    "detailsTitle": "Gegevens",
+    "detailsHelp": "TabT geeft de geboortedatum enkel door met een beheerderslogin en de speelhand nooit. Vul ze hier zelf in; de nachtelijke TabT-sync overschrijft ze niet.",
+    "birthDate": "Geboortedatum",
+    "leftHanded": "Linkshandig"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -647,7 +651,8 @@
       "ERASURE_CANCELLED": "Verwijdering geannuleerd",
       "ANONYMIZED": "Geanonimiseerd",
       "VIEW_REPORT": "Rapport bekeken",
-      "PRINT_REPORT": "Rapport afgedrukt (PDF)"
+      "PRINT_REPORT": "Rapport afgedrukt (PDF)",
+      "UPDATE_BIRTH_DATE": "Geboortedatum gewijzigd"
     }
   },
   "evaluate": {

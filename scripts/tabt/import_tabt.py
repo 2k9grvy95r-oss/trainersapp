@@ -319,6 +319,9 @@ def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: b
         for g in as_list(get(details, "IndividualMatchResults")):
             mine_idx = get(g, "HomePlayerUniqueIndex" if we_are_home else "AwayPlayerUniqueIndex")
             opp_idx = get(g, "AwayPlayerUniqueIndex" if we_are_home else "HomePlayerUniqueIndex")
+            # A double has a list of two players on each side: not an individual result.
+            if isinstance(mine_idx, list) or isinstance(opp_idx, list):
+                continue
             if not mine_idx or int(mine_idx) not in ours:
                 continue  # doubles or a game without our player
             report.games += 1
@@ -428,9 +431,14 @@ def run(args) -> Report:
 
             if args.matches != "none":
                 codes = [str(get(c, "UniqueIndex") or "").strip().upper() for c in tabt_clubs]
+                # Clubs that use the app: someone has a role there, or one of its players
+                # (or a parent of one) is logged in to the app.
                 cur.execute(
-                    "select c.tabt_code, c.id from public.club c where c.tabt_code = any(%s) "
-                    "and exists (select 1 from public.role_assignment ra where ra.club_id = c.id)",
+                    "select c.tabt_code, c.id from public.club c where c.tabt_code = any(%s) and ("
+                    " exists (select 1 from public.role_assignment ra where ra.club_id = c.id)"
+                    " or exists (select 1 from public.player p where p.club_id = c.id and p.user_id is not null)"
+                    " or exists (select 1 from public.player p join public.parent_child pc on pc.player_id = p.id"
+                    "            where p.club_id = c.id))",
                     (list(dict.fromkeys(codes)),),
                 )
                 match_clubs = cur.fetchall()
