@@ -62,8 +62,10 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
   const dutch = data as Record<string, string | null>;
   const videoList = (videos ?? []) as { id: string; provider: string; provider_video_id: string }[];
 
-  // A variant shows the drawing of its base card.
-  const drawing = drawingUrl(exercise.drawing_path ?? (base as { drawing_path: string | null } | null)?.drawing_path);
+  // A variant shows the drawing of its base card. Cards show only the table drawings
+  // (crop/: without the card number and the variations table); warm-up programs show the whole sheet.
+  const drawingPath = exercise.drawing_path ?? (base as { drawing_path: string | null } | null)?.drawing_path;
+  const drawing = drawingUrl(drawingPath && exercise.card_type !== "warmup" ? `crop/${drawingPath}` : drawingPath);
   const ballPaths = (paths ?? []) as BallPath[];
   // When translated, show the translated text instead of the Dutch parsed steps.
   const showParsed = locale === "nl" || exercise.untranslated;
