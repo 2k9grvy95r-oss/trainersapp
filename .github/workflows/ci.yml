@@ -71,8 +71,9 @@ jobs:
       - run: npm run build
       - name: Start the app
         run: |
-          npx next start -p 3100 > /tmp/next.log 2>&1 &
-          npx --yes wait-on http://localhost:3100/login --timeout 60000
+          nohup npx next start -p 3100 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/login && exit 0; sleep 1; done
+          cat /tmp/next.log; exit 1
       - run: npx playwright install --with-deps chromium
       - name: Screen tests
         run: npx playwright test --trace off
