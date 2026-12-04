@@ -933,5 +933,16 @@
     "previous": "Vorige",
     "next": "Volgende",
     "page": "Pagina {page} van {pages}"
+  },
+  "offline": {
+    "prepare": "Klaar voor offline",
+    "preparing": "Bezig…",
+    "ready": "Staat op je gsm",
+    "failed": "Niet gelukt, probeer opnieuw",
+    "saved": "Bewaard.",
+    "queued": "Geen verbinding: bewaard op je gsm. Wordt verstuurd zodra er verbinding is.",
+    "waiting": "{count, plural, one {# formulier wacht} other {# formulieren wachten}} op verbinding.",
+    "synced": "{count, plural, one {# formulier} other {# formulieren}} verstuurd.",
+    "error": "Niet bewaard: je hebt hier geen toegang (meer)."
   }
 }

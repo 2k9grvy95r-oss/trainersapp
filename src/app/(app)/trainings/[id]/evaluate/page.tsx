@@ -4,6 +4,7 @@ import { FillStars } from "@/components/fill-stars";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { OfflineForms } from "@/components/offline-forms";
 import { Flash } from "@/components/flash";
 import { CardBadge } from "@/components/card-badge";
 import { groupPlayers, loadTraining } from "@/lib/trainings";
@@ -67,13 +68,14 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
         <h1 className="text-2xl font-bold">{t("title")}</h1>
       </div>
       <Flash msg={msg} />
+      <OfflineForms />
 
       <section id="attendance" className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("attendance")}</h2>
         {!players.length ? (
           <p className="text-sm text-slate-600">{t("noPlayers")}</p>
         ) : (
-          <form action={saveAttendance} className="flex flex-col gap-2">
+          <form action={saveAttendance} data-offline="attendance" className="flex flex-col gap-2">
             {hidden}
             <ul className="flex flex-col divide-y divide-slate-100">
               {players.map((p) => {
@@ -113,7 +115,7 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
             <h2 className="flex items-center gap-2 font-semibold">
               <CardBadge type={c.exercise!.card_type} label={c.label} /> <span className="text-sm font-normal text-slate-500">{c.block}</span>
             </h2>
-            <form action={saveExerciseRatings} className="flex flex-col gap-2">
+            <form action={saveExerciseRatings} data-offline="exerciseRatings" className="flex flex-col gap-2">
               {hidden}
               <input type="hidden" name="training_exercise_id" value={c.id} />
               <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -163,7 +165,7 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
         <h2 className="font-semibold">{t("aspects")}</h2>
         <p className="text-xs text-slate-500">{t("aspectsHelp")}</p>
         {present.length ? (
-          <form action={saveAspectRatings} className="flex flex-col gap-2">
+          <form action={saveAspectRatings} data-offline="aspectRatings" className="flex flex-col gap-2">
             {hidden}
             <input type="hidden" name="date" value={training.date} />
             <div className="overflow-x-auto">
@@ -207,7 +209,7 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
 
       <section id="evaluation" className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("evaluation")}</h2>
-        <form action={saveEvaluation} className="flex flex-col gap-2">
+        <form action={saveEvaluation} data-offline="evaluation" className="flex flex-col gap-2">
           {hidden}
           <label className="flex flex-col gap-1 text-sm font-medium">
             {t("evalGood")}
