@@ -44,8 +44,8 @@ export default async function LiveTrainingPage({ params }: PageProps<"/trainings
       .map((e) => ({ label: e.label, url: e.exercise ? drawingOf(e.exercise) : null }))
       .filter((d): d is { label: string; url: string } => !!d.url),
   }));
-  // Rating per block, for whoever may edit the training (not for sparring partners).
-  const { data: canEdit } = await supabase.rpc("can_edit_training", { p_training: id });
+  // Only the trainer who enters the scores gets the rating sheet after each block.
+  const { data: canEdit } = await supabase.rpc("can_rate_training", { p_training: id });
   let rating: RatingData | undefined;
   if (canEdit) {
     const players = await groupPlayers(supabase, training.group_id);

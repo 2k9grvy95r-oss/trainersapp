@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TrainingParams } from "@/components/training-params";
+import { TrainingTrainers } from "@/components/training-trainers";
 import { createTraining } from "../actions";
 
 type Group = { id: string; name: string; owner_name: string; player_count: number };
@@ -12,10 +13,11 @@ export default async function NewTrainingPage({ searchParams }: PageProps<"/trai
   const sp = await searchParams;
   const t = await getTranslations("trainings");
   const { supabase, user } = await requireUser();
-  const [{ data: groups }, { data: templates }, { data: themes }] = await Promise.all([
+  const [{ data: groups }, { data: templates }, { data: themes }, { data: me }] = await Promise.all([
     supabase.rpc("my_plannable_groups"),
     supabase.from("template").select("id, name, duration_min, owner_id, code").order("name"),
     supabase.from("theme").select("id, name_nl, name_fr, name_en").order("name_nl"),
+    supabase.from("profile").select("full_name, email").eq("id", user!.id).maybeSingle(),
   ]);
   const groupList = (groups ?? []) as Group[];
   const all = (templates ?? []) as Template[];
@@ -84,6 +86,19 @@ export default async function NewTrainingPage({ searchParams }: PageProps<"/trai
             {t("duration")}
             <input name="duration_min" type="number" min={15} max={300} step={5} defaultValue={60} className="input" />
           </label>
+          <TrainingTrainers
+            groupId={preGroup || groupList[0].id}
+            me={{ id: user!.id, name: me?.full_name || me?.email || "" }}
+            labels={{
+              trainer1: t("trainer1"),
+              trainer2: t("trainer2"),
+              none: t("noTrainer2"),
+              scorer: t("scorer"),
+              scorer1: t("scorer1"),
+              scorer2: t("scorer2"),
+              scorerHelp: t("scorerHelp"),
+            }}
+          />
           <TrainingParams themes={themes ?? []} />
           <button className="btn-primary sm:col-span-2">{t("create")}</button>
         </form>

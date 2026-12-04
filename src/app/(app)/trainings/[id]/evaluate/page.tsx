@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { OfflineForms } from "@/components/offline-forms";
 import { Flash } from "@/components/flash";
 import { EvaluateBoard, type EvalData, type EvalPlayerScore } from "@/components/evaluate-board";
-import { groupPlayers, loadTraining } from "@/lib/trainings";
+import { groupPlayers, loadTraining, trainerName } from "@/lib/trainings";
 
 // "Na de training": attendance, one score per exercise for the group with exceptions per
 // player (external and internal note), quick physical/mental/behaviour scores and the
@@ -22,6 +22,9 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
   const { training, blocks } = loaded;
   const { data: canEdit } = await supabase.rpc("can_edit_training", { p_training: id });
   if (!canEdit) notFound();
+  // With two trainers only one of them enters the scores; the other does attendance and evaluation.
+  const { data: canRate } = await supabase.rpc("can_rate_training", { p_training: id });
+  const scorer = training.co_trainer_rates && training.co_trainer_id ? training.co_trainer : training.trainer;
 
   const players = await groupPlayers(supabase, training.group_id);
   const ids = players.map((p) => p.id);
@@ -103,7 +106,12 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
       </div>
       <Flash msg={msg} />
       <OfflineForms />
-      <EvaluateBoard data={data} />
+      {!canRate && (
+        <p className="card border-amber-200 bg-amber-50 text-sm font-medium text-amber-900">
+          {t("notScorer", { name: trainerName(scorer) || t("scorerUnknown") })}
+        </p>
+      )}
+      <EvaluateBoard data={data} canRate={!!canRate} />
     </div>
   );
 }

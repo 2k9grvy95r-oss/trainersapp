@@ -5,11 +5,12 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { CardBadge } from "@/components/card-badge";
 import { TrainingParams } from "@/components/training-params";
+import { TrainingTrainers } from "@/components/training-trainers";
 import { OfflineReady } from "@/components/offline-ready";
 import { focusName } from "@/components/player-analysis";
 import { CARD_TYPES, exerciseLabel, withTranslations, type ExerciseRow } from "@/lib/exercises";
 import { EXECUTION_FORMS, guideTips, periodMix, type Period } from "@/lib/guide";
-import { BLOCK_GOALS, groupPlayers, loadTraining, rotation, themeName, TRAINING_STATUS } from "@/lib/trainings";
+import { BLOCK_GOALS, groupPlayers, loadTraining, rotation, themeName, trainerName, TRAINING_STATUS } from "@/lib/trainings";
 import {
   addBlock,
   addExercise,
@@ -20,6 +21,7 @@ import {
   removeExercise,
   saveAsTemplate,
   setExecution,
+  trainerOptions,
   updateBlock,
   updateTraining,
 } from "../actions";
@@ -38,16 +40,25 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
   const tc = await getTranslations("enums");
   const format = await getFormatter();
   const locale = await getLocale();
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
 
   const loaded = await loadTraining(supabase, id, locale);
   if (!loaded) notFound();
   const { training, blocks } = loaded;
-  const [{ data: canEdit }, { data: themes }, players] = await Promise.all([
+  const [{ data: canEdit }, { data: themes }, players, { data: canPlan }] = await Promise.all([
     supabase.rpc("can_edit_training", { p_training: id }),
     supabase.from("theme").select("id, name_nl, name_fr, name_en").order("name_nl"),
     groupPlayers(supabase, training.group_id),
+    supabase.rpc("can_plan_group", { p_group: training.group_id }),
   ]);
+  // Trainer 1 (or whoever plans for the group) chooses the trainers and who scores.
+  const canChooseTrainers = !!canEdit && (training.trainer_id === user!.id || !!canPlan);
+  const trainerList = canChooseTrainers ? await trainerOptions(training.group_id) : [];
+  const t1 = trainerName(training.trainer);
+  const t2 = trainerName(training.co_trainer);
+  if (training.co_trainer_id && !trainerList.some((o) => o.id === training.co_trainer_id)) {
+    trainerList.push({ id: training.co_trainer_id, name: t2 });
+  }
 
   // Suggestions from the group's analysis: main focus areas, and cards for the open block.
   const pickBlock = blocks.find((b) => b.id === pick);
@@ -134,6 +145,23 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
               </p>
             </div>
           </div>
+          {(t1 || t2) && (
+            <p className="text-sm text-slate-200">
+              {t1 && (
+                <span>
+                  {t("trainer1")}: <strong>{t1}</strong>
+                  {!training.co_trainer_rates || !t2 ? ` (${t("scores")})` : ""}
+                </span>
+              )}
+              {t1 && t2 && " · "}
+              {t2 && (
+                <span>
+                  {t("trainer2")}: <strong>{t2}</strong>
+                  {training.co_trainer_rates ? ` (${t("scores")})` : ""}
+                </span>
+              )}
+            </p>
+          )}
           {training.lesson_goal && <p className="text-lg font-bold leading-snug">{training.lesson_goal}</p>}
           {training.sub_goal && <p className="text-sm text-slate-300">{training.sub_goal}</p>}
           <div className="flex flex-wrap gap-1.5">
@@ -244,6 +272,27 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
               </select>
             </label>
             <div />
+            {canChooseTrainers ? (
+              <TrainingTrainers
+                groupId={training.group_id}
+                me={{ id: training.trainer_id ?? user!.id, name: t1 }}
+                initial={trainerList}
+                trainer1={training.trainer_id}
+                trainer2={training.co_trainer_id}
+                coRates={training.co_trainer_rates}
+                labels={{
+                  trainer1: t("trainer1"),
+                  trainer2: t("trainer2"),
+                  none: t("noTrainer2"),
+                  scorer: t("scorer"),
+                  scorer1: t("scorer1"),
+                  scorer2: t("scorer2"),
+                  scorerHelp: t("scorerHelp"),
+                }}
+              />
+            ) : (
+              <p className="text-sm text-slate-600 sm:col-span-2">{t("trainersLocked")}</p>
+            )}
             <TrainingParams themes={themes ?? []} values={training} />
             <button className="btn-primary sm:col-span-2">{t("save")}</button>
           </form>

@@ -150,7 +150,16 @@
     "attendancePerTraining": "attendance per training",
     "all": "All",
     "today": "today",
-    "present": "{n}/{total} present"
+    "present": "{n}/{total} present",
+    "trainer1": "Trainer 1",
+    "trainer2": "Trainer 2",
+    "noTrainer2": "None",
+    "scorer": "Who enters the scores?",
+    "scorer1": "Trainer 1",
+    "scorer2": "Trainer 2",
+    "scorerHelp": "Only that trainer gives the scores. Both trainers can prepare the training and fill in attendance and the evaluation.",
+    "scores": "enters the scores",
+    "trainersLocked": "Trainer 1 chooses the trainers and who enters the scores."
   },
   "groups": {
     "title": "Groups",
@@ -753,7 +762,9 @@
     "struggled": "struggled",
     "blockDone": "Done",
     "firstGroup": "First give the group a score.",
-    "rateBlock": "Rate this block"
+    "rateBlock": "Rate this block",
+    "notScorer": "{name} enters the scores for this training. You can fill in attendance and the evaluation.",
+    "scorerUnknown": "the other trainer"
   },
   "tracking": {
     "absences": "Report absence",

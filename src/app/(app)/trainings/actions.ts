@@ -46,6 +46,33 @@ function trainingParams(formData: FormData) {
   };
 }
 
+// Trainer 1 and 2 of a training, checked against the trainers of the group. Trainer 1
+// enters the scores unless "scorer" is 2. Returns null when the form has no trainer fields.
+async function trainerFields(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  formData: FormData,
+  groupId: string,
+  fallback: string,
+  keepIds: (string | null)[] = [],
+) {
+  if (!formData.has("trainer_id")) return null;
+  const { data } = await supabase.rpc("group_trainer_options", { p_group: groupId });
+  const options = ((data ?? []) as { user_id: string }[]).map((o) => o.user_id);
+  const allowed = new Set([fallback, ...keepIds.filter((x): x is string => !!x), ...options]);
+  const keep = (id: string) => (id && allowed.has(id) ? id : null);
+  const first = keep(str(formData, "trainer_id")) ?? fallback;
+  const second = keep(str(formData, "co_trainer_id"));
+  const co = second && second !== first ? second : null;
+  return { trainer_id: first, co_trainer_id: co, co_trainer_rates: !!co && str(formData, "scorer") === "2" };
+}
+
+// The trainers that can be picked for a group (used by the form when the group changes).
+export async function trainerOptions(groupId: string) {
+  const { supabase } = await client();
+  const { data } = await supabase.rpc("group_trainer_options", { p_group: groupId });
+  return ((data ?? []) as { user_id: string; full_name: string }[]).map((o) => ({ id: o.user_id, name: o.full_name }));
+}
+
 export async function createTraining(formData: FormData) {
   const { supabase, userId } = await client();
   const groupId = str(formData, "group_id");
@@ -67,6 +94,7 @@ export async function createTraining(formData: FormData) {
     .insert({
       group_id: groupId,
       trainer_id: userId,
+      ...(await trainerFields(supabase, formData, groupId, userId)),
       created_by: userId,
       date,
       start_time: str(formData, "start_time") || null,
@@ -108,9 +136,13 @@ export async function createTraining(formData: FormData) {
 }
 
 export async function updateTraining(formData: FormData) {
-  const { supabase } = await client();
+  const { supabase, userId } = await client();
   const id = str(formData, "training_id");
   const date = str(formData, "date");
+  const { data: current } = await supabase.from("training").select("group_id, trainer_id, co_trainer_id").eq("id", id).maybeSingle();
+  const trainers = current
+    ? await trainerFields(supabase, formData, current.group_id, current.trainer_id ?? userId, [current.co_trainer_id])
+    : null;
   const { error } = await supabase
     .from("training")
     .update({
@@ -118,6 +150,7 @@ export async function updateTraining(formData: FormData) {
       start_time: str(formData, "start_time") || null,
       status: oneOf(str(formData, "status"), TRAINING_STATUS) ?? "draft",
       ...trainingParams(formData),
+      ...trainers,
     })
     .eq("id", id);
   back(id, error ? "error" : "saved");
@@ -254,6 +287,14 @@ export async function copyTraining(formData: FormData) {
   });
   const { data, error } = await supabase.rpc("copy_training", { p_training: id, p_dates: dates });
   if (error || !data?.length) back(id, "error");
+  // The copies keep trainer 2 and who enters the scores.
+  const { data: src } = await supabase.from("training").select("co_trainer_id, co_trainer_rates").eq("id", id).single();
+  if (src?.co_trainer_id) {
+    await supabase
+      .from("training")
+      .update({ co_trainer_id: src.co_trainer_id, co_trainer_rates: src.co_trainer_rates })
+      .in("id", data as string[]);
+  }
   revalidatePath("/trainings");
   redirect(`/trainings/${data[0]}?msg=${weeks > 1 ? "seriesCreated" : "copied"}`);
 }
