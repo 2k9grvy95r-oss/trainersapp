@@ -199,6 +199,77 @@ def apply_variation(base: list[BallPath], variation: str) -> tuple[list[BallPath
     return paths, unapplied
 
 
+# --- Drawing only (for the exercise bank list): no card number, title or variations table ---
+
+CROP_INK = 0.004  # share of dark pixels for a row to count as "has ink"
+
+
+def _crop_rows(g, thr):
+    # Leave out the dotted frame at the left and right edge.
+    w, h = g.size
+    px = g.load()
+    x0, x1 = int(0.03 * w), int(0.97 * w)
+    span = (x1 - x0) / 2
+    return [sum(1 for x in range(x0, x1, 2) if px[x, y] < thr) / span for y in range(h)]
+
+
+def _crop_lines(rows, min_cover):
+    lines = []
+    for y, r in enumerate(rows):
+        if r > min_cover:
+            if lines and y - lines[-1][1] <= 2:
+                lines[-1][1] = y
+            else:
+                lines.append([y, y])
+    return lines
+
+
+def drawing_only(im: Image.Image) -> Image.Image | None:
+    """Cut a card scan down to the table drawings: drop the header (number, title),
+    the 'Variaties' table and the legend at the bottom. None if the layout is not recognised."""
+    g = im.convert("L")
+    w, h = g.size
+    ink = _crop_rows(g, 200)
+    lines = _crop_lines(ink, 0.9)
+    if not lines or lines[0][1] > 0.3 * h:
+        return None
+    top = lines[0][1] + 3
+    below = [l for l in lines[1:] if l[0] > top + 0.15 * h]
+    if below:
+        # Above the first table line sits the heading 'Variaties': skip the gap, the heading, the gap.
+        y = below[0][0] - 2
+        while y > top and ink[y] <= CROP_INK:
+            y -= 1
+        while y > top and ink[y] > CROP_INK:
+            y -= 1
+        bottom = y
+    else:
+        # No variations table: stop above the legend, the last block of ink on the card.
+        y = h - 1 - int(0.02 * h)  # above the dotted frame
+        while y > top and ink[y] <= CROP_INK:
+            y -= 1
+        while y > top and ink[y] > CROP_INK:
+            y -= 1
+        bottom = y
+    if bottom - top < 0.15 * h:
+        return None
+    box = g.crop((int(0.03 * w), top, int(0.97 * w), bottom)).point(lambda v: 255 if v < 160 else 0).getbbox()
+    if not box:
+        return None
+    pad = int(0.02 * w)
+    l, t, r, b = box
+    l, r = l + int(0.03 * w), r + int(0.03 * w)
+    return im.crop((max(0, l - pad), top + max(0, t - pad), min(w, r + pad), top + min(bottom - top, b + pad)))
+
+
+def save_crop(img: Image.Image, out_dir: Path, name: str) -> None:
+    """Write crop/<name>: the table drawings without number and variations (whole card if the layout is unknown)."""
+    crop_dir = out_dir / "crop"
+    crop_dir.mkdir(parents=True, exist_ok=True)
+    part = drawing_only(img.convert("RGB")) or img.convert("RGB")
+    part.save(crop_dir / name, "WEBP", quality=80, method=6)
+
+
 def extract_drawings(wb, out_dir: Path, report: list[str]) -> dict[int | str, str]:
     """Map card number (or "AP n") -> WebP file name, using the anchor row of each image."""
     ws = wb[SHEET_DRAWINGS]
@@ -231,6 +302,7 @@ def extract_drawings(wb, out_dir: Path, report: list[str]) -> dict[int | str, st
             img = img.convert("RGBA") if img.mode in ("P", "LA", "RGBA") else img.convert("RGB")
             name = f"{number}.webp"
             img.save(out_dir / name, "WEBP", quality=82, method=6)
+            save_crop(img, out_dir, name)
         drawings[number] = name
     for label, imgs in pages.items():
         width = max(i.width for i in imgs)
@@ -495,14 +567,16 @@ def upload_drawings(drawings_dir: Path, supabase_url: str, service_key: str) -> 
     base = supabase_base_url(supabase_url)
     ensure_bucket(base, service_key)
     count = 0
-    for file in sorted(drawings_dir.glob("*.webp")):
+    files = [(f, f.name) for f in sorted(drawings_dir.glob("*.webp"))]
+    files += [(f, f"crop/{f.name}") for f in sorted((drawings_dir / "crop").glob("*.webp"))]
+    for file, key in files:
         status, body = storage_request(
-            "POST", f"{base}/storage/v1/object/drawings/{file.name}", service_key,
+            "POST", f"{base}/storage/v1/object/drawings/{key}", service_key,
             data=file.read_bytes(),
             headers={"Content-Type": "image/webp", "x-upsert": "true", "Cache-Control": "max-age=31536000"},
         )
         if status >= 300:
-            raise SystemExit(f"Opladen van {file.name} mislukt: HTTP {status}: {body[:300]}")
+            raise SystemExit(f"Opladen van {key} mislukt: HTTP {status}: {body[:300]}")
         count += 1
     return count
 
