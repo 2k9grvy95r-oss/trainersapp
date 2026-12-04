@@ -319,9 +319,14 @@ def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: b
         for g in as_list(get(details, "IndividualMatchResults")):
             mine_idx = get(g, "HomePlayerUniqueIndex" if we_are_home else "AwayPlayerUniqueIndex")
             opp_idx = get(g, "AwayPlayerUniqueIndex" if we_are_home else "HomePlayerUniqueIndex")
-            # A double has a list of two players on each side: not an individual result.
-            if isinstance(mine_idx, list) or isinstance(opp_idx, list):
-                continue
+            # The index is a list (TabT allows two players for a double): one player is a
+            # singles game, two players a double, which is not an individual result.
+            if isinstance(mine_idx, list):
+                if len(mine_idx) != 1:
+                    continue
+                mine_idx = mine_idx[0]
+            if isinstance(opp_idx, list):
+                opp_idx = opp_idx[0] if len(opp_idx) == 1 else None
             if not mine_idx or int(mine_idx) not in ours:
                 continue  # doubles or a game without our player
             report.games += 1
