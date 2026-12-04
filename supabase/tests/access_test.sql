@@ -1340,6 +1340,12 @@ select pg_temp.expect('home games counted',
   (select (public.player_match_stats('20000000-0000-0000-0000-000000000001', current_date - 30, current_date) -> 'home_away' -> 'home' ->> 'played')::bigint), 3);
 select pg_temp.expect('close sets counted',
   (select ((public.player_match_stats('20000000-0000-0000-0000-000000000001', current_date - 30, current_date) ->> 'close_won')::int >= 2)::int), 1);
+select pg_temp.expect('match won 3-1 counted',
+  (select ((x ->> 'count')::int >= 1)::int from jsonb_array_elements(public.player_match_stats('20000000-0000-0000-0000-000000000001', current_date - 30, current_date) -> 'scores') x
+   where x ->> 'score' = '3-1' and (x ->> 'won')::boolean), 1);
+select pg_temp.expect('match lost 0-3 counted',
+  (select ((x ->> 'count')::int >= 1)::int from jsonb_array_elements(public.player_match_stats('20000000-0000-0000-0000-000000000001', current_date - 30, current_date) -> 'scores') x
+   where x ->> 'score' = '0-3' and not (x ->> 'won')::boolean), 1);
 reset role;
 select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
 do $$ begin

@@ -3,7 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Swipe } from "@/components/swipe";
 import { seasonStart } from "@/lib/period";
-import { winPct, type MatchStats, type WL } from "@/lib/match-stats";
+import { scoreRows, winPct, type MatchStats, type WL } from "@/lib/match-stats";
 
 // Personal dashboard on the home screen: a dark card with the key numbers and an
 // evolution line, small counters, then the latest match or the groups.
@@ -134,6 +134,21 @@ function MatchStatsCard({ s, playerId, t }: { s: MatchStats; playerId: string; t
         </ul>
       ) : (
         <p className="text-sm text-slate-400">{t("noMatches")}</p>
+      )}
+      {s.scores.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <Label>{t("setScores")}</Label>
+          <div className="grid grid-cols-6 gap-1 text-center">
+            {scoreRows(s)
+              .slice(0, 6)
+              .map((r) => (
+                <div key={`${r.score}-${r.won}`} className={`rounded-md py-1 ${r.won ? "bg-emerald-500/15" : "bg-red-500/15"}`}>
+                  <div className={`font-mono text-[11px] ${r.won ? "text-emerald-400" : "text-red-400"}`}>{r.score}</div>
+                  <div className="text-lg font-bold tabular-nums">{r.count}</div>
+                </div>
+              ))}
+          </div>
+        </div>
       )}
       {st && (
         <div className="mt-auto grid grid-cols-3 border-t border-slate-700 pt-3">
