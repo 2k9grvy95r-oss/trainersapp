@@ -5,7 +5,9 @@ import { requireUser } from "@/lib/supabase/server";
 import { drawingUrl } from "@/lib/env";
 import { CardBadge } from "@/components/card-badge";
 import { exerciseLabel, withTranslations, type ExerciseRow } from "@/lib/exercises";
-import { rateDifficulty, toggleFavorite } from "./actions";
+import { addVideo, rateDifficulty, removeVideo, toggleFavorite } from "./actions";
+import { Flash } from "@/components/flash";
+import { embedUrl } from "@/lib/video";
 
 type BallPath = {
   position: number;
@@ -18,7 +20,8 @@ type BallPath = {
   parsed: boolean;
 };
 
-export default async function ExercisePage({ params }: PageProps<"/exercises/[id]">) {
+export default async function ExercisePage({ params, searchParams }: PageProps<"/exercises/[id]">) {
+  const { msg } = await searchParams;
   const { id } = await params;
   const t = await getTranslations("exercise");
   const te = await getTranslations("enums");
@@ -30,7 +33,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[id
   const [exercise] = await withTranslations(supabase, [data as ExerciseRow], locale);
 
   const baseId = exercise.base_exercise_id ?? exercise.id;
-  const [{ data: paths }, { data: family }, { data: base }, { data: stats }, { data: mine }, { data: fav }] =
+  const [{ data: paths }, { data: family }, { data: base }, { data: stats }, { data: mine }, { data: fav }, { data: videos }, { data: canEdit }] =
     await Promise.all([
       supabase.from("ball_path").select("*").eq("exercise_id", id).order("position"),
       supabase.from("exercise").select("id, number, variant, title").or(`id.eq.${baseId},base_exercise_id.eq.${baseId}`)
@@ -41,7 +44,11 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[id
       supabase.from("exercise_difficulty_stats").select("avg_stars, ratings").eq("exercise_id", id).maybeSingle(),
       supabase.from("exercise_difficulty").select("stars").eq("exercise_id", id).eq("user_id", user!.id).maybeSingle(),
       supabase.from("exercise_favorite").select("exercise_id").eq("exercise_id", id).eq("user_id", user!.id).maybeSingle(),
+      supabase.from("exercise_video").select("id, provider, provider_video_id")
+        .in("exercise_id", [id, ...(exercise.base_exercise_id ? [exercise.base_exercise_id] : [])]).eq("status", "ready").order("created_at"),
+      supabase.rpc("can_edit_exercise", { p_exercise: id }),
     ]);
+  const videoList = (videos ?? []) as { id: string; provider: string; provider_video_id: string }[];
 
   // A variant shows the drawing of its base card.
   const drawing = drawingUrl(exercise.drawing_path ?? (base as { drawing_path: string | null } | null)?.drawing_path);
@@ -65,6 +72,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[id
           </button>
         </form>
       </div>
+      <Flash msg={msg} />
       {exercise.untranslated && (
         <p className="w-fit rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">{t("notTranslated")}</p>
       )}
@@ -87,6 +95,42 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[id
       {drawing && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={drawing} alt={t("drawingAlt", { label: exerciseLabel(exercise) })} className="card w-full max-w-xl p-2" />
+      )}
+
+      {(videoList.length > 0 || canEdit) && (
+        <section id="videos" className="card flex flex-col gap-3">
+          <h2 className="font-semibold">{t("videos")}</h2>
+          {videoList.map((v) => {
+            const src = embedUrl(v.provider, v.provider_video_id);
+            return src ? (
+              <div key={v.id} className="flex flex-col gap-1">
+                <iframe
+                  src={src}
+                  title={t("videoTitle", { label: exerciseLabel(exercise) })}
+                  className="aspect-video w-full max-w-xl rounded-lg"
+                  allow="fullscreen; picture-in-picture"
+                  allowFullScreen
+                  loading="lazy"
+                />
+                {canEdit && (
+                  <form action={removeVideo}>
+                    <input type="hidden" name="exercise_id" value={exercise.id} />
+                    <input type="hidden" name="id" value={v.id} />
+                    <button className="text-sm text-red-700 hover:underline">{t("removeVideo")}</button>
+                  </form>
+                )}
+              </div>
+            ) : null;
+          })}
+          {canEdit && (
+            <form action={addVideo} className="flex flex-wrap gap-2">
+              <input type="hidden" name="exercise_id" value={exercise.id} />
+              <input name="url" type="url" required placeholder="https://youtu.be/…" aria-label={t("videoLink")} className="input flex-1" />
+              <button className="btn-secondary">{t("addVideo")}</button>
+            </form>
+          )}
+          {canEdit && <p className="text-xs text-slate-500">{t("videoHelp")}</p>}
+        </section>
       )}
 
       {(family?.length ?? 0) > 1 && (

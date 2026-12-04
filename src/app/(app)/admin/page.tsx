@@ -24,6 +24,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) notFound();
 
+  const { data: errors } = await supabase.from("app_error").select("id, day, source, message, path, count, last_at")
+    .order("last_at", { ascending: false }).limit(30);
   const { data: seasons } = await supabase.from("season").select("id, name, starts_on, ends_on, is_current").order("starts_on", { ascending: false });
   const [{ data: provinces }, { data: clubs, count }, { data: settings }] = await Promise.all([
     supabase.from("province").select("id, name, wing(code)").order("name"),
@@ -201,6 +203,24 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           </nav>
         )}
         {!clubs?.length && <p className="card text-slate-600">{t("noClubs")}</p>}
+      </section>
+      <section id="errors" className="card flex flex-col gap-2">
+        <h2 className="font-semibold">{t("errors")}</h2>
+        <p className="text-xs text-slate-500">{t("errorsHelp")}</p>
+        {!(errors ?? []).length ? (
+          <p className="text-sm text-slate-600">✓ {t("noErrors")}</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-slate-200 text-sm">
+            {((errors ?? []) as { id: string; day: string; source: string; message: string; path: string | null; count: number }[]).map((e) => (
+              <li key={e.id} className="py-1.5">
+                <span className="font-mono text-xs text-slate-500">
+                  {e.day} · {e.source} · {e.path ?? "/"} · ×{e.count}
+                </span>
+                <p className="break-words">{e.message}</p>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

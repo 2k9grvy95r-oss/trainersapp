@@ -13,6 +13,8 @@ function target(n: Note) {
       return `/matches/${p.event_id}`;
     case "training_cancelled":
       return "/trainings";
+    case "app_error":
+      return "/admin#errors";
     case "erasure_requested":
       return `/clubs/${p.club_id}`;
     default:
@@ -32,7 +34,7 @@ export default async function NotificationsPage() {
 
   const text = (n: Note) => {
     const p = n.payload;
-    const known = ["absence", "selected", "training_cancelled", "erasure_requested", "consent_requested", "consent_expiring"];
+    const known = ["absence", "selected", "training_cancelled", "erasure_requested", "consent_requested", "consent_expiring", "app_error"];
     if (!known.includes(n.kind)) return n.kind;
     return t(`kind.${n.kind}`, {
       player: String(p.player ?? ""),
@@ -43,6 +45,8 @@ export default async function NotificationsPage() {
       group: String(p.group ?? ""),
       requester: String(p.requester ?? ""),
       days: Number(p.days_left ?? 0),
+      path: String(p.path ?? "/"),
+      message: String(p.message ?? ""),
     });
   };
 

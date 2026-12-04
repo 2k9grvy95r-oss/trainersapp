@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { parseVideoUrl } from "@/lib/video";
 import { createClient } from "@/lib/supabase/server";
 
 // Each trainer rates the difficulty of an exercise on their own (1-5 stars).
@@ -36,5 +38,31 @@ export async function toggleFavorite(formData: FormData) {
   } else {
     await supabase.from("exercise_favorite").insert({ exercise_id: exerciseId, user_id: data.user.id });
   }
+  revalidatePath(`/exercises/${exerciseId}`);
+}
+
+// A YouTube or Vimeo link on a card (whoever may edit the card: admin for the shared bank).
+export async function addVideo(formData: FormData) {
+  const exerciseId = String(formData.get("exercise_id"));
+  const ref = parseVideoUrl(String(formData.get("url") ?? ""));
+  if (!ref) redirect(`/exercises/${exerciseId}?msg=badVideo#videos`);
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return;
+  const { error } = await supabase.from("exercise_video").insert({
+    exercise_id: exerciseId,
+    provider: ref.provider,
+    provider_video_id: ref.id,
+    status: "ready",
+    uploaded_by: data.user.id,
+  });
+  revalidatePath(`/exercises/${exerciseId}`);
+  redirect(`/exercises/${exerciseId}?msg=${error ? "error" : "videoAdded"}#videos`);
+}
+
+export async function removeVideo(formData: FormData) {
+  const exerciseId = String(formData.get("exercise_id"));
+  const supabase = await createClient();
+  await supabase.from("exercise_video").delete().eq("id", String(formData.get("id")));
   revalidatePath(`/exercises/${exerciseId}`);
 }

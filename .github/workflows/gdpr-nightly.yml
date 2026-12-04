@@ -22,4 +22,5 @@ jobs:
           select 'Definitief verwijderd: ' || public.purge_erased_players();
           select 'Herinneringen toestemming: ' || public.consent_reminders();
           select 'Oude meldingen opgeruimd: ' || public.prune_notifications();
+          select 'Oude foutmeldingen opgeruimd: ' || public.prune_app_errors();
           SQL
