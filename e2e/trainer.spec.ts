@@ -127,6 +127,7 @@ test("matchstatistiek van een speler", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Matchstatistiek" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Per klassement van de tegenstander" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Interclub en tornooien" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Uitslagen in sets" })).toBeVisible();
 });
 
 test("leidraad en oefenkaart openen", async ({ page }) => {

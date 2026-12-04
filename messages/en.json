@@ -1112,7 +1112,8 @@
     "vsEqual": "vs equal",
     "vsWeaker": "vs weaker",
     "allStats": "Full statistics",
-    "noMatches": "No matches this season yet."
+    "noMatches": "No matches this season yet.",
+    "setScores": "Score in sets"
   },
   "clubRequest": {
     "back": "More",
@@ -1289,6 +1290,9 @@
     "setsTitle": "Sets",
     "closeLine": "won {won} of {total} close sets (2 points difference)",
     "bestWins": "Best wins",
-    "opponents": "Most frequent opponents"
+    "opponents": "Most frequent opponents",
+    "scores": "Scores in sets",
+    "wonWith": "Won",
+    "lostWith": "Lost"
   }
 }
