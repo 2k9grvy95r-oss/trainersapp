@@ -113,6 +113,11 @@ class Report:
     history_clubs: int = 0
     history_results: int = 0
     opponent_events: int = 0
+    upcoming_events: int = 0
+    upcoming_without_division: int = 0
+    upcoming_divisions: int = 0
+    division_matches: int = 0
+    division_details: int = 0
     opponent_players: int = 0
     errors: list[str] = field(default_factory=list)
     with_credentials: bool = False
@@ -143,6 +148,8 @@ class Report:
             f"| Nieuwe klassementen in de geschiedenis | {self.rankings_new} |",
             f"| Clubs met vorige seizoenen opgehaald | {self.history_clubs} |",
             f"| Partijen uit vorige seizoenen | {self.history_results} |",
+            f"| Komende interclubwedstrijden (3 weken) met / zonder reeks | {self.upcoming_events} / {self.upcoming_without_division} |",
+            f"| Reeksen opgehaald / wedstrijden / met wedstrijdblad | {self.upcoming_divisions} / {self.division_matches} / {self.division_details} |",
             f"| Komende wedstrijden met spelers van de tegenploeg | {self.opponent_events} |",
             f"| Spelers van tegenploegen | {self.opponent_players} |",
             f"| Partijen van spelers die (nog) niet in de app staan | {self.games_without_player} |",
@@ -530,7 +537,15 @@ def sync_opponents(cur, api, season, club_ids: list, report: Report):
         (club_ids,),
     )
     upcoming = cur.fetchall()
+    cur.execute(
+        "select count(*) from public.event where kind = 'interclub' and club_id = any(%s) and tabt_division_id is null "
+        "and date between (now() at time zone 'Europe/Brussels')::date and (now() at time zone 'Europe/Brussels')::date + 21",
+        (club_ids,),
+    )
+    report.upcoming_without_division += cur.fetchone()[0]
     divisions = sorted({d for _, d, _ in upcoming})
+    report.upcoming_events += len(upcoming)
+    report.upcoming_divisions += len(divisions)
     teams: dict = {}  # (division, team name) -> member -> [name, ranking, appearances]
     for d in divisions:
         try:
@@ -538,10 +553,12 @@ def sync_opponents(cur, api, season, club_ids: list, report: Report):
         except Exception as e:  # noqa: BLE001 - next division
             report.errors.append(f"reeks {d}: wedstrijdbladen ophalen mislukt: {e}")
             continue
+        report.division_matches += len(entries)
         for e in entries:
             details = first(get(e, "MatchDetails"))
             if not details or not get(details, "DetailsCreated"):
                 continue
+            report.division_details += 1
             for team_key, side in (("HomeTeam", "HomePlayers"), ("AwayTeam", "AwayPlayers")):
                 team = (get(e, team_key) or "").strip()
                 roster = teams.setdefault((d, team), {})
