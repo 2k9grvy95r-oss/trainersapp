@@ -36,6 +36,8 @@ export type Training = {
   id: string;
   group_id: string;
   trainer_id: string | null;
+  co_trainer_id: string | null;
+  co_trainer_rates: boolean;
   date: string;
   start_time: string | null;
   status: (typeof TRAINING_STATUS)[number];
@@ -52,13 +54,14 @@ export type Training = {
   series_id: string | null;
   training_group: { id: string; name: string; club_id: string | null } | null;
   trainer: { full_name: string | null; email: string | null } | null;
+  co_trainer: { full_name: string | null; email: string | null } | null;
   theme: { name_nl: string; name_fr: string | null; name_en: string | null } | null;
 };
 
 const TRAINING_FIELDS =
-  "id, group_id, trainer_id, date, start_time, status, period, duration_min, lesson_goal, sub_goal, level, age_category, " +
+  "id, group_id, trainer_id, co_trainer_id, co_trainer_rates, date, start_time, status, period, duration_min, lesson_goal, sub_goal, level, age_category, " +
   "table_count, player_count, theme_id, equipment, series_id, training_group(id, name, club_id), " +
-  "trainer:profile!training_trainer_id_fkey(full_name, email), theme(name_nl, name_fr, name_en)";
+  "trainer:profile!training_trainer_id_fkey(full_name, email), co_trainer:profile!training_co_trainer_id_fkey(full_name, email), theme(name_nl, name_fr, name_en)";
 
 // The ball paths of a card as short numbered lines ("A: lange opslag → VH van B").
 function cardLines(e: ExerciseRow): string[] {
@@ -118,6 +121,11 @@ export async function loadTraining(supabase: SupabaseClient, id: string, locale:
   }));
 
   return { training: training as unknown as Training, blocks: result };
+}
+
+// Name of trainer 1 or 2 as shown in the app.
+export function trainerName(p: { full_name: string | null; email: string | null } | null) {
+  return p ? p.full_name || p.email || "" : "";
 }
 
 // Players of the group (for table rotation), sorted by name.

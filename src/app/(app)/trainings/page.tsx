@@ -39,7 +39,8 @@ export default async function TrainingsPage({ searchParams }: PageProps<"/traini
   };
   const twoWeeks = back(14);
   const from = back(30);
-  const filter = groupIds.length ? `trainer_id.eq.${user!.id},group_id.in.(${groupIds.join(",")})` : `trainer_id.eq.${user!.id}`;
+  const mine = `trainer_id.eq.${user!.id},co_trainer_id.eq.${user!.id}`;
+  const filter = groupIds.length ? `${mine},group_id.in.(${groupIds.join(",")})` : mine;
   const { data } = await supabase
     .from("training")
     .select("id, date, start_time, status, duration_min, lesson_goal, group_id, training_group(name)")

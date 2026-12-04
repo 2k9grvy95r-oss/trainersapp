@@ -92,7 +92,7 @@ function NoteField({ label, help, value, onSave, disabled }: { label: string; he
   );
 }
 
-export function EvaluateBoard({ data }: { data: EvalData }) {
+export function EvaluateBoard({ data, canRate = true }: { data: EvalData; canRate?: boolean }) {
   const t = useTranslations("evaluate");
   const [players, setPlayers] = useState(data.players);
   const [exercises, setExercises] = useState(data.exercises);
@@ -232,7 +232,8 @@ export function EvaluateBoard({ data }: { data: EvalData }) {
         )}
       </section>
 
-      {exercises.map((x) => {
+      {canRate &&
+        exercises.map((x) => {
         const openPlayer = open?.startsWith(`${x.id}:`) ? open.slice(x.id.length + 1) : null;
         const op = openPlayer ? players.find((p) => p.id === openPlayer) : null;
         const opScore = openPlayer ? x.players[openPlayer] : undefined;
@@ -348,44 +349,46 @@ export function EvaluateBoard({ data }: { data: EvalData }) {
         );
       })}
 
-      <section id="aspects" className="card flex flex-col gap-3">
-        <h2 className="font-semibold">{t("aspects")}</h2>
-        <p className="-mt-1 text-xs text-slate-500">{t("aspectsTap")}</p>
-        {!present.length ? (
-          <p className="text-xs text-slate-500">{t("notPresent")}</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-slate-100">
-            {present.map((p) => {
-              const row = aspects[p.id] ?? {};
-              const isOpen = openAspect === p.id;
-              return (
-                <li key={p.id} className="flex flex-col gap-2 py-2">
-                  <button type="button" aria-expanded={isOpen} onClick={() => setOpenAspect(isOpen ? null : p.id)} className="flex min-h-11 items-center justify-between gap-2 text-left">
-                    <span className="font-medium">{p.name}</span>
-                    <span className="text-xs text-slate-500">
-                      {ASPECTS.filter((a) => row[a]).map((a) => `${t(`aspect.${a}`)} ${row[a]}`).join(" · ") || "–"}
-                    </span>
-                  </button>
-                  {isOpen &&
-                    ASPECTS.map((a) => (
-                      <div key={a} className="flex flex-col gap-1">
-                        <span className="flex items-center justify-between text-sm">
-                          {t(`aspect.${a}`)}
-                          {row[a] ? (
-                            <button type="button" onClick={() => setAspect(p.id, a, null)} className="text-xs text-slate-500 hover:underline">
-                              {t("clear")}
-                            </button>
-                          ) : null}
-                        </span>
-                        <ScoreButtons value={row[a] ?? null} label={`${t(`aspect.${a}`)} ${p.name}`} onPick={(n) => setAspect(p.id, a, n)} />
-                      </div>
-                    ))}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      {canRate && (
+        <section id="aspects" className="card flex flex-col gap-3">
+          <h2 className="font-semibold">{t("aspects")}</h2>
+          <p className="-mt-1 text-xs text-slate-500">{t("aspectsTap")}</p>
+          {!present.length ? (
+            <p className="text-xs text-slate-500">{t("notPresent")}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-slate-100">
+              {present.map((p) => {
+                const row = aspects[p.id] ?? {};
+                const isOpen = openAspect === p.id;
+                return (
+                  <li key={p.id} className="flex flex-col gap-2 py-2">
+                    <button type="button" aria-expanded={isOpen} onClick={() => setOpenAspect(isOpen ? null : p.id)} className="flex min-h-11 items-center justify-between gap-2 text-left">
+                      <span className="font-medium">{p.name}</span>
+                      <span className="text-xs text-slate-500">
+                        {ASPECTS.filter((a) => row[a]).map((a) => `${t(`aspect.${a}`)} ${row[a]}`).join(" · ") || "–"}
+                      </span>
+                    </button>
+                    {isOpen &&
+                      ASPECTS.map((a) => (
+                        <div key={a} className="flex flex-col gap-1">
+                          <span className="flex items-center justify-between text-sm">
+                            {t(`aspect.${a}`)}
+                            {row[a] ? (
+                              <button type="button" onClick={() => setAspect(p.id, a, null)} className="text-xs text-slate-500 hover:underline">
+                                {t("clear")}
+                              </button>
+                            ) : null}
+                          </span>
+                          <ScoreButtons value={row[a] ?? null} label={`${t(`aspect.${a}`)} ${p.name}`} onPick={(n) => setAspect(p.id, a, n)} />
+                        </div>
+                      ))}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section id="evaluation" className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("evaluation")}</h2>

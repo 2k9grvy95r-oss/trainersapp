@@ -1413,4 +1413,69 @@ reset role;
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 select pg_temp.expect('club manager sees internal notes', (select count(*) from public.staff_note), 2);
 reset role;
+-- Two trainers on one training: trainer 1 enters the scores unless trainer 1 hands it to trainer 2.
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c2', 'trainer2@test');
+insert into public.role_assignment (user_id, role, club_id) values
+  ('00000000-0000-0000-0000-0000000000c2', 'trainer', '10000000-0000-0000-0000-000000000001');
+insert into public.training (id, group_id, trainer_id, co_trainer_id, date)
+values ('40000000-0000-0000-0000-000000000099', '30000000-0000-0000-0000-000000000001',
+        '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000c2', current_date);
+insert into public.training_block (id, training_id, position, name, start_min, end_min)
+values ('41000000-0000-0000-0000-000000000099', '40000000-0000-0000-0000-000000000099', 1, 'Blok', 0, 30);
+insert into public.training_exercise (id, block_id, free_text, position)
+values ('42000000-0000-0000-0000-000000000099', '41000000-0000-0000-0000-000000000099', 'Vrije oefening', 1);
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer 2 is in the trainer list of the group',
+  (select count(*) from public.group_trainer_options('30000000-0000-0000-0000-000000000001')
+   where user_id = '00000000-0000-0000-0000-0000000000c2'), 1);
+select pg_temp.expect('trainer 1 rates by default',
+  public.can_rate_training('40000000-0000-0000-0000-000000000099')::int, 1);
+insert into public.exercise_rating (training_exercise_id, trainer_id, stars)
+values ('42000000-0000-0000-0000-000000000099', '00000000-0000-0000-0000-000000000002', 4);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c2');
+select pg_temp.expect('trainer 2 sees the training',
+  (select count(*) from public.training where id = '40000000-0000-0000-0000-000000000099'), 1);
+select pg_temp.expect('trainer 2 may prepare the training',
+  public.can_edit_training('40000000-0000-0000-0000-000000000099')::int, 1);
+select pg_temp.expect('trainer 2 does not rate by default',
+  public.can_rate_training('40000000-0000-0000-0000-000000000099')::int, 0);
+do $$ begin
+  insert into public.exercise_rating (training_exercise_id, trainer_id, stars)
+  values ('42000000-0000-0000-0000-000000000099', '00000000-0000-0000-0000-0000000000c2', 2);
+  raise exception 'FAILED: trainer 2 rated while trainer 1 is the scorer';
+exception when insufficient_privilege then raise notice 'ok: trainer 2 cannot rate';
+end $$;
+do $$ begin
+  update public.training set co_trainer_rates = true where id = '40000000-0000-0000-0000-000000000099';
+  raise exception 'FAILED: trainer 2 chose who scores';
+exception when insufficient_privilege then raise notice 'ok: trainer 2 cannot choose who scores';
+end $$;
+update public.training set lesson_goal = 'Opslag' where id = '40000000-0000-0000-0000-000000000099';
+select pg_temp.expect('trainer 2 may change the training itself',
+  (select count(*) from public.training where id = '40000000-0000-0000-0000-000000000099' and lesson_goal = 'Opslag'), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+update public.training set co_trainer_rates = true where id = '40000000-0000-0000-0000-000000000099';
+select pg_temp.expect('trainer 1 hands the scores to trainer 2',
+  public.can_rate_training('40000000-0000-0000-0000-000000000099')::int, 0);
+do $$ begin
+  insert into public.player_aspect_rating (player_id, rated_by, training_id, aspect, stars)
+  values ('20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002',
+          '40000000-0000-0000-0000-000000000099', 'mental', 3);
+  raise exception 'FAILED: trainer 1 rated after handing the scores to trainer 2';
+exception when insufficient_privilege then raise notice 'ok: trainer 1 no longer rates';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c2');
+insert into public.exercise_rating (training_exercise_id, trainer_id, stars)
+values ('42000000-0000-0000-0000-000000000099', '00000000-0000-0000-0000-0000000000c2', 3);
+select pg_temp.expect('trainer 2 rates now',
+  (select count(*) from public.exercise_rating where trainer_id = '00000000-0000-0000-0000-0000000000c2'), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.expect('trainer of another club gets no trainer list',
+  (select count(*) from public.group_trainer_options('30000000-0000-0000-0000-000000000001')), 0);
+reset role;
 \echo 'All access tests passed.'

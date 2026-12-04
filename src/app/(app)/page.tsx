@@ -28,7 +28,8 @@ async function Today({ supabase, userId, ctx }: { supabase: SupabaseClient; user
   if (isTrainer) {
     const { data: groups } = await supabase.rpc("my_plannable_groups");
     const ids = ((groups ?? []) as { id: string }[]).map((g) => g.id);
-    const filter = ids.length ? `trainer_id.eq.${userId},group_id.in.(${ids.join(",")})` : `trainer_id.eq.${userId}`;
+    const mine = `trainer_id.eq.${userId},co_trainer_id.eq.${userId}`;
+    const filter = ids.length ? `${mine},group_id.in.(${ids.join(",")})` : mine;
     const { data } = await supabase.from("training").select(SELECT).or(filter).gte("date", day).neq("status", "cancelled")
       .order("date").order("start_time").limit(1).maybeSingle();
     next = data as unknown as NextTraining | null;

@@ -150,7 +150,16 @@
     "attendancePerTraining": "aanwezigheid per training",
     "all": "Alles",
     "today": "vandaag",
-    "present": "{n}/{total} aanwezig"
+    "present": "{n}/{total} aanwezig",
+    "trainer1": "Trainer 1",
+    "trainer2": "Trainer 2",
+    "noTrainer2": "Geen",
+    "scorer": "Wie vult de scores in?",
+    "scorer1": "Trainer 1",
+    "scorer2": "Trainer 2",
+    "scorerHelp": "Enkel die trainer geeft de scores. Beide trainers kunnen de training voorbereiden en de aanwezigheden en de evaluatie invullen.",
+    "scores": "vult de scores in",
+    "trainersLocked": "Trainer 1 kiest de trainers en wie de scores invult."
   },
   "groups": {
     "title": "Groepen",
@@ -753,7 +762,9 @@
     "struggled": "moeite",
     "blockDone": "Klaar",
     "firstGroup": "Geef eerst een score aan de groep.",
-    "rateBlock": "Beoordeel dit blok"
+    "rateBlock": "Beoordeel dit blok",
+    "notScorer": "{name} vult de scores in voor deze training. Jij kan de aanwezigheden en de evaluatie invullen.",
+    "scorerUnknown": "de andere trainer"
   },
   "tracking": {
     "absences": "Afmelden",
