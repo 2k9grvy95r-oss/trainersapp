@@ -24,3 +24,12 @@ test("regiorapport per provincie", async ({ page }) => {
   await page.getByRole("link", { name: "Spelers", exact: true }).click();
   await expect(page).toHaveURL(/sort=players/);
 });
+
+test("gebruik- en privacyrapport", async ({ page }) => {
+  await login(page, "admin@e2e.test");
+  await page.goto("/admin");
+  await page.getByRole("link", { name: /Gebruik en privacy/ }).click();
+  await expect(page.getByRole("heading", { name: "Gebruik en privacy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Per provincie" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Privacy", exact: true })).toBeVisible();
+});

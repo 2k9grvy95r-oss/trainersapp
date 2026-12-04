@@ -352,7 +352,9 @@
     "smtpFrom": "Sender (e-mail address)",
     "smtpSite": "App address (e.g. https://trainersapp-eight.vercel.app)",
     "smtpSave": "Save e-mail settings",
-    "smtpTest": "Test: go to More > Notifications and tap \"Send me a test notification\"."
+    "smtpTest": "Test: go to More > Notifications and tap \"Send me a test notification\".",
+    "report": "Usage and privacy",
+    "reportText": "How many clubs and trainers use the app, growth per month, and who looked at personal data."
   },
   "club": {
     "groups": "Groups this season",
@@ -806,7 +808,8 @@
       "test": "Test notification: your notifications work.",
       "club_manager_request": "{requester} asks to become club manager of {club}.",
       "club_manager_approved": "You are now club manager of {club}.",
-      "club_manager_rejected": "Your request to be club manager of {club} was not approved."
+      "club_manager_rejected": "Your request to be club manager of {club} was not approved.",
+      "monthly_report": "{scope, select, player {Monthly summary {player} ({from} – {to}): {attended} of {total} trainings, average {stars} stars, won {won} of {played} matches.} trainer {Monthly summary ({from} – {to}): you gave {trainings} trainings, attendance {pct}%.} club {Monthly summary {club} ({from} – {to}): {trainings} trainings, attendance {pct}%, {players} players attended.} coach {Monthly summary {club} ({from} – {to}): won {won} of {played} matches.} region {Monthly summary {region}: {clubs} clubs active, {players} active players, {trainings} trainings in 30 days.} other {Monthly summary ({from} – {to}): {trainings} trainings given, {clubs} clubs active, {players} users.}}"
     },
     "kindLabel": {
       "absence": "Player absence",
@@ -815,7 +818,8 @@
       "training_cancelled": "Training cancelled",
       "selected": "Selected for a match",
       "consent_requested": "Consent request (parent)",
-      "join_request": "Request to join a group"
+      "join_request": "Request to join a group",
+      "monthly_report": "Monthly summary"
     },
     "pushTitle": "Trainersapp",
     "emailGreeting": "Hello {name},",
@@ -1221,5 +1225,30 @@
     "privacyHelp": "Only numbers per club, no names. Clubs with fewer than 5 players show no averages. Click a column to sort.",
     "noClubs": "No numbers yet. They are computed every night.",
     "selectionPlayers": "{n} players"
+  },
+  "adminReport": {
+    "title": "Usage and privacy",
+    "users": "Users",
+    "newActive": "{new} new, {active} signed in",
+    "clubsInUse": "Clubs active",
+    "players": "Players",
+    "trainings": "Trainings",
+    "ratings": "{n} ratings",
+    "perMonth": "Per month",
+    "monthLine": "{trainings} trainings · {users} new",
+    "perRegion": "Per province",
+    "province": "Province",
+    "privacy": "Privacy",
+    "consent": "Minors with consent",
+    "consentLine": "{n} of {total}",
+    "expiring": "Consent expires within 30 days",
+    "erasuresOpen": "Erasure requests open",
+    "erasuresDone": "Erased in this period",
+    "logged": "Logged in this period",
+    "nothingLogged": "Nothing logged in this period.",
+    "topViewers": "Who looked most",
+    "viewerLine": "{actor}: {views}× for {players} players",
+    "topViewersHelp": "Reports, evaluations, injuries and exports. Check that this fits the person's role.",
+    "auditLink": "Privacy and audit log"
   }
 }
