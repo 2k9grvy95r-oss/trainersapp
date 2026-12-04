@@ -370,7 +370,27 @@
     "searchHelp": "Vous trouvez ici les joueurs actifs de tous les clubs de cette province ou aile.",
     "noResults": "Aucun joueur trouvé.",
     "noRegionalTrainerChoices": "Ajoutez d'abord des entraîneurs provinciaux sur la page de la province ou de l'aile pour les choisir ici.",
-    "chat": "Chat du groupe"
+    "chat": "Chat du groupe",
+    "tickPlayers": "Cocher des joueurs de la liste du club ({count})",
+    "tickPlayersHelp": "Tous les joueurs actifs du club, aussi ceux de l'import TabT. Cochez ceux qui font partie de ce groupe.",
+    "addTicked": "Ajouter les joueurs cochés",
+    "shareText": "Rejoins {group} dans l'app des entraîneurs :",
+    "inviteTitle": "Lien d'invitation",
+    "inviteHelp": "Partagez ce lien ou faites scanner le code QR, par exemple dans le groupe WhatsApp. Joueurs et parents se connectent et disent qui ils sont. Vous approuvez chaque demande ; personne n'a accès sans votre accord.",
+    "shareWhatsapp": "Partager via WhatsApp",
+    "resetLink": "Créer un nouveau lien (l'ancien ne fonctionnera plus)",
+    "requests": "{count, plural, one {# demande attend} other {# demandes attendent}} votre approbation",
+    "isPlayer": "est joueur",
+    "isParentOf": "est {relation} de",
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "relation": {
+      "self": "joueur",
+      "mother": "mère",
+      "father": "père",
+      "guardian": "tuteur",
+      "other": "parent / accompagnant"
+    }
   },
   "flash": {
     "saved": "Enregistré.",
@@ -406,7 +426,8 @@
     "groupsCopied": "Les groupes sont prêts dans la nouvelle saison.",
     "nothingCopied": "Rien à copier : ces groupes existent déjà dans la nouvelle saison.",
     "badVideo": "Ce n'est pas un lien YouTube ou Vimeo valide.",
-    "videoAdded": "Vidéo ajoutée."
+    "videoAdded": "Vidéo ajoutée.",
+    "linkReset": "Nouveau lien créé. L'ancien ne fonctionne plus."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -717,7 +738,9 @@
       "erasure_requested": "La suppression des données de {player} a été demandée. Confirmez-la sur la page du club.",
       "consent_requested": "{requester} demande l’accord pour consulter les données de {player}.",
       "consent_expiring": "Les accords pour {player} expirent dans {days} jours. Confirmez-les à nouveau.",
-      "app_error": "Erreur dans l'app sur {path} : {message}"
+      "app_error": "Erreur dans l'app sur {path} : {message}",
+      "join_request": "{requester} demande l'accès pour {player} dans {group}.",
+      "join_approved": "Votre demande pour {player} ({group}) est approuvée."
     }
   },
   "analysis": {
@@ -872,5 +895,26 @@
     "title": "Une erreur s'est produite",
     "text": "Cette page n'a pas pu être chargée. L'erreur a été signalée automatiquement. Réessayez.",
     "retry": "Réessayer"
+  },
+  "join": {
+    "title": "S'inscrire à {group}",
+    "help": "Remplissez les données du joueur telles que le club les connaît. Un entraîneur ou le responsable du club approuve votre demande.",
+    "whoAreYou": "Qui êtes-vous ?",
+    "iAmPlayer": "Je suis le joueur",
+    "iAmParent": "Je suis {relation} du joueur",
+    "firstName": "Prénom du joueur",
+    "lastName": "Nom du joueur",
+    "birthYear": "Année de naissance du joueur",
+    "send": "Envoyer la demande",
+    "privacy": "Nous n'affichons aucun nom du groupe ici. Vous n'avez accès qu'après approbation.",
+    "notFound": "Aucun joueur avec ces données dans ce groupe. Vérifiez l'orthographe ou demandez à l'entraîneur.",
+    "error": "Une erreur s'est produite. Réessayez.",
+    "invalidTitle": "Ce lien ne fonctionne plus",
+    "invalidText": "Demandez un nouveau lien d'invitation à l'entraîneur.",
+    "requestedTitle": "Demande envoyée",
+    "requestedText": "L'entraîneur de {group} reçoit une notification. Dès qu'il approuve votre demande, vous verrez le joueur dans l'app.",
+    "alreadyTitle": "Déjà lié",
+    "alreadyText": "Vous êtes déjà lié à ce joueur de {group}.",
+    "home": "Vers l'accueil"
   }
 }

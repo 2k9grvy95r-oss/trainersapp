@@ -12,6 +12,9 @@ import {
   renameGroup,
 } from "../../clubs/actions";
 import { openGroupChat } from "../../chat/actions";
+import { decideJoinRequest, resetInviteLink } from "../invite-actions";
+import QRCode from "qrcode";
+import { siteUrl } from "@/lib/site";
 
 const GROUP_KINDS = ["youth", "development", "competition", "recreational", "other"] as const;
 
@@ -46,8 +49,9 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
     .maybeSingle();
   if (!group) notFound();
 
-  const [{ data: canManage }, { data: members }, { data: trainers }] = await Promise.all([
+  const [{ data: canManage }, { data: canPlan }, { data: members }, { data: trainers }] = await Promise.all([
     supabase.rpc("can_manage_group", { p_group: id }),
+    supabase.rpc("can_plan_group", { p_group: id }),
     supabase
       .from("group_member")
       .select("player(id, first_name, last_name, ranking, birth_date, club(name))")
@@ -62,7 +66,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const trainerList = (trainers ?? []) as unknown as Trainer[];
 
   // Choices for the add forms: active club players not yet in the group, club staff who train.
-  let playerChoices: { id: string; first_name: string; last_name: string }[] = [];
+  let playerChoices: { id: string; first_name: string; last_name: string; ranking: string | null; birth_date: string | null; member_number: string | null }[] = [];
   let trainerChoices: Staff[] = [];
   let found: Found[] = [];
   const regional = !group.club_id;
@@ -98,7 +102,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
     const [{ data: clubPlayers }, { data: staff }] = await Promise.all([
       supabase
         .from("player")
-        .select("id, first_name, last_name")
+        .select("id, first_name, last_name, ranking, birth_date, member_number")
         .eq("club_id", group.club_id)
         .eq("active", true)
         .order("last_name"),
@@ -111,6 +115,26 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
     const inGroup = new Set(memberList.map((p) => p.id));
     playerChoices = (clubPlayers ?? []).filter((p) => !inGroup.has(p.id));
     trainerChoices = uniqueStaff((staff ?? []) as unknown as Staff[]);
+  }
+
+  // Invitation link + QR code, and the requests that wait for approval.
+  let invite: { url: string; qr: string; share: string } | null = null;
+  let requests: { id: string; relation: string; created_at: string; player: { first_name: string; last_name: string } | null; requester_name: string | null; requester_email: string | null }[] = [];
+  if (canPlan) {
+    const [{ data: token }, { data: reqs }] = await Promise.all([
+      supabase.rpc("group_invite_token", { p_group: id }),
+      supabase.from("join_request").select("id, relation, created_at, requester_name, requester_email, player(first_name, last_name)")
+        .eq("group_id", id).eq("status", "pending").order("created_at"),
+    ]);
+    if (token) {
+      const url = `${await siteUrl()}/join/${token}`;
+      invite = {
+        url,
+        qr: await QRCode.toString(url, { type: "svg", margin: 1, width: 200 }),
+        share: `https://wa.me/?text=${encodeURIComponent(`${t("shareText", { group: group.name })} ${url}`)}`,
+      };
+    }
+    requests = (reqs ?? []) as unknown as typeof requests;
   }
 
   const owner = (group.club ?? group.province ?? group.wing) as unknown as { name: string } | null;
@@ -248,24 +272,87 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
         {canManage &&
           !regional &&
           (playerChoices.length ? (
-            <form action={addGroupMember} className="flex gap-2">
-              {hidden}
-              <select name="player_id" required aria-label={t("players", { count: 0 })} className="input flex-1" defaultValue="">
-                <option value="" disabled>
-                  {t("choosePlayer")}
-                </option>
-                {playerChoices.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.last_name} {p.first_name}
-                  </option>
-                ))}
-              </select>
-              <button className="btn-primary">{t("add")}</button>
-            </form>
+            <details className="rounded-lg border border-slate-200 p-2" open={memberList.length === 0}>
+              <summary className="cursor-pointer text-sm font-medium text-brand">{t("tickPlayers", { count: playerChoices.length })}</summary>
+              <form action={addGroupMember} className="mt-2 flex flex-col gap-2">
+                {hidden}
+                <p className="text-xs text-slate-500">{t("tickPlayersHelp")}</p>
+                <ul className="grid max-h-96 gap-1 overflow-y-auto sm:grid-cols-2">
+                  {playerChoices.map((p) => (
+                    <li key={p.id}>
+                      <label className="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-slate-50">
+                        <input type="checkbox" name="player_id" value={p.id} />
+                        <span>
+                          {p.last_name} {p.first_name}
+                          <span className="text-xs text-slate-500">
+                            {[p.ranking, p.birth_date?.slice(0, 4), p.member_number ? "TabT" : null].filter(Boolean).length
+                              ? ` · ${[p.ranking, p.birth_date?.slice(0, 4)].filter(Boolean).join(" · ")}`
+                              : ""}
+                          </span>
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+                <button className="btn-primary self-start">{t("addTicked")}</button>
+              </form>
+            </details>
           ) : (
             <p className="text-xs text-slate-500">{t("noPlayerChoices")}</p>
           ))}
       </section>
+
+      {canPlan && requests.length > 0 && (
+        <section id="requests" className="card flex flex-col gap-2 border-amber-300 bg-amber-50">
+          <h2 className="font-semibold">{t("requests", { count: requests.length })}</h2>
+          <ul className="flex flex-col divide-y divide-amber-200">
+            {requests.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span>
+                  <strong>{r.requester_name || r.requester_email}</strong>{" "}
+                  {r.relation === "self" ? t("isPlayer") : t("isParentOf", { relation: t(`relation.${r.relation}`) })}{" "}
+                  <strong>{r.player ? `${r.player.first_name} ${r.player.last_name}` : ""}</strong>
+                  {r.requester_name && r.requester_email ? <span className="text-xs text-slate-500"> · {r.requester_email}</span> : null}
+                </span>
+                <span className="flex gap-2">
+                  <form action={decideJoinRequest}>
+                    {hidden}
+                    <input type="hidden" name="request_id" value={r.id} />
+                    <input type="hidden" name="approve" value="1" />
+                    <button className="btn-primary px-3 py-1 text-sm">{t("approve")}</button>
+                  </form>
+                  <form action={decideJoinRequest}>
+                    {hidden}
+                    <input type="hidden" name="request_id" value={r.id} />
+                    <input type="hidden" name="approve" value="0" />
+                    <button className="btn-secondary px-3 py-1 text-sm">{t("reject")}</button>
+                  </form>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {invite && (
+        <section id="invite" className="card flex flex-col gap-2">
+          <h2 className="font-semibold">{t("inviteTitle")}</h2>
+          <p className="text-sm text-slate-600">{t("inviteHelp")}</p>
+          <div className="flex flex-wrap items-start gap-4">
+            <div className="w-40 shrink-0 rounded bg-white p-1" dangerouslySetInnerHTML={{ __html: invite.qr }} />
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <input readOnly value={invite.url} aria-label={t("inviteTitle")} className="input w-full font-mono text-xs" />
+              <a href={invite.share} target="_blank" rel="noopener noreferrer" className="btn-primary self-start">
+                {t("shareWhatsapp")}
+              </a>
+              <form action={resetInviteLink}>
+                {hidden}
+                <button className="text-xs text-slate-600 underline">{t("resetLink")}</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      )}
 
       {canManage && (
         <section className="card flex flex-col gap-3">

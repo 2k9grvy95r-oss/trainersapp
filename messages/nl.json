@@ -370,7 +370,27 @@
     "searchHelp": "Je vindt hier de actieve spelers van alle clubs in deze provincie of vleugel.",
     "noResults": "Geen spelers gevonden.",
     "noRegionalTrainerChoices": "Voeg eerst provinciale trainers toe op de pagina van de provincie of vleugel om ze hier te kiezen.",
-    "chat": "Groepschat"
+    "chat": "Groepschat",
+    "tickPlayers": "Spelers aanvinken uit de clublijst ({count})",
+    "tickPlayersHelp": "Alle actieve spelers van de club, ook uit de TabT-import. Vink aan wie in deze groep hoort.",
+    "addTicked": "Aangevinkte spelers toevoegen",
+    "shareText": "Doe mee met {group} in de trainersapp:",
+    "inviteTitle": "Uitnodigingslink",
+    "inviteHelp": "Deel deze link of laat de QR-code scannen, bijvoorbeeld in de WhatsApp-groep. Spelers en ouders loggen in en zeggen wie ze zijn. Jij keurt elke aanvraag goed; niemand krijgt toegang zonder jouw akkoord.",
+    "shareWhatsapp": "Delen via WhatsApp",
+    "resetLink": "Nieuwe link maken (de oude werkt dan niet meer)",
+    "requests": "{count, plural, one {# aanvraag wacht} other {# aanvragen wachten}} op goedkeuring",
+    "isPlayer": "is speler",
+    "isParentOf": "is {relation} van",
+    "approve": "Goedkeuren",
+    "reject": "Weigeren",
+    "relation": {
+      "self": "speler",
+      "mother": "moeder",
+      "father": "vader",
+      "guardian": "voogd",
+      "other": "ouder / begeleider"
+    }
   },
   "flash": {
     "saved": "Bewaard.",
@@ -406,7 +426,8 @@
     "groupsCopied": "De groepen staan klaar in het nieuwe seizoen.",
     "nothingCopied": "Er was niets te kopiëren: die groepen bestaan al in het nieuwe seizoen.",
     "badVideo": "Dat is geen geldige YouTube- of Vimeo-link.",
-    "videoAdded": "Video toegevoegd."
+    "videoAdded": "Video toegevoegd.",
+    "linkReset": "Nieuwe link gemaakt. De oude werkt niet meer."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -717,7 +738,9 @@
       "erasure_requested": "Er is gevraagd om de gegevens van {player} te verwijderen. Bevestig dit op de clubpagina.",
       "consent_requested": "{requester} vraagt toestemming om de gegevens van {player} te bekijken.",
       "consent_expiring": "De toestemmingen voor {player} vervallen over {days} dagen. Bevestig ze opnieuw.",
-      "app_error": "Fout in de app op {path}: {message}"
+      "app_error": "Fout in de app op {path}: {message}",
+      "join_request": "{requester} vraagt toegang voor {player} in {group}.",
+      "join_approved": "Je aanvraag voor {player} ({group}) is goedgekeurd."
     }
   },
   "analysis": {
@@ -872,5 +895,26 @@
     "title": "Er ging iets mis",
     "text": "Deze pagina kon niet geladen worden. De fout is automatisch gemeld. Probeer het opnieuw.",
     "retry": "Opnieuw proberen"
+  },
+  "join": {
+    "title": "Aanmelden bij {group}",
+    "help": "Vul de gegevens van de speler in zoals de club ze kent. Een trainer of de clubverantwoordelijke keurt je aanvraag goed.",
+    "whoAreYou": "Wie ben je?",
+    "iAmPlayer": "Ik ben de speler",
+    "iAmParent": "Ik ben {relation} van de speler",
+    "firstName": "Voornaam van de speler",
+    "lastName": "Achternaam van de speler",
+    "birthYear": "Geboortejaar van de speler",
+    "send": "Aanvraag versturen",
+    "privacy": "We tonen hier geen namen van de groep. Je krijgt pas toegang na goedkeuring.",
+    "notFound": "We vonden geen speler met die gegevens in deze groep. Kijk de schrijfwijze na of vraag het aan de trainer.",
+    "error": "Er ging iets mis. Probeer het opnieuw.",
+    "invalidTitle": "Deze link werkt niet meer",
+    "invalidText": "Vraag de trainer om een nieuwe uitnodigingslink.",
+    "requestedTitle": "Aanvraag verstuurd",
+    "requestedText": "De trainer van {group} krijgt een melding. Zodra die je aanvraag goedkeurt, zie je de speler in de app.",
+    "alreadyTitle": "Al gekoppeld",
+    "alreadyText": "Je bent al gekoppeld aan deze speler van {group}.",
+    "home": "Naar de startpagina"
   }
 }

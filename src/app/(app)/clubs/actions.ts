@@ -161,10 +161,13 @@ export async function deleteGroup(formData: FormData) {
 export async function addGroupMember(formData: FormData) {
   const supabase = await client();
   const groupId = str(formData, "group_id");
-  const playerId = str(formData, "player_id");
+  // One player (search result) or several ticked in the club list.
+  const playerIds = [...new Set(formData.getAll("player_id").map(String).filter(Boolean))];
   const path = `/groups/${groupId}`;
-  if (!playerId) back(path, "missing");
-  const { error } = await supabase.from("group_member").insert({ group_id: groupId, player_id: playerId });
+  if (!playerIds.length) back(path, "missing");
+  const { error } = await supabase
+    .from("group_member")
+    .insert(playerIds.map((player_id) => ({ group_id: groupId, player_id })));
   const msg = error ? (error.code === "23505" ? "duplicate" : "error") : "saved";
   // Regional groups: keep the name search open after adding.
   const q = str(formData, "q");

@@ -849,4 +849,55 @@ select pg_temp.expect('admins notified once per new error',
 select pg_temp.expect('bad source ignored',
   (select count(*) from (select public.log_app_error('evil', 'x')) s, public.app_error where source not in ('server','client')), 0);
 
+-- Group invitation link: request by name and birth year, approved by a trainer.
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+do $$ begin
+  perform public.group_invite_token('30000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: other club trainer made an invite link';
+exception when insufficient_privilege then raise notice 'ok: other club cannot make invite link';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+create temp table invite_tok as select public.group_invite_token('30000000-0000-0000-0000-000000000001') as t;
+grant select on invite_tok to authenticated;
+select pg_temp.expect('same link on second call',
+  (select count(*) from invite_tok where t = public.group_invite_token('30000000-0000-0000-0000-000000000001')), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
+select pg_temp.expect('invite info shows group',
+  (select count(*) from public.group_invite_info((select t from invite_tok)) where group_name = 'Jeugd' and valid), 1);
+select pg_temp.expect('wrong birth year not found',
+  (select (public.request_group_join((select t from invite_tok), 'Kind', 'Minder', 2010, 'father') = 'not_found')::int), 1);
+select pg_temp.expect('unknown name not found',
+  (select (public.request_group_join((select t from invite_tok), 'Niet', 'Bestaand', 2013, 'father') = 'not_found')::int), 1);
+select pg_temp.expect('request made',
+  (select (public.request_group_join((select t from invite_tok), ' kind', 'MINDER ', 2014, 'father') = 'requested')::int), 1);
+select pg_temp.expect('requester sees own request', (select count(*) from public.join_request), 1);
+reset role;
+select pg_temp.expect('trainer notified of request',
+  (select count(*) from public.notification where kind = 'join_request' and user_id = '00000000-0000-0000-0000-000000000002'), 1);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+do $$ begin
+  perform public.decide_join_request((select id from public.join_request limit 1), true);
+  raise exception 'FAILED: other club decided a request';
+exception when insufficient_privilege then raise notice 'ok: other club cannot decide';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select public.decide_join_request((select id from public.join_request where status = 'pending' limit 1), true);
+reset role;
+select pg_temp.expect('approved: parent link made',
+  (select count(*) from public.parent_child where parent_id = '00000000-0000-0000-0000-000000000008'
+     and player_id = '20000000-0000-0000-0000-000000000001'), 1);
+select pg_temp.expect('approved: guardian record made',
+  (select count(*) from public.guardian where user_id = '00000000-0000-0000-0000-000000000008'), 1);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select public.group_invite_token('30000000-0000-0000-0000-000000000001', true);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
+select pg_temp.expect('old link stops after reset',
+  (select (public.request_group_join((select t from invite_tok), 'Kind', 'Minder', 2014, 'father') = 'invalid_link')::int), 1);
+reset role;
+
 \echo 'All access tests passed.'

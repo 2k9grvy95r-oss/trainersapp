@@ -13,6 +13,10 @@ function target(n: Note) {
       return `/matches/${p.event_id}`;
     case "training_cancelled":
       return "/trainings";
+    case "join_request":
+      return `/groups/${p.group_id}#requests`;
+    case "join_approved":
+      return "/";
     case "app_error":
       return "/admin#errors";
     case "erasure_requested":
@@ -34,7 +38,7 @@ export default async function NotificationsPage() {
 
   const text = (n: Note) => {
     const p = n.payload;
-    const known = ["absence", "selected", "training_cancelled", "erasure_requested", "consent_requested", "consent_expiring", "app_error"];
+    const known = ["absence", "selected", "training_cancelled", "erasure_requested", "consent_requested", "consent_expiring", "app_error", "join_request", "join_approved"];
     if (!known.includes(n.kind)) return n.kind;
     return t(`kind.${n.kind}`, {
       player: String(p.player ?? ""),

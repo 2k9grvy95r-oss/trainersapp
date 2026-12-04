@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { JOIN_COOKIE, JOIN_TOKEN_RE } from "@/lib/join";
 import { createClient } from "@/lib/supabase/server";
 import { siteUrl } from "@/lib/site";
 
@@ -33,5 +35,8 @@ export async function signInWithPassword(_prev: LoginState, formData: FormData):
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { status: "error", message: error.message };
-  redirect("/");
+  const store = await cookies();
+  const join = store.get(JOIN_COOKIE)?.value;
+  if (join) store.delete(JOIN_COOKIE);
+  redirect(join && JOIN_TOKEN_RE.test(join) ? `/join/${join}` : "/");
 }
