@@ -370,7 +370,27 @@
     "searchHelp": "You find the active players of all clubs in this province or wing here.",
     "noResults": "No players found.",
     "noRegionalTrainerChoices": "First add provincial trainers on the province or wing page to choose them here.",
-    "chat": "Group chat"
+    "chat": "Group chat",
+    "tickPlayers": "Tick players from the club list ({count})",
+    "tickPlayersHelp": "All active players of the club, also from the TabT import. Tick who belongs in this group.",
+    "addTicked": "Add ticked players",
+    "shareText": "Join {group} in the trainers app:",
+    "inviteTitle": "Invitation link",
+    "inviteHelp": "Share this link or let people scan the QR code, for example in the WhatsApp group. Players and parents log in and say who they are. You approve each request; nobody gets access without your approval.",
+    "shareWhatsapp": "Share via WhatsApp",
+    "resetLink": "Make a new link (the old one stops working)",
+    "requests": "{count, plural, one {# request waits} other {# requests wait}} for approval",
+    "isPlayer": "is the player",
+    "isParentOf": "is the {relation} of",
+    "approve": "Approve",
+    "reject": "Reject",
+    "relation": {
+      "self": "player",
+      "mother": "mother",
+      "father": "father",
+      "guardian": "guardian",
+      "other": "parent / carer"
+    }
   },
   "flash": {
     "saved": "Saved.",
@@ -406,7 +426,8 @@
     "groupsCopied": "The groups are ready in the new season.",
     "nothingCopied": "Nothing to copy: those groups already exist in the new season.",
     "badVideo": "That is not a valid YouTube or Vimeo link.",
-    "videoAdded": "Video added."
+    "videoAdded": "Video added.",
+    "linkReset": "New link made. The old one no longer works."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -717,7 +738,9 @@
       "erasure_requested": "Erasure of {player}’s data was requested. Confirm it on the club page.",
       "consent_requested": "{requester} asks consent to view {player}’s details.",
       "consent_expiring": "The consents for {player} expire in {days} days. Please confirm them again.",
-      "app_error": "App error on {path}: {message}"
+      "app_error": "App error on {path}: {message}",
+      "join_request": "{requester} asks access for {player} in {group}.",
+      "join_approved": "Your request for {player} ({group}) was approved."
     }
   },
   "analysis": {
@@ -872,5 +895,26 @@
     "title": "Something went wrong",
     "text": "This page could not be loaded. The error has been reported automatically. Please try again.",
     "retry": "Try again"
+  },
+  "join": {
+    "title": "Join {group}",
+    "help": "Fill in the player's details as the club knows them. A trainer or the club manager approves your request.",
+    "whoAreYou": "Who are you?",
+    "iAmPlayer": "I am the player",
+    "iAmParent": "I am the player's {relation}",
+    "firstName": "Player's first name",
+    "lastName": "Player's last name",
+    "birthYear": "Player's birth year",
+    "send": "Send request",
+    "privacy": "No names of the group are shown here. You get access only after approval.",
+    "notFound": "No player with these details in this group. Check the spelling or ask the trainer.",
+    "error": "Something went wrong. Please try again.",
+    "invalidTitle": "This link no longer works",
+    "invalidText": "Ask the trainer for a new invitation link.",
+    "requestedTitle": "Request sent",
+    "requestedText": "The trainer of {group} gets a notification. Once they approve, you will see the player in the app.",
+    "alreadyTitle": "Already linked",
+    "alreadyText": "You are already linked to this player of {group}.",
+    "home": "Go to the home page"
   }
 }

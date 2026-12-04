@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { JOIN_COOKIE, JOIN_TOKEN_RE } from "@/lib/join";
 
 // Sign-in links land here.
 // - token_hash + type: works in any browser (also when the mail app opens the link
@@ -28,8 +29,12 @@ export async function GET(request: NextRequest) {
   }
 
   if (!error) {
-    target.pathname = "/";
-    return NextResponse.redirect(target);
+    // Came in through a group invitation link: go back to it.
+    const join = request.cookies.get(JOIN_COOKIE)?.value;
+    target.pathname = join && JOIN_TOKEN_RE.test(join) ? `/join/${join}` : "/";
+    const res = NextResponse.redirect(target);
+    if (join) res.cookies.delete(JOIN_COOKIE);
+    return res;
   }
   console.error("auth callback failed:", error);
   target.pathname = "/login";

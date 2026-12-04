@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { normalizeSupabaseUrl } from "@/lib/env";
+import { JOIN_COOKIE } from "@/lib/join";
 
 const PUBLIC_PATHS = ["/login", "/auth", "/consent", "/cal/", "/api/error"];
 
@@ -33,7 +34,11 @@ export async function proxy(request: NextRequest) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
     login.search = "";
-    return NextResponse.redirect(login);
+    const redirect = NextResponse.redirect(login);
+    // Invitation link: remember it, so the person lands back on it after logging in.
+    const join = path.match(/^\/join\/([0-9a-f]{32,128})$/);
+    if (join) redirect.cookies.set(JOIN_COOKIE, join[1], { httpOnly: true, sameSite: "lax", secure: true, maxAge: 60 * 60 * 24, path: "/" });
+    return redirect;
   }
   return response;
 }
