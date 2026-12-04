@@ -34,6 +34,9 @@ export default async function PrintTrainingPage({ params }: PageProps<"/training
   const baseDrawing = new Map((bases ?? []).map((b) => [b.id as string, b.drawing_path as string | null]));
 
   // One box per exercise; warm-up, cool-down and blocks without cards get one box of their own.
+  // Only the table drawings (crop/), not the whole card with number and variations; warm-ups keep the full sheet.
+  const cropped = (type: string, path: string | null | undefined) =>
+    drawingUrl(path && type !== "warmup" ? `crop/${path}` : path);
   type Box = { key: string; title: string; minutes: string; lines: string[]; drawing: string | null; rot: string | null };
   const boxes: Box[] = [];
   let round = 0;
@@ -60,7 +63,7 @@ export default async function PrintTrainingPage({ params }: PageProps<"/training
         title: `${t("exercise")} ${e.label}${e.execution ? ` (${e.execution})` : ""}${b.goal ? ` · ${te(`blockGoal.${b.goal}`)}` : ""}`,
         minutes: i === 0 ? `${b.name} · ${minutes}` : b.name,
         lines: [...ex.lines.slice(0, 4), ...(i === 0 ? free : [])],
-        drawing: drawingUrl(ex.drawing_path ?? (ex.base_exercise_id ? baseDrawing.get(ex.base_exercise_id) : null)),
+        drawing: cropped(ex.card_type, ex.drawing_path ?? (ex.base_exercise_id ? baseDrawing.get(ex.base_exercise_id) : null)),
         rot: r
           ? r.perTable.map((pair, k) => `${k + 1}: ${pair.join("–")}`).join("  ") + (r.waiting.length ? `  · ${r.waiting.join(", ")}` : "")
           : null,
@@ -116,7 +119,7 @@ export default async function PrintTrainingPage({ params }: PageProps<"/training
             {boxes.map((box, i) => (
               <div
                 key={box.key}
-                className={`flex min-h-[52mm] break-inside-avoid gap-2 border-black p-2 ${(i + 1) % 3 ? "border-r" : ""} ${
+                className={`flex min-h-[52mm] min-w-0 break-inside-avoid flex-col gap-2 border-black p-2 ${(i + 1) % 3 ? "border-r" : ""} ${
                   i < boxes.length - (boxes.length % 3 || 3) ? "border-b" : ""
                 }`}
               >
@@ -134,7 +137,7 @@ export default async function PrintTrainingPage({ params }: PageProps<"/training
                 </div>
                 {box.drawing && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={box.drawing} alt="" className="h-[44mm] w-auto self-start object-contain" />
+                  <img src={box.drawing} alt="" className="max-h-[40mm] w-full object-contain" />
                 )}
               </div>
             ))}
