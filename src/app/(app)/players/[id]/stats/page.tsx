@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { readPeriod } from "@/lib/period";
-import { winPct, type MatchStats, type WL } from "@/lib/match-stats";
+import { scoreRows, winPct, type MatchStats, type WL } from "@/lib/match-stats";
 import { PeriodForm } from "@/components/period-form";
 
 function Row({ label, x, max, sub }: { label: React.ReactNode; x: WL; max: number; sub?: string }) {
@@ -80,6 +80,32 @@ export default async function PlayerStatsPage({ params, searchParams }: PageProp
       </section>
 
       {!s.played && <p className="card text-sm text-slate-600">{t("none")}</p>}
+
+      {s.scores.length > 0 && (
+        <section className="card flex flex-col gap-2">
+          <h2 className="font-semibold">{t("scores")}</h2>
+          <div className="grid grid-cols-2 gap-4">
+            {[true, false].map((won) => {
+              const rows = scoreRows(s).filter((r) => r.won === won);
+              const max = Math.max(1, ...scoreRows(s).map((r) => r.count));
+              return (
+                <ul key={String(won)} className="flex flex-col gap-1.5">
+                  <li className={`text-xs font-bold uppercase ${won ? "text-emerald-700" : "text-red-700"}`}>{won ? t("wonWith") : t("lostWith")}</li>
+                  {rows.map((r) => (
+                    <li key={r.score} className="grid grid-cols-[2.5rem_1fr_2rem] items-center gap-2 text-sm">
+                      <span className="font-mono font-semibold">{r.score}</span>
+                      <span className="h-3 rounded-full bg-slate-100">
+                        <span className={`block h-3 rounded-full ${won ? "bg-emerald-500" : "bg-red-400"}`} style={{ width: `${(100 * r.count) / max}%` }} />
+                      </span>
+                      <span className="text-right font-semibold tabular-nums">{r.count}</span>
+                    </li>
+                  ))}
+                </ul>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {s.per_ranking.length > 0 && (
         <section className="card flex flex-col gap-2">

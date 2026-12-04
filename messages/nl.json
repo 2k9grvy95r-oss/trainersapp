@@ -1137,7 +1137,8 @@
     "vsEqual": "vs gelijk",
     "vsWeaker": "vs zwakker",
     "allStats": "Volledige statistiek",
-    "noMatches": "Nog geen matchen dit seizoen."
+    "noMatches": "Nog geen matchen dit seizoen.",
+    "setScores": "Uitslag in sets"
   },
   "clubRequest": {
     "back": "Meer",
@@ -1314,6 +1315,9 @@
     "setsTitle": "Sets",
     "closeLine": "{won} van {total} nipte sets gewonnen (2 punten verschil)",
     "bestWins": "Beste overwinningen",
-    "opponents": "Vaakst gespeelde tegenstanders"
+    "opponents": "Vaakst gespeelde tegenstanders",
+    "scores": "Uitslagen in sets",
+    "wonWith": "Gewonnen met",
+    "lostWith": "Verloren met"
   }
 }

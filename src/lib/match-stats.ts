@@ -10,6 +10,7 @@ export type MatchStats = {
   close_sets: number;
   close_won: number;
   deciding: WL;
+  scores: { score: string; won: boolean; count: number }[];
   per_ranking: ({ ranking: string } & WL)[];
   strength: { stronger: WL; equal: WL; weaker: WL } | null;
   home_away: { home: WL; away: WL } | null;
@@ -20,3 +21,12 @@ export type MatchStats = {
 };
 
 export const winPct = (x: WL | null | undefined) => (x && x.played ? Math.round((100 * x.won) / x.played) : null);
+
+// Standard best-of-five scores first (3-0 .. 0-3), then any other score that occurs (e.g. 2-1).
+export function scoreRows(s: MatchStats) {
+  const std: [string, boolean][] = [["3-0", true], ["3-1", true], ["3-2", true], ["2-3", false], ["1-3", false], ["0-3", false]];
+  const count = (score: string, won: boolean) => s.scores.filter((x) => x.score === score && x.won === won).reduce((n, x) => n + x.count, 0);
+  const rows = std.map(([score, won]) => ({ score, won, count: count(score, won) }));
+  const extra = s.scores.filter((x) => !std.some(([sc, w]) => sc === x.score && w === x.won));
+  return [...rows, ...extra];
+}
