@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { CardBadge } from "@/components/card-badge";
 import { TrainingParams } from "@/components/training-params";
+import { OfflineReady } from "@/components/offline-ready";
 import { focusName } from "@/components/player-analysis";
 import { CARD_TYPES, exerciseLabel, withTranslations, type ExerciseRow } from "@/lib/exercises";
 import { EXECUTION_FORMS, guideTips, periodMix, type Period } from "@/lib/guide";
@@ -144,6 +145,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
           <Link href={`/trainings/${id}/print`} className="btn-secondary">
             {t("print")}
           </Link>
+          <OfflineReady trainingId={id} />
           {canEdit && (
             <Link href={`/trainings/${id}/evaluate`} className="btn-secondary">
               {t("evaluate")}
@@ -423,7 +425,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
                 <form action={addExercise} className="flex gap-2">
                   {hidden}
                   <input type="hidden" name="block_id" value={b.id} />
-                  <input name="free_text" placeholder={t("freeText")} aria-label={t("freeText")} className="input flex-1" />
+                  <input name="free_text" placeholder={t("freeText")} aria-label={t("freeText")} className="input min-w-0 flex-1" />
                   <button className="btn-secondary">{t("add")}</button>
                 </form>
                 <details className="text-sm">

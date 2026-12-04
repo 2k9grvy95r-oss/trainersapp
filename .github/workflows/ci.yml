@@ -38,3 +38,58 @@ jobs:
         run: supabase/tests/run.sh
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+
+  # G6: a robot clicks through the main screens on a phone-sized browser, against a
+  # local Supabase stack (no production data involved).
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: npm ci
+      - name: Start local Supabase (applies all migrations)
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+      - name: Test data
+        run: |
+          supabase status -o env > /tmp/sb.env
+          . /tmp/sb.env
+          pip install -r scripts/import/requirements.txt
+          python -I scripts/import/import_exercises.py data/oefenkaarten.xlsx --out build/import --database-url "$DB_URL"
+          SUPABASE_URL="$API_URL" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" node e2e/seed.mjs
+          echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "SUPABASE_ANON_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: Start the app
+        run: |
+          nohup npx next start -p 3100 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/login && exit 0; sleep 1; done
+          cat /tmp/next.log; exit 1
+      - run: npx playwright install --with-deps chromium
+      - name: Screen tests
+        run: npx playwright test --trace off
+        env:
+          E2E_BASE_URL: http://localhost:3100
+      - name: Errors logged by the app during the tests
+        if: always()
+        run: |
+          . /tmp/sb.env
+          psql "$DB_URL" -c "select source, path, count, left(message, 200) from public.app_error" || true
+          tail -50 /tmp/next.log || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: screen-test-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

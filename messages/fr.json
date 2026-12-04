@@ -933,5 +933,16 @@
     "previous": "Précédent",
     "next": "Suivant",
     "page": "Page {page} sur {pages}"
+  },
+  "offline": {
+    "prepare": "Prêt hors ligne",
+    "preparing": "En cours…",
+    "ready": "Sur votre téléphone",
+    "failed": "Échec, réessayez",
+    "saved": "Enregistré.",
+    "queued": "Pas de connexion : enregistré sur votre téléphone. Envoi dès que la connexion revient.",
+    "waiting": "{count, plural, one {# formulaire attend} other {# formulaires attendent}} la connexion.",
+    "synced": "{count, plural, one {# formulaire envoyé} other {# formulaires envoyés}}.",
+    "error": "Non enregistré : vous n'avez (plus) accès."
   }
 }

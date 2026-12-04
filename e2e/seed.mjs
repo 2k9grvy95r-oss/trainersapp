@@ -1,0 +1,57 @@
+// Test data for the screen tests, on a local Supabase stack (supabase start).
+// Uses the service role, so it bypasses the access rules. Never run against production.
+import { createClient } from "@supabase/supabase-js";
+
+const url = process.env.SUPABASE_URL;
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!url || !key || !/127\.0\.0\.1|localhost/.test(url)) {
+  throw new Error("seed.mjs only runs against a local Supabase (SUPABASE_URL on localhost).");
+}
+const db = createClient(url, key, { auth: { persistSession: false } });
+export const PASSWORD = "Test-wachtwoord-123";
+
+async function user(email, fullName) {
+  const { data, error } = await db.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
+  if (error && !/already/.test(error.message)) throw error;
+  const id = data?.user?.id ?? (await db.from("profile").select("id").eq("email", email).single()).data.id;
+  await db.from("profile").update({ full_name: fullName }).eq("id", id);
+  return id;
+}
+const must = ({ data, error }) => {
+  if (error) throw error;
+  return data;
+};
+
+const admin = await user("admin@e2e.test", "Admin Test");
+const trainer = await user("trainer@e2e.test", "Tina Trainer");
+must(await db.from("profile").update({ is_admin: true }).eq("id", admin).select());
+
+const province = must(await db.from("province").select("id").eq("code", "LIM").single());
+const season = must(await db.from("season").select("id").eq("is_current", true).single());
+let club = (await db.from("club").select("id").eq("name", "TTC E2E").maybeSingle()).data;
+if (!club) club = must(await db.from("club").insert({ name: "TTC E2E", province_id: province.id }).select("id").single());
+const hasRole = (await db.from("role_assignment").select("user_id").eq("user_id", trainer).eq("club_id", club.id)).data?.length;
+if (!hasRole) must(await db.from("role_assignment").insert({ user_id: trainer, role: "head_trainer", club_id: club.id }).select());
+
+let group = (await db.from("training_group").select("id").eq("name", "Jeugd A").eq("club_id", club.id).maybeSingle()).data;
+if (!group) group = must(await db.from("training_group").insert({ name: "Jeugd A", kind: "youth", club_id: club.id, season_id: season.id }).select("id").single());
+await db.from("group_trainer").upsert([{ group_id: group.id, user_id: trainer }], { ignoreDuplicates: true });
+
+const names = [["Lien", "Peeters", "2012-03-01"], ["Arne", "Janssens", "2011-07-15"], ["Mila", "Maes", "2013-11-30"], ["Tom", "Claes", "2010-01-20"]];
+for (const [first, last, birth] of names) {
+  let p = (await db.from("player").select("id").eq("first_name", first).eq("last_name", last).maybeSingle()).data;
+  if (!p) p = must(await db.from("player").insert({ first_name: first, last_name: last, birth_date: birth, club_id: club.id, ranking: "E2" }).select("id").single());
+  await db.from("group_member").upsert([{ group_id: group.id, player_id: p.id }], { ignoreDuplicates: true });
+}
+// One planned training, so tests that open a training do not depend on test order.
+const hasTraining = (await db.from("training").select("id").eq("group_id", group.id).limit(1)).data?.length;
+if (!hasTraining) {
+  const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const [training] = must(await db.from("training").insert({ group_id: group.id, trainer_id: trainer, created_by: trainer, date, duration_min: 90 }).select("id"));
+  must(await db.from("training_block").insert([
+    { training_id: training.id, position: 1, name: "Opwarming", start_min: 0, end_min: 15 },
+    { training_id: training.id, position: 2, name: "Techniek", start_min: 15, end_min: 60 },
+    { training_id: training.id, position: 3, name: "Wedstrijd", start_min: 60, end_min: 90 },
+  ]).select());
+}
+console.log("Seed klaar:", { club: club.id, group: group.id });

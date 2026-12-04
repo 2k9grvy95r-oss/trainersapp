@@ -933,5 +933,16 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {page} of {pages}"
+  },
+  "offline": {
+    "prepare": "Ready for offline",
+    "preparing": "Working…",
+    "ready": "Saved on your phone",
+    "failed": "Failed, try again",
+    "saved": "Saved.",
+    "queued": "No connection: saved on your phone. It is sent as soon as there is a connection.",
+    "waiting": "{count, plural, one {# form waits} other {# forms wait}} for a connection.",
+    "synced": "{count, plural, one {# form} other {# forms}} sent.",
+    "error": "Not saved: you have no access (any more)."
   }
 }
