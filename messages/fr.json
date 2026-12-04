@@ -390,7 +390,8 @@
     "copyGroups": "Transférer les groupes vers une nouvelle saison",
     "copyGroupsHelp": "Crée les mêmes groupes dans la saison choisie, avec les mêmes entraîneurs. Les groupes qui y existent déjà sont ignorés.",
     "copyMembers": "Reprendre aussi les joueurs",
-    "copyGroupsButton": "Transférer"
+    "copyGroupsButton": "Transférer",
+    "report": "Rapport du club"
   },
   "group": {
     "back": "Groupes",
@@ -1165,5 +1166,38 @@
     "wentWell": "Ce qui a bien marché",
     "workPoints": "Points à travailler",
     "coachReport": "Rapport du coach"
+  },
+  "clubReport": {
+    "title": "Rapport du club",
+    "given": "Entraînements donnés",
+    "cancelledN": "{n} annulés",
+    "groups": "Groupes",
+    "players": "Joueurs",
+    "attention": "Attention",
+    "lowAttendance": "{name} : {pct}% de présence ({n} sur {total})",
+    "perGroup": "Par groupe",
+    "group": "Groupe",
+    "trainers": "Entraîneurs",
+    "perTrainer": "Comparer les entraîneurs",
+    "trainer": "Entraîneur",
+    "evaluated": "Évalués",
+    "evaluatedHelp": "Part des entraînements donnés avec une évaluation (ce qui a bien marché, la prochaine fois)",
+    "rated": "Notés",
+    "ratedHelp": "Part des entraînements donnés où les joueurs ont reçu des étoiles",
+    "trainerHelp": "Entraînements donnés, combien ont été évalués et notés, la présence et la moyenne des étoiles des joueurs.",
+    "noTrainings": "Pas d'entraînements pendant cette période.",
+    "perPlayer": "Par joueur",
+    "player": "Joueur",
+    "attended": "Présent",
+    "matchesShort": "Matchs",
+    "excel": "Excel",
+    "cancelled": "Annulés",
+    "attendancePct": "Présence %",
+    "avgStars": "Moyenne des étoiles",
+    "birthYear": "Année de naissance",
+    "ranking": "Classement",
+    "trainings": "Entraînements",
+    "matchesPlayed": "Matchs joués",
+    "matchesWon": "Matchs gagnés"
   }
 }

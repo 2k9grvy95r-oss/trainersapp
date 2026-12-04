@@ -44,6 +44,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
     .maybeSingle();
   if (!club) notFound();
 
+  const { data: canReport } = await supabase.rpc("can_view_club_report", { p_club: id });
   const { data: canManage } = await supabase.rpc("can_assign_role", {
     p_role: "trainer",
     p_federation: null,
@@ -82,11 +83,18 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">{club.name}</h1>
-        <p className="text-sm text-slate-600">
-          {[province?.name, club.city, club.tabt_code].filter(Boolean).join(" · ")}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold">{club.name}</h1>
+          <p className="text-sm text-slate-600">
+            {[province?.name, club.city, club.tabt_code].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+        {canReport && (
+          <Link href={`/clubs/${id}/report`} className="btn-secondary">
+            📊 {t("report")}
+          </Link>
+        )}
       </div>
       <Flash msg={msg} />
 

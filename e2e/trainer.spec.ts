@@ -101,6 +101,21 @@ test("seizoensoverzicht en matchrapport openen", async ({ page }) => {
   await expect(page.getByText("11-8 9-11 11-6 11-4")).toBeVisible();
 });
 
+test("clubrapport openen en exporteren", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.goto("/groups");
+  await page.getByRole("link", { name: /Jeugd A/ }).first().click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+  await page.goto((await page.getByRole("link", { name: "← TTC E2E" }).getAttribute("href"))!);
+  await page.getByRole("link", { name: /Clubrapport/ }).click();
+  await expect(page.getByRole("heading", { name: "Clubrapport: TTC E2E" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Trainers vergelijken" })).toBeVisible();
+  const href = await page.getByRole("link", { name: /Excel/ }).last().getAttribute("href");
+  const res = await page.request.get(href!);
+  expect(res.headers()["content-type"]).toContain("text/csv");
+  expect(await res.text()).toContain("Peeters Lien");
+});
+
 test("leidraad en oefenkaart openen", async ({ page }) => {
   await login(page, "trainer@e2e.test");
   await page.goto("/guide");

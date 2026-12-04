@@ -390,7 +390,8 @@
     "copyGroups": "Carry groups over to a new season",
     "copyGroupsHelp": "Creates the same groups in the chosen season, with the same trainers. Groups that already exist there are skipped.",
     "copyMembers": "Bring the players too",
-    "copyGroupsButton": "Carry over"
+    "copyGroupsButton": "Carry over",
+    "report": "Club report"
   },
   "group": {
     "back": "Groups",
@@ -1165,5 +1166,38 @@
     "wentWell": "What went well",
     "workPoints": "Work points",
     "coachReport": "Coach report"
+  },
+  "clubReport": {
+    "title": "Club report",
+    "given": "Trainings given",
+    "cancelledN": "{n} cancelled",
+    "groups": "Groups",
+    "players": "Players",
+    "attention": "Attention",
+    "lowAttendance": "{name}: {pct}% attendance ({n} of {total})",
+    "perGroup": "Per group",
+    "group": "Group",
+    "trainers": "Trainers",
+    "perTrainer": "Compare trainers",
+    "trainer": "Trainer",
+    "evaluated": "Evaluated",
+    "evaluatedHelp": "Share of given trainings with an evaluation (what went well, next time)",
+    "rated": "Rated",
+    "ratedHelp": "Share of given trainings in which players got stars",
+    "trainerHelp": "Trainings given, how many were evaluated and rated, attendance and the players' average stars.",
+    "noTrainings": "No trainings in this period.",
+    "perPlayer": "Per player",
+    "player": "Player",
+    "attended": "Present",
+    "matchesShort": "Matches",
+    "excel": "Excel",
+    "cancelled": "Cancelled",
+    "attendancePct": "Attendance %",
+    "avgStars": "Average stars",
+    "birthYear": "Birth year",
+    "ranking": "Ranking",
+    "trainings": "Trainings",
+    "matchesPlayed": "Matches played",
+    "matchesWon": "Matches won"
   }
 }
