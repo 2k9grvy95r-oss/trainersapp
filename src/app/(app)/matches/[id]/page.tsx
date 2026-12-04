@@ -82,7 +82,12 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
         <Link href="/matches" className="text-sm text-brand hover:underline">
           ← {t("title")}
         </Link>
-        <h1 className="text-2xl font-bold">{event.name}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-bold">{event.name}</h1>
+          <Link href={`/matches/${id}/report`} className="btn-secondary">
+            {t("matchReport")}
+          </Link>
+        </div>
         <p className="text-slate-600">
           {t(`kind.${event.kind}`)} · {format.dateTime(new Date(event.date), { dateStyle: "full" })}
           {event.start_time ? ` · ${String(event.start_time).slice(0, 5)}` : ""}

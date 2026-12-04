@@ -781,7 +781,9 @@
     "noTabtDetails": "Pas encore de parties : TabT n’a pas encore les détails, ou aucun login TabT n’est configuré.",
     "reviewTitle": "Évaluation globale",
     "reviewHelp": "Une évaluation de tout le tournoi par joueur, en plus des étoiles par match.",
-    "reportPlaceholder": "Rapport général"
+    "reportPlaceholder": "Rapport général",
+    "seasonReport": "📊 Aperçu de la saison",
+    "matchReport": "📄 Rapport de match"
   },
   "notifications": {
     "title": "Notifications",
@@ -1137,5 +1139,31 @@
     "noTrainings": "Aucun entraînement pendant cette période.",
     "exercises": "Exercices utilisés",
     "usedTimes": "utilisé {n}×"
+  },
+  "interclubReport": {
+    "title": "Aperçu de la saison",
+    "days": "Journées",
+    "games": "Matchs",
+    "won": "Gagnés",
+    "winPct": "% victoires",
+    "teams": "Équipes",
+    "teamLine": "{events} rencontres, {won} matchs gagnés sur {played}",
+    "players": "Joueurs",
+    "player": "Joueur",
+    "result": "V/J",
+    "starsHelp": "Les chiffres par aspect sont la moyenne des étoiles du coach.",
+    "matchDays": "Journées",
+    "dayLine": "{won}/{played} gagnés · {rated} évalués"
+  },
+  "matchReport": {
+    "title": "Rapport de match",
+    "players": "Joueurs",
+    "games": "Matchs gagnés",
+    "winPct": "% victoires",
+    "empty": "Pas encore de matchs ni d'évaluations pour cette journée.",
+    "trainersOnly": "Visible uniquement pour les entraîneurs",
+    "wentWell": "Ce qui a bien marché",
+    "workPoints": "Points à travailler",
+    "coachReport": "Rapport du coach"
   }
 }

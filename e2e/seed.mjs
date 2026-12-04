@@ -56,4 +56,13 @@ if (!hasTraining) {
     { training_id: training.id, position: 3, name: "Wedstrijd", start_min: 60, end_min: 90 },
   ]).select());
 }
+// One tournament day with a game, for the match reports.
+const hasEvent = (await db.from("event").select("id").eq("club_id", club.id).eq("name", "E2E Tornooi").limit(1)).data?.length;
+if (!hasEvent) {
+  const date = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const lien = must(await db.from("player").select("id").eq("first_name", "Lien").eq("last_name", "Peeters").single());
+  const event = must(await db.from("event").insert({ club_id: club.id, kind: "tournament", name: "E2E Tornooi", date, created_by: trainer }).select("id").single());
+  must(await db.from("event_player").insert({ event_id: event.id, player_id: lien.id }).select());
+  must(await db.from("match").insert({ event_id: event.id, player_id: lien.id, opponent_name: "Tegenstander", sets: ["11-8", "9-11", "11-6", "11-4"], won: true }).select());
+}
 console.log("Seed klaar:", { club: club.id, group: group.id });

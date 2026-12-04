@@ -781,7 +781,9 @@
     "noTabtDetails": "Nog geen partijen: TabT heeft de details nog niet, of er is nog geen TabT-login ingesteld.",
     "reviewTitle": "Totaalbeoordeling",
     "reviewHelp": "Een beoordeling van het hele tornooi per speler, bovenop de sterren per wedstrijd.",
-    "reportPlaceholder": "Algemeen verslag"
+    "reportPlaceholder": "Algemeen verslag",
+    "seasonReport": "📊 Seizoensoverzicht",
+    "matchReport": "📄 Matchrapport"
   },
   "notifications": {
     "title": "Meldingen",
@@ -1137,5 +1139,31 @@
     "noTrainings": "Geen trainingen in deze periode.",
     "exercises": "Gebruikte oefeningen",
     "usedTimes": "{n}× gebruikt"
+  },
+  "interclubReport": {
+    "title": "Seizoensoverzicht",
+    "days": "Wedstrijddagen",
+    "games": "Partijen",
+    "won": "Gewonnen",
+    "winPct": "Winst %",
+    "teams": "Ploegen",
+    "teamLine": "{events} ontmoetingen, {won} van {played} partijen gewonnen",
+    "players": "Spelers",
+    "player": "Speler",
+    "result": "W/P",
+    "starsHelp": "Cijfers per onderdeel zijn de gemiddelde sterren van de coach.",
+    "matchDays": "Wedstrijddagen",
+    "dayLine": "{won}/{played} gewonnen · {rated} beoordeeld"
+  },
+  "matchReport": {
+    "title": "Matchrapport",
+    "players": "Spelers",
+    "games": "Partijen gewonnen",
+    "winPct": "Winst %",
+    "empty": "Nog geen partijen of beoordelingen voor deze dag.",
+    "trainersOnly": "Enkel zichtbaar voor trainers",
+    "wentWell": "Wat ging goed",
+    "workPoints": "Werkpunten",
+    "coachReport": "Verslag coach"
   }
 }
