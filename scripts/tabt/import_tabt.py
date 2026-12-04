@@ -566,17 +566,24 @@ def sync_opponents(cur, api, season, club_ids: list, report: Report):
                     idx = get(p, "UniqueIndex")
                     if not idx or get(p, "IsForfeited"):
                         continue
-                    entry = roster.setdefault(str(idx), [player_name(p), get(p, "Ranking"), 0])
+                    entry = roster.setdefault(str(idx), [player_name(p), get(p, "Ranking"), 0, []])
                     entry[2] += 1
+                    entry[3].append(str(get(e, "Date") or ""))
     for event_id, d, team in upcoming:
         roster = teams.get((d, (team or "").strip()))
         if roster is None:
             continue
+        # The line-up is only known just before the match: the team's last 3 match days
+        # tell best who will probably play.
+        days = sorted({day for (_, _, _, dates) in roster.values() for day in dates if day}, reverse=True)[:3]
         cur.execute("delete from public.event_opponent where event_id = %s", (event_id,))
-        for member, (name, ranking, n) in roster.items():
+        for member, (name, ranking, n, dates) in roster.items():
+            recent = sum(1 for day in dates if day in days)
+            last = max((day for day in dates if day), default=None)
             cur.execute(
-                "insert into public.event_opponent (event_id, member, name, ranking, appearances) values (%s, %s, %s, %s, %s)",
-                (event_id, member, name, ranking, n),
+                "insert into public.event_opponent (event_id, member, name, ranking, appearances, recent, last_date) "
+                "values (%s, %s, %s, %s, %s, %s, %s)",
+                (event_id, member, name, ranking, n, recent, last),
             )
             report.opponent_players += 1
         report.opponent_events += 1

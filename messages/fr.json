@@ -1422,7 +1422,8 @@
     "overview": "Disponibilité des joueurs",
     "noAnswer": "Pas de réponse",
     "nobody": "Personne n'a encore répondu. Joueurs et parents répondent sur leur écran d'accueil.",
-    "overviewHelp": "Les joueurs qui ont joué dans cette équipe cette saison, plus tous ceux qui ont répondu. Un « Non » envoie une notification au coach."
+    "overviewHelp": "Les joueurs qui ont joué dans cette équipe cette saison, plus tous ceux qui ont répondu. Un « Non » envoie une notification au coach.",
+    "saveNote": "Enregistrer"
   },
   "rankingHistory": {
     "title": "Classement par saison",
@@ -1480,6 +1481,9 @@
     "noOpponents": "Les compositions de l'adversaire sont reprises de TabT pendant la nuit, pour les rencontres dans les 3 semaines.",
     "appearances": "{n} fois aligné",
     "neverPlayed": "N'a encore jamais joué contre nos joueurs.",
-    "source": "Joueurs alignés cette saison par l'équipe adverse (TabT) et les résultats entre eux."
+    "source": "Joueurs alignés cette saison par l'équipe adverse (TabT) et les résultats entre eux.",
+    "likely": "probable",
+    "recent": "{n} des 3 dernières journées",
+    "likelyHelp": "La composition n'est connue que peu avant la rencontre. L'app la devine à partir des journées précédentes : ceux qui ont le plus joué lors des 3 dernières journées sont en haut avec l'étiquette « probable »."
   }
 }

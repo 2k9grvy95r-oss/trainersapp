@@ -4,7 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 
 type Own = { id: string; name: string; ranking: string | null; appearances: number; availability: string | null; note: string | null };
-type Their = { member: string; name: string | null; ranking: string | null; appearances: number };
+type Their = { member: string; name: string | null; ranking: string | null; appearances: number; recent: number; likely: boolean };
 type Pair = { player_id: string; member: string; played: number; won: number };
 type Prep = { own_team: string | null; opponent_team: string | null; ours: Own[]; theirs: Their[]; pairs: Pair[] };
 
@@ -58,6 +58,7 @@ export default async function PreparePage({ params }: PageProps<"/matches/[id]/p
       </section>
 
       <h2 className="section-title">{t("opponents", { team: p.opponent_team ?? "" })}</h2>
+      <p className="-mt-2 text-sm text-slate-600">{t("likelyHelp")}</p>
       {!p.theirs.length && <p className="card text-sm text-slate-600">{t("noOpponents")}</p>}
       <ul className="flex flex-col gap-3">
         {p.theirs.map((o) => {
@@ -67,8 +68,12 @@ export default async function PreparePage({ params }: PageProps<"/matches/[id]/p
               <div className="flex items-baseline justify-between gap-2">
                 <span className="font-semibold">
                   {o.name ?? "?"} {o.ranking && <span className="font-mono text-sm text-slate-500">{o.ranking}</span>}
+                  {o.likely && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 align-middle text-[11px] font-semibold text-white">{t("likely")}</span>}
                 </span>
-                <span className="text-xs text-slate-500">{t("appearances", { n: o.appearances })}</span>
+                <span className="text-right text-xs text-slate-500">
+                  {t("appearances", { n: o.appearances })}
+                  <span className="block">{t("recent", { n: o.recent })}</span>
+                </span>
               </div>
               {!rows.length && <p className="text-sm text-slate-500">{t("neverPlayed")}</p>}
               <ul className="flex flex-col gap-1 text-sm">
