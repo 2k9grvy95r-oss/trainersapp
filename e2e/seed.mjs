@@ -43,4 +43,10 @@ for (const [first, last, birth] of names) {
   if (!p) p = must(await db.from("player").insert({ first_name: first, last_name: last, birth_date: birth, club_id: club.id, ranking: "E2" }).select("id").single());
   await db.from("group_member").upsert([{ group_id: group.id, player_id: p.id }], { ignoreDuplicates: true });
 }
+// One planned training, so tests that open a training do not depend on test order.
+const hasTraining = (await db.from("training").select("id").eq("group_id", group.id).limit(1)).data?.length;
+if (!hasTraining) {
+  const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  must(await db.from("training").insert({ group_id: group.id, trainer_id: trainer, created_by: trainer, date, duration_min: 90 }).select());
+}
 console.log("Seed klaar:", { club: club.id, group: group.id });

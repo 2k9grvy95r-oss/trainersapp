@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { login, submitWith } from "./helpers";
 
 // The main path of a trainer: log in, build a training, play it, evaluate it.
 test.describe.configure({ mode: "serial" });
@@ -14,7 +14,7 @@ test("training maken, oefening kiezen, afdrukken en evalueren", async ({ page })
   await page.goto("/trainings/new");
   await page.getByLabel("Sjabloon").selectOption({ label: "90 minuten – wedstrijdperiode (90 min)" });
   await page.getByLabel("Totale duur (minuten)").fill("90");
-  await page.getByRole("button", { name: "Training aanmaken" }).click();
+  await submitWith(page, "Training aanmaken");
   await expect(page).toHaveURL(/\/trainings\/[0-9a-f-]{36}$/);
 
   // Guide box: the template sets the competition period.
