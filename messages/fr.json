@@ -521,7 +521,8 @@
     "translationReviewed": "Merci ! La traduction est vérifiée.",
     "clubRequestSent": "Votre demande est envoyée. Vous recevrez une notification dès qu’elle sera traitée.",
     "already_manager": "Vous êtes déjà responsable de ce club.",
-    "already_requested": "Votre demande pour ce club attend encore une approbation."
+    "already_requested": "Votre demande pour ce club attend encore une approbation.",
+    "goalAdded": "Le point de travail est ajouté aux objectifs personnels."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -906,7 +907,8 @@
       "club_manager_approved": "Vous êtes maintenant responsable de {club}.",
       "club_manager_rejected": "Votre demande de responsable de {club} n’a pas été approuvée.",
       "monthly_report": "{scope, select, player {Résumé mensuel {player} ({from} – {to}) : {attended} entraînements sur {total}, moyenne {stars} étoiles, {won} matchs gagnés sur {played}.} trainer {Résumé mensuel ({from} – {to}) : vous avez donné {trainings} entraînements, présence {pct}%.} club {Résumé mensuel {club} ({from} – {to}) : {trainings} entraînements, présence {pct}%, {players} joueurs présents.} coach {Résumé mensuel {club} ({from} – {to}) : {won} matchs gagnés sur {played}.} region {Résumé mensuel {region} : {clubs} clubs actifs, {players} joueurs actifs, {trainings} entraînements en 30 jours.} other {Résumé mensuel ({from} – {to}) : {trainings} entraînements donnés, {clubs} clubs actifs, {players} utilisateurs.}}",
-      "availability": "{player} ne peut pas jouer le {date} ({event}). {note}"
+      "availability": "{player} ne peut pas jouer le {date} ({event}). {note}",
+      "match_focus": "Demain {event} : attention à {points} (points de travail de {player})."
     },
     "kindLabel": {
       "absence": "Absence d'un joueur",
@@ -917,13 +919,28 @@
       "consent_requested": "Demande de consentement (parent)",
       "join_request": "Demande pour rejoindre un groupe",
       "monthly_report": "Résumé mensuel",
-      "availability": "Joueur indisponible (interclubs)"
+      "availability": "Joueur indisponible (interclubs)",
+      "match_focus": "Points de travail la veille du match"
     },
     "pushTitle": "Trainersapp",
     "emailGreeting": "Bonjour {name},",
     "emailOpen": "Ouvrir dans l'app",
     "emailFooter": "Vous recevez cet e-mail de l'app des entraîneurs. Choisissez vos notifications : {url}",
-    "settings": "Choisissez quelles notifications vous recevez sur votre téléphone ou par e-mail."
+    "settings": "Choisissez quelles notifications vous recevez sur votre téléphone ou par e-mail.",
+    "stroke": {
+      "serve": "Service",
+      "return": "Remise",
+      "push": "Poussette",
+      "flip": "Flip",
+      "short": "Jeu court",
+      "topspin_fh": "Topspin CD",
+      "topspin_bh": "Topspin RV",
+      "block": "Bloc",
+      "counter": "Contre",
+      "smash": "Smash",
+      "defense": "Défense",
+      "other": "Autre"
+    }
   },
   "analysis": {
     "title": "Analyse et propositions",
@@ -1494,6 +1511,75 @@
     "appearances": "{n} fois aligné",
     "neverPlayed": "N'a encore jamais joué contre nos joueurs.",
     "source": "Joueurs alignés cette saison par l'équipe adverse (TabT) et les résultats entre eux."
+  },
+  "tags": {
+    "title": "Taguer le match",
+    "backToMatch": "Retour au match",
+    "noVideo": "Tague en direct à la table, ou choisis une vidéo de ce match sur ton téléphone ou ordinateur.",
+    "pickVideo": "Choisir une vidéo",
+    "otherVideo": "Choisir une autre vidéo",
+    "videoPrivacy": "La vidéo reste sur ton appareil et n'est pas envoyée. Seuls les tags sont enregistrés.",
+    "set": "Set {n}",
+    "setShort": "set {n}",
+    "prevSet": "Set précédent",
+    "nextSet": "Set suivant",
+    "sets": "Sets {us} – {them}",
+    "serves": "Service",
+    "switchServer": "L'autre joueur commence au service",
+    "lastStroke": "Dernier coup de {player}",
+    "whatHappened": "Que s'est-il passé ?",
+    "outcome": {
+      "won": "Point {player}",
+      "error_net": "Faute (filet)",
+      "error_out": "Faute (dehors)",
+      "lost": "Point adversaire"
+    },
+    "pickStrokeFirst": "Choisis d'abord le coup, puis ce qui s'est passé.",
+    "undo": "Annuler",
+    "saving": "Enregistrement…",
+    "saved": "{n} points enregistrés",
+    "notSaved": "Pas encore enregistré",
+    "retry": "Réessayer",
+    "count": "{n} points",
+    "errorsPerStroke": "Fautes par coup",
+    "allPoints": "Tous les points ({n})",
+    "remove": "supprimer",
+    "ruleHelp": "Orange = point de travail : joué au moins 5 fois et plus de 30 % de fautes.",
+    "analysisTitle": "Analyse des points",
+    "startTagging": "Taguer le match",
+    "continueTagging": "Continuer à taguer",
+    "empty": "Ce match n'est pas encore tagué.",
+    "emptyStaff": "Tague par point le dernier coup et ce qui s'est passé : en direct à la table ou avec une vidéo sur ton propre appareil. L'app en fait des points de travail et des exercices.",
+    "pointsTagged": "{n} points tagués.",
+    "noWorkPoints": "Pas de point de travail : aucun coup ne dépasse 30 % de fautes.",
+    "workPoints": "Points de travail",
+    "errorsOf": "{errors} fautes sur {played}.",
+    "recurring": "Revient aussi dans les matchs tagués précédents.",
+    "goalTitle": "Point de travail : {stroke}",
+    "goalNote": "D'un match tagué contre {opponent} : {errors} fautes sur {played}.",
+    "asGoal": "Comme objectif personnel",
+    "builderHelp": "Ces points de travail comptent aussi dans l'analyse du profil du joueur et dans les exercices proposés par le constructeur d'entraînement.",
+    "analysisReason": "{stroke} : {errors} fautes sur {played} dans les matchs tagués",
+    "prepareTitle": "Points d'attention des matchs tagués",
+    "errorsShort": "{errors}/{played} fautes",
+    "prepareHelp": "Des 3 derniers matchs tagués par joueur. La veille du match, le joueur et les parents reçoivent ces points en notification.",
+    "vsTagged": "{n, plural, one {1 match tagué} other {# matchs tagués}}",
+    "vsWorst": "plus de fautes : {stroke} ({n})",
+    "vsBest": "plus de points : {stroke} ({n})",
+    "stroke": {
+      "serve": "Service",
+      "return": "Remise",
+      "push": "Poussette",
+      "flip": "Flip",
+      "short": "Jeu court",
+      "topspin_fh": "Topspin CD",
+      "topspin_bh": "Topspin RV",
+      "block": "Bloc",
+      "counter": "Contre",
+      "smash": "Smash",
+      "defense": "Défense",
+      "other": "Autre"
+    }
   },
   "opponents": {
     "search": "Tapez un nom (belge ou étranger)",

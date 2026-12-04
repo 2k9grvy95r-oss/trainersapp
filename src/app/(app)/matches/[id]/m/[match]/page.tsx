@@ -10,7 +10,8 @@ import { Flash } from "@/components/flash";
 import { InternalNoteField, NoteKindChoice } from "@/components/visibility-ticks";
 import { MATCH_RATING_ASPECTS } from "@/lib/matches";
 import { exerciseLabel } from "@/lib/exercises";
-import { addMatchNote, deleteMatch, deleteMatchNote, saveMatchRatings, updateMatch } from "../../../actions";
+import { addMatchNote, addTagGoal, deleteMatch, deleteMatchNote, saveMatchRatings, updateMatch } from "../../../actions";
+import { strokeStats } from "@/lib/tags";
 
 type Rating = {
   coach_id: string;
@@ -63,6 +64,20 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   const { data: exercises } = canRate
     ? await supabase.from("exercise").select("id, number, variant, title").order("number", { nullsFirst: false }).order("variant").limit(500)
     : { data: [] };
+  const tg = await getTranslations("tags");
+  const [{ data: tagRows }, { data: history }] = await Promise.all([
+    supabase.from("match_point").select("stroke, outcome").eq("match_id", matchId),
+    supabase.rpc("player_tag_stats", { p_player: match.player_id, p_last: 3 }),
+  ]);
+  const tagStats = strokeStats((tagRows ?? []) as { stroke: "other"; outcome: "won" }[]);
+  const recurring = new Set(((history ?? []) as { stroke: string; work_point: boolean; matches: number }[]).filter((h) => h.work_point && h.matches > 1).map((h) => h.stroke));
+  const tagFocus = tagStats.filter((s) => s.work_point).slice(0, 3);
+  const tagExercises = await Promise.all(
+    tagFocus.map(async (f) => {
+      const { data } = await supabase.rpc("exercises_for_stroke", { p_stroke: f.stroke, p_limit: 3 });
+      return (data ?? []) as { exercise_id: string; number: number | null; variant: string | null; title: string | null }[];
+    }),
+  );
   const all = (ratings ?? []) as unknown as Rating[];
   const mine = new Map(all.filter((r) => r.coach_id === user!.id).map((r) => [r.aspect, r]));
   const others = all.filter((r) => r.coach_id !== user!.id || !canRate);
@@ -104,6 +119,81 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
         )}
       </div>
       <Flash msg={msg} />
+
+      <section id="tags" className="card flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">{tg("analysisTitle")}</h2>
+          {canRate && (
+            <Link href={`/matches/${id}/m/${matchId}/tag`} className="btn-primary text-sm">
+              {tagRows?.length ? tg("continueTagging") : tg("startTagging")}
+            </Link>
+          )}
+        </div>
+        {!tagRows?.length ? (
+          <p className="text-sm text-slate-600">{canRate ? tg("emptyStaff") : tg("empty")}</p>
+        ) : (
+          <>
+            <p className="text-sm text-slate-600">{tg("pointsTagged", { n: tagRows.length })}</p>
+            <div className="flex flex-col gap-1.5">
+              {tagStats.map((s) => (
+                <div key={s.stroke} className="grid grid-cols-[7.5rem_1fr_3.5rem] items-center gap-2 text-sm">
+                  <span>{tg(`stroke.${s.stroke}`)}</span>
+                  <span className="h-2.5 overflow-hidden rounded bg-slate-100">
+                    <span className={`block h-full ${s.work_point ? "bg-orange-500" : "bg-slate-400"}`} style={{ width: `${Math.round((s.errors / s.played) * 100)}%` }} />
+                  </span>
+                  <span className="text-right tabular-nums">
+                    {s.errors}/{s.played}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500">{tg("ruleHelp")}</p>
+            {tagFocus.length === 0 ? (
+              <p className="text-sm">{tg("noWorkPoints")}</p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <h3 className="text-sm font-semibold">{tg("workPoints")}</h3>
+                {tagFocus.map((f, i) => (
+                  <div key={f.stroke} className="rounded-xl bg-orange-50 p-3 ring-1 ring-orange-200">
+                    <p className="font-semibold">
+                      {i + 1}. {tg(`stroke.${f.stroke}`)}
+                    </p>
+                    <p className="text-sm">
+                      {tg("errorsOf", { errors: f.errors, played: f.played })}
+                      {recurring.has(f.stroke) ? ` ${tg("recurring")}` : ""}
+                    </p>
+                    {tagExercises[i].length > 0 && (
+                      <ul className="mt-1 flex flex-wrap gap-1.5 text-sm">
+                        {tagExercises[i].map((e) => (
+                          <li key={e.exercise_id}>
+                            <Link href={`/exercises/${e.exercise_id}`} className="chip">
+                              {exerciseLabel(e)}
+                              {e.number != null && e.title ? ` · ${e.title}` : ""}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {canRate && (
+                      <form action={addTagGoal} className="mt-2">
+                        {hidden}
+                        <input type="hidden" name="player_id" value={match.player_id} />
+                        <input type="hidden" name="title" value={tg("goalTitle", { stroke: tg(`stroke.${f.stroke}`) })} />
+                        <input type="hidden" name="note" value={tg("goalNote", { errors: f.errors, played: f.played, opponent: match.opponent_name ?? "" })} />
+                        {tagExercises[i].map((e) => (
+                          <input key={e.exercise_id} type="hidden" name="exercise_id" value={e.exercise_id} />
+                        ))}
+                        <button className="btn-secondary text-sm">{tg("asGoal")}</button>
+                      </form>
+                    )}
+                  </div>
+                ))}
+                <p className="text-xs text-slate-500">{tg("builderHelp")}</p>
+              </div>
+            )}
+          </>
+        )}
+      </section>
 
       <section id="ratings" className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("ratings")}</h2>

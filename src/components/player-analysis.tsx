@@ -32,6 +32,13 @@ export function focusName(f: Focus | undefined, locale: string, code: string) {
 export async function PlayerAnalysis({ supabase, playerId, staff }: { supabase: SupabaseClient; playerId: string; staff: boolean }) {
   const t = await getTranslations("analysis");
   const tm = await getTranslations("matches");
+  const tg = await getTranslations("tags");
+  // "return:9/22" → "return: 9 van 22 fout in getagde partijen"
+  const tagReason = (detail: string) => {
+    const [stroke, counts] = detail.split(":");
+    const [errors, played] = (counts ?? "").split("/").map(Number);
+    return tg("analysisReason", { stroke: tg(`stroke.${stroke}`), errors: errors || 0, played: played || 0 });
+  };
   const locale = await getLocale();
   const format = await getFormatter();
   const [{ data, error }, { data: suggestions }, { data: areas }] = await Promise.all([
@@ -118,7 +125,9 @@ export async function PlayerAnalysis({ supabase, playerId, staff }: { supabase: 
                         .map((r) =>
                           r.reason === "work_point"
                             ? `“${r.detail}”`
-                            : r.reason === "weak_aspect"
+                            : r.reason === "match_tags"
+                              ? tagReason(r.detail)
+                              : r.reason === "weak_aspect"
                               ? t("weakAspect", { aspect: tm(`aspect.${r.detail}`) })
                               : t("hardCard", { card: r.detail }),
                         )
