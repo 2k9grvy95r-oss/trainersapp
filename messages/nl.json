@@ -47,7 +47,8 @@
     "injured": "Geblesseerd",
     "lastRating": "Laatste beoordeling ({date})",
     "unreadChat": "{count, plural, one {# nieuw bericht} other {# nieuwe berichten}}",
-    "unreadNotes": "{count, plural, one {# melding} other {# meldingen}}"
+    "unreadNotes": "{count, plural, one {# melding} other {# meldingen}}",
+    "myReport": "Mijn rapport"
   },
   "trainings": {
     "title": "Trainingen",
@@ -528,7 +529,8 @@
     "consentHelp": "Enkel ouders, voogden of de speler (vanaf 16) kunnen toestemmingen geven of intrekken.",
     "chat": "Chat met deze speler",
     "personalData": "Persoonsgegevens",
-    "export": "Download alle gegevens (ZIP)"
+    "export": "Download alle gegevens (ZIP)",
+    "report": "Spelersrapport"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -631,7 +633,9 @@
       "ERASURE_REQUESTED": "Verwijdering gevraagd",
       "ERASURE_CONFIRMED": "Verwijdering bevestigd",
       "ERASURE_CANCELLED": "Verwijdering geannuleerd",
-      "ANONYMIZED": "Geanonimiseerd"
+      "ANONYMIZED": "Geanonimiseerd",
+      "VIEW_REPORT": "Rapport bekeken",
+      "PRINT_REPORT": "Rapport afgedrukt (PDF)"
     }
   },
   "evaluate": {
@@ -1003,5 +1007,51 @@
     "waiting": "{count, plural, one {# formulier wacht} other {# formulieren wachten}} op verbinding.",
     "synced": "{count, plural, one {# formulier} other {# formulieren}} verstuurd.",
     "error": "Niet bewaard: je hebt hier geen toegang (meer)."
+  },
+  "visibility": {
+    "label": "Wie ziet dit?",
+    "trainers": "Trainers",
+    "player": "Speler",
+    "parents": "Ouders",
+    "trainersOnly": "Enkel voor trainers"
+  },
+  "report": {
+    "title": "Spelersrapport",
+    "pdf": "PDF maken",
+    "period": "Periode",
+    "from": "Van",
+    "to": "Tot",
+    "show": "Toon",
+    "periods": {
+      "week": "Deze week",
+      "month": "Deze maand",
+      "season": "Dit seizoen",
+      "prevSeason": "Vorig seizoen",
+      "custom": "Eigen datums"
+    },
+    "periodHelp": "Pijltjes vergelijken met de periode ervoor ({from} – {to}).",
+    "attendance": "Aanwezigheid",
+    "trainingsCount": "{n} van {total} trainingen",
+    "averageStars": "Gemiddeld",
+    "matchesWon": "Matchen gewonnen",
+    "missed": "Gemist",
+    "missedSub": "{excused} verwittigd, {injured} geblesseerd",
+    "aspects": "Sterren per onderdeel",
+    "noRatings": "Geen beoordelingen in deze periode.",
+    "bestExercises": "Beste oefeningen",
+    "weakestExercises": "Moeilijkste oefeningen",
+    "themes": "Thema's",
+    "matches": "Matchen en tornooien",
+    "matchLine": "{won} van {played} gewonnen ({events} ontmoetingen)",
+    "noMatches": "Geen matchen in deze periode.",
+    "workPoints": "Werkpunten",
+    "absences": "Afwezigheden en blessures",
+    "absenceLine": "{count}× gemeld, {days} dagen",
+    "noAbsences": "Geen afwezigheden gemeld.",
+    "injury": {
+      "active": "loopt nog",
+      "recovered": "hersteld"
+    },
+    "footer": "Gemaakt door {name} op {date}. Bevat persoonsgegevens: niet verder delen."
   }
 }

@@ -114,6 +114,11 @@ async function Today({ supabase, userId, ctx }: { supabase: SupabaseClient; user
           </p>
         </div>
       )}
+      {!isTrainer && ctx.player_id && (
+        <Link href={`/players/${ctx.player_id}/report`} className="text-sm font-medium text-brand hover:underline">
+          📊 {t("myReport")}
+        </Link>
+      )}
       {(unreadChat > 0 || notes > 0) && (
         <div className="flex flex-wrap gap-2 text-sm">
           {unreadChat > 0 && (

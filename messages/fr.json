@@ -47,7 +47,8 @@
     "injured": "Blessés",
     "lastRating": "Dernière évaluation ({date})",
     "unreadChat": "{count, plural, one {# nouveau message} other {# nouveaux messages}}",
-    "unreadNotes": "{count, plural, one {# notification} other {# notifications}}"
+    "unreadNotes": "{count, plural, one {# notification} other {# notifications}}",
+    "myReport": "Mon rapport"
   },
   "trainings": {
     "title": "Entraînements",
@@ -528,7 +529,8 @@
     "consentHelp": "Seuls les parents, tuteurs ou le joueur (dès 16 ans) peuvent donner ou retirer un consentement.",
     "chat": "Chat avec ce joueur",
     "personalData": "Données personnelles",
-    "export": "Télécharger toutes les données (ZIP)"
+    "export": "Télécharger toutes les données (ZIP)",
+    "report": "Rapport du joueur"
   },
   "privacy": {
     "title": "Vie privée & RGPD",
@@ -631,7 +633,9 @@
       "ERASURE_REQUESTED": "Suppression demandée",
       "ERASURE_CONFIRMED": "Suppression confirmée",
       "ERASURE_CANCELLED": "Suppression annulée",
-      "ANONYMIZED": "Anonymisé"
+      "ANONYMIZED": "Anonymisé",
+      "VIEW_REPORT": "Rapport consulté",
+      "PRINT_REPORT": "Rapport imprimé (PDF)"
     }
   },
   "evaluate": {
@@ -1003,5 +1007,51 @@
     "waiting": "{count, plural, one {# formulaire attend} other {# formulaires attendent}} la connexion.",
     "synced": "{count, plural, one {# formulaire envoyé} other {# formulaires envoyés}}.",
     "error": "Non enregistré : vous n'avez (plus) accès."
+  },
+  "visibility": {
+    "label": "Qui voit ceci ?",
+    "trainers": "Entraîneurs",
+    "player": "Joueur",
+    "parents": "Parents",
+    "trainersOnly": "Uniquement pour les entraîneurs"
+  },
+  "report": {
+    "title": "Rapport du joueur",
+    "pdf": "Créer un PDF",
+    "period": "Période",
+    "from": "Du",
+    "to": "Au",
+    "show": "Afficher",
+    "periods": {
+      "week": "Cette semaine",
+      "month": "Ce mois",
+      "season": "Cette saison",
+      "prevSeason": "Saison précédente",
+      "custom": "Dates au choix"
+    },
+    "periodHelp": "Les flèches comparent avec la période précédente ({from} – {to}).",
+    "attendance": "Présence",
+    "trainingsCount": "{n} entraînements sur {total}",
+    "averageStars": "Moyenne",
+    "matchesWon": "Matchs gagnés",
+    "missed": "Manqués",
+    "missedSub": "{excused} excusés, {injured} blessé",
+    "aspects": "Étoiles par domaine",
+    "noRatings": "Aucune évaluation pendant cette période.",
+    "bestExercises": "Meilleurs exercices",
+    "weakestExercises": "Exercices les plus difficiles",
+    "themes": "Thèmes",
+    "matches": "Matchs et tournois",
+    "matchLine": "{won} gagnés sur {played} ({events} rencontres)",
+    "noMatches": "Aucun match pendant cette période.",
+    "workPoints": "Points de travail",
+    "absences": "Absences et blessures",
+    "absenceLine": "{count}× signalé, {days} jours",
+    "noAbsences": "Aucune absence signalée.",
+    "injury": {
+      "active": "en cours",
+      "recovered": "guéri"
+    },
+    "footer": "Créé par {name} le {date}. Contient des données personnelles : ne pas diffuser."
   }
 }

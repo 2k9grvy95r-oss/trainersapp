@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readVisibility } from "@/lib/visibility";
 
 // After (or during) a training: attendance, stars per exercise and per player, quick
 // physical/mental/behaviour scores, and the trainer's evaluation. The database rules
@@ -60,6 +61,7 @@ async function exerciseRatings(supabase: SupabaseClient, userId: string, formDat
         note: r.note || null,
         rated_by: userId,
         rated_at: new Date().toISOString(),
+        ...readVisibility(formData),
       })),
       { onConflict: "training_exercise_id,player_id" },
     ));
@@ -77,7 +79,7 @@ async function aspectRatings(supabase: SupabaseClient, userId: string, formData:
   let { error } = await supabase.from("player_aspect_rating").delete().eq("training_id", id).eq("rated_by", userId);
   if (!error && rows.length) {
     ({ error } = await supabase.from("player_aspect_rating").insert(
-      rows.map((r) => ({ player_id: r.p, rated_by: userId, training_id: id, rated_on: date || undefined, aspect: r.a, stars: r.s! })),
+      rows.map((r) => ({ player_id: r.p, rated_by: userId, training_id: id, rated_on: date || undefined, aspect: r.a, stars: r.s!, ...readVisibility(formData) })),
     ));
   }
   return { id, error, anchor: "#aspects" };

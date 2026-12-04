@@ -47,7 +47,8 @@
     "injured": "Injured",
     "lastRating": "Latest rating ({date})",
     "unreadChat": "{count, plural, one {# new message} other {# new messages}}",
-    "unreadNotes": "{count, plural, one {# notification} other {# notifications}}"
+    "unreadNotes": "{count, plural, one {# notification} other {# notifications}}",
+    "myReport": "My report"
   },
   "trainings": {
     "title": "Trainings",
@@ -528,7 +529,8 @@
     "consentHelp": "Only parents, guardians or the player (from 16) can give or withdraw consent.",
     "chat": "Chat with this player",
     "personalData": "Personal data",
-    "export": "Download all data (ZIP)"
+    "export": "Download all data (ZIP)",
+    "report": "Player report"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -631,7 +633,9 @@
       "ERASURE_REQUESTED": "Erasure requested",
       "ERASURE_CONFIRMED": "Erasure confirmed",
       "ERASURE_CANCELLED": "Erasure cancelled",
-      "ANONYMIZED": "Anonymised"
+      "ANONYMIZED": "Anonymised",
+      "VIEW_REPORT": "Report viewed",
+      "PRINT_REPORT": "Report printed (PDF)"
     }
   },
   "evaluate": {
@@ -1003,5 +1007,51 @@
     "waiting": "{count, plural, one {# form waits} other {# forms wait}} for a connection.",
     "synced": "{count, plural, one {# form} other {# forms}} sent.",
     "error": "Not saved: you have no access (any more)."
+  },
+  "visibility": {
+    "label": "Who sees this?",
+    "trainers": "Trainers",
+    "player": "Player",
+    "parents": "Parents",
+    "trainersOnly": "Trainers only"
+  },
+  "report": {
+    "title": "Player report",
+    "pdf": "Make PDF",
+    "period": "Period",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "periods": {
+      "week": "This week",
+      "month": "This month",
+      "season": "This season",
+      "prevSeason": "Last season",
+      "custom": "Own dates"
+    },
+    "periodHelp": "Arrows compare with the period before ({from} – {to}).",
+    "attendance": "Attendance",
+    "trainingsCount": "{n} of {total} trainings",
+    "averageStars": "Average",
+    "matchesWon": "Matches won",
+    "missed": "Missed",
+    "missedSub": "{excused} excused, {injured} injured",
+    "aspects": "Stars per area",
+    "noRatings": "No ratings in this period.",
+    "bestExercises": "Best exercises",
+    "weakestExercises": "Hardest exercises",
+    "themes": "Themes",
+    "matches": "Matches and tournaments",
+    "matchLine": "{won} of {played} won ({events} encounters)",
+    "noMatches": "No matches in this period.",
+    "workPoints": "Work points",
+    "absences": "Absences and injuries",
+    "absenceLine": "reported {count}×, {days} days",
+    "noAbsences": "No absences reported.",
+    "injury": {
+      "active": "ongoing",
+      "recovered": "recovered"
+    },
+    "footer": "Made by {name} on {date}. Contains personal data: do not share further."
   }
 }

@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { OfflineForms } from "@/components/offline-forms";
 import { Flash } from "@/components/flash";
 import { CardBadge } from "@/components/card-badge";
+import { VisibilityTicks } from "@/components/visibility-ticks";
 import { groupPlayers, loadTraining } from "@/lib/trainings";
 import { saveAspectRatings, saveAttendance, saveEvaluation, saveExerciseRatings } from "../../evaluate-actions";
 
@@ -43,8 +44,8 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
       supabase.from("attendance").select("player_id, status, remark").eq("training_id", id),
       supabase.from("absence").select("player_id, reason, remark").in("player_id", ids.length ? ids : none).lte("from_date", training.date).gte("to_date", training.date),
       supabase.from("exercise_rating").select("training_exercise_id, stars, difficulty, remark").eq("trainer_id", user!.id).in("training_exercise_id", exIds.length ? exIds : none),
-      supabase.from("player_exercise_rating").select("training_exercise_id, player_id, stars, note").in("training_exercise_id", exIds.length ? exIds : none),
-      supabase.from("player_aspect_rating").select("player_id, aspect, stars").eq("training_id", id).eq("rated_by", user!.id),
+      supabase.from("player_exercise_rating").select("training_exercise_id, player_id, stars, note, show_player, show_parents").in("training_exercise_id", exIds.length ? exIds : none),
+      supabase.from("player_aspect_rating").select("player_id, aspect, stars, show_player, show_parents").eq("training_id", id).eq("rated_by", user!.id),
       supabase.from("training").select("eval_good, eval_next, status").eq("id", id).single(),
     ]);
   const att = new Map((attendance ?? []).map((a) => [a.player_id as string, a]));
@@ -152,6 +153,10 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
               ) : (
                 <p className="text-xs text-slate-500">{t("attendanceFirst")}</p>
               )}
+              {(() => {
+                const first = (pRatings ?? []).find((r) => r.training_exercise_id === c.id);
+                return <VisibilityTicks player={first?.show_player ?? true} parents={first?.show_parents ?? true} />;
+              })()}
               <div className="flex flex-wrap gap-2">
                 <FillStars label={t("fillThree")} prefix="stars_" />
                 <button className="btn-secondary self-start">{tt("save")}</button>
@@ -197,6 +202,7 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
                 </tbody>
               </table>
             </div>
+            <VisibilityTicks player={aspects?.[0]?.show_player ?? true} parents={aspects?.[0]?.show_parents ?? true} />
             <div className="flex flex-wrap gap-2">
               <FillStars label={t("fillThree")} />
               <button className="btn-secondary self-start">{tt("save")}</button>
