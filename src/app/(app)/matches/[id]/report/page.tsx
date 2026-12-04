@@ -12,6 +12,8 @@ type Match = {
   opponent_name: string | null;
   opponent_ranking: string | null;
   sets: string[] | null;
+  set_score: string | null;
+  serie: string | null;
   won: boolean | null;
   player: { first_name: string; last_name: string; ranking: string | null } | null;
   match_rating: { aspect: string; stars: number; note: string | null; show_player: boolean; show_parents: boolean }[];
@@ -54,7 +56,7 @@ export default async function MatchDayReportPage({ params }: PageProps<"/matches
     supabase
       .from("match")
       .select(
-        "id, player_id, opponent_name, opponent_ranking, sets, won, player(first_name, last_name, ranking), match_rating(aspect, stars, note, show_player, show_parents), match_note(kind, text, show_player, show_parents)",
+        "id, player_id, opponent_name, opponent_ranking, sets, set_score, serie, won, player(first_name, last_name, ranking), match_rating(aspect, stars, note, show_player, show_parents), match_note(kind, text, show_player, show_parents)",
       )
       .eq("event_id", id)
       .order("tabt_position", { nullsFirst: false })
@@ -142,7 +144,8 @@ export default async function MatchDayReportPage({ params }: PageProps<"/matches
                 <li key={m.id}>
                   {m.won == null ? "·" : m.won ? "✅" : "❌"} {tm("vs")} {m.opponent_name || tm("unknownOpponent")}
                   {m.opponent_ranking ? ` (${m.opponent_ranking})` : ""}
-                  {m.sets?.length ? <span className="ml-1 text-slate-500">{m.sets.join(" ")}</span> : null}
+                  {m.sets?.length ? <span className="ml-1 text-slate-500">{m.sets.join(" ")}</span> : m.set_score ? <span className="ml-1 text-slate-500">{m.set_score}</span> : null}
+                  {m.serie ? <span className="ml-1 text-xs text-slate-400">{m.serie}</span> : null}
                 </li>
               ))}
             </ul>
