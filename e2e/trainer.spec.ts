@@ -153,7 +153,8 @@ test("buitenlandse tegenstander toevoegen telt mee in head-to-head", async ({ pa
   await expect(page.getByRole("heading", { name: "E2E Tornooi" })).toBeVisible();
   await page.getByRole("button", { name: "+ Nieuwe buitenlandse tegenstander" }).click();
   await page.getByLabel("Naam", { exact: true }).first().fill("Jan Jansen");
-  await page.getByLabel("Land", { exact: true }).first().selectOption("NL");
+  // The name of a select in a label also holds the chosen option ("Land 🇳🇱 Nederland").
+  await page.getByRole("combobox", { name: /^Land/ }).first().selectOption("NL");
   await page.getByLabel("Klassement in zijn land").fill("1850 pt");
   await page.getByLabel(/Vergelijkbaar Belgisch klassement/).fill("C2");
   await page.getByLabel("Sets").fill("11-8 11-9 11-5");
