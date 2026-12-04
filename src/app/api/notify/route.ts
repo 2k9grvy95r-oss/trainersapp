@@ -4,6 +4,7 @@ import nodemailer from "nodemailer";
 import { sendNotification, setVapidDetails } from "web-push";
 import { supabaseEnv } from "@/lib/env";
 import { isLocale } from "@/i18n/config";
+import { loadMessages } from "@/i18n/messages";
 import { noteTarget, noteText } from "@/lib/notification-text";
 
 // Delivers notifications by push and e-mail. Called by the database (pg_net) right after a
@@ -62,7 +63,7 @@ async function deliver(db: SupabaseClient, secret: string, id: string) {
   if (!ctx) return 0;
 
   const locale = isLocale(ctx.locale) ? ctx.locale : "nl";
-  const messages = (await import(`../../../../messages/${locale}.json`)).default;
+  const messages = (await loadMessages(locale)) as unknown as typeof import("../../../../messages/nl.json");
   const t = createTranslator({ locale, messages, namespace: "notifications" });
   const date = (v: unknown) =>
     v ? new Intl.DateTimeFormat(locale === "en" ? "en-GB" : `${locale}-BE`, { dateStyle: "medium" }).format(new Date(String(v))) : "";

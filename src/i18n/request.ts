@@ -1,6 +1,7 @@
 import { getRequestConfig } from "next-intl/server";
 import { cookies, headers } from "next/headers";
 import { defaultLocale, isLocale, LOCALE_COOKIE } from "./config";
+import { loadMessages } from "./messages";
 
 // Locale comes from the user's choice (cookie, synced with profile.locale),
 // otherwise from the browser language, otherwise Dutch.
@@ -14,6 +15,6 @@ export default getRequestConfig(async () => {
   }
   return {
     locale,
-    messages: (await import(`../../messages/${locale}.json`)).default,
+    messages: await loadMessages(locale),
   };
 });

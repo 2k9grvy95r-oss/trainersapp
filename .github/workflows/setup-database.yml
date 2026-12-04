@@ -37,9 +37,14 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       - uses: actions/setup-python@v5
-        if: ${{ inputs.import_exercises }}
         with:
           python-version: "3.12"
+      - name: Sync translations (texts changed by an admin are kept)
+        run: |
+          pip install "psycopg[binary]>=3.2"
+          python -I scripts/translations/sync_translations.py >> "$GITHUB_STEP_SUMMARY"
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       - name: Import exercises and drawings
         if: ${{ inputs.import_exercises }}
         run: |

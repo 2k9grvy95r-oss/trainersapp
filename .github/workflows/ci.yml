@@ -65,6 +65,7 @@ jobs:
           . /tmp/sb.env
           pip install -r scripts/import/requirements.txt
           python -I scripts/import/import_exercises.py data/oefenkaarten.xlsx --out build/import --database-url "$DB_URL"
+          python -I scripts/translations/sync_translations.py --database-url "$DB_URL"
           SUPABASE_URL="$API_URL" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" node e2e/seed.mjs
           echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "SUPABASE_ANON_KEY=$ANON_KEY" >> "$GITHUB_ENV"

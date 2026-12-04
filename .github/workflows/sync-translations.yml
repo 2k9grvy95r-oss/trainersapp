@@ -1,0 +1,26 @@
+# Copies new or changed standard texts (messages/*.json) into the translation table,
+# automatically after every change on main. Texts an admin changed in the app stay as they are.
+# Needs the repository secret SUPABASE_DB_URL. Also runs inside "Database bijwerken".
+name: Vertalingen bijwerken
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["messages/**", "scripts/translations/**"]
+
+concurrency: sync-translations
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "psycopg[binary]>=3.2"
+      - name: Sync texts
+        run: python -I scripts/translations/sync_translations.py >> "$GITHUB_STEP_SUMMARY"
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
