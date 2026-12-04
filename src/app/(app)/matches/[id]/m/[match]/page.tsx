@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { InternalNoteField, NoteKindChoice } from "@/components/visibility-ticks";
-import { MATCH_ASPECTS } from "@/lib/matches";
+import { MATCH_RATING_ASPECTS } from "@/lib/matches";
 import { exerciseLabel } from "@/lib/exercises";
 import { addMatchNote, deleteMatch, deleteMatchNote, saveMatchRatings, updateMatch } from "../../../actions";
 
@@ -98,7 +98,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
             {hidden}
             <input type="hidden" name="player_id" value={match.player_id} />
             <ul className="flex flex-col divide-y divide-slate-100">
-              {MATCH_ASPECTS.map((a) => (
+              {MATCH_RATING_ASPECTS.map((a) => (
                 <li key={a} className="flex flex-wrap items-center gap-2 py-2">
                   <span className="w-28 text-sm font-medium">{t(`aspect.${a}`)}</span>
                   <Stars name={`stars_${a}`} value={mine.get(a)?.stars} />

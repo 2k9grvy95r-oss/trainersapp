@@ -703,7 +703,8 @@
     "aspect": {
       "physical": "Physical",
       "mental": "Mental",
-      "behaviour": "Behaviour"
+      "behaviour": "Behaviour",
+      "overall": "Overall"
     },
     "evaluation": "Training evaluation",
     "evalGood": "What went well?",
@@ -745,7 +746,14 @@
     "finished": "Training marked as given",
     "noScoreYet": "First give a score to the group or the player.",
     "clear": "Clear",
-    "internalNotes": "Internal notes"
+    "internalNotes": "Internal notes",
+    "blockTitle": "How did it go:",
+    "blockHelp": "Tap a score for the group. Tap a player who stood out: 1× = better, 2× = struggled, 3× = back.",
+    "better": "better",
+    "struggled": "struggled",
+    "blockDone": "Done",
+    "firstGroup": "First give the group a score.",
+    "rateBlock": "Rate this block"
   },
   "tracking": {
     "absences": "Report absence",
@@ -817,7 +825,8 @@
       "tactics": "Tactics",
       "physical": "Physical",
       "mental": "Mental",
-      "behaviour": "Behaviour"
+      "behaviour": "Behaviour",
+      "overall": "Overall"
     },
     "notes": "What went well and work points",
     "noteKind": {
@@ -843,7 +852,10 @@
     "reviewHelp": "A review of the whole tournament per player, on top of the stars per match.",
     "reportPlaceholder": "General report",
     "seasonReport": "📊 Season overview",
-    "matchReport": "📄 Match report"
+    "matchReport": "📄 Match report",
+    "overallScore": "Overall score",
+    "details": "Details and notes",
+    "open": "View"
   },
   "notifications": {
     "title": "Notifications",

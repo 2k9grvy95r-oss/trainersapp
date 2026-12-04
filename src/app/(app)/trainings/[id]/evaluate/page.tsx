@@ -76,7 +76,7 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
         id: c.id,
         label: c.label,
         cardType: c.exercise?.card_type ?? "",
-        title: c.exercise?.title ?? c.free_text ?? "",
+        title: c.exercise?.title ?? "",
         block: c.block,
         stars: (own?.stars as number | null) ?? null,
         difficulty: (own?.difficulty as string | null) ?? null,

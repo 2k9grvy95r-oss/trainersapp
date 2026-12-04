@@ -703,7 +703,8 @@
     "aspect": {
       "physical": "Physique",
       "mental": "Mental",
-      "behaviour": "Comportement"
+      "behaviour": "Comportement",
+      "overall": "Global"
     },
     "evaluation": "Évaluation de l'entraînement",
     "evalGood": "Qu'est-ce qui a bien marché ?",
@@ -745,7 +746,14 @@
     "finished": "Entraînement marqué comme donné",
     "noScoreYet": "Donnez d'abord une note au groupe ou au joueur.",
     "clear": "Effacer",
-    "internalNotes": "Notes internes"
+    "internalNotes": "Notes internes",
+    "blockTitle": "Comment s'est passé",
+    "blockHelp": "Touchez une note pour le groupe. Touchez un joueur qui s'est distingué : 1× = mieux, 2× = difficulté, 3× = retour.",
+    "better": "mieux",
+    "struggled": "difficulté",
+    "blockDone": "Terminé",
+    "firstGroup": "Donnez d'abord une note au groupe.",
+    "rateBlock": "Évaluer ce bloc"
   },
   "tracking": {
     "absences": "Signaler une absence",
@@ -817,7 +825,8 @@
       "tactics": "Tactique",
       "physical": "Physique",
       "mental": "Mental",
-      "behaviour": "Comportement"
+      "behaviour": "Comportement",
+      "overall": "Global"
     },
     "notes": "Points positifs et points de travail",
     "noteKind": {
@@ -843,7 +852,10 @@
     "reviewHelp": "Une évaluation de tout le tournoi par joueur, en plus des étoiles par match.",
     "reportPlaceholder": "Rapport général",
     "seasonReport": "📊 Aperçu de la saison",
-    "matchReport": "📄 Rapport de match"
+    "matchReport": "📄 Rapport de match",
+    "overallScore": "Note globale",
+    "details": "Détails et notes",
+    "open": "Voir"
   },
   "notifications": {
     "title": "Notifications",
