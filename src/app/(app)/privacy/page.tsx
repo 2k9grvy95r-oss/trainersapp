@@ -14,12 +14,11 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/privacy"
   const format = await getFormatter();
   const { supabase } = await requireUser();
 
-  // Players this user can see as family or self; keep those they may decide for.
-  const { data: visible } = await supabase.from("player").select("id, first_name, last_name, club(name)").order("first_name");
-  const checks = await Promise.all(
-    (visible ?? []).map(async (p) => ({ p, ok: (await supabase.rpc("can_decide_consent", { p_player: p.id })).data === true })),
+  // Players this user may decide consents for (own children, own profile from 16), in one query.
+  const { data: mine } = await supabase.rpc("my_consent_players");
+  const players = ((mine ?? []) as { id: string; first_name: string; last_name: string; club_name: string | null }[]).map(
+    (p) => ({ id: p.id, first_name: p.first_name, last_name: p.last_name, club: p.club_name ? { name: p.club_name } : null }),
   );
-  const players = checks.filter((c) => c.ok).map((c) => c.p);
 
   const { data: version } = await supabase.rpc("current_privacy_version");
 
