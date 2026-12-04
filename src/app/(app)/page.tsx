@@ -3,6 +3,10 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireUser } from "@/lib/supabase/server";
 import { getCurrentContext, TRAINING_ROLES, type AppContext } from "@/lib/context";
+import { PlayerDashboard, StaffDashboard } from "@/components/dashboard";
+
+// Club roles see the whole club on their dashboard; trainers see their own groups.
+const CLUB_DASHBOARD_ROLES = ["club_manager", "head_trainer", "coach"];
 
 type NextTraining = { id: string; date: string; start_time: string | null; group_id: string; lesson_goal: string | null; training_group: { name: string } | null };
 const SELECT = "id, date, start_time, group_id, lesson_goal, training_group(name)";
@@ -114,11 +118,6 @@ async function Today({ supabase, userId, ctx }: { supabase: SupabaseClient; user
           </p>
         </div>
       )}
-      {!isTrainer && ctx.player_id && (
-        <Link href={`/players/${ctx.player_id}/report`} className="text-sm font-medium text-brand hover:underline">
-          📊 {t("myReport")}
-        </Link>
-      )}
       {(unreadChat > 0 || notes > 0) && (
         <div className="flex flex-wrap gap-2 text-sm">
           {unreadChat > 0 && (
@@ -158,6 +157,14 @@ export default async function HomePage() {
             {t("clubRequest")}
           </Link>
         </div>
+      )}
+      {current?.player_id && <PlayerDashboard supabase={supabase} playerId={current.player_id} />}
+      {current && !current.player_id && (TRAINING_ROLES.includes(current.role) || current.role === "coach") && (
+        <StaffDashboard
+          supabase={supabase}
+          clubId={current.scope_type === "club" && CLUB_DASHBOARD_ROLES.includes(current.role) ? current.scope_id : null}
+          title={current.scope_name}
+        />
       )}
       {current && <Today supabase={supabase} userId={user!.id} ctx={current} />}
       <div className="grid gap-3 sm:grid-cols-2">

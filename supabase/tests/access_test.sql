@@ -1064,6 +1064,33 @@ reset role;
 select pg_temp.expect('printing a report is logged',
   (select count(*) from public.audit_log where action = 'PRINT_REPORT'), 1);
 
+
+-- ---------------------------------------------------------------------------
+-- Dashboards on the home screen
+-- ---------------------------------------------------------------------------
+select pg_temp.expect('season starts on 1 July', (select extract(month from public.season_start('2027-03-15'))::bigint), 7);
+select pg_temp.expect('season of March 2027 starts in 2026', (select extract(year from public.season_start('2027-03-15'))::bigint), 2026);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select count(distinct group_id) as own_groups from public.group_trainer
+  where user_id = '00000000-0000-0000-0000-000000000002' and public.in_range(valid_from, valid_to) \gset
+select pg_temp.expect('trainer dashboard: own groups', (select (public.staff_dashboard() ->> 'groups')::bigint), :own_groups);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('player dashboard opens', (select count(*) from (select public.player_dashboard('20000000-0000-0000-0000-000000000002')) x), 1);
+do $$ begin
+  perform public.player_dashboard('20000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: player opened the dashboard of another player';
+exception when insufficient_privilege then raise notice 'ok: dashboard of someone else refused';
+end $$;
+select pg_temp.expect('player has no staff groups', (select (public.staff_dashboard() ->> 'groups')::bigint), 0);
+select pg_temp.expect('player gets no club view', (select (public.staff_dashboard('10000000-0000-0000-0000-000000000001') ->> 'groups')::bigint), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('club manager dashboard: club groups',
+  (select (public.staff_dashboard('10000000-0000-0000-0000-000000000001') ->> 'groups')::bigint),
+  (select count(*) from public.training_group g join public.season s on s.id = g.season_id
+   where g.club_id = '10000000-0000-0000-0000-000000000001' and s.is_current));
+reset role;
 -- "Ik ben clubverantwoordelijke" (club manager requests)
 reset role;
 select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
