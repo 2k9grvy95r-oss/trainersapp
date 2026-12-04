@@ -1281,4 +1281,39 @@ select pg_temp.expect('club manager gets the club summary',
 select pg_temp.expect('monthly summaries are never sent twice', public.monthly_reports(true), 0);
 select pg_temp.expect('monthly summary goes by e-mail by default', public.default_email('monthly_report')::int, 1);
 
+
+-- Birth date on the player profile: staff may set it, family and other clubs may not.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select public.set_player_details('20000000-0000-0000-0000-000000000001', '2014-06-01', true);
+reset role;
+select pg_temp.expect('trainer sets birth date', (select count(*) from public.player where id = '20000000-0000-0000-0000-000000000001' and birth_date = '2014-06-01' and left_handed), 1);
+select pg_temp.expect('birth date change is audited', (select count(*) from public.audit_log where action = 'UPDATE_BIRTH_DATE'), 1);
+do $$
+declare v_ok boolean;
+begin
+  perform pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+  begin
+    perform public.set_player_details('20000000-0000-0000-0000-000000000001', '2010-01-01', false);
+    v_ok := true;
+  exception when insufficient_privilege then v_ok := false;
+  end;
+  reset role;
+  perform pg_temp.expect('parent cannot set birth date', v_ok::int, 0);
+  perform pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+  begin
+    perform public.set_player_details('20000000-0000-0000-0000-000000000001', '2010-01-01', false);
+    v_ok := true;
+  exception when insufficient_privilege then v_ok := false;
+  end;
+  reset role;
+  perform pg_temp.expect('TD of the other wing cannot set birth date', v_ok::int, 0);
+  perform pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+  begin
+    perform public.set_player_details('20000000-0000-0000-0000-000000000001', current_date + 1, false);
+    v_ok := true;
+  exception when invalid_parameter_value then v_ok := false;
+  end;
+  reset role;
+  perform pg_temp.expect('future birth date refused', v_ok::int, 0);
+end $$;
 \echo 'All access tests passed.'
