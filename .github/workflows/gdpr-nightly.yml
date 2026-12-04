@@ -1,5 +1,5 @@
 # Every night: final deletion of players whose erasure was confirmed 30 days ago,
-# and reminders for consents that expire in 30, 14, 7 or 1 day(s).
+# and reminders for consents that expire in 30, 14, 7 or 1 day(s); club numbers for the regional reports.
 # Can also be run by hand: Actions > "GDPR nachtelijk" > Run workflow.
 name: GDPR nachtelijk
 
@@ -23,4 +23,5 @@ jobs:
           select 'Herinneringen toestemming: ' || public.consent_reminders();
           select 'Oude meldingen opgeruimd: ' || public.prune_notifications();
           select 'Oude foutmeldingen opgeruimd: ' || public.prune_app_errors();
+          select 'Clubcijfers voor regionale rapporten: ' || public.refresh_club_stats();
           SQL

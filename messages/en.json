@@ -581,7 +581,8 @@
     "wing": "Wing",
     "groups": "Selection groups this season",
     "groupsHelp": "A player can be in a club group, a provincial group and a wing group at the same time.",
-    "noStaff": "Nobody has a role here yet."
+    "noStaff": "Nobody has a role here yet.",
+    "report": "Regional report"
   },
   "trainingEnums": {
     "ageCategory": {
@@ -1199,5 +1200,26 @@
     "trainings": "Trainings",
     "matchesPlayed": "Matches played",
     "matchesWon": "Matches won"
+  },
+  "regionReport": {
+    "title": "Regional report",
+    "season": "This season",
+    "computed": "numbers of {date}",
+    "clubs": "Clubs",
+    "inUse": "{n} use the app",
+    "players": "Players",
+    "activeN": "{n} active (30 days)",
+    "trainings": "Trainings",
+    "last30": "{n} in the last 30 days",
+    "perProvince": "Per province",
+    "provinceLine": "{clubs} clubs, {players} players, {active} active, {trainings} trainings",
+    "perClub": "Per club",
+    "club": "Club",
+    "active": "Active",
+    "matches": "Matches",
+    "notInUse": "no trainings in 30 days",
+    "privacyHelp": "Only numbers per club, no names. Clubs with fewer than 5 players show no averages. Click a column to sort.",
+    "noClubs": "No numbers yet. They are computed every night.",
+    "selectionPlayers": "{n} players"
   }
 }

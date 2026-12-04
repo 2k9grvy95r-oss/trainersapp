@@ -581,7 +581,8 @@
     "wing": "Vleugel",
     "groups": "Selectiegroepen dit seizoen",
     "groupsHelp": "Een speler kan tegelijk in een clubgroep, een provinciale groep en een vleugelgroep zitten.",
-    "noStaff": "Nog niemand met een rol hier."
+    "noStaff": "Nog niemand met een rol hier.",
+    "report": "Regiorapport"
   },
   "trainingEnums": {
     "ageCategory": {
@@ -1199,5 +1200,26 @@
     "trainings": "Trainingen",
     "matchesPlayed": "Matchen gespeeld",
     "matchesWon": "Matchen gewonnen"
+  },
+  "regionReport": {
+    "title": "Regiorapport",
+    "season": "Dit seizoen",
+    "computed": "cijfers van {date}",
+    "clubs": "Clubs",
+    "inUse": "{n} gebruiken de app",
+    "players": "Spelers",
+    "activeN": "{n} actief (30 dagen)",
+    "trainings": "Trainingen",
+    "last30": "{n} in de laatste 30 dagen",
+    "perProvince": "Per provincie",
+    "provinceLine": "{clubs} clubs, {players} spelers, {active} actief, {trainings} trainingen",
+    "perClub": "Per club",
+    "club": "Club",
+    "active": "Actief",
+    "matches": "Matchen",
+    "notInUse": "geen trainingen in 30 dagen",
+    "privacyHelp": "Alleen cijfers per club, geen namen. Clubs met minder dan 5 spelers tonen geen gemiddelden. Klik op een kolom om te sorteren.",
+    "noClubs": "Nog geen cijfers. Ze worden elke nacht berekend.",
+    "selectionPlayers": "{n} spelers"
   }
 }

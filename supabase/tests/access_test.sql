@@ -1231,4 +1231,27 @@ reset role;
 select pg_temp.expect('exporting a club report is logged',
   (select count(*) from public.audit_log where action = 'EXPORT_REPORT' and details ->> 'part' = 'trainers'), 1);
 
+-- ---------------------------------------------------------------------------
+-- Regional reports (step 5)
+-- ---------------------------------------------------------------------------
+select pg_temp.expect('club numbers computed for every active club',
+  public.refresh_club_stats(), (select count(*) from public.club where active));
+select pg_temp.expect('no averages for a club under 5 players',
+  (select count(*) from public.club_stats where players < 5 and (attendance is not null or avg_stars is not null)), 0);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect('VTTL technical director sees the VTTL clubs',
+  (select count(*) from public.club_stats where club_id in ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002')), 2);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.expect('AFTT technical director does not see VTTL clubs',
+  (select count(*) from public.club_stats where club_id in ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002')), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('club manager sees only the own club numbers',
+  (select count(*) from public.club_stats where club_id in ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002')), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parents see no club numbers', (select count(*) from public.club_stats), 0);
+reset role;
+
 \echo 'All access tests passed.'

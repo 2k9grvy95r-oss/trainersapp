@@ -581,7 +581,8 @@
     "wing": "Aile",
     "groups": "Groupes de sélection cette saison",
     "groupsHelp": "Un joueur peut être en même temps dans un groupe de club, un groupe provincial et un groupe d'aile.",
-    "noStaff": "Personne n'a encore de rôle ici."
+    "noStaff": "Personne n'a encore de rôle ici.",
+    "report": "Rapport régional"
   },
   "trainingEnums": {
     "ageCategory": {
@@ -1199,5 +1200,26 @@
     "trainings": "Entraînements",
     "matchesPlayed": "Matchs joués",
     "matchesWon": "Matchs gagnés"
+  },
+  "regionReport": {
+    "title": "Rapport régional",
+    "season": "Cette saison",
+    "computed": "chiffres du {date}",
+    "clubs": "Clubs",
+    "inUse": "{n} utilisent l'app",
+    "players": "Joueurs",
+    "activeN": "{n} actifs (30 jours)",
+    "trainings": "Entraînements",
+    "last30": "{n} ces 30 derniers jours",
+    "perProvince": "Par province",
+    "provinceLine": "{clubs} clubs, {players} joueurs, {active} actifs, {trainings} entraînements",
+    "perClub": "Par club",
+    "club": "Club",
+    "active": "Actifs",
+    "matches": "Matchs",
+    "notInUse": "pas d'entraînement en 30 jours",
+    "privacyHelp": "Uniquement des chiffres par club, sans noms. Les clubs de moins de 5 joueurs n'affichent pas de moyennes. Cliquez sur une colonne pour trier.",
+    "noClubs": "Pas encore de chiffres. Ils sont calculés chaque nuit.",
+    "selectionPlayers": "{n} joueurs"
   }
 }
