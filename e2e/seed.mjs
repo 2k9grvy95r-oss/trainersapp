@@ -47,6 +47,11 @@ for (const [first, last, birth] of names) {
 const hasTraining = (await db.from("training").select("id").eq("group_id", group.id).limit(1)).data?.length;
 if (!hasTraining) {
   const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-  must(await db.from("training").insert({ group_id: group.id, trainer_id: trainer, created_by: trainer, date, duration_min: 90 }).select());
+  const [training] = must(await db.from("training").insert({ group_id: group.id, trainer_id: trainer, created_by: trainer, date, duration_min: 90 }).select("id"));
+  must(await db.from("training_block").insert([
+    { training_id: training.id, position: 1, name: "Opwarming", start_min: 0, end_min: 15 },
+    { training_id: training.id, position: 2, name: "Techniek", start_min: 15, end_min: 60 },
+    { training_id: training.id, position: 3, name: "Wedstrijd", start_min: 60, end_min: 90 },
+  ]).select());
 }
 console.log("Seed klaar:", { club: club.id, group: group.id });
