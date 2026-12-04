@@ -41,6 +41,14 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
       supabase.from("player_aspect_rating").select("player_id, aspect, stars").eq("training_id", id).eq("rated_by", user!.id),
       supabase.from("training").select("eval_good, eval_next, status").eq("id", id).single(),
     ]);
+  const { data: goalRows } = await supabase
+    .from("player_goal")
+    .select("player_id, title, progress, target_date")
+    .eq("status", "open")
+    .in("player_id", ids.length ? ids : none)
+    .order("target_date", { nullsFirst: false });
+  const tg = await getTranslations("goals");
+  const goals = (goalRows ?? []) as { player_id: string; title: string; progress: number | null; target_date: string | null }[];
   const att = new Map((attendance ?? []).map((a) => [a.player_id as string, a.status as string]));
   const abs = new Map((absences ?? []).map((a) => [a.player_id as string, a.reason as string]));
   const exR = new Map((exRatings ?? []).map((r) => [r.training_exercise_id as string, r]));
@@ -110,6 +118,27 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
         <p className="card border-amber-200 bg-amber-50 text-sm font-medium text-amber-900">
           {t("notScorer", { name: trainerName(scorer) || t("scorerUnknown") })}
         </p>
+      )}
+      {goals.length > 0 && (
+        <details className="card">
+          <summary className="cursor-pointer font-semibold">🎯 {tg("inTraining", { n: goals.length })}</summary>
+          <ul className="mt-2 flex flex-col gap-1 text-sm">
+            {players
+              .filter((p) => goals.some((g) => g.player_id === p.id))
+              .map((p) => (
+                <li key={p.id}>
+                  <span className="font-medium">
+                    {p.first_name} {p.last_name}:
+                  </span>{" "}
+                  {goals
+                    .filter((g) => g.player_id === p.id)
+                    .map((g) => g.title + (g.progress ? ` (${"★".repeat(g.progress)})` : ""))
+                    .join(" · ")}
+                </li>
+              ))}
+          </ul>
+          <p className="mt-2 text-xs text-slate-500">{tg("inTrainingHelp")}</p>
+        </details>
       )}
       <EvaluateBoard data={data} canRate={!!canRate} />
     </div>

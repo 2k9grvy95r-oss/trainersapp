@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireUser } from "@/lib/supabase/server";
 import { getCurrentContext, TRAINING_ROLES, type AppContext } from "@/lib/context";
 import { PlayerDashboard, StaffDashboard } from "@/components/dashboard";
+import { AvailabilityCard } from "@/components/availability-card";
 
 // Club roles see the whole club on their dashboard; trainers see their own groups.
 const CLUB_DASHBOARD_ROLES = ["club_manager", "head_trainer", "coach"];
@@ -186,6 +187,7 @@ export default async function HomePage() {
         />
       )}
       {current && <Today supabase={supabase} userId={user!.id} ctx={current} />}
+      {current?.player_id && <AvailabilityCard supabase={supabase} playerId={current.player_id} />}
       <section className="flex flex-col gap-2">
         <h2 className="section-title">{t("shortcuts")}</h2>
         <div className="grid grid-cols-2 gap-3">

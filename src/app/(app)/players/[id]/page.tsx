@@ -12,6 +12,8 @@ import { AuditTrail } from "@/components/audit-trail";
 import { PlayerTracking } from "@/components/player-tracking";
 import { PlayerAnalysis } from "@/components/player-analysis";
 import { PlayerDashboard } from "@/components/dashboard";
+import { PlayerGoals } from "@/components/player-goals";
+import { RankingHistory } from "@/components/ranking-history";
 
 type Guardian = {
   id: string;
@@ -72,7 +74,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
       <Flash msg={sp.msg} />
       {details && <PlayerDashboard supabase={supabase} playerId={id} />}
       {(details || access === "staff") && (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {details && (
             <Link href={`/players/${id}/report`} className="card flex flex-col items-center gap-1 py-3 text-center text-sm font-semibold">
               <span aria-hidden>📊</span>
@@ -83,6 +85,12 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
             <Link href={`/players/${id}/stats`} className="card flex flex-col items-center gap-1 py-3 text-center text-sm font-semibold">
               <span aria-hidden>🏓</span>
               {t("stats")}
+            </Link>
+          )}
+          {details && (
+            <Link href={`/players/${id}/h2h`} className="card flex flex-col items-center gap-1 py-3 text-center text-sm font-semibold">
+              <span aria-hidden>🤝</span>
+              {t("h2h")}
             </Link>
           )}
           {access === "staff" && (
@@ -98,6 +106,10 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
       )}
 
       {details && <PlayerAnalysis supabase={supabase} playerId={id} staff={access === "staff"} />}
+
+      {details && <PlayerGoals supabase={supabase} playerId={id} staff={access === "staff"} />}
+
+      <RankingHistory supabase={supabase} playerId={id} />
 
       {details && <PlayerTracking supabase={supabase} playerId={id} access={access as string | null} />}
 

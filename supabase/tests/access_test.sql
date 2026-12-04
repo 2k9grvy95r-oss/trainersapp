@@ -1494,4 +1494,96 @@ select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
 select pg_temp.expect('trainer has nobody on privacy page',
   (select count(*) from public.my_consent_players()), 0);
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Head-to-head, interclub preparation, availability, goals, ranking history
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d1', 'trainer-ander@test');
+insert into public.role_assignment (user_id, role, club_id) values
+  ('00000000-0000-0000-0000-0000000000d1', 'trainer', '10000000-0000-0000-0000-000000000002');
+insert into public.event (id, club_id, kind, name, date, tabt_unique_id, home_team, away_team, is_home) values
+  ('4e000000-0000-0000-0000-000000000000', '10000000-0000-0000-0000-000000000001', 'interclub', 'TTC Test A – Ander B',
+   current_date - 7, 'H2H-0', 'TTC Test A', 'Ander B', true),
+  ('4e000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'interclub', 'TTC Test A – Ander C',
+   current_date + 7, 'H2H-1', 'TTC Test A', 'Ander C', true);
+insert into public.event_player (event_id, player_id) values
+  ('4e000000-0000-0000-0000-000000000000', '20000000-0000-0000-0000-000000000002');
+insert into public.match (event_id, player_id, opponent_name, opponent_ranking, opponent_member, won, tabt_position) values
+  ('4e000000-0000-0000-0000-000000000000', '20000000-0000-0000-0000-000000000002', 'Tegen Stander', 'C4', '999', true, 1);
+insert into public.tabt_result (player_id, season, date, competition, label, opponent_member, opponent_name, won, set_for, set_against, tabt_key)
+values ('20000000-0000-0000-0000-000000000002', 26, current_date - 400, 'T', 'Tornooi', '999', 'Tegen Stander', false, 1, 3, 'h2h-test');
+insert into public.event_opponent (event_id, member, name, ranking, appearances) values
+  ('4e000000-0000-0000-0000-000000000001', '999', 'Tegen Stander', 'C4', 3);
+insert into public.player_ranking (player_id, season, ranking) values
+  ('20000000-0000-0000-0000-000000000001', 26, 'E6'), ('20000000-0000-0000-0000-000000000001', 27, 'E4');
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('player sees head-to-head of both seasons',
+  (select (public.head_to_head('20000000-0000-0000-0000-000000000002', '999') ->> 'played')::int), 2);
+select pg_temp.expect('player sees opponent list',
+  (select played from public.player_opponents('20000000-0000-0000-0000-000000000002') where member = '999'), 2);
+select pg_temp.expect('player sees upcoming match of own team',
+  (select count(*) from public.availability_events('20000000-0000-0000-0000-000000000002')
+   where event_id = '4e000000-0000-0000-0000-000000000001' and my_team), 1);
+select public.set_availability('4e000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'no', 'ziek');
+select pg_temp.expect('player sees own answer',
+  (select count(*) from public.event_availability where player_id = '20000000-0000-0000-0000-000000000002'), 1);
+reset role;
+select pg_temp.expect('staff told that a player cannot play',
+  (select count(*) from public.notification where kind = 'availability' and payload ->> 'player_id' = '20000000-0000-0000-0000-000000000002'
+   and user_id <> '00000000-0000-0000-0000-000000000007'), 1);
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select public.set_availability('4e000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'yes');
+do $$ begin
+  perform public.set_availability('4e000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'yes');
+  raise exception 'FAILED: parent answered for another player';
+exception when insufficient_privilege then raise notice 'ok: parent cannot answer for another player';
+end $$;
+select pg_temp.expect('parent answers for child',
+  (select count(*) from public.event_availability where player_id = '20000000-0000-0000-0000-000000000001'), 1);
+select pg_temp.expect('parent sees ranking history', (select count(*) from public.player_ranking
+  where player_id = '20000000-0000-0000-0000-000000000001'), 2);
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer sees preparation with both own players',
+  (select jsonb_array_length(public.interclub_preparation('4e000000-0000-0000-0000-000000000001') -> 'ours')), 2);
+select pg_temp.expect('preparation has head-to-head of pair',
+  (select (x ->> 'played')::int from jsonb_array_elements(public.interclub_preparation('4e000000-0000-0000-0000-000000000001') -> 'pairs') x
+   where x ->> 'member' = '999'), 2);
+select pg_temp.expect('trainer sees all answers',
+  (select count(*) from public.event_availability_list('4e000000-0000-0000-0000-000000000001') where status is not null), 2);
+insert into public.player_goal (id, player_id, title, target_date)
+values ('4f000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Backhand-flip', current_date + 60);
+insert into public.player_goal_exercise (goal_id, exercise_id)
+select '4f000000-0000-0000-0000-000000000001', id from public.exercise where owner_id is null limit 1;
+update public.player_goal set progress = 3 where id = '4f000000-0000-0000-0000-000000000001';
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent sees goal of child', (select count(*) from public.player_goal), 1);
+do $$ begin
+  insert into public.player_goal (player_id, title) values ('20000000-0000-0000-0000-000000000001', 'Zelf');
+  raise exception 'FAILED: parent added a goal';
+exception when insufficient_privilege then raise notice 'ok: parent cannot add a goal';
+end $$;
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
+select pg_temp.expect('other club trainer sees no goals', (select count(*) from public.player_goal), 0);
+select pg_temp.expect('other club trainer sees no answers', (select count(*) from public.event_availability), 0);
+select pg_temp.expect('other club trainer gets no availability list',
+  (select count(*) from public.event_availability_list('4e000000-0000-0000-0000-000000000001')), 0);
+do $$ begin
+  perform public.interclub_preparation('4e000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: other club trainer prepared the match';
+exception when insufficient_privilege then raise notice 'ok: other club trainer cannot prepare';
+end $$;
+do $$ begin
+  perform public.set_availability('4e000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'yes');
+  raise exception 'FAILED: other club trainer answered';
+exception when insufficient_privilege then raise notice 'ok: other club trainer cannot answer';
+end $$;
+reset role;
 \echo 'All access tests passed.'
