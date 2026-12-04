@@ -63,7 +63,9 @@ test("spelersrapport met periodekiezer", async ({ page }) => {
   await login(page, "trainer@e2e.test");
   await page.goto("/groups");
   await page.getByRole("link", { name: /Jeugd A/ }).first().click();
-  await page.goto((await page.getByRole("link", { name: /TTC E2E/ }).first().getAttribute("href"))!);
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+  await page.goto((await page.getByRole("link", { name: "← TTC E2E" }).getAttribute("href"))!);
+  await expect(page).toHaveURL(/\/clubs\/[0-9a-f-]{36}$/);
   await page.goto((await page.getByRole("link", { name: "Peeters Lien" }).first().getAttribute("href"))!);
   await page.getByRole("link", { name: /Spelersrapport/ }).click();
   await expect(page.getByRole("heading", { name: "Spelersrapport: Lien Peeters" })).toBeVisible();
