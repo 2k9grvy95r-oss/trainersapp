@@ -722,7 +722,30 @@
       "school": "École",
       "other": "Autre"
     },
-    "fillThree": "3 étoiles pour tous ceux sans score"
+    "fillThree": "3 étoiles pour tous ceux sans score",
+    "groupScore": "Note pour le groupe",
+    "groupScoreHelp": "Vaut pour tous les présents. Touchez un joueur qui s'écarte ou a un point à travailler.",
+    "players": "Joueurs",
+    "fromGroup": "groupe",
+    "ownScore": "Note propre",
+    "sameAsGroup": "Comme le groupe",
+    "noteExternal": "Note externe",
+    "noteExternalHelp": "joueur et parents",
+    "noteInternal": "Note interne",
+    "noteInternalHelp": "entraîneurs et DT seulement",
+    "addRemark": "+ Remarque sur l'exercice",
+    "close": "Fermer",
+    "saving": "Enregistrement…",
+    "savedAuto": "Enregistré automatiquement",
+    "savedOffline": "Pas d'internet : gardé sur votre téléphone, envoyé plus tard",
+    "saveError": "Pas enregistré. Réessayez.",
+    "notPresent": "Seuls les joueurs présents reçoivent une note.",
+    "aspectsTap": "Touchez un joueur pour noter physique, mental ou comportement. Facultatif.",
+    "finish": "Clôturer l'entraînement",
+    "finished": "Entraînement marqué comme donné",
+    "noScoreYet": "Donnez d'abord une note au groupe ou au joueur.",
+    "clear": "Effacer",
+    "internalNotes": "Notes internes"
   },
   "tracking": {
     "absences": "Signaler une absence",
@@ -1065,7 +1088,10 @@
     "trainers": "Entraîneurs",
     "player": "Joueur",
     "parents": "Parents",
-    "trainersOnly": "Uniquement pour les entraîneurs"
+    "trainersOnly": "Uniquement pour les entraîneurs",
+    "internal": "Note interne (entraîneurs et DT seulement)",
+    "external": "Note externe (joueur et parents)",
+    "kind": "Type de note"
   },
   "report": {
     "title": "Rapport du joueur",

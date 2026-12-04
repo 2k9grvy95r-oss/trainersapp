@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { readVisibility } from "@/lib/visibility";
+import { saveStaffNote } from "@/lib/evaluate";
 import { EVENT_KINDS as KINDS, MATCH_ASPECTS } from "@/lib/matches";
 
 // Interclub and tournament days, the selected players, their matches and the coach's
@@ -152,6 +153,8 @@ export async function saveMatchRatings(formData: FormData) {
       .upsert(keep.map((r) => ({ ...r, match_id: matchId, coach_id: userId, ...readVisibility(formData) })), { onConflict: "match_id,coach_id,aspect" }));
   if (!error && drop.length)
     ({ error } = await supabase.from("match_rating").delete().eq("match_id", matchId).eq("coach_id", userId).in("aspect", drop));
+  if (!error && formData.get("note_internal") !== null)
+    error = await saveStaffNote(supabase, userId, { match_id: matchId }, str(formData, "player_id"), str(formData, "note_internal"));
   to(`/matches/${id}/m/${matchId}`, error ? "error" : "saved", "#ratings");
 }
 
@@ -190,7 +193,10 @@ export async function saveEventReview(formData: FormData) {
     },
     { onConflict: "event_id,player_id,coach_id" },
   );
-  to(`/matches/${id}`, error ? "error" : "saved", `#review-${playerId}`);
+  let noteError = null;
+  if (!error && formData.get("note_internal") !== null)
+    noteError = await saveStaffNote(supabase, userId, { event_id: id }, playerId, str(formData, "note_internal"));
+  to(`/matches/${id}`, error || noteError ? "error" : "saved", `#review-${playerId}`);
 }
 
 export async function deleteMatchNote(formData: FormData) {

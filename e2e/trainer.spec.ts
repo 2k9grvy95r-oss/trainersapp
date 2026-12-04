@@ -45,12 +45,19 @@ test("training maken, oefening kiezen, afdrukken en evalueren", async ({ page })
   await expect(page.getByText(/34 \(○ 6\)/)).toBeVisible();
 
   await page.goto(`${trainingUrl}/evaluate`);
-  // The trainer chooses who sees the ratings: player and parents ticked by default.
-  await expect(page.getByText("Wie ziet dit?").first()).toBeVisible();
-  await expect(page.getByLabel("Ouders").first()).toBeChecked();
-  await page.getByRole("button", { name: /Iedereen zonder score 3 sterren/ }).first().click();
-  await page.getByRole("button", { name: "Bewaren" }).nth(1).click();
-  await expect(page.getByText("Bewaard.")).toBeVisible();
+  // One score for the whole group; it counts for every player who was there.
+  const exercise = page.locator('section[id^="ex-"]').first();
+  await exercise.getByRole("button", { name: "Score voor de groep: 3" }).click();
+  await expect(page.getByText("Automatisch bewaard")).toBeVisible();
+  await expect(exercise.getByText("3 · groep").first()).toBeVisible();
+  // A player who stands out: own score and an internal note.
+  await exercise.getByText("3 · groep").first().click();
+  await exercise.getByRole("button", { name: /^Eigen score .*: 5$/ }).click();
+  await exercise.getByLabel(/Interne nota/).fill("Sterke backhand vandaag");
+  await exercise.getByLabel(/Externe nota/).click();
+  await expect(page.getByText("Automatisch bewaard")).toBeVisible();
+  await page.reload();
+  await expect(page.locator('section[id^="ex-"]').first().getByText(/5 ★/)).toBeVisible();
 });
 
 test("groep: spelers aanvinken en uitnodigingslink met QR-code", async ({ page }) => {

@@ -722,7 +722,30 @@
       "school": "School",
       "other": "Andere"
     },
-    "fillThree": "Iedereen zonder score 3 sterren"
+    "fillThree": "Iedereen zonder score 3 sterren",
+    "groupScore": "Score voor de groep",
+    "groupScoreHelp": "Geldt voor iedereen die er was. Tik een speler aan die afwijkt of een werkpunt heeft.",
+    "players": "Spelers",
+    "fromGroup": "groep",
+    "ownScore": "Eigen score",
+    "sameAsGroup": "Zoals groep",
+    "noteExternal": "Externe nota",
+    "noteExternalHelp": "speler en ouders",
+    "noteInternal": "Interne nota",
+    "noteInternalHelp": "enkel trainers en TD",
+    "addRemark": "+ Opmerking bij de oefening",
+    "close": "Sluiten",
+    "saving": "Bewaren…",
+    "savedAuto": "Automatisch bewaard",
+    "savedOffline": "Geen internet: bewaard op je gsm, wordt later verstuurd",
+    "saveError": "Niet bewaard. Probeer opnieuw.",
+    "notPresent": "Enkel aanwezige spelers krijgen een score.",
+    "aspectsTap": "Tik een speler aan om fysiek, mentaal of gedrag te scoren. Niet verplicht.",
+    "finish": "Training afronden",
+    "finished": "Training staat op gegeven",
+    "noScoreYet": "Geef eerst een score aan de groep of de speler.",
+    "clear": "Wissen",
+    "internalNotes": "Interne nota's"
   },
   "tracking": {
     "absences": "Afmelden",
@@ -1065,7 +1088,10 @@
     "trainers": "Trainers",
     "player": "Speler",
     "parents": "Ouders",
-    "trainersOnly": "Enkel voor trainers"
+    "trainersOnly": "Enkel voor trainers",
+    "internal": "Interne nota (enkel trainers en TD)",
+    "external": "Externe nota (speler en ouders)",
+    "kind": "Soort nota"
   },
   "report": {
     "title": "Spelersrapport",

@@ -27,6 +27,17 @@ export async function PlayerTracking({
   since.setUTCDate(since.getUTCDate() - 90);
   const sinceDate = since.toISOString().slice(0, 10);
 
+  // Internal notes: the database only returns them to staff (trainers, coaches, TD).
+  const { data: staffNotes } =
+    access === "staff"
+      ? await supabase
+          .from("staff_note")
+          .select("id, text, updated_at, profile:created_by(full_name)")
+          .eq("player_id", playerId)
+          .order("updated_at", { ascending: false })
+          .limit(20)
+      : { data: [] };
+  const internalNotes = (staffNotes ?? []) as unknown as { id: string; text: string; updated_at: string; profile: { full_name: string | null } | null }[];
   const [{ data: canInjury }, { data: absences }, { data: attendance }, { data: aspects }, { data: exRatings }, { data: matches }, { data: eventReviews }] = await Promise.all([
     supabase.rpc("can_view_injury", { p_player: playerId }),
     supabase.from("absence").select("id, from_date, to_date, reason, remark").eq("player_id", playerId).gte("to_date", today).order("from_date"),
@@ -260,6 +271,23 @@ export async function PlayerTracking({
                 </li>
               );
             })}
+          </ul>
+        </section>
+      )}
+      {internalNotes.length > 0 && (
+        <section className="card flex flex-col gap-2">
+          <h2 className="font-semibold">🔒 {te("internalNotes")}</h2>
+          <p className="-mt-1 text-xs text-slate-500">{te("noteInternalHelp")}</p>
+          <ul className="flex flex-col divide-y divide-slate-100 text-sm">
+            {internalNotes.map((n) => (
+              <li key={n.id} className="flex flex-col py-1.5">
+                <span className="whitespace-pre-line">{n.text}</span>
+                <span className="text-xs text-slate-500">
+                  {date(n.updated_at.slice(0, 10))}
+                  {n.profile?.full_name ? ` · ${n.profile.full_name}` : ""}
+                </span>
+              </li>
+            ))}
           </ul>
         </section>
       )}

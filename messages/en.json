@@ -722,7 +722,30 @@
       "school": "School",
       "other": "Other"
     },
-    "fillThree": "3 stars for everyone without a score"
+    "fillThree": "3 stars for everyone without a score",
+    "groupScore": "Score for the group",
+    "groupScoreHelp": "Counts for everyone who was there. Tap a player who stands out or has a work point.",
+    "players": "Players",
+    "fromGroup": "group",
+    "ownScore": "Own score",
+    "sameAsGroup": "Same as group",
+    "noteExternal": "External note",
+    "noteExternalHelp": "player and parents",
+    "noteInternal": "Internal note",
+    "noteInternalHelp": "trainers and TD only",
+    "addRemark": "+ Remark on the exercise",
+    "close": "Close",
+    "saving": "Saving…",
+    "savedAuto": "Saved automatically",
+    "savedOffline": "No internet: kept on your phone, sent later",
+    "saveError": "Not saved. Please try again.",
+    "notPresent": "Only players who were there get a score.",
+    "aspectsTap": "Tap a player to score physical, mental or behaviour. Optional.",
+    "finish": "Finish training",
+    "finished": "Training marked as given",
+    "noScoreYet": "First give a score to the group or the player.",
+    "clear": "Clear",
+    "internalNotes": "Internal notes"
   },
   "tracking": {
     "absences": "Report absence",
@@ -1065,7 +1088,10 @@
     "trainers": "Trainers",
     "player": "Player",
     "parents": "Parents",
-    "trainersOnly": "Trainers only"
+    "trainersOnly": "Trainers only",
+    "internal": "Internal note (trainers and TD only)",
+    "external": "External note (player and parents)",
+    "kind": "Kind of note"
   },
   "report": {
     "title": "Player report",
