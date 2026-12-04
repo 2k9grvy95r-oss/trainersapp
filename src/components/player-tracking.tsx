@@ -40,7 +40,7 @@ export async function PlayerTracking({
       .limit(10),
     supabase
       .from("match")
-      .select("id, event_id, opponent_name, opponent_ranking, sets, won, event!inner(name, date, kind, score), match_rating(aspect, stars, note), match_note(kind, text)")
+      .select("id, event_id, opponent_name, opponent_ranking, sets, set_score, serie, won, event!inner(name, date, kind, score), match_rating(aspect, stars, note), match_note(kind, text)")
       .eq("player_id", playerId)
       .order("created_at", { ascending: false })
       .limit(20),
@@ -244,7 +244,7 @@ export async function PlayerTracking({
                   <Link href={`/matches/${m.event_id}/m/${m.id}`} className="text-brand hover:underline">
                     {m.won == null ? "·" : m.won ? "✅" : "❌"} {tm("vs")} {m.opponent_name || tm("unknownOpponent")}
                     {m.opponent_ranking ? ` (${m.opponent_ranking})` : ""}
-                    {m.sets?.length ? ` · ${m.sets.join(" ")}` : ""}
+                    {m.sets?.length ? ` · ${m.sets.join(" ")}` : m.set_score ? ` · ${m.set_score}` : ""}{m.serie ? ` · ${m.serie}` : ""}
                   </Link>
                   <span className="text-xs text-slate-500">
                     {ev.name} · {date(ev.date)}

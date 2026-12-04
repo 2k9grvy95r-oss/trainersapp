@@ -41,7 +41,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   const { supabase, user } = await requireUser();
   const { data: match } = await supabase
     .from("match")
-    .select("id, event_id, player_id, opponent_name, opponent_ranking, sets, won, tabt_position, player(first_name, last_name), event(name)")
+    .select("id, event_id, player_id, opponent_name, opponent_ranking, sets, set_score, serie, won, tabt_position, tabt_key, player(first_name, last_name), event(name)")
     .eq("id", matchId)
     .eq("event_id", id)
     .maybeSingle();
@@ -52,7 +52,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
     supabase.from("match_note").select("id, kind, text, show_player, show_parents, exercise(id, number, variant, title)").eq("match_id", matchId),
   ]);
   const { data: canRate } = await supabase.rpc("can_comment_match", { p_match: matchId });
-  const canChange = !!canEdit && !!canRate && match.tabt_position == null;
+  const canChange = !!canEdit && !!canRate && match.tabt_position == null && match.tabt_key == null;
   const { data: exercises } = canRate
     ? await supabase.from("exercise").select("id, number, variant, title").order("number", { nullsFirst: false }).order("variant").limit(500)
     : { data: [] };
@@ -81,7 +81,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
         </h1>
         <p className="text-slate-600">
           {match.won == null ? "" : match.won ? `✅ ${t("won")}` : `❌ ${t("lost")}`}
-          {match.sets?.length ? ` · ${match.sets.join("  ")}` : ""}
+          {match.sets?.length ? ` · ${match.sets.join("  ")}` : match.set_score ? ` · ${match.set_score}` : ""}{match.serie ? ` · ${match.serie}` : ""}
           {match.opponent_ranking ? ` · ${t("opponentRanking")}: ${match.opponent_ranking}` : ""}
         </p>
       </div>

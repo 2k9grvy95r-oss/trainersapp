@@ -1316,4 +1316,33 @@ begin
   reset role;
   perform pg_temp.expect('future birth date refused', v_ok::int, 0);
 end $$;
+-- TabT tournaments: the player's trainer gives the overall review; not on TabT interclub.
+insert into public.event (id, club_id, kind, name, date, tabt_unique_id) values
+  ('72000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'tournament', 'Tornooi', '2026-11-01', 'T:2026-11-01:Tornooi'),
+  ('72000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', 'interclub', 'A - B', '2026-11-02', '999001');
+insert into public.event_player (event_id, player_id) values
+  ('72000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001'),
+  ('72000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001');
+do $$
+declare v_ok boolean;
+begin
+  perform pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+  begin
+    insert into public.event_review (event_id, player_id, coach_id, technique)
+    values ('72000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', 4);
+    v_ok := true;
+  exception when insufficient_privilege then v_ok := false;
+  end;
+  reset role;
+  perform pg_temp.expect('trainer reviews TabT tournament', v_ok::int, 1);
+  perform pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+  begin
+    insert into public.event_review (event_id, player_id, coach_id, technique)
+    values ('72000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', 4);
+    v_ok := true;
+  exception when insufficient_privilege then v_ok := false;
+  end;
+  reset role;
+  perform pg_temp.expect('no overall review on TabT interclub', v_ok::int, 0);
+end $$;
 \echo 'All access tests passed.'
