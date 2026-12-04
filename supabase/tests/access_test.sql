@@ -1170,4 +1170,34 @@ reset role;
 select pg_temp.expect('printing a group report is logged',
   (select count(*) from public.audit_log where action = 'PRINT_REPORT' and details ? 'group_id'), 1);
 
+
+-- ---------------------------------------------------------------------------
+-- Interclub overview and printing (step 3)
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('club trainer opens the interclub overview',
+  (select count(*) from (select public.interclub_overview('10000000-0000-0000-0000-000000000001', current_date - 365, current_date)) x), 1);
+select public.log_report_print('club', '10000000-0000-0000-0000-000000000001');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+do $$ begin
+  perform public.interclub_overview('10000000-0000-0000-0000-000000000002', current_date - 30, current_date);
+  raise notice 'ok: trainer of the other club opens own club';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+do $$ begin
+  perform public.interclub_overview('10000000-0000-0000-0000-000000000001', current_date - 30, current_date);
+  raise exception 'FAILED: a parent opened the interclub overview';
+exception when insufficient_privilege then raise notice 'ok: interclub overview not for parents';
+end $$;
+do $$ begin
+  perform public.log_report_print('club', '10000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: a parent logged a club report';
+exception when insufficient_privilege then raise notice 'ok: parents cannot print club reports';
+end $$;
+reset role;
+select pg_temp.expect('printing a club report is logged',
+  (select count(*) from public.audit_log where action = 'PRINT_REPORT' and details ->> 'kind' = 'club'), 1);
+
 \echo 'All access tests passed.'

@@ -781,7 +781,9 @@
     "noTabtDetails": "No games yet: TabT does not have the details yet, or no TabT login is set.",
     "reviewTitle": "Overall review",
     "reviewHelp": "A review of the whole tournament per player, on top of the stars per match.",
-    "reportPlaceholder": "General report"
+    "reportPlaceholder": "General report",
+    "seasonReport": "📊 Season overview",
+    "matchReport": "📄 Match report"
   },
   "notifications": {
     "title": "Notifications",
@@ -1137,5 +1139,31 @@
     "noTrainings": "No trainings in this period.",
     "exercises": "Exercises used",
     "usedTimes": "used {n}×"
+  },
+  "interclubReport": {
+    "title": "Season overview",
+    "days": "Match days",
+    "games": "Games",
+    "won": "Won",
+    "winPct": "Win %",
+    "teams": "Teams",
+    "teamLine": "{events} fixtures, won {won} of {played} games",
+    "players": "Players",
+    "player": "Player",
+    "result": "W/P",
+    "starsHelp": "Numbers per aspect are the coach's average stars.",
+    "matchDays": "Match days",
+    "dayLine": "{won}/{played} won · {rated} rated"
+  },
+  "matchReport": {
+    "title": "Match report",
+    "players": "Players",
+    "games": "Games won",
+    "winPct": "Win %",
+    "empty": "No games or ratings for this day yet.",
+    "trainersOnly": "Visible to trainers only",
+    "wentWell": "What went well",
+    "workPoints": "Work points",
+    "coachReport": "Coach report"
   }
 }

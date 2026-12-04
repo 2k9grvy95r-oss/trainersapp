@@ -90,6 +90,17 @@ test("groepsrapport openen", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Peeters Lien" })).toBeVisible();
 });
 
+test("seizoensoverzicht en matchrapport openen", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.goto("/matches");
+  await page.getByRole("link", { name: /Seizoensoverzicht/ }).click();
+  await expect(page.getByRole("heading", { name: "Seizoensoverzicht: TTC E2E" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Peeters Lien" })).toBeVisible();
+  await page.getByRole("link", { name: /E2E Tornooi/ }).click();
+  await expect(page.getByRole("heading", { name: "Matchrapport: E2E Tornooi" })).toBeVisible();
+  await expect(page.getByText("11-8 9-11 11-6 11-4")).toBeVisible();
+});
+
 test("leidraad en oefenkaart openen", async ({ page }) => {
   await login(page, "trainer@e2e.test");
   await page.goto("/guide");

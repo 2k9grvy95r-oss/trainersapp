@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
+import { getContexts } from "@/lib/context";
 
 type EventRow = {
   id: string;
@@ -28,6 +29,8 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
   const { supabase } = await requireUser();
   const [{ data: events }, { data: clubs }] = await Promise.all([supabase.rpc("my_events"), supabase.rpc("my_event_clubs")]);
   const list = (events ?? []) as EventRow[];
+  const contexts = await getContexts(supabase);
+  const reportClub = contexts.find((c) => c.scope_type === "club" && c.scope_id && ["club_manager", "head_trainer", "coach", "trainer"].includes(c.role));
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = list.filter((e) => e.date >= today).reverse();
   const past = list.filter((e) => e.date < today);
@@ -58,11 +61,18 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">{t("title")}</h1>
-        {(clubs ?? []).length > 0 && (
-          <Link href="/matches/new" className="btn-primary">
-            {t("new")}
-          </Link>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {reportClub && (
+            <Link href={`/matches/report?club=${reportClub.scope_id}`} className="btn-secondary">
+              {t("seasonReport")}
+            </Link>
+          )}
+          {(clubs ?? []).length > 0 && (
+            <Link href="/matches/new" className="btn-primary">
+              {t("new")}
+            </Link>
+          )}
+        </div>
       </div>
       <Flash msg={msg} />
       <p className="text-sm text-slate-600">{t("intro")}</p>
