@@ -37,7 +37,17 @@
     "myClub": "My club",
     "myClubText": "Manage groups, trainers and players",
     "matches": "Matches",
-    "matchesText": "Interclub and tournaments: selection, results and coach rating."
+    "matchesText": "Interclub and tournaments: selection, results and coach rating.",
+    "today": "Today",
+    "trainingToday": "Training today",
+    "nextTraining": "Next training",
+    "noNextTraining": "No training planned.",
+    "nobodyAbsent": "Nobody has called off.",
+    "absent": "Called off",
+    "injured": "Injured",
+    "lastRating": "Latest rating ({date})",
+    "unreadChat": "{count, plural, one {# new message} other {# new messages}}",
+    "unreadNotes": "{count, plural, one {# notification} other {# notifications}}"
   },
   "trainings": {
     "title": "Trainings",
@@ -222,7 +232,13 @@
     "average": "Average {avg} ★ ({count} trainers)",
     "noRatings": "No ratings from trainers yet.",
     "program": "Program",
-    "whichVariant": "Which variation suits the playing style?"
+    "whichVariant": "Which variation suits the playing style?",
+    "videos": "Video",
+    "videoTitle": "Video for exercise {label}",
+    "removeVideo": "Remove video",
+    "videoLink": "Video link",
+    "addVideo": "Add video",
+    "videoHelp": "Paste a YouTube or Vimeo link. A video on the base card also shows on its variations."
   },
   "enums": {
     "cardType": {
@@ -287,7 +303,10 @@
     "seasonName": "Name",
     "seasonStart": "Starts on",
     "seasonEnd": "Ends on",
-    "seasonAdd": "Add season"
+    "seasonAdd": "Add season",
+    "errors": "Errors",
+    "errorsHelp": "App errors from the last 60 days, grouped per day. You get a notification for each new error.",
+    "noErrors": "No errors reported."
   },
   "club": {
     "groups": "Groups this season",
@@ -385,7 +404,9 @@
     "calendarReset": "You have a new calendar link. Add it to your calendar again.",
     "seasonSwitched": "The current season was changed.",
     "groupsCopied": "The groups are ready in the new season.",
-    "nothingCopied": "Nothing to copy: those groups already exist in the new season."
+    "nothingCopied": "Nothing to copy: those groups already exist in the new season.",
+    "badVideo": "That is not a valid YouTube or Vimeo link.",
+    "videoAdded": "Video added."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -695,7 +716,8 @@
       "training_cancelled": "The {group} training on {date} is cancelled.",
       "erasure_requested": "Erasure of {player}’s data was requested. Confirm it on the club page.",
       "consent_requested": "{requester} asks consent to view {player}’s details.",
-      "consent_expiring": "The consents for {player} expire in {days} days. Please confirm them again."
+      "consent_expiring": "The consents for {player} expire in {days} days. Please confirm them again.",
+      "app_error": "App error on {path}: {message}"
     }
   },
   "analysis": {
@@ -845,5 +867,10 @@
         ]
       }
     ]
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "text": "This page could not be loaded. The error has been reported automatically. Please try again.",
+    "retry": "Try again"
   }
 }

@@ -834,4 +834,19 @@ select pg_temp.expect('guide template carries its period',
 select pg_temp.expect('warm-up program AP 1 in the bank',
   (select count(*) from public.exercise where owner_id is null and card_type = 'warmup' and title = 'AP 1'), 1);
 
+-- Error reporting: grouped per day, admins notified once, only admins read the list.
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select public.log_app_error('client', 'TypeError: x is undefined', '/trainings/abc?secret=1');
+select public.log_app_error('client', 'TypeError: x is undefined', '/trainings/abc');
+select pg_temp.expect('non-admin cannot read errors', (select count(*) from public.app_error), 0);
+reset role;
+select pg_temp.expect('error grouped and query string dropped',
+  (select count from public.app_error where path = '/trainings/abc'), 2);
+select pg_temp.expect('admins notified once per new error',
+  (select count(*) from public.notification where kind = 'app_error'),
+  (select count(*) from public.profile where is_admin));
+select pg_temp.expect('bad source ignored',
+  (select count(*) from (select public.log_app_error('evil', 'x')) s, public.app_error where source not in ('server','client')), 0);
+
 \echo 'All access tests passed.'

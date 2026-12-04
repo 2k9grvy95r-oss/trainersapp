@@ -37,7 +37,17 @@
     "myClub": "Mijn club",
     "myClubText": "Groepen, trainers en spelers beheren",
     "matches": "Wedstrijden",
-    "matchesText": "Interclub en tornooien: selectie, uitslagen en coachbeoordeling."
+    "matchesText": "Interclub en tornooien: selectie, uitslagen en coachbeoordeling.",
+    "today": "Vandaag",
+    "trainingToday": "Training vandaag",
+    "nextTraining": "Volgende training",
+    "noNextTraining": "Geen geplande training.",
+    "nobodyAbsent": "Niemand heeft zich afgemeld.",
+    "absent": "Afgemeld",
+    "injured": "Geblesseerd",
+    "lastRating": "Laatste beoordeling ({date})",
+    "unreadChat": "{count, plural, one {# nieuw bericht} other {# nieuwe berichten}}",
+    "unreadNotes": "{count, plural, one {# melding} other {# meldingen}}"
   },
   "trainings": {
     "title": "Trainingen",
@@ -222,7 +232,13 @@
     "average": "Gemiddeld {avg} ★ ({count} trainers)",
     "noRatings": "Nog geen scores van trainers.",
     "program": "Programma",
-    "whichVariant": "Welke variatie past bij de speelwijze?"
+    "whichVariant": "Welke variatie past bij de speelwijze?",
+    "videos": "Video",
+    "videoTitle": "Video bij oefening {label}",
+    "removeVideo": "Video verwijderen",
+    "videoLink": "Link naar video",
+    "addVideo": "Video toevoegen",
+    "videoHelp": "Plak een link van YouTube of Vimeo. Een video van de basiskaart is ook zichtbaar bij de variaties."
   },
   "enums": {
     "cardType": {
@@ -287,7 +303,10 @@
     "seasonName": "Naam",
     "seasonStart": "Begint op",
     "seasonEnd": "Eindigt op",
-    "seasonAdd": "Seizoen toevoegen"
+    "seasonAdd": "Seizoen toevoegen",
+    "errors": "Foutmeldingen",
+    "errorsHelp": "Fouten in de app van de laatste 60 dagen, per dag gegroepeerd. Bij een nieuwe fout krijg je een melding.",
+    "noErrors": "Geen fouten gemeld."
   },
   "club": {
     "groups": "Groepen dit seizoen",
@@ -385,7 +404,9 @@
     "calendarReset": "Je hebt een nieuwe agenda-link. Voeg die opnieuw toe aan je agenda.",
     "seasonSwitched": "Het huidige seizoen is aangepast.",
     "groupsCopied": "De groepen staan klaar in het nieuwe seizoen.",
-    "nothingCopied": "Er was niets te kopiëren: die groepen bestaan al in het nieuwe seizoen."
+    "nothingCopied": "Er was niets te kopiëren: die groepen bestaan al in het nieuwe seizoen.",
+    "badVideo": "Dat is geen geldige YouTube- of Vimeo-link.",
+    "videoAdded": "Video toegevoegd."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -695,7 +716,8 @@
       "training_cancelled": "De training van {group} op {date} gaat niet door.",
       "erasure_requested": "Er is gevraagd om de gegevens van {player} te verwijderen. Bevestig dit op de clubpagina.",
       "consent_requested": "{requester} vraagt toestemming om de gegevens van {player} te bekijken.",
-      "consent_expiring": "De toestemmingen voor {player} vervallen over {days} dagen. Bevestig ze opnieuw."
+      "consent_expiring": "De toestemmingen voor {player} vervallen over {days} dagen. Bevestig ze opnieuw.",
+      "app_error": "Fout in de app op {path}: {message}"
     }
   },
   "analysis": {
@@ -845,5 +867,10 @@
         ]
       }
     ]
+  },
+  "errorPage": {
+    "title": "Er ging iets mis",
+    "text": "Deze pagina kon niet geladen worden. De fout is automatisch gemeld. Probeer het opnieuw.",
+    "retry": "Opnieuw proberen"
   }
 }

@@ -37,7 +37,17 @@
     "myClub": "Mon club",
     "myClubText": "Gérer groupes, entraîneurs et joueurs",
     "matches": "Matchs",
-    "matchesText": "Interclubs et tournois : sélection, résultats et évaluation du coach."
+    "matchesText": "Interclubs et tournois : sélection, résultats et évaluation du coach.",
+    "today": "Aujourd'hui",
+    "trainingToday": "Entraînement aujourd'hui",
+    "nextTraining": "Prochain entraînement",
+    "noNextTraining": "Aucun entraînement prévu.",
+    "nobodyAbsent": "Personne ne s'est désinscrit.",
+    "absent": "Absents",
+    "injured": "Blessés",
+    "lastRating": "Dernière évaluation ({date})",
+    "unreadChat": "{count, plural, one {# nouveau message} other {# nouveaux messages}}",
+    "unreadNotes": "{count, plural, one {# notification} other {# notifications}}"
   },
   "trainings": {
     "title": "Entraînements",
@@ -222,7 +232,13 @@
     "average": "Moyenne {avg} ★ ({count} entraîneurs)",
     "noRatings": "Pas encore de notes d'entraîneurs.",
     "program": "Programme",
-    "whichVariant": "Quelle variante convient au style de jeu ?"
+    "whichVariant": "Quelle variante convient au style de jeu ?",
+    "videos": "Vidéo",
+    "videoTitle": "Vidéo de l'exercice {label}",
+    "removeVideo": "Supprimer la vidéo",
+    "videoLink": "Lien vers la vidéo",
+    "addVideo": "Ajouter une vidéo",
+    "videoHelp": "Collez un lien YouTube ou Vimeo. Une vidéo de la fiche de base est aussi visible pour les variantes."
   },
   "enums": {
     "cardType": {
@@ -287,7 +303,10 @@
     "seasonName": "Nom",
     "seasonStart": "Début",
     "seasonEnd": "Fin",
-    "seasonAdd": "Ajouter une saison"
+    "seasonAdd": "Ajouter une saison",
+    "errors": "Erreurs",
+    "errorsHelp": "Erreurs de l'app des 60 derniers jours, groupées par jour. Vous recevez une notification pour chaque nouvelle erreur.",
+    "noErrors": "Aucune erreur signalée."
   },
   "club": {
     "groups": "Groupes de la saison",
@@ -385,7 +404,9 @@
     "calendarReset": "Vous avez un nouveau lien d’agenda. Ajoutez-le à nouveau.",
     "seasonSwitched": "La saison en cours a été modifiée.",
     "groupsCopied": "Les groupes sont prêts dans la nouvelle saison.",
-    "nothingCopied": "Rien à copier : ces groupes existent déjà dans la nouvelle saison."
+    "nothingCopied": "Rien à copier : ces groupes existent déjà dans la nouvelle saison.",
+    "badVideo": "Ce n'est pas un lien YouTube ou Vimeo valide.",
+    "videoAdded": "Vidéo ajoutée."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -695,7 +716,8 @@
       "training_cancelled": "L’entraînement de {group} du {date} est annulé.",
       "erasure_requested": "La suppression des données de {player} a été demandée. Confirmez-la sur la page du club.",
       "consent_requested": "{requester} demande l’accord pour consulter les données de {player}.",
-      "consent_expiring": "Les accords pour {player} expirent dans {days} jours. Confirmez-les à nouveau."
+      "consent_expiring": "Les accords pour {player} expirent dans {days} jours. Confirmez-les à nouveau.",
+      "app_error": "Erreur dans l'app sur {path} : {message}"
     }
   },
   "analysis": {
@@ -845,5 +867,10 @@
         ]
       }
     ]
+  },
+  "errorPage": {
+    "title": "Une erreur s'est produite",
+    "text": "Cette page n'a pas pu être chargée. L'erreur a été signalée automatiquement. Réessayez.",
+    "retry": "Réessayer"
   }
 }
