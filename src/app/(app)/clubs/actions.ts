@@ -221,6 +221,19 @@ export async function setPlayerLogin(formData: FormData) {
   back(path, error ? "error" : "saved");
 }
 
+// Birth date and left-handed on the player profile, also for players from TabT.
+export async function setPlayerDetails(formData: FormData) {
+  const supabase = await client();
+  const playerId = str(formData, "player_id");
+  const path = `/players/${playerId}`;
+  const { error } = await supabase.rpc("set_player_details", {
+    p_player: playerId,
+    p_birth_date: str(formData, "birth_date") || null,
+    p_left_handed: formData.get("left_handed") === "on",
+  });
+  back(path, error ? (error.code === "42501" ? "notAllowed" : "error") : "saved");
+}
+
 // --- New season: carry the groups over ---------------------------------------
 
 export async function copyGroupsToSeason(formData: FormData) {

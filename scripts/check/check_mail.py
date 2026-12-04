@@ -58,6 +58,12 @@ try:
 except Exception as e:  # noqa: BLE001
     say(f"- niet leesbaar: {e}")
 
+say("\n## Fouten in de app (laatste 3 dagen)")
+cur.execute("""select day, source, path, count, left(message, 300) from public.app_error
+               where day >= current_date - 2 order by last_at desc limit 30""")
+for day, source, path, count, message in cur.fetchall():
+    say(f"- {day} {source} {path or '-'} x{count}: {message}")
+
 say("\n## SMTP-test")
 host, port = s.get("smtp_host"), int(s.get("smtp_port") or 465)
 user = s.get("smtp_user") or s.get("smtp_from")

@@ -541,7 +541,11 @@
     "chat": "Chat with this player",
     "personalData": "Personal data",
     "export": "Download all data (ZIP)",
-    "report": "Player report"
+    "report": "Player report",
+    "detailsTitle": "Details",
+    "detailsHelp": "TabT only sends the birth date with an admin login, and never the playing hand. Fill them in here; the nightly TabT sync does not overwrite them.",
+    "birthDate": "Birth date",
+    "leftHanded": "Left-handed"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -647,7 +651,8 @@
       "ERASURE_CANCELLED": "Erasure cancelled",
       "ANONYMIZED": "Anonymised",
       "VIEW_REPORT": "Report viewed",
-      "PRINT_REPORT": "Report printed (PDF)"
+      "PRINT_REPORT": "Report printed (PDF)",
+      "UPDATE_BIRTH_DATE": "Birth date changed"
     }
   },
   "evaluate": {
