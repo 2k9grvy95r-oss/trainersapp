@@ -204,6 +204,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         )}
         {!clubs?.length && <p className="card text-slate-600">{t("noClubs")}</p>}
       </section>
+      <Link href="/admin/labels" className="card block hover:border-brand">
+        <h2 className="font-semibold">{t("labels")}</h2>
+        <p className="text-sm text-slate-600">{t("labelsText")}</p>
+      </Link>
+
       <section id="errors" className="card flex flex-col gap-2">
         <h2 className="font-semibold">{t("errors")}</h2>
         <p className="text-xs text-slate-500">{t("errorsHelp")}</p>

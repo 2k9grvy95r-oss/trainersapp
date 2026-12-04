@@ -306,7 +306,9 @@
     "seasonAdd": "Ajouter une saison",
     "errors": "Erreurs",
     "errorsHelp": "Erreurs de l'app des 60 derniers jours, groupées par jour. Vous recevez une notification pour chaque nouvelle erreur.",
-    "noErrors": "Aucune erreur signalée."
+    "noErrors": "Aucune erreur signalée.",
+    "labels": "Étiqueter les exercices",
+    "labelsText": "Vérifier et approuver les propositions de niveau, durée et thème des exercices."
   },
   "club": {
     "groups": "Groupes de la saison",
@@ -916,5 +918,20 @@
     "alreadyTitle": "Déjà lié",
     "alreadyText": "Vous êtes déjà lié à ce joueur de {group}.",
     "home": "Vers l'accueil"
+  },
+  "labels": {
+    "back": "Admin",
+    "title": "Étiqueter les exercices",
+    "intro": "L'app a proposé pour chaque exercice un niveau (1–5), une durée et des thèmes, d'après la fiche (type, forme, régularité, coups, variante) et le livret (environ 10 minutes par exercice). Approuver ne remplit que ce qui est encore vide.",
+    "bulk": "Par type de fiche",
+    "pending": "{count} propositions",
+    "acceptAll": "Tout approuver",
+    "rejectAll": "Tout refuser",
+    "nothingPending": "Plus aucune proposition à vérifier.",
+    "regenerate": "Recalculer les propositions pour les exercices sans étiquettes",
+    "minutes": "{min} min",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "page": "Page {page} sur {pages}"
   }
 }
