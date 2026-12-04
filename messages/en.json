@@ -521,7 +521,8 @@
     "translationReviewed": "Thanks! The translation is checked.",
     "clubRequestSent": "Your request was sent. You will be notified once it is reviewed.",
     "already_manager": "You are already club manager of this club.",
-    "already_requested": "Your request for this club is still waiting for approval."
+    "already_requested": "Your request for this club is still waiting for approval.",
+    "goalAdded": "The work point was added to the personal goals."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -893,7 +894,8 @@
       "club_manager_approved": "You are now club manager of {club}.",
       "club_manager_rejected": "Your request to be club manager of {club} was not approved.",
       "monthly_report": "{scope, select, player {Monthly summary {player} ({from} – {to}): {attended} of {total} trainings, average {stars} stars, won {won} of {played} matches.} trainer {Monthly summary ({from} – {to}): you gave {trainings} trainings, attendance {pct}%.} club {Monthly summary {club} ({from} – {to}): {trainings} trainings, attendance {pct}%, {players} players attended.} coach {Monthly summary {club} ({from} – {to}): won {won} of {played} matches.} region {Monthly summary {region}: {clubs} clubs active, {players} active players, {trainings} trainings in 30 days.} other {Monthly summary ({from} – {to}): {trainings} trainings given, {clubs} clubs active, {players} users.}}",
-      "availability": "{player} cannot play on {date} ({event}). {note}"
+      "availability": "{player} cannot play on {date} ({event}). {note}",
+      "match_focus": "Tomorrow {event}: watch your {points} (work points of {player})."
     },
     "kindLabel": {
       "absence": "Player absence",
@@ -904,13 +906,28 @@
       "consent_requested": "Consent request (parent)",
       "join_request": "Request to join a group",
       "monthly_report": "Monthly summary",
-      "availability": "Player unavailable (interclub)"
+      "availability": "Player unavailable (interclub)",
+      "match_focus": "Work points the day before a match"
     },
     "pushTitle": "Trainersapp",
     "emailGreeting": "Hello {name},",
     "emailOpen": "Open in the app",
     "emailFooter": "You get this e-mail from the trainers app. Choose your notifications: {url}",
-    "settings": "Choose which notifications you get on your phone or by e-mail."
+    "settings": "Choose which notifications you get on your phone or by e-mail.",
+    "stroke": {
+      "serve": "Serve",
+      "return": "Return",
+      "push": "Push",
+      "flip": "Flick",
+      "short": "Short game",
+      "topspin_fh": "Topspin FH",
+      "topspin_bh": "Topspin BH",
+      "block": "Block",
+      "counter": "Counter",
+      "smash": "Smash",
+      "defense": "Defence",
+      "other": "Other"
+    }
   },
   "analysis": {
     "title": "Analysis and suggestions",
@@ -1485,5 +1502,74 @@
     "likely": "likely",
     "recent": "{n} of the last 3 match days",
     "likelyHelp": "The line-up is only known just before the match. The app guesses it from earlier match days: whoever played most in the last 3 match days is on top, marked 'likely'."
+  },
+  "tags": {
+    "title": "Tag match",
+    "backToMatch": "Back to the match",
+    "noVideo": "Tag live at the table, or pick a video of this match on your phone or computer.",
+    "pickVideo": "Pick a video",
+    "otherVideo": "Pick another video",
+    "videoPrivacy": "The video stays on your device and is not uploaded. Only the tags are saved.",
+    "set": "Set {n}",
+    "setShort": "set {n}",
+    "prevSet": "Previous set",
+    "nextSet": "Next set",
+    "sets": "Sets {us} – {them}",
+    "serves": "Serve",
+    "switchServer": "Other player serves first",
+    "lastStroke": "Last stroke of {player}",
+    "whatHappened": "What happened?",
+    "outcome": {
+      "won": "Point {player}",
+      "error_net": "Error (net)",
+      "error_out": "Error (out)",
+      "lost": "Point opponent"
+    },
+    "pickStrokeFirst": "Pick the stroke first, then what happened.",
+    "undo": "Undo",
+    "saving": "Saving…",
+    "saved": "{n} points saved",
+    "notSaved": "Not saved yet",
+    "retry": "Try again",
+    "count": "{n} points",
+    "errorsPerStroke": "Errors per stroke",
+    "allPoints": "All points ({n})",
+    "remove": "remove",
+    "ruleHelp": "Orange = work point: played at least 5 times and more than 30% errors.",
+    "analysisTitle": "Point analysis",
+    "startTagging": "Tag match",
+    "continueTagging": "Continue tagging",
+    "empty": "This match has not been tagged yet.",
+    "emptyStaff": "Tag the last stroke of each point and what happened: live at the table or with a video on your own device. The app turns it into work points and exercises.",
+    "pointsTagged": "{n} points tagged.",
+    "noWorkPoints": "No work points: no stroke had more than 30% errors.",
+    "workPoints": "Work points",
+    "errorsOf": "{errors} of {played} were errors.",
+    "recurring": "Also came back in the previous tagged matches.",
+    "goalTitle": "Work point: {stroke}",
+    "goalNote": "From a tagged match against {opponent}: {errors} of {played} were errors.",
+    "asGoal": "As personal goal",
+    "builderHelp": "These work points also count in the analysis on the player profile and in the exercises the training builder suggests.",
+    "analysisReason": "{stroke}: {errors} of {played} errors in tagged matches",
+    "prepareTitle": "Focus points from tagged matches",
+    "errorsShort": "{errors}/{played} errors",
+    "prepareHelp": "From each player's last 3 tagged matches. The day before the match, player and parents get these points as a notification.",
+    "vsTagged": "{n, plural, one {1 tagged match} other {# tagged matches}}",
+    "vsWorst": "most errors: {stroke} ({n})",
+    "vsBest": "most points: {stroke} ({n})",
+    "stroke": {
+      "serve": "Serve",
+      "return": "Return",
+      "push": "Push",
+      "flip": "Flick",
+      "short": "Short game",
+      "topspin_fh": "Topspin FH",
+      "topspin_bh": "Topspin BH",
+      "block": "Block",
+      "counter": "Counter",
+      "smash": "Smash",
+      "defense": "Defence",
+      "other": "Other"
+    }
   }
 }

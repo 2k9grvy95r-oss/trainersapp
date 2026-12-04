@@ -521,7 +521,8 @@
     "translationReviewed": "Bedankt! De vertaling is nagekeken.",
     "clubRequestSent": "Je aanvraag is verstuurd. Je krijgt een melding zodra ze bekeken is.",
     "already_manager": "Je bent al clubverantwoordelijke van deze club.",
-    "already_requested": "Je aanvraag voor deze club wacht nog op goedkeuring."
+    "already_requested": "Je aanvraag voor deze club wacht nog op goedkeuring.",
+    "goalAdded": "Het werkpunt staat bij de persoonlijke doelen."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -893,7 +894,8 @@
       "club_manager_approved": "Je bent nu clubverantwoordelijke van {club}.",
       "club_manager_rejected": "Je aanvraag als clubverantwoordelijke van {club} is niet goedgekeurd.",
       "monthly_report": "{scope, select, player {Maandoverzicht {player} ({from} – {to}): {attended} van {total} trainingen, gemiddeld {stars} sterren, {won} van {played} matchen gewonnen.} trainer {Maandoverzicht ({from} – {to}): je gaf {trainings} trainingen, aanwezigheid {pct}%.} club {Maandoverzicht {club} ({from} – {to}): {trainings} trainingen, aanwezigheid {pct}%, {players} spelers aanwezig.} coach {Maandoverzicht {club} ({from} – {to}): {won} van {played} matchen gewonnen.} region {Maandoverzicht {region}: {clubs} clubs actief, {players} actieve spelers, {trainings} trainingen in 30 dagen.} other {Maandoverzicht ({from} – {to}): {trainings} trainingen gegeven, {clubs} clubs actief, {players} gebruikers.}}",
-      "availability": "{player} kan niet spelen op {date} ({event}). {note}"
+      "availability": "{player} kan niet spelen op {date} ({event}). {note}",
+      "match_focus": "Morgen {event}: let op {points} (werkpunten van {player})."
     },
     "kindLabel": {
       "absence": "Afmelding van een speler",
@@ -904,13 +906,28 @@
       "consent_requested": "Vraag om toestemming (ouder)",
       "join_request": "Aanvraag om bij een groep te komen",
       "monthly_report": "Maandoverzicht",
-      "availability": "Speler kan niet spelen (interclub)"
+      "availability": "Speler kan niet spelen (interclub)",
+      "match_focus": "Werkpunten de dag voor de wedstrijd"
     },
     "pushTitle": "Trainersapp",
     "emailGreeting": "Hallo {name},",
     "emailOpen": "Openen in de app",
     "emailFooter": "Je krijgt deze e-mail van de trainersapp. Kies zelf welke meldingen je krijgt: {url}",
-    "settings": "Kies welke meldingen je op je gsm of per e-mail krijgt."
+    "settings": "Kies welke meldingen je op je gsm of per e-mail krijgt.",
+    "stroke": {
+      "serve": "Opslag",
+      "return": "Return",
+      "push": "Push",
+      "flip": "Flip",
+      "short": "Kort spel",
+      "topspin_fh": "Topspin VH",
+      "topspin_bh": "Topspin RH",
+      "block": "Block",
+      "counter": "Contra",
+      "smash": "Smash",
+      "defense": "Verdediging",
+      "other": "Andere"
+    }
   },
   "analysis": {
     "title": "Analyse en voorstellen",
@@ -1485,5 +1502,74 @@
     "likely": "waarschijnlijk",
     "recent": "{n} van de laatste 3 speeldagen",
     "likelyHelp": "De opstelling is pas kort voor de wedstrijd bekend. De app raadt ze uit de vorige speeldagen: wie de laatste 3 speeldagen het vaakst speelde, staat bovenaan en krijgt het label 'waarschijnlijk'."
+  },
+  "tags": {
+    "title": "Partij taggen",
+    "backToMatch": "Terug naar de partij",
+    "noVideo": "Tag live aan de tafel, of kies een video van deze partij op je gsm of computer.",
+    "pickVideo": "Video kiezen",
+    "otherVideo": "Andere video kiezen",
+    "videoPrivacy": "De video blijft op je toestel en wordt niet opgeladen. Enkel de tags worden bewaard.",
+    "set": "Set {n}",
+    "setShort": "set {n}",
+    "prevSet": "Vorige set",
+    "nextSet": "Volgende set",
+    "sets": "Sets {us} – {them}",
+    "serves": "Opslag",
+    "switchServer": "Andere speler begint met opslag",
+    "lastStroke": "Laatste slag van {player}",
+    "whatHappened": "Wat gebeurde er?",
+    "outcome": {
+      "won": "Punt {player}",
+      "error_net": "Fout (net)",
+      "error_out": "Fout (uit)",
+      "lost": "Punt tegenstander"
+    },
+    "pickStrokeFirst": "Kies eerst de slag, dan wat er gebeurde.",
+    "undo": "Ongedaan maken",
+    "saving": "Bewaren…",
+    "saved": "{n} punten bewaard",
+    "notSaved": "Nog niet bewaard",
+    "retry": "Opnieuw proberen",
+    "count": "{n} punten",
+    "errorsPerStroke": "Fouten per slag",
+    "allPoints": "Alle punten ({n})",
+    "remove": "verwijderen",
+    "ruleHelp": "Oranje = werkpunt: minstens 5 keer gespeeld en meer dan 30% fouten.",
+    "analysisTitle": "Analyse van de punten",
+    "startTagging": "Partij taggen",
+    "continueTagging": "Verder taggen",
+    "empty": "Deze partij is nog niet getagd.",
+    "emptyStaff": "Tag per punt de laatste slag en wat er gebeurde: live aan de tafel of met een video op je eigen toestel. De app maakt er werkpunten en oefeningen van.",
+    "pointsTagged": "{n} punten getagd.",
+    "noWorkPoints": "Geen werkpunten: geen enkele slag gaf meer dan 30% fouten.",
+    "workPoints": "Werkpunten",
+    "errorsOf": "{errors} van de {played} fout.",
+    "recurring": "Kwam ook terug in de vorige getagde partijen.",
+    "goalTitle": "Werkpunt: {stroke}",
+    "goalNote": "Uit een getagde partij tegen {opponent}: {errors} van de {played} fout.",
+    "asGoal": "Als persoonlijk doel",
+    "builderHelp": "Deze werkpunten tellen ook mee in de analyse op het spelersprofiel en in de voorgestelde oefeningen van de trainingsbouwer.",
+    "analysisReason": "{stroke}: {errors} van {played} fout in getagde partijen",
+    "prepareTitle": "Aandachtspunten uit getagde partijen",
+    "errorsShort": "{errors}/{played} fout",
+    "prepareHelp": "Uit de laatste 3 getagde partijen per speler. De dag voor de wedstrijd krijgen speler en ouders deze punten als melding.",
+    "vsTagged": "{n, plural, one {1 getagde partij} other {# getagde partijen}}",
+    "vsWorst": "meeste fouten: {stroke} ({n})",
+    "vsBest": "meeste punten: {stroke} ({n})",
+    "stroke": {
+      "serve": "Opslag",
+      "return": "Return",
+      "push": "Push",
+      "flip": "Flip",
+      "short": "Kort spel",
+      "topspin_fh": "Topspin VH",
+      "topspin_bh": "Topspin RH",
+      "block": "Block",
+      "counter": "Contra",
+      "smash": "Smash",
+      "defense": "Verdediging",
+      "other": "Andere"
+    }
   }
 }

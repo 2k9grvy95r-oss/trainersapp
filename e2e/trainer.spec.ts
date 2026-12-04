@@ -145,3 +145,25 @@ test("leidraad en oefenkaart openen", async ({ page }) => {
   await page.getByRole("link", { name: /^34/ }).first().click();
   await expect(page.getByRole("heading", { name: "Balwegen" })).toBeVisible();
 });
+
+test("partij taggen: werkpunt met oefeningen", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.goto("/matches");
+  await page.getByRole("link", { name: /E2E Tornooi/ }).first().click();
+  await page.goto((await page.getByRole("link", { name: /Details en nota's/ }).first().getAttribute("href"))!);
+  await page.goto((await page.getByRole("link", { name: /Partij taggen|Verder taggen/ }).getAttribute("href"))!);
+  await expect(page.getByRole("heading", { name: "Partij taggen" })).toBeVisible();
+  await expect(page.getByText("De video blijft op je toestel")).toBeVisible();
+  // Five returns, four of them into the net: return becomes a work point.
+  for (const outcome of ["Fout (net)", "Fout (net)", "Fout (net)", "Fout (net)", "Punt Lien"]) {
+    await page.getByRole("button", { name: "Return", exact: true }).click();
+    await page.getByRole("button", { name: outcome }).click();
+  }
+  await expect(page.getByText("1 – 4")).toBeVisible();
+  await expect(page.getByText(/5 punten bewaard/)).toBeVisible();
+  await page.getByRole("link", { name: "← Terug naar de partij" }).click();
+  await expect(page.getByRole("heading", { name: "Analyse van de punten" })).toBeVisible();
+  await expect(page.getByText("4 van de 5 fout.")).toBeVisible();
+  await page.getByRole("button", { name: "Als persoonlijk doel" }).click();
+  await expect(page.getByText("Het werkpunt staat bij de persoonlijke doelen.")).toBeVisible();
+});

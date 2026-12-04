@@ -1586,4 +1586,67 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'ok: other club trainer cannot answer';
 end $$;
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Match tagging: points per stroke, work points, preparation, day-before notification
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.match_point (match_id, seq, set_no, stroke, outcome, video_sec)
+select m.id, x.seq, 1, x.stroke, x.outcome, x.seq * 20
+from public.match m,
+  (values (1, 'return', 'error_net'), (2, 'return', 'error_out'), (3, 'return', 'won'), (4, 'return', 'error_net'),
+          (5, 'return', 'error_net'), (6, 'return', 'lost'), (7, 'topspin_fh', 'won'), (8, 'topspin_fh', 'won')) x(seq, stroke, outcome)
+where m.event_id = '4e000000-0000-0000-0000-000000000000' and m.player_id = '20000000-0000-0000-0000-000000000002';
+select pg_temp.expect('club manager tagged 8 points', (select count(*) from public.match_point), 8);
+select pg_temp.expect('return is a work point',
+  (select count(*) from public.player_tag_stats('20000000-0000-0000-0000-000000000002') where stroke = 'return' and work_point and errors = 4), 1);
+select pg_temp.expect('forehand topspin is no work point',
+  (select count(*) from public.player_tag_stats('20000000-0000-0000-0000-000000000002') where stroke = 'topspin_fh' and not work_point), 1);
+select pg_temp.expect('exercises suggested for return', (select (count(*) > 0)::int from public.exercises_for_stroke('return', 3)), 1);
+select pg_temp.expect('analysis focus includes match tags',
+  (select count(*) from jsonb_array_elements(public.player_analysis('20000000-0000-0000-0000-000000000002') -> 'focus') f
+   where f ->> 'code' = 'return' and f -> 'reasons' @> '[{"reason": "match_tags"}]'), 1);
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('player sees own tags', (select count(*) from public.match_point mp join public.match m on m.id = mp.match_id
+  where m.player_id = '20000000-0000-0000-0000-000000000002'), 8);
+do $$ begin
+  insert into public.match_point (match_id, seq, stroke, outcome)
+  select id, 99, 'serve', 'won' from public.match where event_id = '4e000000-0000-0000-0000-000000000000';
+  raise exception 'FAILED: player tagged a match';
+exception when insufficient_privilege then raise notice 'ok: player cannot tag';
+end $$;
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
+select pg_temp.expect('other club trainer sees no tags', (select count(*) from public.match_point), 0);
+select pg_temp.expect('other club trainer gets no tag stats',
+  (select count(*) from public.player_tag_stats('20000000-0000-0000-0000-000000000002')), 0);
+do $$ begin
+  perform public.interclub_tag_focus('4e000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: other club trainer read tag focus';
+exception when insufficient_privilege then raise notice 'ok: other club trainer cannot read tag focus';
+end $$;
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('preparation shows work point of own player',
+  (select count(*) from jsonb_array_elements(public.interclub_tag_focus('4e000000-0000-0000-0000-000000000001')) x
+   where x ->> 'player_id' = '20000000-0000-0000-0000-000000000002' and x -> 'focus' -> 0 ->> 'stroke' = 'return'), 1);
+select pg_temp.expect('preparation shows tagged match against opponent',
+  (select (x -> 'vs' -> 0 ->> 'matches')::int from jsonb_array_elements(public.interclub_tag_focus('4e000000-0000-0000-0000-000000000001')) x
+   where x ->> 'player_id' = '20000000-0000-0000-0000-000000000002'), 1);
+reset role;
+
+insert into public.event (id, club_id, kind, name, date, home_team, away_team, is_home) values
+  ('4e000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', 'interclub', 'TTC Test A – Morgen',
+   (now() at time zone 'Europe/Brussels')::date + 1, 'TTC Test A', 'Morgen', true);
+insert into public.event_player (event_id, player_id) values
+  ('4e000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000002');
+select public.notify_match_focus();
+select public.notify_match_focus();
+select pg_temp.expect('player gets work points the day before, once',
+  (select count(*) from public.notification where kind = 'match_focus' and user_id = '00000000-0000-0000-0000-000000000007'
+   and payload ->> 'strokes' = 'return'), 1);
 \echo 'All access tests passed.'
