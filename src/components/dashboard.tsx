@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { Swipe } from "@/components/swipe";
+import { seasonStart } from "@/lib/period";
+import { winPct, type MatchStats, type WL } from "@/lib/match-stats";
 
 // Personal dashboard on the home screen: a dark card with the key numbers and an
 // evolution line, small counters, then the latest match or the groups.
@@ -88,15 +91,80 @@ function SetBars({ sets }: { sets: string[] }) {
   );
 }
 
+// Second card (swipe): results per opponent ranking and against stronger/equal/weaker players.
+function WinLoss({ label, x, max }: { label: string; x: WL; max: number }) {
+  const lost = x.played - x.won;
+  return (
+    <li className="grid grid-cols-[3rem_1fr_4.5rem] items-center gap-2">
+      <span className="font-mono text-sm font-bold">{label}</span>
+      <span className="flex h-3 overflow-hidden rounded-full bg-slate-800">
+        <span className="bg-emerald-500" style={{ width: `${(100 * x.won) / (max || 1)}%` }} />
+        <span className="bg-red-500" style={{ width: `${(100 * lost) / (max || 1)}%` }} />
+      </span>
+      <span className="text-right text-sm tabular-nums">
+        <span className="text-emerald-400">{x.won}</span>
+        <span className="text-slate-500"> / </span>
+        <span className="text-red-400">{lost}</span>
+      </span>
+    </li>
+  );
+}
+
+const pctText = (x: WL | null | undefined) => {
+  const p = winPct(x);
+  return p == null ? "–" : `${p}%`;
+};
+
+function MatchStatsCard({ s, playerId, t }: { s: MatchStats; playerId: string; t: (key: string) => string }) {
+  const max = Math.max(1, ...s.per_ranking.map((r) => r.played));
+  const st = s.strength;
+  return (
+    <section className="flex h-full flex-col gap-3 overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
+      <div className="flex items-baseline justify-between">
+        <Label>{t("perRanking")}</Label>
+        <span className="text-xs text-slate-400">
+          <span className="text-emerald-400">{t("won")}</span> / <span className="text-red-400">{t("lost")}</span>
+        </span>
+      </div>
+      {s.per_ranking.length ? (
+        <ul className="flex flex-col gap-1.5">
+          {s.per_ranking.slice(0, 8).map((r) => (
+            <WinLoss key={r.ranking} label={r.ranking} x={r} max={max} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-slate-400">{t("noMatches")}</p>
+      )}
+      {st && (
+        <div className="mt-auto grid grid-cols-3 border-t border-slate-700 pt-3">
+          <Counter value={pctText(st.stronger)} label={t("vsStronger")} tone="text-amber-300" />
+          <Counter value={pctText(st.equal)} label={t("vsEqual")} tone="text-white" />
+          <Counter value={pctText(st.weaker)} label={t("vsWeaker")} tone="text-emerald-400" />
+        </div>
+      )}
+      <Link href={`/players/${playerId}/stats`} className="text-sm font-medium text-amber-300 hover:underline">
+        {t("allStats")} →
+      </Link>
+    </section>
+  );
+}
+
 export async function PlayerDashboard({ supabase, playerId }: { supabase: SupabaseClient; playerId: string }) {
   const t = await getTranslations("dashboard");
   const tm = await getTranslations("matches");
   const format = await getFormatter();
-  const [{ data, error }, { data: player }] = await Promise.all([
+  const today = new Date();
+  const [{ data, error }, { data: player }, { data: statsData }] = await Promise.all([
     supabase.rpc("player_dashboard", { p_player: playerId }),
     supabase.from("player").select("first_name, ranking, club(name)").eq("id", playerId).maybeSingle(),
+    supabase.rpc("player_match_stats", {
+      p_player: playerId,
+      p_from: seasonStart(today).toISOString().slice(0, 10),
+      p_to: today.toISOString().slice(0, 10),
+    }),
   ]);
   if (error || !data) return null;
+  const stats = statsData as MatchStats | null;
   const d = data as PlayerDash;
   const club = player?.club as unknown as { name: string } | null;
 
@@ -126,43 +194,46 @@ export async function PlayerDashboard({ supabase, playerId }: { supabase: Supaba
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="flex flex-col gap-1 border-r border-slate-700 pr-4">
-            <Label>{t("ranking")}</Label>
-            <span className="text-5xl font-extrabold tracking-tight">{player?.ranking || "–"}</span>
-            <span className="truncate text-sm text-slate-400">{club?.name}</span>
-            <div className="mt-3">
-              <Label>{t("attendance")}</Label>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold">{attNow == null ? "–" : `${attNow}%`}</span>
-                <Delta now={attNow} before={attBefore} unit="%" />
+      <Swipe labels={[t("overview"), t("perRanking")]}>
+        <section className="h-full overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1 border-r border-slate-700 pr-4">
+              <Label>{t("ranking")}</Label>
+              <span className="text-5xl font-extrabold tracking-tight">{player?.ranking || "–"}</span>
+              <span className="truncate text-sm text-slate-400">{club?.name}</span>
+              <div className="mt-3">
+                <Label>{t("attendance")}</Label>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl font-bold">{attNow == null ? "–" : `${attNow}%`}</span>
+                  <Delta now={attNow} before={attBefore} unit="%" />
+                </div>
+                <span className="text-xs text-slate-400">{t("trainingsOf", { n: attended, total: att?.now.total ?? 0 })}</span>
               </div>
-              <span className="text-xs text-slate-400">{t("trainingsOf", { n: attended, total: att?.now.total ?? 0 })}</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label>{t("averageStars")}</Label>
+              <div className="flex items-baseline gap-2">
+                <span className="text-4xl font-bold">{avg == null ? "–" : avg.toFixed(1)}</span>
+                <span className="text-amber-400">★</span>
+                <Delta now={avg} before={avgBefore} />
+              </div>
+              <Sparkline values={line} min={1} max={5} />
+              <span className="text-xs text-slate-400">{t("thisSeason")}</span>
             </div>
           </div>
-          <div className="flex flex-col gap-1">
-            <Label>{t("averageStars")}</Label>
-            <div className="flex items-baseline gap-2">
-              <span className="text-4xl font-bold">{avg == null ? "–" : avg.toFixed(1)}</span>
-              <span className="text-amber-400">★</span>
-              <Delta now={avg} before={avgBefore} />
-            </div>
-            <Sparkline values={line} min={1} max={5} />
-            <span className="text-xs text-slate-400">{t("thisSeason")}</span>
+          <div className="mt-4 grid grid-cols-4 border-t border-slate-700 pt-4">
+            <Counter value={String(won)} label={t("won")} tone="text-emerald-400" />
+            <Counter value={String(lost)} label={t("lost")} tone="text-red-400" />
+            <Counter value={d.results.length ? String(Math.round((100 * won) / d.results.length)) : "–"} label="%" tone="text-amber-300" />
+            <Counter
+              value={d.results.length ? `${d.results[0] ? t("winShort") : t("lossShort")}${streak}` : "–"}
+              label={t("streak")}
+              tone={d.results[0] ? "text-emerald-400" : "text-red-400"}
+            />
           </div>
-        </div>
-        <div className="mt-4 grid grid-cols-4 border-t border-slate-700 pt-4">
-          <Counter value={String(won)} label={t("won")} tone="text-emerald-400" />
-          <Counter value={String(lost)} label={t("lost")} tone="text-red-400" />
-          <Counter value={d.results.length ? String(Math.round((100 * won) / d.results.length)) : "–"} label="%" tone="text-amber-300" />
-          <Counter
-            value={d.results.length ? `${d.results[0] ? t("winShort") : t("lossShort")}${streak}` : "–"}
-            label={t("streak")}
-            tone={d.results[0] ? "text-emerald-400" : "text-red-400"}
-          />
-        </div>
-      </section>
+        </section>
+        {stats && <MatchStatsCard s={stats} playerId={playerId} t={(k) => t(k as never)} />}
+      </Swipe>
 
       {ev && (
         <section className="flex flex-col gap-2">

@@ -545,7 +545,8 @@
     "detailsTitle": "Gegevens",
     "detailsHelp": "TabT geeft de geboortedatum enkel door met een beheerderslogin en de speelhand nooit. Vul ze hier zelf in; de nachtelijke TabT-sync overschrijft ze niet.",
     "birthDate": "Geboortedatum",
-    "leftHanded": "Linkshandig"
+    "leftHanded": "Linkshandig",
+    "stats": "Matchstatistiek"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -1104,7 +1105,14 @@
     "rated": "Beoordeeld",
     "perGroup": "Aanwezigheid per groep deze maand",
     "oftenMissing": "Vaak afwezig (30 dagen)",
-    "missedTimes": "{n}× gemist"
+    "missedTimes": "{n}× gemist",
+    "overview": "Overzicht",
+    "perRanking": "Matchen per klassement",
+    "vsStronger": "vs sterker",
+    "vsEqual": "vs gelijk",
+    "vsWeaker": "vs zwakker",
+    "allStats": "Volledige statistiek",
+    "noMatches": "Nog geen matchen dit seizoen."
   },
   "clubRequest": {
     "back": "Meer",
@@ -1255,5 +1263,32 @@
     "viewerLine": "{actor}: {views}× bij {players} spelers",
     "topViewersHelp": "Rapporten, evaluaties, blessures en exports. Controleer of dit past bij iemands rol.",
     "auditLink": "Privacy en auditlog"
+  },
+  "matchStats": {
+    "title": "Matchstatistiek",
+    "matches": "Matchen",
+    "wonLost": "{won} gewonnen, {lost} verloren",
+    "winPct": "Winst %",
+    "ownRanking": "eigen klassement {ranking}",
+    "sets": "Sets gewonnen",
+    "setsLine": "{won} sets gewonnen, {lost} verloren",
+    "deciding": "Beslissende set",
+    "decidingLine": "{won} van {played} matchen gewonnen in de beslissende set",
+    "none": "Geen matchen in deze periode.",
+    "perRanking": "Per klassement van de tegenstander",
+    "strength": "Tegen sterkere, gelijke en zwakkere spelers",
+    "stronger": "Sterker",
+    "equal": "Gelijk",
+    "weaker": "Zwakker",
+    "strengthHelp": "Vergeleken met het eigen klassement ({ranking}).",
+    "homeAway": "Thuis en uit (interclub)",
+    "home": "Thuis",
+    "away": "Uit",
+    "perKind": "Interclub en tornooien",
+    "perMonth": "Per maand",
+    "setsTitle": "Sets",
+    "closeLine": "{won} van {total} nipte sets gewonnen (2 punten verschil)",
+    "bestWins": "Beste overwinningen",
+    "opponents": "Vaakst gespeelde tegenstanders"
   }
 }

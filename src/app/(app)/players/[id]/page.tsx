@@ -70,9 +70,14 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
       </div>
       <Flash msg={sp.msg} />
       {details && (
-        <Link href={`/players/${id}/report`} className="btn-primary self-start">
-          📊 {t("report")}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/players/${id}/report`} className="btn-primary">
+            📊 {t("report")}
+          </Link>
+          <Link href={`/players/${id}/stats`} className="btn-secondary">
+            🏓 {t("stats")}
+          </Link>
+        </div>
       )}
       {access === "staff" && (
         <form action={openDirectChat}>

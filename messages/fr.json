@@ -545,7 +545,8 @@
     "detailsTitle": "Données",
     "detailsHelp": "TabT ne transmet la date de naissance qu’avec un compte administrateur, et jamais la main de jeu. Complétez-les ici ; la synchronisation TabT nocturne ne les écrase pas.",
     "birthDate": "Date de naissance",
-    "leftHanded": "Gaucher"
+    "leftHanded": "Gaucher",
+    "stats": "Statistiques de matchs"
   },
   "privacy": {
     "title": "Vie privée & RGPD",
@@ -1104,7 +1105,14 @@
     "rated": "Évalués",
     "perGroup": "Présence par groupe ce mois",
     "oftenMissing": "Souvent absent (30 jours)",
-    "missedTimes": "{n}× absent"
+    "missedTimes": "{n}× absent",
+    "overview": "Aperçu",
+    "perRanking": "Matchs par classement",
+    "vsStronger": "vs plus fort",
+    "vsEqual": "vs égal",
+    "vsWeaker": "vs moins fort",
+    "allStats": "Statistiques complètes",
+    "noMatches": "Pas encore de matchs cette saison."
   },
   "clubRequest": {
     "back": "Plus",
@@ -1255,5 +1263,32 @@
     "viewerLine": "{actor} : {views}× pour {players} joueurs",
     "topViewersHelp": "Rapports, évaluations, blessures et exports. Vérifiez que cela correspond au rôle de la personne.",
     "auditLink": "Vie privée et journal d'audit"
+  },
+  "matchStats": {
+    "title": "Statistiques de matchs",
+    "matches": "Matchs",
+    "wonLost": "{won} gagnés, {lost} perdus",
+    "winPct": "% victoires",
+    "ownRanking": "classement {ranking}",
+    "sets": "Sets gagnés",
+    "setsLine": "{won} sets gagnés, {lost} perdus",
+    "deciding": "Set décisif",
+    "decidingLine": "{won} matchs gagnés sur {played} au set décisif",
+    "none": "Pas de matchs pendant cette période.",
+    "perRanking": "Par classement de l'adversaire",
+    "strength": "Contre des joueurs plus forts, égaux et moins forts",
+    "stronger": "Plus fort",
+    "equal": "Égal",
+    "weaker": "Moins fort",
+    "strengthHelp": "Comparé au propre classement ({ranking}).",
+    "homeAway": "Domicile et extérieur (interclubs)",
+    "home": "Domicile",
+    "away": "Extérieur",
+    "perKind": "Interclubs et tournois",
+    "perMonth": "Par mois",
+    "setsTitle": "Sets",
+    "closeLine": "{won} sets serrés gagnés sur {total} (2 points d'écart)",
+    "bestWins": "Meilleures victoires",
+    "opponents": "Adversaires les plus fréquents"
   }
 }

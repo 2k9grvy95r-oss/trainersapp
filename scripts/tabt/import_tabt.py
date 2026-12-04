@@ -282,17 +282,17 @@ def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: b
         cur.execute(
             """
             insert into public.event (club_id, kind, name, date, location, tabt_unique_id, tabt_match_id,
-                                      home_team, away_team, score, week_name, division, start_time, synced_at)
-            values (%s, 'interclub', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+                                      home_team, away_team, score, week_name, division, start_time, is_home, synced_at)
+            values (%s, 'interclub', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
             on conflict (tabt_unique_id, club_id) where tabt_unique_id is not null do update set
               name = excluded.name, date = excluded.date, location = coalesce(excluded.location, public.event.location),
               tabt_match_id = excluded.tabt_match_id, home_team = excluded.home_team, away_team = excluded.away_team,
               score = excluded.score, week_name = excluded.week_name, division = excluded.division,
-              start_time = excluded.start_time, synced_at = now()
+              start_time = excluded.start_time, is_home = excluded.is_home, synced_at = now()
             returning id, (xmax = 0)
             """,
             (club_id, f"{home_team} – {away_team}", date, location, unique, get(e, "MatchId"),
-             home_team, away_team, score, get(e, "WeekName"), get(e, "DivisionName"), start or None),
+             home_team, away_team, score, get(e, "WeekName"), get(e, "DivisionName"), start or None, we_are_home),
         )
         event_id, inserted = cur.fetchone()
         if inserted:
