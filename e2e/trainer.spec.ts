@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+import { login } from "./helpers";
+
+// The main path of a trainer: log in, build a training, play it, evaluate it.
+test.describe.configure({ mode: "serial" });
+
+test("startscherm toont Vandaag", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await expect(page.getByRole("heading", { name: "Vandaag" })).toBeVisible();
+});
+
+test("training maken, oefening kiezen, afdrukken en evalueren", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.goto("/trainings/new");
+  await page.getByLabel("Sjabloon").selectOption({ label: "90 minuten – wedstrijdperiode (90 min)" });
+  await page.getByLabel("Totale duur (minuten)").fill("90");
+  await page.getByRole("button", { name: "Training aanmaken" }).click();
+  await expect(page).toHaveURL(/\/trainings\/[0-9a-f-]{36}$/);
+
+  // Guide box: the template sets the competition period.
+  await expect(page.getByText("📘 Leidraad")).toBeVisible();
+  await expect(page.getByText(/Verdeling van de tafeltijd \(Wedstrijdperiode\)/)).toBeVisible();
+
+  // Pick card 34 in the control block.
+  const block = page.locator("article", { has: page.getByRole("heading", { name: /Controle-oefening/ }) });
+  // (the fixed bottom bar on a phone can cover a link right after scrolling: follow it directly)
+  await page.goto((await block.getByRole("link", { name: /Oefenkaart kiezen/ }).getAttribute("href"))!);
+  await block.getByLabel("Zoeken").fill("34");
+  await block.getByRole("button", { name: "Zoeken" }).click();
+  await block.getByRole("button", { name: "Toevoegen" }).first().click();
+  await expect(page.getByText("Oefening toegevoegd")).toBeVisible();
+
+  // Execution: point after 6 contacts.
+  const card = page.locator("article", { has: page.getByRole("heading", { name: /Controle-oefening/ }) });
+  await card.getByLabel("Uitvoering").selectOption("point");
+  await card.getByLabel("balcontacten").fill("6");
+  await card.getByRole("button", { name: "Bewaren" }).first().click();
+  await expect(page.getByText("Bewaard.")).toBeVisible();
+
+  const trainingUrl = new URL(page.url()).pathname;
+  await page.goto(`${trainingUrl}/print`);
+  await expect(page.getByText(/34 \(○ 6\)/)).toBeVisible();
+
+  await page.goto(`${trainingUrl}/evaluate`);
+  await page.getByRole("button", { name: /Iedereen zonder score 3 sterren/ }).first().click();
+  await page.getByRole("button", { name: "Bewaren" }).nth(1).click();
+  await expect(page.getByText("Bewaard.")).toBeVisible();
+});
+
+test("groep: spelers aanvinken en uitnodigingslink met QR-code", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.goto("/groups");
+  await page.getByRole("link", { name: /Jeugd A/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Uitnodigingslink" })).toBeVisible();
+  await expect(page.locator("#invite svg")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Delen via WhatsApp" })).toHaveAttribute("href", /wa\.me/);
+});
+
+test("leidraad en oefenkaart openen", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.goto("/guide");
+  await expect(page.getByRole("heading", { name: "Periodes in het seizoen" })).toBeVisible();
+  await page.goto("/exercises?q=34");
+  await page.getByRole("link", { name: /^34/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Balwegen" })).toBeVisible();
+});

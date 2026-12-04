@@ -423,7 +423,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
                 <form action={addExercise} className="flex gap-2">
                   {hidden}
                   <input type="hidden" name="block_id" value={b.id} />
-                  <input name="free_text" placeholder={t("freeText")} aria-label={t("freeText")} className="input flex-1" />
+                  <input name="free_text" placeholder={t("freeText")} aria-label={t("freeText")} className="input min-w-0 flex-1" />
                   <button className="btn-secondary">{t("add")}</button>
                 </form>
                 <details className="text-sm">
