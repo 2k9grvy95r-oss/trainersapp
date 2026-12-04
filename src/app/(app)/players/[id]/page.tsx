@@ -59,7 +59,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
         <Link href={`/clubs/${player.club_id}`} className="text-sm text-brand hover:underline">
           ← {club?.name}
         </Link>
-        <h1 className="text-2xl font-bold">
+        <h1 className="page-title">
           {player.first_name} {player.last_name}
         </h1>
         <p className="text-sm text-slate-600">

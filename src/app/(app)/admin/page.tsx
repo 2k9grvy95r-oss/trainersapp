@@ -65,7 +65,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       <Flash msg={msg} />
 
       <section className="card flex flex-col gap-3">
@@ -228,12 +228,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         )}
         {!clubs?.length && <p className="card text-slate-600">{t("noClubs")}</p>}
       </section>
-      <Link href="/admin/report" className="card block hover:border-brand">
+      <Link href="/admin/report" className="card block">
         <h2 className="font-semibold">📊 {t("report")}</h2>
         <p className="text-sm text-slate-600">{t("reportText")}</p>
       </Link>
 
-      <Link href="/admin/labels" className="card block hover:border-brand">
+      <Link href="/admin/labels" className="card block">
         <h2 className="font-semibold">{t("labels")}</h2>
         <p className="text-sm text-slate-600">{t("labelsText")}</p>
       </Link>

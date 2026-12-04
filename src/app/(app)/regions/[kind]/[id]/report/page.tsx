@@ -114,7 +114,7 @@ export default async function RegionReportPage({ params, searchParams }: PagePro
           <Link href={`/regions/${kind}/${id}`} className="text-sm text-brand hover:underline print:hidden">
             ← {region.name}
           </Link>
-          <h1 className="text-2xl font-bold">
+          <h1 className="page-title">
             {t("title")}: {region.name}
           </h1>
           <p className="text-sm text-slate-600">

@@ -38,7 +38,7 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold">{t("title", { group: info.group_name })}</h1>
+        <h1 className="page-title">{t("title", { group: info.group_name })}</h1>
         <p className="text-sm text-slate-600">{info.owner_name}</p>
       </div>
       {result === "not_found" && (

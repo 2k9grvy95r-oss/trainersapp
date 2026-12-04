@@ -83,7 +83,7 @@ export default async function GroupReportPage({ params, searchParams }: PageProp
           <Link href={`/groups/${id}`} className="text-sm text-brand hover:underline print:hidden">
             ← {group.name}
           </Link>
-          <h1 className="text-2xl font-bold">
+          <h1 className="page-title">
             {t("title")}: {group.name}
           </h1>
           <p className="text-sm text-slate-600">

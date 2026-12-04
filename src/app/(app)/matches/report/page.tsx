@@ -54,7 +54,7 @@ export default async function InterclubReportPage({ searchParams }: PageProps<"/
           <Link href="/matches" className="text-sm text-brand hover:underline print:hidden">
             ← {tm("title")}
           </Link>
-          <h1 className="text-2xl font-bold">
+          <h1 className="page-title">
             {t("title")}: {club?.name}
           </h1>
           <p className="text-sm text-slate-600">

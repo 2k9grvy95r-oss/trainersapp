@@ -45,11 +45,13 @@ async function Today({ supabase, userId, ctx }: { supabase: SupabaseClient; user
   // Trainer: who is absent or injured for the next training.
   let absent: { name: string; reason: string }[] = [];
   let injured: string[] = [];
+  let memberCount = 0;
   if (isTrainer && next) {
     const { data: members } = await supabase.from("group_member").select("player(id, first_name, last_name)").eq("group_id", next.group_id);
     const players = ((members ?? []) as unknown as { player: { id: string; first_name: string; last_name: string } | null }[])
       .map((m) => m.player).filter((p): p is NonNullable<typeof p> => !!p);
     const ids = players.map((p) => p.id);
+    memberCount = ids.length;
     const name = (id: string) => { const p = players.find((x) => x.id === id); return p ? `${p.first_name} ${p.last_name}` : ""; };
     if (ids.length) {
       const [{ data: abs }, { data: inj }] = await Promise.all([
@@ -70,87 +72,103 @@ async function Today({ supabase, userId, ctx }: { supabase: SupabaseClient; user
     lastRating = rows.filter((r) => r.rated_on === rows[0]?.rated_on);
   }
 
-  const [{ data: unreadNotes }, { data: channels }] = await Promise.all([
-    supabase.rpc("unread_notifications"),
-    supabase.rpc("my_channels"),
-  ]);
-  const unreadChat = ((channels ?? []) as { unread: number | null }[]).reduce((s, c) => s + Number(c.unread ?? 0), 0);
-  const notes = Number(unreadNotes ?? 0);
+  const d = next ? new Date(next.date) : null;
+  const away = new Set([...absent.map((a) => a.name), ...injured]).size;
 
   return (
-    <section className="card flex flex-col gap-3 border-brand/30">
-      <h2 className="text-lg font-semibold">{t("today")}</h2>
-      {next ? (
-        <Link href={`/trainings/${next.id}`} className="flex flex-col rounded-lg bg-slate-50 p-3 hover:bg-slate-100">
-          <span className="text-xs uppercase text-slate-500">{next.date === day ? t("trainingToday") : t("nextTraining")}</span>
-          <span className="font-semibold">
-            {next.training_group?.name} · {format.dateTime(new Date(next.date), { weekday: "long", day: "numeric", month: "long" })}
-            {next.start_time ? ` · ${next.start_time.slice(0, 5)}` : ""}
-          </span>
-          {next.lesson_goal && <span className="text-sm text-slate-600">{next.lesson_goal}</span>}
-        </Link>
-      ) : (
-        <p className="text-sm text-slate-600">{t("noNextTraining")}</p>
-      )}
-      {isTrainer && next && (
-        <div className="flex flex-col gap-1 text-sm">
-          {absent.length === 0 && injured.length === 0 ? (
-            <p className="text-slate-600">✓ {t("nobodyAbsent")}</p>
-          ) : (
-            <>
-              {absent.length > 0 && (
-                <p>🚫 {t("absent")}: {absent.map((a) => `${a.name} (${tev(`reason.${a.reason}`)})`).join(", ")}</p>
-              )}
-              {injured.length > 0 && <p>🩹 {t("injured")}: {injured.join(", ")}</p>}
-            </>
-          )}
-        </div>
-      )}
-      {lastRating.length > 0 && (
-        <div className="text-sm">
-          <p className="text-slate-600">{t("lastRating", { date: format.dateTime(new Date(lastRating[0].rated_on), { day: "numeric", month: "short" }) })}</p>
-          <p className="flex flex-wrap gap-3">
-            {lastRating.map((r) => (
-              <span key={r.aspect}>
-                {tev(`aspect.${r.aspect}`)} <span className="text-amber-500">{"★".repeat(r.stars)}</span>
-              </span>
-            ))}
-          </p>
-        </div>
-      )}
-      {(unreadChat > 0 || notes > 0) && (
-        <div className="flex flex-wrap gap-2 text-sm">
-          {unreadChat > 0 && (
-            <Link href="/chat" className="rounded-full bg-brand px-3 py-1 font-medium text-white">
-              💬 {t("unreadChat", { count: unreadChat })}
-            </Link>
-          )}
-          {notes > 0 && (
-            <Link href="/notifications" className="rounded-full bg-amber-100 px-3 py-1 font-medium text-amber-900">
-              🔔 {t("unreadNotes", { count: notes })}
-            </Link>
-          )}
-        </div>
-      )}
+    <section className="flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        <h2 className="section-title">
+          {next && next.date !== day ? t("nextTraining") : t("today")}
+          {next?.start_time ? ` · ${next.start_time.slice(0, 5)}` : ""}
+        </h2>
+        {next && (
+          <Link href={`/trainings/${next.id}`} className="text-sm text-slate-500 hover:text-brand">
+            {t("open")} →
+          </Link>
+        )}
+      </div>
+      <div className="card flex flex-col gap-3">
+        {next && d ? (
+          <Link href={`/trainings/${next.id}`} className="flex items-center gap-3">
+            <span className={`date-tile ${next.date === day ? "bg-ink text-white" : ""}`}>
+              <span className="font-mono text-[10px] uppercase opacity-70">{format.dateTime(d, { weekday: "short" })}</span>
+              <span className="text-xl font-black">{d.getUTCDate()}</span>
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-lg font-bold">{next.training_group?.name}</span>
+              {next.lesson_goal && <span className="truncate text-sm text-slate-500">{next.lesson_goal}</span>}
+            </span>
+          </Link>
+        ) : (
+          <p className="text-sm text-slate-600">{t("noNextTraining")}</p>
+        )}
+        {isTrainer && next && (
+          <>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-emerald-50 py-2 text-emerald-700">
+                <div className="text-lg font-bold">{Math.max(0, memberCount - away)}</div>
+                <div className="text-[11px]">{t("coming")}</div>
+              </div>
+              <div className={`rounded-xl py-2 ${absent.length ? "bg-red-50 text-red-600" : "bg-slate-50 text-slate-400"}`}>
+                <div className="text-lg font-bold">{absent.length}</div>
+                <div className="text-[11px]">{t("absentShort")}</div>
+              </div>
+              <div className={`rounded-xl py-2 ${injured.length ? "bg-amber-50 text-amber-700" : "bg-slate-50 text-slate-400"}`}>
+                <div className="text-lg font-bold">{injured.length}</div>
+                <div className="text-[11px]">{t("injuredShort")}</div>
+              </div>
+            </div>
+            {(absent.length > 0 || injured.length > 0) && (
+              <div className="flex flex-col gap-1 text-sm text-slate-600">
+                {absent.length > 0 && (
+                  <p>{t("absent")}: {absent.map((a) => `${a.name} (${tev(`reason.${a.reason}`)})`).join(", ")}</p>
+                )}
+                {injured.length > 0 && <p>{t("injured")}: {injured.join(", ")}</p>}
+              </div>
+            )}
+            {next.date === day && (
+              <Link href={`/trainings/${next.id}/live`} className="btn-primary py-3 text-center">
+                ▶ {t("startTraining")}
+              </Link>
+            )}
+          </>
+        )}
+        {lastRating.length > 0 && (
+          <div className="border-t border-slate-100 pt-3 text-sm">
+            <p className="label">{t("lastRating", { date: format.dateTime(new Date(lastRating[0].rated_on), { day: "numeric", month: "short" }) })}</p>
+            <p className="mt-1 flex flex-wrap gap-3">
+              {lastRating.map((r) => (
+                <span key={r.aspect}>
+                  {tev(`aspect.${r.aspect}`)} <span className="text-amber-500">{"★".repeat(r.stars)}</span>
+                </span>
+              ))}
+            </p>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
 
 export default async function HomePage() {
   const t = await getTranslations("home");
-  const tr = await getTranslations("roles");
   const { supabase, user } = await requireUser();
   const { current } = await getCurrentContext(supabase, user!.id);
   const { data: profile } = await supabase.from("profile").select("full_name").eq("id", user!.id).single();
 
+  const tiles: { href: string; title: string; text: string }[] = [];
+  if (current && TRAINING_ROLES.includes(current.role)) tiles.push({ href: "/trainings", title: t("myTrainings"), text: t("myTrainingsText") });
+  if (current?.role === "admin") tiles.push({ href: "/admin", title: t("clubs"), text: t("clubsText") });
+  if (current?.role === "club_manager" && current.scope_id)
+    tiles.push({ href: `/clubs/${current.scope_id}`, title: t("myClub"), text: t("myClubText") });
+  tiles.push({ href: "/matches", title: t("matches"), text: t("matchesText") });
+  tiles.push({ href: "/exercises", title: t("exerciseBank"), text: t("exerciseBankText") });
+
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t("welcome", { name: profile?.full_name ?? "" })}</h1>
-      {current ? (
-        <p className="text-slate-600">
-          {t("actingAs", { role: tr(current.role), scope: current.scope_name })}
-        </p>
-      ) : (
+    <div className="flex flex-col gap-5">
+      <h1 className="text-2xl font-black tracking-tight">{t("welcome", { name: profile?.full_name ?? "" })}</h1>
+      {!current && (
         <div className="card">
           <p>{t("noRoles")}</p>
           <Link href="/club-request" className="mt-2 inline-block text-sm text-brand hover:underline">
@@ -167,34 +185,17 @@ export default async function HomePage() {
         />
       )}
       {current && <Today supabase={supabase} userId={user!.id} ctx={current} />}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {current && TRAINING_ROLES.includes(current.role) && (
-          <Link href="/trainings" className="card hover:border-brand">
-            <h2 className="font-semibold">{t("myTrainings")}</h2>
-            <p className="text-sm text-slate-600">{t("myTrainingsText")}</p>
-          </Link>
-        )}
-        {current?.role === "admin" && (
-          <Link href="/admin" className="card hover:border-brand">
-            <h2 className="font-semibold">{t("clubs")}</h2>
-            <p className="text-sm text-slate-600">{t("clubsText")}</p>
-          </Link>
-        )}
-        {current?.role === "club_manager" && current.scope_id && (
-          <Link href={`/clubs/${current.scope_id}`} className="card hover:border-brand">
-            <h2 className="font-semibold">{t("myClub")}</h2>
-            <p className="text-sm text-slate-600">{t("myClubText")}</p>
-          </Link>
-        )}
-        <Link href="/matches" className="card hover:border-brand">
-          <h2 className="font-semibold">{t("matches")}</h2>
-          <p className="text-sm text-slate-600">{t("matchesText")}</p>
-        </Link>
-        <Link href="/exercises" className="card hover:border-brand">
-          <h2 className="font-semibold">{t("exerciseBank")}</h2>
-          <p className="text-sm text-slate-600">{t("exerciseBankText")}</p>
-        </Link>
-      </div>
+      <section className="flex flex-col gap-2">
+        <h2 className="section-title">{t("shortcuts")}</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {tiles.map((x) => (
+            <Link key={x.href} href={x.href} className="card flex flex-col gap-1">
+              <span className="font-bold">{x.title}</span>
+              <span className="text-xs text-slate-500">{x.text}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

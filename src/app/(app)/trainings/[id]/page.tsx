@@ -117,7 +117,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         <Link href="/trainings" className="text-sm text-brand hover:underline">
           ← {t("back")}
         </Link>
-        <h1 className="text-2xl font-bold">
+        <h1 className="page-title">
           {training.training_group?.name} ·{" "}
           {format.dateTime(new Date(training.date), { weekday: "short", day: "numeric", month: "short" })}
           {training.start_time ? ` · ${training.start_time.slice(0, 5)}` : ""}

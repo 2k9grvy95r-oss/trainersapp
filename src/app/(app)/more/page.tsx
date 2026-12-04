@@ -33,7 +33,7 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       <Flash msg={msg} />
 
       <section className="card flex flex-col gap-3">
@@ -175,17 +175,17 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
         </form>
       </section>
 
-      <Link href="/club-request" className="card block hover:border-brand">
+      <Link href="/club-request" className="card block">
         <h2 className="font-semibold">{t("clubRequest")}</h2>
         <p className="text-sm text-slate-600">{t("clubRequestText")}</p>
       </Link>
 
-      <Link href="/guide" className="card block hover:border-brand">
+      <Link href="/guide" className="card block">
         <h2 className="font-semibold">📘 {t("guide")}</h2>
         <p className="text-sm text-slate-600">{t("guideText")}</p>
       </Link>
 
-      <Link href="/matches" className="card block hover:border-brand">
+      <Link href="/matches" className="card block">
         <h2 className="font-semibold">{t("matches")}</h2>
         <p className="text-sm text-slate-600">{t("matchesText")}</p>
       </Link>
@@ -209,7 +209,7 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
         </section>
       )}
 
-      <Link href="/privacy" className="card block hover:border-brand">
+      <Link href="/privacy" className="card block">
         <h2 className="font-semibold">{t("privacy")}</h2>
         <p className="text-sm text-slate-600">{t("privacyText")}</p>
       </Link>

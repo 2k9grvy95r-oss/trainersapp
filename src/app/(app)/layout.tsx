@@ -5,49 +5,69 @@ import { requireUser } from "@/lib/supabase/server";
 import { contextKey, getCurrentContext } from "@/lib/context";
 import { ContextSwitcher } from "@/components/context-switcher";
 import { BottomNav } from "@/components/bottom-nav";
+import { Icon } from "@/components/icons";
+
+function Badge({ n }: { n: number }) {
+  if (n <= 0) return null;
+  return (
+    <span className="absolute -top-1 -right-1 rounded-full bg-red-500 px-1.5 text-[10px] font-bold leading-4 text-white">
+      {n > 99 ? "99+" : n}
+    </span>
+  );
+}
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { supabase, user } = await requireUser();
   if (!user) redirect("/login");
-  const [{ contexts, current }, { data: unread }] = await Promise.all([
+  const [{ contexts, current }, { data: unread }, { data: channels }] = await Promise.all([
     getCurrentContext(supabase, user.id),
     supabase.rpc("unread_notifications"),
+    supabase.rpc("my_channels"),
   ]);
   const count = Number(unread ?? 0);
+  const chat = ((channels ?? []) as { unread: number | null }[]).reduce((s, c) => s + Number(c.unread ?? 0), 0);
   const t = await getTranslations("notifications");
+  const tn = await getTranslations("nav");
 
   return (
     <>
-      <header className="sticky top-0 z-10 bg-brand text-white print:hidden">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-          <Link href="/" className="font-bold">
-            Trainersapp
+      <header className="sticky top-0 z-10 bg-canvas/85 backdrop-blur-md print:hidden">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-3 pb-2">
+          <Link href="/" className="flex items-center gap-2">
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand text-sm font-black text-white">T</span>
+            <span className="text-lg font-black tracking-tight">Trainersapp</span>
           </Link>
-          <span className="flex items-center gap-3">
+          <span className="flex items-center gap-2">
+            <Link
+              href="/chat"
+              className="relative grid h-10 w-10 place-items-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-900/5"
+              aria-label={`${tn("chat")}: ${chat}`}
+            >
+              <Icon name="chat" className="h-5 w-5" />
+              <Badge n={chat} />
+            </Link>
             <Link
               href="/notifications"
-              className="relative text-lg"
+              className="relative grid h-10 w-10 place-items-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-900/5"
               aria-label={`${t("title")}: ${count}`}
             >
-              <span aria-hidden>🔔</span>
-              {count > 0 && (
-                <span className="absolute -top-1 -right-2 rounded-full bg-red-600 px-1.5 text-[10px] font-bold leading-4 text-white">
-                  {count > 99 ? "99+" : count}
-                </span>
-              )}
+              <Icon name="bell" className="h-5 w-5" />
+              <Badge n={count} />
             </Link>
-            <ContextSwitcher
-              current={current ? contextKey(current) : null}
-              options={contexts.map((c) => ({
-                key: contextKey(c),
-                role: c.role,
-                scopeName: c.scope_name,
-              }))}
-            />
           </span>
         </div>
+        <div className="mx-auto max-w-3xl px-4 pb-2">
+          <ContextSwitcher
+            current={current ? contextKey(current) : null}
+            options={contexts.map((c) => ({
+              key: contextKey(c),
+              role: c.role,
+              scopeName: c.scope_name,
+            }))}
+          />
+        </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-4 pb-24 md:pb-8 print:max-w-none print:p-0">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-2 pb-28 print:max-w-none print:p-0">
         {children}
       </main>
       <BottomNav />

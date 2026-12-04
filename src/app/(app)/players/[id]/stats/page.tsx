@@ -62,7 +62,7 @@ export default async function PlayerStatsPage({ params, searchParams }: PageProp
         <Link href={`/players/${id}`} className="text-sm text-brand hover:underline">
           ← {player.first_name} {player.last_name}
         </Link>
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <p className="text-sm text-slate-600">
           {date(s.period.from)} – {date(s.period.to)}
         </p>

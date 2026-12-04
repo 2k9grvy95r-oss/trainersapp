@@ -37,7 +37,7 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
 
   const row = (e: EventRow) => (
     <li key={e.id}>
-      <Link href={`/matches/${e.id}`} className="card flex items-center justify-between gap-2 hover:border-brand">
+      <Link href={`/matches/${e.id}`} className="card flex items-center justify-between gap-2">
         <span>
           <span className="font-medium">
             {e.name}
@@ -60,7 +60,7 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <div className="flex flex-wrap gap-2">
           {reportClub && (
             <Link href={`/matches/report?club=${reportClub.scope_id}`} className="btn-secondary">

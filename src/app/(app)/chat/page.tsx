@@ -42,7 +42,7 @@ export default async function ChatListPage({ searchParams }: PageProps<"/chat">)
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <p className="text-sm text-slate-600">{t("intro")}</p>
       </div>
       <Flash msg={msg} />
@@ -51,13 +51,13 @@ export default async function ChatListPage({ searchParams }: PageProps<"/chat">)
         {channels.map((c, i) => (
           <li key={c.id ?? `new-${i}`}>
             {c.id ? (
-              <Link href={`/chat/${c.id}`} className="card block hover:border-brand">
+              <Link href={`/chat/${c.id}`} className="card block">
                 {row(c)}
               </Link>
             ) : (
               <form action={openGroupChat}>
                 <input type="hidden" name="group_id" value={c.group_id ?? ""} />
-                <button className="card block w-full text-left hover:border-brand">{row(c)}</button>
+                <button className="card block w-full text-left">{row(c)}</button>
               </form>
             )}
           </li>

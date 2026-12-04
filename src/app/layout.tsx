@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f766e",
+  themeColor: "#eef1f5",
   width: "device-width",
   initialScale: 1,
 };
@@ -22,7 +22,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
   return (
     <html lang={locale} className="h-full antialiased">
-      <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
+      <body className="flex min-h-full flex-col bg-canvas text-slate-900">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         <ErrorReporter />
         <ServiceWorker />
