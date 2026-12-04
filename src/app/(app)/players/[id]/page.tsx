@@ -69,6 +69,11 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
         </p>
       </div>
       <Flash msg={sp.msg} />
+      {details && (
+        <Link href={`/players/${id}/report`} className="btn-primary self-start">
+          📊 {t("report")}
+        </Link>
+      )}
       {access === "staff" && (
         <form action={openDirectChat}>
           <input type="hidden" name="player_id" value={id} />

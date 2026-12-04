@@ -1018,4 +1018,50 @@ select pg_temp.expect('trainer reviewed a French translation',
   (select count(*) from public.exercise_translation where exercise_id = :'shared_ex' and locale = 'fr' and status = 'reviewed'
      and reviewed_by = '00000000-0000-0000-0000-000000000003'), 1);
 
+
+-- ---------------------------------------------------------------------------
+-- Reporting: visibility ticks per rating, player report
+-- ---------------------------------------------------------------------------
+delete from public.player_aspect_rating;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+insert into public.player_aspect_rating (player_id, rated_by, training_id, aspect, stars, show_player, show_parents) values
+  ('20000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000001', 'physical', 2, false, false),
+  ('20000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000001', 'mental', 5, true, false),
+  ('20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000001', 'physical', 1, true, false);
+select pg_temp.expect('trainer sees ratings for trainers only',
+  (select count(*) from public.player_aspect_rating where player_id = '20000000-0000-0000-0000-000000000002'), 2);
+select pg_temp.expect('trainer report: physical aspect of the adult player',
+  (select count(*) from jsonb_array_elements(public.player_report('20000000-0000-0000-0000-000000000002', current_date - 30, current_date) -> 'aspects') a
+   where a ->> 'aspect' in ('physical', 'mental')), 2);
+select pg_temp.expect('trainer report: attendance counted (total)',
+  (select (public.player_report('20000000-0000-0000-0000-000000000001', current_date - 30, current_date) -> 'attendance' -> 'now' ->> 'total')::int), (select count(*) from public.attendance a join public.training t on t.id = a.training_id where a.player_id = '20000000-0000-0000-0000-000000000001' and t.date between current_date - 30 and current_date));
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('player does not see a trainers-only rating',
+  (select count(*) from public.player_aspect_rating), 1);
+select pg_temp.expect('player report: only the visible aspect',
+  (select count(*) from jsonb_array_elements(public.player_report('20000000-0000-0000-0000-000000000002', current_date - 30, current_date) -> 'aspects') a
+   where a ->> 'aspect' in ('physical', 'mental')), 1);
+select pg_temp.expect('player analysis: only the visible aspect',
+  (select count(*) from jsonb_array_elements(public.player_analysis('20000000-0000-0000-0000-000000000002') -> 'aspects') a
+   where a ->> 'aspect' in ('physical', 'mental')), 1);
+do $$ begin
+  perform public.player_report('20000000-0000-0000-0000-000000000001', current_date - 30, current_date);
+  raise exception 'FAILED: player opened the report of another player';
+exception when insufficient_privilege then raise notice 'ok: player report of someone else refused';
+end $$;
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent does not see a rating not ticked for parents',
+  (select count(*) from public.player_aspect_rating), 0);
+select pg_temp.expect('parent analysis: no physical score',
+  (select count(*) from jsonb_array_elements(public.player_analysis('20000000-0000-0000-0000-000000000001') -> 'aspects') a
+   where a ->> 'aspect' = 'physical'), 0);
+select public.log_view('PRINT_REPORT', '20000000-0000-0000-0000-000000000001');
+reset role;
+select pg_temp.expect('printing a report is logged',
+  (select count(*) from public.audit_log where action = 'PRINT_REPORT'), 1);
+
 \echo 'All access tests passed.'

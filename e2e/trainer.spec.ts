@@ -42,6 +42,9 @@ test("training maken, oefening kiezen, afdrukken en evalueren", async ({ page })
   await expect(page.getByText(/34 \(○ 6\)/)).toBeVisible();
 
   await page.goto(`${trainingUrl}/evaluate`);
+  // The trainer chooses who sees the ratings: player and parents ticked by default.
+  await expect(page.getByText("Wie ziet dit?").first()).toBeVisible();
+  await expect(page.getByLabel("Ouders").first()).toBeChecked();
   await page.getByRole("button", { name: /Iedereen zonder score 3 sterren/ }).first().click();
   await page.getByRole("button", { name: "Bewaren" }).nth(1).click();
   await expect(page.getByText("Bewaard.")).toBeVisible();
@@ -54,6 +57,23 @@ test("groep: spelers aanvinken en uitnodigingslink met QR-code", async ({ page }
   await expect(page.getByRole("heading", { name: "Uitnodigingslink" })).toBeVisible();
   await expect(page.locator("#invite svg")).toBeVisible();
   await expect(page.getByRole("link", { name: "Delen via WhatsApp" })).toHaveAttribute("href", /wa\.me/);
+});
+
+test("spelersrapport met periodekiezer", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.goto("/groups");
+  await page.getByRole("link", { name: /Jeugd A/ }).first().click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+  await page.goto((await page.getByRole("link", { name: "← TTC E2E" }).getAttribute("href"))!);
+  await expect(page).toHaveURL(/\/clubs\/[0-9a-f-]{36}$/);
+  await page.goto((await page.getByRole("link", { name: "Peeters Lien" }).first().getAttribute("href"))!);
+  await page.getByRole("link", { name: /Spelersrapport/ }).click();
+  await expect(page.getByRole("heading", { name: "Spelersrapport: Lien Peeters" })).toBeVisible();
+  await expect(page.getByText("Aanwezigheid", { exact: true })).toBeVisible();
+  await page.getByLabel("Periode").selectOption("prevSeason");
+  await page.getByRole("button", { name: "Toon" }).click();
+  await expect(page).toHaveURL(/p=prevSeason/);
+  await expect(page.getByRole("button", { name: "PDF maken" })).toBeVisible();
 });
 
 test("leidraad en oefenkaart openen", async ({ page }) => {

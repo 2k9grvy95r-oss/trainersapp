@@ -31,6 +31,8 @@ Rechten worden in de database zelf afgedwongen (`supabase/migrations/*_access.sq
 - Technisch directeur, provinciale rollen, trainers van provinciale selecties en coaches van een andere club
   zien van een minderjarige enkel naam, club en klassement, tot een ouder de toegang goedkeurt.
 - Blessures zijn enkel zichtbaar voor de speler, de ouders en de eigen trainers.
+- Bij elke beoordeling en opmerking vinkt de trainer aan of speler en/of ouders ze zien; trainers zien ze altijd.
+- Rapporten (spelersrapport, later groep/club/regio) lezen alles met de rechten van wie kijkt; bekijken en PDF komen in het auditlog.
 - De gedeelde oefenbank is voor iedereen leesbaar; enkel de admin wijzigt ze. Trainers maken privéoefeningen.
 
 ## Opstarten (testfase)

@@ -4,15 +4,26 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
+import { VisibilityTicks } from "@/components/visibility-ticks";
 import { MATCH_ASPECTS } from "@/lib/matches";
 import { exerciseLabel } from "@/lib/exercises";
 import { addMatchNote, deleteMatch, deleteMatchNote, saveMatchRatings, updateMatch } from "../../../actions";
 
-type Rating = { coach_id: string; aspect: string; stars: number; note: string | null; profile: { full_name: string | null } | null };
+type Rating = {
+  coach_id: string;
+  aspect: string;
+  stars: number;
+  note: string | null;
+  show_player: boolean;
+  show_parents: boolean;
+  profile: { full_name: string | null } | null;
+};
 type Note = {
   id: string;
   kind: "good" | "work_point";
   text: string;
+  show_player: boolean;
+  show_parents: boolean;
   exercise: { id: string; number: number | null; variant: string | null; title: string | null } | null;
 };
 
@@ -25,6 +36,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   const { id, match: matchId } = await params;
   const { msg } = await searchParams;
   const t = await getTranslations("matches");
+  const tv = await getTranslations("visibility");
   const tt = await getTranslations("trainings");
   const { supabase, user } = await requireUser();
   const { data: match } = await supabase
@@ -36,8 +48,8 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   if (!match) notFound();
   const [{ data: canEdit }, { data: ratings }, { data: notes }] = await Promise.all([
     supabase.rpc("can_edit_event", { p_event: id }),
-    supabase.from("match_rating").select("coach_id, aspect, stars, note, profile(full_name)").eq("match_id", matchId),
-    supabase.from("match_note").select("id, kind, text, exercise(id, number, variant, title)").eq("match_id", matchId),
+    supabase.from("match_rating").select("coach_id, aspect, stars, note, show_player, show_parents, profile(full_name)").eq("match_id", matchId),
+    supabase.from("match_note").select("id, kind, text, show_player, show_parents, exercise(id, number, variant, title)").eq("match_id", matchId),
   ]);
   const { data: canRate } = await supabase.rpc("can_comment_match", { p_match: matchId });
   const canChange = !!canEdit && !!canRate && match.tabt_position == null;
@@ -95,6 +107,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
                 </li>
               ))}
             </ul>
+            <VisibilityTicks player={[...mine.values()][0]?.show_player ?? true} parents={[...mine.values()][0]?.show_parents ?? true} />
             <button className="btn-primary self-start">{tt("save")}</button>
           </form>
         ) : null}
@@ -124,6 +137,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
                 {items.map((n) => (
                   <li key={n.id} className="flex items-center justify-between gap-2">
                     <span>
+                      {canRate && !n.show_player && !n.show_parents && <span title={tv("trainersOnly")}>🔒 </span>}
                       {n.text}
                       {n.exercise && (
                         <Link href={`/exercises/${n.exercise.id}`} className="ml-1 text-brand hover:underline">
@@ -170,6 +184,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
               {t("noteText")}
               <input name="text" required className="input" />
             </label>
+            <div className="sm:col-span-2">
+              <VisibilityTicks />
+            </div>
             <button className="btn-secondary self-start">{t("addNote")}</button>
           </form>
         )}

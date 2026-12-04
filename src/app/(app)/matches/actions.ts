@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { readVisibility } from "@/lib/visibility";
 import { EVENT_KINDS as KINDS, MATCH_ASPECTS } from "@/lib/matches";
 
 // Interclub and tournament days, the selected players, their matches and the coach's
@@ -148,7 +149,7 @@ export async function saveMatchRatings(formData: FormData) {
   if (keep.length)
     ({ error } = await supabase
       .from("match_rating")
-      .upsert(keep.map((r) => ({ ...r, match_id: matchId, coach_id: userId })), { onConflict: "match_id,coach_id,aspect" }));
+      .upsert(keep.map((r) => ({ ...r, match_id: matchId, coach_id: userId, ...readVisibility(formData) })), { onConflict: "match_id,coach_id,aspect" }));
   if (!error && drop.length)
     ({ error } = await supabase.from("match_rating").delete().eq("match_id", matchId).eq("coach_id", userId).in("aspect", drop));
   to(`/matches/${id}/m/${matchId}`, error ? "error" : "saved", "#ratings");
@@ -163,7 +164,7 @@ export async function addMatchNote(formData: FormData) {
   if (!text || !["good", "work_point"].includes(kind)) to(`/matches/${id}/m/${matchId}`, "missing", "#notes");
   const { error } = await supabase
     .from("match_note")
-    .insert({ match_id: matchId, kind, text, exercise_id: str(formData, "exercise_id") || null, created_by: userId });
+    .insert({ match_id: matchId, kind, text, exercise_id: str(formData, "exercise_id") || null, created_by: userId, ...readVisibility(formData) });
   to(`/matches/${id}/m/${matchId}`, error ? "error" : "saved", "#notes");
 }
 
@@ -185,6 +186,7 @@ export async function saveEventReview(formData: FormData) {
       work_points: str(formData, "work_points") || null,
       report: str(formData, "report") || null,
       updated_at: new Date().toISOString(),
+      ...readVisibility(formData),
     },
     { onConflict: "event_id,player_id,coach_id" },
   );
