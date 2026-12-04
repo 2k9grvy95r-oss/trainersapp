@@ -584,7 +584,8 @@
     "detailsHelp": "TabT geeft de geboortedatum enkel door met een beheerderslogin en de speelhand nooit. Vul ze hier zelf in; de nachtelijke TabT-sync overschrijft ze niet.",
     "birthDate": "Geboortedatum",
     "leftHanded": "Linkshandig",
-    "stats": "Matchstatistiek"
+    "stats": "Matchstatistiek",
+    "h2h": "Head-to-head"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -868,7 +869,8 @@
     "matchReport": "📄 Matchrapport",
     "overallScore": "Totaalscore",
     "details": "Details en nota's",
-    "open": "Bekijken"
+    "open": "Bekijken",
+    "prepare": "Voorbereiden"
   },
   "notifications": {
     "title": "Meldingen",
@@ -890,7 +892,8 @@
       "club_manager_request": "{requester} vraagt om clubverantwoordelijke te worden van {club}.",
       "club_manager_approved": "Je bent nu clubverantwoordelijke van {club}.",
       "club_manager_rejected": "Je aanvraag als clubverantwoordelijke van {club} is niet goedgekeurd.",
-      "monthly_report": "{scope, select, player {Maandoverzicht {player} ({from} – {to}): {attended} van {total} trainingen, gemiddeld {stars} sterren, {won} van {played} matchen gewonnen.} trainer {Maandoverzicht ({from} – {to}): je gaf {trainings} trainingen, aanwezigheid {pct}%.} club {Maandoverzicht {club} ({from} – {to}): {trainings} trainingen, aanwezigheid {pct}%, {players} spelers aanwezig.} coach {Maandoverzicht {club} ({from} – {to}): {won} van {played} matchen gewonnen.} region {Maandoverzicht {region}: {clubs} clubs actief, {players} actieve spelers, {trainings} trainingen in 30 dagen.} other {Maandoverzicht ({from} – {to}): {trainings} trainingen gegeven, {clubs} clubs actief, {players} gebruikers.}}"
+      "monthly_report": "{scope, select, player {Maandoverzicht {player} ({from} – {to}): {attended} van {total} trainingen, gemiddeld {stars} sterren, {won} van {played} matchen gewonnen.} trainer {Maandoverzicht ({from} – {to}): je gaf {trainings} trainingen, aanwezigheid {pct}%.} club {Maandoverzicht {club} ({from} – {to}): {trainings} trainingen, aanwezigheid {pct}%, {players} spelers aanwezig.} coach {Maandoverzicht {club} ({from} – {to}): {won} van {played} matchen gewonnen.} region {Maandoverzicht {region}: {clubs} clubs actief, {players} actieve spelers, {trainings} trainingen in 30 dagen.} other {Maandoverzicht ({from} – {to}): {trainings} trainingen gegeven, {clubs} clubs actief, {players} gebruikers.}}",
+      "availability": "{player} kan niet spelen op {date} ({event}). {note}"
     },
     "kindLabel": {
       "absence": "Afmelding van een speler",
@@ -900,7 +903,8 @@
       "selected": "Selectie voor een wedstrijd",
       "consent_requested": "Vraag om toestemming (ouder)",
       "join_request": "Aanvraag om bij een groep te komen",
-      "monthly_report": "Maandoverzicht"
+      "monthly_report": "Maandoverzicht",
+      "availability": "Speler kan niet spelen (interclub)"
     },
     "pushTitle": "Trainersapp",
     "emailGreeting": "Hallo {name},",
@@ -1405,5 +1409,77 @@
     "errorNames": "{id} ({lang}): {names} moet hetzelfde blijven als in de standaardtekst",
     "badFile": "Dat bestand kon niet gelezen worden. Kies het Excel-bestand (.xlsx) dat je hier gedownload hebt.",
     "error": "Dat lukte niet. Probeer opnieuw."
+  },
+  "availability": {
+    "title": "Interclub: kan je spelen?",
+    "help": "Duid per speeldag aan of je kan spelen. De coach ziet je antwoord meteen.",
+    "yes": "Ja",
+    "maybe": "Misschien",
+    "no": "Nee",
+    "note": "Opmerking",
+    "notePlaceholder": "Opmerking (bv. pas vanaf 20 u)",
+    "otherTeams": "Andere ploegen van de club ({n})",
+    "overview": "Beschikbaarheid spelers",
+    "noAnswer": "Geen antwoord",
+    "nobody": "Nog niemand antwoordde. Spelers en ouders duiden het aan op hun startscherm.",
+    "overviewHelp": "Spelers die dit seizoen in deze ploeg speelden, plus iedereen die antwoordde. Wie 'Nee' kiest, stuurt de coach een melding."
+  },
+  "rankingHistory": {
+    "title": "Klassement per seizoen",
+    "up": "{n} {n, plural, one {stap} other {stappen}} gestegen",
+    "down": "{n} {n, plural, one {stap} other {stappen}} gezakt",
+    "same": "Gelijk gebleven",
+    "help": "Uit TabT. Hoger in de grafiek is een sterker klassement."
+  },
+  "goals": {
+    "title": "Persoonlijke doelen",
+    "none": "Nog geen doelen. Spreek 2 à 3 werkpunten af met een einddatum.",
+    "closed": "Afgeronde doelen ({n})",
+    "add": "Doel toevoegen",
+    "goalTitle": "Doel",
+    "titlePlaceholder": "bv. Backhand-flip op korte service",
+    "targetDate": "Tegen wanneer",
+    "exercises": "Oefeningen (nummers)",
+    "exercisesPlaceholder": "bv. 12a, 45, 107b",
+    "note": "Uitleg",
+    "save": "Doel bewaren",
+    "until": "tegen {date}",
+    "progress": "Vooruitgang",
+    "stars": "{n} sterren",
+    "markAchieved": "Bereikt",
+    "markDropped": "Stopzetten",
+    "reopen": "Terug openen",
+    "delete": "Verwijderen",
+    "inTraining": "Doelen van de spelers ({n})",
+    "inTrainingHelp": "Vooruitgang geef je op het spelersprofiel."
+  },
+  "h2h": {
+    "title": "Head-to-head",
+    "help": "Alle tegenstanders uit interclub en tornooien, ook van vorige seizoenen.",
+    "search": "Zoek een tegenstander",
+    "searchButton": "Zoeken",
+    "none": "Nog geen partijen gevonden.",
+    "unknown": "Onbekende tegenstander",
+    "last": "Laatst gespeeld op {date}",
+    "vs": "tegen",
+    "won": "Gewonnen",
+    "lost": "Verloren",
+    "sets": "Sets",
+    "lastResult": "Laatste keer op {date}: {result}.",
+    "win": "gewonnen",
+    "loss": "verloren",
+    "openMatch": "Wedstrijd openen",
+    "source": "Uitslagen uit TabT. Vorige seizoenen tonen enkel het aantal sets, zonder setstanden."
+  },
+  "prepare": {
+    "title": "Wedstrijd voorbereiden",
+    "ourTeam": "Onze spelers ({team})",
+    "noOwn": "Nog geen spelers: wie dit seizoen in deze ploeg speelde of zijn beschikbaarheid gaf, verschijnt hier.",
+    "legend": "Groen = kan spelen, oranje = misschien, rood = kan niet, grijs = geen antwoord.",
+    "opponents": "Spelers van {team}",
+    "noOpponents": "De opstellingen van de tegenploeg worden 's nachts uit TabT gehaald, voor wedstrijden binnen 3 weken.",
+    "appearances": "{n} keer opgesteld",
+    "neverPlayed": "Nog nooit tegen onze spelers gespeeld.",
+    "source": "Spelers die dit seizoen voor de tegenploeg speelden (TabT) en de onderlinge uitslagen."
   }
 }

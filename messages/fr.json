@@ -584,7 +584,8 @@
     "detailsHelp": "TabT ne transmet la date de naissance qu’avec un compte administrateur, et jamais la main de jeu. Complétez-les ici ; la synchronisation TabT nocturne ne les écrase pas.",
     "birthDate": "Date de naissance",
     "leftHanded": "Gaucher",
-    "stats": "Statistiques de matchs"
+    "stats": "Statistiques de matchs",
+    "h2h": "Face-à-face"
   },
   "privacy": {
     "title": "Vie privée & RGPD",
@@ -868,7 +869,8 @@
     "matchReport": "📄 Rapport de match",
     "overallScore": "Note globale",
     "details": "Détails et notes",
-    "open": "Voir"
+    "open": "Voir",
+    "prepare": "Préparer"
   },
   "notifications": {
     "title": "Notifications",
@@ -890,7 +892,8 @@
       "club_manager_request": "{requester} demande à devenir responsable de {club}.",
       "club_manager_approved": "Vous êtes maintenant responsable de {club}.",
       "club_manager_rejected": "Votre demande de responsable de {club} n’a pas été approuvée.",
-      "monthly_report": "{scope, select, player {Résumé mensuel {player} ({from} – {to}) : {attended} entraînements sur {total}, moyenne {stars} étoiles, {won} matchs gagnés sur {played}.} trainer {Résumé mensuel ({from} – {to}) : vous avez donné {trainings} entraînements, présence {pct}%.} club {Résumé mensuel {club} ({from} – {to}) : {trainings} entraînements, présence {pct}%, {players} joueurs présents.} coach {Résumé mensuel {club} ({from} – {to}) : {won} matchs gagnés sur {played}.} region {Résumé mensuel {region} : {clubs} clubs actifs, {players} joueurs actifs, {trainings} entraînements en 30 jours.} other {Résumé mensuel ({from} – {to}) : {trainings} entraînements donnés, {clubs} clubs actifs, {players} utilisateurs.}}"
+      "monthly_report": "{scope, select, player {Résumé mensuel {player} ({from} – {to}) : {attended} entraînements sur {total}, moyenne {stars} étoiles, {won} matchs gagnés sur {played}.} trainer {Résumé mensuel ({from} – {to}) : vous avez donné {trainings} entraînements, présence {pct}%.} club {Résumé mensuel {club} ({from} – {to}) : {trainings} entraînements, présence {pct}%, {players} joueurs présents.} coach {Résumé mensuel {club} ({from} – {to}) : {won} matchs gagnés sur {played}.} region {Résumé mensuel {region} : {clubs} clubs actifs, {players} joueurs actifs, {trainings} entraînements en 30 jours.} other {Résumé mensuel ({from} – {to}) : {trainings} entraînements donnés, {clubs} clubs actifs, {players} utilisateurs.}}",
+      "availability": "{player} ne peut pas jouer le {date} ({event}). {note}"
     },
     "kindLabel": {
       "absence": "Absence d'un joueur",
@@ -900,7 +903,8 @@
       "selected": "Sélection pour un match",
       "consent_requested": "Demande de consentement (parent)",
       "join_request": "Demande pour rejoindre un groupe",
-      "monthly_report": "Résumé mensuel"
+      "monthly_report": "Résumé mensuel",
+      "availability": "Joueur indisponible (interclubs)"
     },
     "pushTitle": "Trainersapp",
     "emailGreeting": "Bonjour {name},",
@@ -1405,5 +1409,77 @@
     "errorNames": "{id} ({lang}) : {names} doit rester identique au texte standard",
     "badFile": "Ce fichier n'a pas pu être lu. Choisissez le fichier Excel (.xlsx) téléchargé ici.",
     "error": "Cela n'a pas marché. Réessayez."
+  },
+  "availability": {
+    "title": "Interclubs : peux-tu jouer ?",
+    "help": "Indique pour chaque journée si tu peux jouer. Le coach voit ta réponse tout de suite.",
+    "yes": "Oui",
+    "maybe": "Peut-être",
+    "no": "Non",
+    "note": "Remarque",
+    "notePlaceholder": "Remarque (p. ex. seulement à partir de 20 h)",
+    "otherTeams": "Autres équipes du club ({n})",
+    "overview": "Disponibilité des joueurs",
+    "noAnswer": "Pas de réponse",
+    "nobody": "Personne n'a encore répondu. Joueurs et parents répondent sur leur écran d'accueil.",
+    "overviewHelp": "Les joueurs qui ont joué dans cette équipe cette saison, plus tous ceux qui ont répondu. Un « Non » envoie une notification au coach."
+  },
+  "rankingHistory": {
+    "title": "Classement par saison",
+    "up": "{n} {n, plural, one {échelon gagné} other {échelons gagnés}}",
+    "down": "{n} {n, plural, one {échelon perdu} other {échelons perdus}}",
+    "same": "Inchangé",
+    "help": "Depuis TabT. Plus haut dans le graphique = classement plus fort."
+  },
+  "goals": {
+    "title": "Objectifs personnels",
+    "none": "Pas encore d'objectifs. Convenez de 2 ou 3 points de travail avec une date limite.",
+    "closed": "Objectifs clôturés ({n})",
+    "add": "Ajouter un objectif",
+    "goalTitle": "Objectif",
+    "titlePlaceholder": "p. ex. Flip revers sur service court",
+    "targetDate": "Pour quand",
+    "exercises": "Exercices (numéros)",
+    "exercisesPlaceholder": "p. ex. 12a, 45, 107b",
+    "note": "Explication",
+    "save": "Enregistrer l'objectif",
+    "until": "pour le {date}",
+    "progress": "Progrès",
+    "stars": "{n} étoiles",
+    "markAchieved": "Atteint",
+    "markDropped": "Arrêter",
+    "reopen": "Rouvrir",
+    "delete": "Supprimer",
+    "inTraining": "Objectifs des joueurs ({n})",
+    "inTrainingHelp": "Le progrès se note sur le profil du joueur."
+  },
+  "h2h": {
+    "title": "Face-à-face",
+    "help": "Tous les adversaires en interclubs et tournois, aussi des saisons précédentes.",
+    "search": "Chercher un adversaire",
+    "searchButton": "Chercher",
+    "none": "Aucun match trouvé.",
+    "unknown": "Adversaire inconnu",
+    "last": "Dernier match le {date}",
+    "vs": "contre",
+    "won": "Gagnés",
+    "lost": "Perdus",
+    "sets": "Sets",
+    "lastResult": "Dernière fois le {date} : {result}.",
+    "win": "gagné",
+    "loss": "perdu",
+    "openMatch": "Ouvrir la rencontre",
+    "source": "Résultats de TabT. Les saisons précédentes montrent seulement le nombre de sets, sans le score des sets."
+  },
+  "prepare": {
+    "title": "Préparer la rencontre",
+    "ourTeam": "Nos joueurs ({team})",
+    "noOwn": "Pas encore de joueurs : ceux qui ont joué dans cette équipe cette saison ou qui ont donné leur disponibilité apparaissent ici.",
+    "legend": "Vert = disponible, orange = peut-être, rouge = indisponible, gris = pas de réponse.",
+    "opponents": "Joueurs de {team}",
+    "noOpponents": "Les compositions de l'adversaire sont reprises de TabT pendant la nuit, pour les rencontres dans les 3 semaines.",
+    "appearances": "{n} fois aligné",
+    "neverPlayed": "N'a encore jamais joué contre nos joueurs.",
+    "source": "Joueurs alignés cette saison par l'équipe adverse (TabT) et les résultats entre eux."
   }
 }

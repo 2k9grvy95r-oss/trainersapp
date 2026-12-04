@@ -17,6 +17,11 @@ What it does:
   * GetMatches (clubs that use the app, current season): each team match becomes an event of the
     club, each game of one of the club's players a match with set scores (details need a TabT login).
     Coach comments and ratings stay: rows are matched on the TabT keys.
+  * Ranking history: the ranking of every imported player is kept per season (public.player_ranking).
+  * Earlier seasons (once per app club, --history-seasons): rankings and individual results
+    (interclub and tournaments) for the head-to-head (public.tabt_result).
+  * Interclub preparation: for app-club matches of the next 3 weeks, the players who played for
+    the opposing team this season (public.event_opponent), from the division's match sheets.
 
 Privacy: names, rankings and clubs are public in TabT. Only club staff and the player's own trainers
 see more than name, club and ranking in the app (row level security).
@@ -104,6 +109,11 @@ class Report:
     details_missing: int = 0
     tournaments: int = 0
     tournament_games: int = 0
+    rankings_new: int = 0
+    history_clubs: int = 0
+    history_results: int = 0
+    opponent_events: int = 0
+    opponent_players: int = 0
     errors: list[str] = field(default_factory=list)
     with_credentials: bool = False
     categories: dict = field(default_factory=dict)  # (TabT category name, province code) -> clubs
@@ -130,6 +140,11 @@ class Report:
             f"| Nieuwe wedstrijden in de app | {self.events_new} |",
             f"| Bijgewerkte wedstrijden in de app | {self.events_updated} |",
             f"| Individuele partijen van onze spelers | {self.games} |",
+            f"| Nieuwe klassementen in de geschiedenis | {self.rankings_new} |",
+            f"| Clubs met vorige seizoenen opgehaald | {self.history_clubs} |",
+            f"| Partijen uit vorige seizoenen | {self.history_results} |",
+            f"| Komende wedstrijden met spelers van de tegenploeg | {self.opponent_events} |",
+            f"| Spelers van tegenploegen | {self.opponent_players} |",
             f"| Partijen van spelers die (nog) niet in de app staan | {self.games_without_player} |",
             f"| Gespeelde wedstrijden zonder details (TabT-login nodig of nog niet ingevuld) | {self.details_missing} |",
             f"| Tornooien met spelers van onze clubs | {self.tournaments} |",
@@ -222,6 +237,12 @@ class TabT:
             params["Season"] = season
         return as_list(get(self.call("GetMatches", **params), "TeamMatchesEntries"))
 
+    def division_matches(self, division_id: int, season):
+        params = {"DivisionId": division_id, "WithDetails": True}
+        if season is not None:
+            params["Season"] = season
+        return as_list(get(self.call("GetMatches", **params), "TeamMatchesEntries"))
+
     def results(self, club: str, season):
         """Individual results of all members of a club (interclub and tournaments)."""
         params = {"Club": club, "WithResults": True}
@@ -295,17 +316,21 @@ def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: b
         cur.execute(
             """
             insert into public.event (club_id, kind, name, date, location, tabt_unique_id, tabt_match_id,
-                                      home_team, away_team, score, week_name, division, start_time, is_home, synced_at)
-            values (%s, 'interclub', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+                                      home_team, away_team, score, week_name, division, start_time, is_home,
+                                      opponent_club, tabt_division_id, synced_at)
+            values (%s, 'interclub', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
             on conflict (tabt_unique_id, club_id) where tabt_unique_id is not null do update set
               name = excluded.name, date = excluded.date, location = coalesce(excluded.location, public.event.location),
               tabt_match_id = excluded.tabt_match_id, home_team = excluded.home_team, away_team = excluded.away_team,
               score = excluded.score, week_name = excluded.week_name, division = excluded.division,
-              start_time = excluded.start_time, is_home = excluded.is_home, synced_at = now()
+              start_time = excluded.start_time, is_home = excluded.is_home,
+              opponent_club = excluded.opponent_club, tabt_division_id = excluded.tabt_division_id, synced_at = now()
             returning id, (xmax = 0)
             """,
             (club_id, f"{home_team} – {away_team}", date, location, unique, get(e, "MatchId"),
-             home_team, away_team, score, get(e, "WeekName"), get(e, "DivisionName"), start or None, we_are_home),
+             home_team, away_team, score, get(e, "WeekName"), get(e, "DivisionName"), start or None, we_are_home,
+             str(get(e, "AwayClub" if we_are_home else "HomeClub") or "").upper() or None,
+             int(get(e, "DivisionId")) if get(e, "DivisionId") is not None else None),
         )
         event_id, inserted = cur.fetchone()
         if inserted:
@@ -434,6 +459,112 @@ def sync_club_tournaments(cur, api, club_code: str, club_id, season, report: Rep
             report.tournament_games += 1
 
 
+def player_name(p) -> str | None:
+    return " ".join(filter(None, [(get(p, "FirstName") or "").strip().title(),
+                                  (get(p, "LastName") or "").strip().title()])) or None
+
+
+def sync_club_history(cur, api, club_code: str, club_id, season, seasons_back: int, report: Report):
+    """Earlier seasons of one app club, once: the ranking of each member per season and every
+    individual result (interclub and tournaments) for the head-to-head."""
+    if season is None or seasons_back <= 0:
+        return
+    cur.execute("select tabt_history_at from public.club where id = %s", (club_id,))
+    if cur.fetchone()[0] is not None:
+        return
+    for s in range(int(season) - seasons_back, int(season)):
+        members = api.results(club_code, s)
+        idx = [str(get(m, "UniqueIndex")) for m in members if get(m, "UniqueIndex") is not None]
+        cur.execute("select member_number, id from public.player where member_number = any(%s)", (idx,))
+        players = dict(cur.fetchall())
+        for m in members:
+            pid = players.get(str(get(m, "UniqueIndex")))
+            if not pid:
+                continue
+            ranking = get(m, "Ranking")
+            if ranking:
+                cur.execute(
+                    "insert into public.player_ranking (player_id, season, ranking, first_seen) "
+                    "values (%s, %s, %s, make_date(%s + 1999, 9, 1)) on conflict do nothing",
+                    (pid, s, ranking, s),
+                )
+                report.rankings_new += cur.rowcount
+            seen: dict = {}
+            for r in as_list(get(m, "ResultEntries")):
+                kind = str(get(r, "CompetitionType") or "")
+                date = get(r, "Date")
+                if kind not in ("C", "T") or not date:
+                    continue
+                opp = str(get(r, "UniqueIndex") or "") or None
+                base = f"{s}|{get(m, 'UniqueIndex')}|{date}|{kind}|{opp}"
+                n = seen[base] = seen.get(base, 0) + 1
+                result = str(get(r, "Result") or "")
+                label = (get(r, "TournamentName") or get(r, "TeamName") or "").strip() or None
+                cur.execute(
+                    """
+                    insert into public.tabt_result (player_id, season, date, competition, label, opponent_member,
+                                                    opponent_name, opponent_ranking, won, set_for, set_against, tabt_key)
+                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    on conflict (tabt_key) do nothing
+                    """,
+                    (pid, s, date, kind, label, opp, player_name(r), get(r, "Ranking"),
+                     True if result == "V" else False if result == "D" else None,
+                     get(r, "SetFor"), get(r, "SetAgainst"), f"{base}|{n}"),
+                )
+                report.history_results += cur.rowcount
+    cur.execute("update public.club set tabt_history_at = now() where id = %s", (club_id,))
+    report.history_clubs += 1
+
+
+def sync_opponents(cur, api, season, club_ids: list, report: Report):
+    """For interclub matches of app clubs in the next 3 weeks: who played for the opposing team
+    this season, read from the match sheets of the division (one call per division)."""
+    cur.execute(
+        """
+        select id, tabt_division_id, case when is_home then away_team else home_team end
+        from public.event
+        where kind = 'interclub' and tabt_division_id is not null and club_id = any(%s)
+          and date between (now() at time zone 'Europe/Brussels')::date
+                       and (now() at time zone 'Europe/Brussels')::date + 21
+        """,
+        (club_ids,),
+    )
+    upcoming = cur.fetchall()
+    divisions = sorted({d for _, d, _ in upcoming})
+    teams: dict = {}  # (division, team name) -> member -> [name, ranking, appearances]
+    for d in divisions:
+        try:
+            entries = api.division_matches(d, season)
+        except Exception as e:  # noqa: BLE001 - next division
+            report.errors.append(f"reeks {d}: wedstrijdbladen ophalen mislukt: {e}")
+            continue
+        for e in entries:
+            details = first(get(e, "MatchDetails"))
+            if not details or not get(details, "DetailsCreated"):
+                continue
+            for team_key, side in (("HomeTeam", "HomePlayers"), ("AwayTeam", "AwayPlayers")):
+                team = (get(e, team_key) or "").strip()
+                roster = teams.setdefault((d, team), {})
+                for p in as_list(get(first(get(details, side)), "Players")):
+                    idx = get(p, "UniqueIndex")
+                    if not idx or get(p, "IsForfeited"):
+                        continue
+                    entry = roster.setdefault(str(idx), [player_name(p), get(p, "Ranking"), 0])
+                    entry[2] += 1
+    for event_id, d, team in upcoming:
+        roster = teams.get((d, (team or "").strip()))
+        if roster is None:
+            continue
+        cur.execute("delete from public.event_opponent where event_id = %s", (event_id,))
+        for member, (name, ranking, n) in roster.items():
+            cur.execute(
+                "insert into public.event_opponent (event_id, member, name, ranking, appearances) values (%s, %s, %s, %s, %s)",
+                (event_id, member, name, ranking, n),
+            )
+            report.opponent_players += 1
+        report.opponent_events += 1
+
+
 def stored_credentials(conn):
     """TabT login set by an admin in the app: account in app_setting, password in Supabase Vault."""
     try:
@@ -539,6 +670,20 @@ def run(args) -> Report:
                     except Exception as e:  # noqa: BLE001 - report and continue with the next club
                         cur.execute("rollback to savepoint club_tournaments")
                         report.errors.append(f"{code}: tornooien ophalen mislukt: {e}")
+                    try:
+                        cur.execute("savepoint club_history")
+                        sync_club_history(cur, api, code, club_id, season, args.history_seasons, report)
+                        cur.execute("release savepoint club_history")
+                    except Exception as e:  # noqa: BLE001 - report and try again next night
+                        cur.execute("rollback to savepoint club_history")
+                        report.errors.append(f"{code}: vorige seizoenen ophalen mislukt: {e}")
+                try:
+                    cur.execute("savepoint opponents")
+                    sync_opponents(cur, api, season, [c for _, c in match_clubs], report)
+                    cur.execute("release savepoint opponents")
+                except Exception as e:  # noqa: BLE001
+                    cur.execute("rollback to savepoint opponents")
+                    report.errors.append(f"tegenploegen ophalen mislukt: {e}")
 
             if args.players == "none":
                 continue
@@ -556,6 +701,7 @@ def run(args) -> Report:
                 wanted = {c.strip().upper() for c in args.clubs.split(",")}
                 fed_codes = [c for c in fed_codes if c in wanted]
 
+            player_season = api.current_season()
             for code in fed_codes:
                 club_id = clubs[code][0]
                 try:
@@ -585,11 +731,18 @@ def run(args) -> Report:
                           ranking = excluded.ranking,
                           birth_date = coalesce(excluded.birth_date, public.player.birth_date),
                           active = true
-                        returning (xmax = 0)
+                        returning id, (xmax = 0)
                         """,
                         (club_id, first, last, idx, ranking, birth),
                     )
-                    inserted = cur.fetchone()[0]
+                    player_id, inserted = cur.fetchone()
+                    if ranking and player_season is not None:
+                        cur.execute(
+                            "insert into public.player_ranking (player_id, season, ranking) values (%s, %s, %s) "
+                            "on conflict do nothing",
+                            (player_id, int(player_season), ranking),
+                        )
+                        report.rankings_new += cur.rowcount
                     if inserted:
                         report.players_new += 1
                     else:
@@ -616,6 +769,8 @@ def main(argv=None) -> int:
                    help="Players of no clubs, of clubs that use the app, or of all clubs (default)")
     p.add_argument("--matches", choices=["none", "app_clubs"], default="app_clubs",
                    help="Interclub matches (with individual results) of clubs that use the app (default), or none")
+    p.add_argument("--history-seasons", type=int, default=3,
+                   help="Earlier seasons fetched once per app club (rankings + results for head-to-head); 0 = none")
     p.add_argument("--clubs", help="Only these club codes, comma separated (e.g. L029,A123)")
     p.add_argument("--vttl-wsdl", help=f"Default {ENDPOINTS['VTTL']}")
     p.add_argument("--aftt-wsdl", help=f"Default {ENDPOINTS['AFTT']}")

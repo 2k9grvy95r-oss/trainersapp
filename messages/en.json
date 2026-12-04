@@ -584,7 +584,8 @@
     "detailsHelp": "TabT only sends the birth date with an admin login, and never the playing hand. Fill them in here; the nightly TabT sync does not overwrite them.",
     "birthDate": "Birth date",
     "leftHanded": "Left-handed",
-    "stats": "Match statistics"
+    "stats": "Match statistics",
+    "h2h": "Head-to-head"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -868,7 +869,8 @@
     "matchReport": "📄 Match report",
     "overallScore": "Overall score",
     "details": "Details and notes",
-    "open": "View"
+    "open": "View",
+    "prepare": "Prepare"
   },
   "notifications": {
     "title": "Notifications",
@@ -890,7 +892,8 @@
       "club_manager_request": "{requester} asks to become club manager of {club}.",
       "club_manager_approved": "You are now club manager of {club}.",
       "club_manager_rejected": "Your request to be club manager of {club} was not approved.",
-      "monthly_report": "{scope, select, player {Monthly summary {player} ({from} – {to}): {attended} of {total} trainings, average {stars} stars, won {won} of {played} matches.} trainer {Monthly summary ({from} – {to}): you gave {trainings} trainings, attendance {pct}%.} club {Monthly summary {club} ({from} – {to}): {trainings} trainings, attendance {pct}%, {players} players attended.} coach {Monthly summary {club} ({from} – {to}): won {won} of {played} matches.} region {Monthly summary {region}: {clubs} clubs active, {players} active players, {trainings} trainings in 30 days.} other {Monthly summary ({from} – {to}): {trainings} trainings given, {clubs} clubs active, {players} users.}}"
+      "monthly_report": "{scope, select, player {Monthly summary {player} ({from} – {to}): {attended} of {total} trainings, average {stars} stars, won {won} of {played} matches.} trainer {Monthly summary ({from} – {to}): you gave {trainings} trainings, attendance {pct}%.} club {Monthly summary {club} ({from} – {to}): {trainings} trainings, attendance {pct}%, {players} players attended.} coach {Monthly summary {club} ({from} – {to}): won {won} of {played} matches.} region {Monthly summary {region}: {clubs} clubs active, {players} active players, {trainings} trainings in 30 days.} other {Monthly summary ({from} – {to}): {trainings} trainings given, {clubs} clubs active, {players} users.}}",
+      "availability": "{player} cannot play on {date} ({event}). {note}"
     },
     "kindLabel": {
       "absence": "Player absence",
@@ -900,7 +903,8 @@
       "selected": "Selected for a match",
       "consent_requested": "Consent request (parent)",
       "join_request": "Request to join a group",
-      "monthly_report": "Monthly summary"
+      "monthly_report": "Monthly summary",
+      "availability": "Player unavailable (interclub)"
     },
     "pushTitle": "Trainersapp",
     "emailGreeting": "Hello {name},",
@@ -1405,5 +1409,77 @@
     "errorNames": "{id} ({lang}): {names} must stay the same as in the standard text",
     "badFile": "That file could not be read. Choose the Excel file (.xlsx) you downloaded here.",
     "error": "That did not work. Please try again."
+  },
+  "availability": {
+    "title": "Interclub: can you play?",
+    "help": "Mark for each match day whether you can play. The coach sees your answer at once.",
+    "yes": "Yes",
+    "maybe": "Maybe",
+    "no": "No",
+    "note": "Note",
+    "notePlaceholder": "Note (e.g. only from 8 pm)",
+    "otherTeams": "Other teams of the club ({n})",
+    "overview": "Player availability",
+    "noAnswer": "No answer",
+    "nobody": "Nobody has answered yet. Players and parents answer on their home screen.",
+    "overviewHelp": "Players who played in this team this season, plus everyone who answered. A 'No' notifies the coach."
+  },
+  "rankingHistory": {
+    "title": "Ranking per season",
+    "up": "Up {n} {n, plural, one {step} other {steps}}",
+    "down": "Down {n} {n, plural, one {step} other {steps}}",
+    "same": "Unchanged",
+    "help": "From TabT. Higher in the chart is a stronger ranking."
+  },
+  "goals": {
+    "title": "Personal goals",
+    "none": "No goals yet. Agree on 2 or 3 work points with a target date.",
+    "closed": "Closed goals ({n})",
+    "add": "Add a goal",
+    "goalTitle": "Goal",
+    "titlePlaceholder": "e.g. Backhand flip on short serve",
+    "targetDate": "By when",
+    "exercises": "Exercises (numbers)",
+    "exercisesPlaceholder": "e.g. 12a, 45, 107b",
+    "note": "Explanation",
+    "save": "Save goal",
+    "until": "by {date}",
+    "progress": "Progress",
+    "stars": "{n} stars",
+    "markAchieved": "Achieved",
+    "markDropped": "Drop",
+    "reopen": "Reopen",
+    "delete": "Delete",
+    "inTraining": "Players' goals ({n})",
+    "inTrainingHelp": "Progress is entered on the player profile."
+  },
+  "h2h": {
+    "title": "Head-to-head",
+    "help": "Every opponent from interclub and tournaments, also from earlier seasons.",
+    "search": "Search an opponent",
+    "searchButton": "Search",
+    "none": "No games found yet.",
+    "unknown": "Unknown opponent",
+    "last": "Last played on {date}",
+    "vs": "vs",
+    "won": "Won",
+    "lost": "Lost",
+    "sets": "Sets",
+    "lastResult": "Last time on {date}: {result}.",
+    "win": "won",
+    "loss": "lost",
+    "openMatch": "Open match",
+    "source": "Results from TabT. Earlier seasons only show the number of sets, without set scores."
+  },
+  "prepare": {
+    "title": "Prepare the match",
+    "ourTeam": "Our players ({team})",
+    "noOwn": "No players yet: whoever played in this team this season or gave their availability appears here.",
+    "legend": "Green = can play, orange = maybe, red = cannot, grey = no answer.",
+    "opponents": "Players of {team}",
+    "noOpponents": "The opposing team's line-ups are fetched from TabT at night, for matches within 3 weeks.",
+    "appearances": "Played {n} times",
+    "neverPlayed": "Never played against our players yet.",
+    "source": "Players who played for the opposing team this season (TabT) and the head-to-head results."
   }
 }

@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { InternalNoteField } from "@/components/visibility-ticks";
 import { MatchQuickScore } from "@/components/match-quick-score";
+import { AvailabilityList } from "@/components/availability-card";
 import { EVENT_KINDS, MATCH_ASPECTS } from "@/lib/matches";
 import { addMatch, deleteEvent, saveEventReview, setEventPlayers, updateEvent } from "../actions";
 
@@ -64,6 +65,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
           .select("player_id, coach_id, technique, tactics, physical, mental, behaviour, went_well, work_points, report, show_player, show_parents, profile(full_name)")
           .eq("event_id", id),
   ]);
+  const { data: mayPrepare } = event.kind === "interclub" ? await supabase.rpc("can_prepare_event", { p_event: id }) : { data: false };
+  const upcoming = event.date >= new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Brussels" }).format(new Date());
   const canEdit = !!mayEdit && !fromTabt;
   const canReview = !!mayReview;
   const reviews = (reviewRows ?? []) as unknown as Review[];
@@ -102,9 +105,16 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="page-title">{event.name}</h1>
-          <Link href={`/matches/${id}/report`} className="btn-secondary">
-            {t("matchReport")}
-          </Link>
+<span className="flex flex-wrap gap-2">
+            {mayPrepare && (
+              <Link href={`/matches/${id}/prepare`} className="btn-primary">
+                {t("prepare")}
+              </Link>
+            )}
+            <Link href={`/matches/${id}/report`} className="btn-secondary">
+              {t("matchReport")}
+            </Link>
+          </span>
         </div>
         <p className="text-slate-600">
           {t(`kind.${event.kind}`)} · {format.dateTime(new Date(event.date), { dateStyle: "full" })}
@@ -122,6 +132,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
         {fromTabt && <p className="mt-1 text-xs text-slate-500">{t("tabtHelp")}</p>}
       </div>
       <Flash msg={msg} />
+
+      {mayPrepare && upcoming && <AvailabilityList supabase={supabase} eventId={id} />}
 
       <section id="matches" className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("matchesTitle")}</h2>
