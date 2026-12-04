@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
-import { VisibilityTicks } from "@/components/visibility-ticks";
+import { InternalNoteField } from "@/components/visibility-ticks";
 import { EVENT_KINDS, MATCH_ASPECTS } from "@/lib/matches";
 import { addMatch, deleteEvent, saveEventReview, setEventPlayers, updateEvent } from "../actions";
 
@@ -66,6 +66,10 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
   const canEdit = !!mayEdit && !fromTabt;
   const canReview = !!mayReview;
   const reviews = (reviewRows ?? []) as unknown as Review[];
+  const { data: staffNotes } = canReview
+    ? await supabase.from("staff_note").select("player_id, text").eq("event_id", id).eq("created_by", user!.id)
+    : { data: [] };
+  const myNotes = new Map((staffNotes ?? []).map((n) => [n.player_id as string, n.text as string]));
   const chosen = (selected ?? [])
     .map((r) => r.player as unknown as Player | null)
     .filter((p): p is Player => !!p)
@@ -225,7 +229,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
                     <input name="went_well" defaultValue={mine?.went_well ?? ""} placeholder={t("noteKind.good")} aria-label={t("noteKind.good")} className="input text-sm" />
                     <input name="work_points" defaultValue={mine?.work_points ?? ""} placeholder={t("noteKind.work_point")} aria-label={t("noteKind.work_point")} className="input text-sm" />
                     <textarea name="report" defaultValue={mine?.report ?? ""} rows={3} placeholder={t("reportPlaceholder")} aria-label={t("reportPlaceholder")} className="input text-sm" />
-                    <VisibilityTicks player={mine?.show_player ?? true} parents={mine?.show_parents ?? true} />
+                    <InternalNoteField value={myNotes.get(p.id)} />
                     <button className="btn-secondary self-start">{tt("save")}</button>
                   </form>
                 )}

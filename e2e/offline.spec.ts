@@ -19,10 +19,9 @@ test("training zonder verbinding: timer openen en aanwezigheid later versturen",
   await expect(page.getByRole("button", { name: /Start|Hervat|Pauze/ }).first()).toBeVisible();
 
   await page.goto(`${base}/evaluate`);
-  const attendance = page.locator('form[data-offline="attendance"]');
+  const attendance = page.locator("#attendance");
   await attendance.locator("select").first().selectOption("late");
-  await attendance.getByRole("button", { name: "Bewaren" }).click();
-  await expect(page.getByText(/Geen verbinding: bewaard op je gsm/)).toBeVisible();
+  await expect(page.getByText(/Geen internet: bewaard op je gsm/)).toBeVisible();
 
   await context.setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));

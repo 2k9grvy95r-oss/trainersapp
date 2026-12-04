@@ -522,7 +522,7 @@ select pg_temp.expect('consent changes are in the audit log',
      and player_id = '20000000-0000-0000-0000-000000000003'), 1);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000010');
 select pg_temp.expect('guardian exports the data',
-  (select count(*) from jsonb_object_keys(public.personal_data_export('20000000-0000-0000-0000-000000000003'))), 12);
+  (select count(*) from jsonb_object_keys(public.personal_data_export('20000000-0000-0000-0000-000000000003'))), 13);
 select pg_temp.expect('guardian sees the audit trail incl. the export',
   (select count(*) from public.audit_log where action = 'EXPORT_PERSONAL_DATA'), 1);
 reset role;
@@ -1384,4 +1384,33 @@ begin
   reset role;
   perform pg_temp.expect('no overall review on TabT interclub', v_ok::int, 0);
 end $$;
+
+-- Internal notes: trainers and the player's staff only, never the player or the parents.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+insert into public.staff_note (player_id, training_id, text)
+values ('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', 'Intern: let op de knie');
+insert into public.staff_note (player_id, training_id, text)
+values ('20000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000001', 'Intern: werkt hard');
+select pg_temp.expect('trainer sees own internal notes', (select count(*) from public.staff_note), 2);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent does not see internal notes', (select count(*) from public.staff_note), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+-- (this adult player became club manager above, so only check the notes about themself)
+select pg_temp.expect('player does not see internal notes about themself',
+  (select count(*) from public.staff_note where player_id = '20000000-0000-0000-0000-000000000002'), 0);
+do $$ begin
+  insert into public.staff_note (player_id, training_id, text)
+  values ('20000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000001', 'zelf');
+  raise exception 'FAILED: player wrote an internal note';
+exception when insufficient_privilege then raise notice 'ok: player cannot write internal notes';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.expect('TD of the other wing does not see internal notes', (select count(*) from public.staff_note), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('club manager sees internal notes', (select count(*) from public.staff_note), 2);
+reset role;
 \echo 'All access tests passed.'

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
-import { VisibilityTicks } from "@/components/visibility-ticks";
+import { InternalNoteField, NoteKindChoice } from "@/components/visibility-ticks";
 import { MATCH_ASPECTS } from "@/lib/matches";
 import { exerciseLabel } from "@/lib/exercises";
 import { addMatchNote, deleteMatch, deleteMatchNote, saveMatchRatings, updateMatch } from "../../../actions";
@@ -37,6 +37,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   const { msg } = await searchParams;
   const t = await getTranslations("matches");
   const tv = await getTranslations("visibility");
+  const te = await getTranslations("evaluate");
   const tt = await getTranslations("trainings");
   const { supabase, user } = await requireUser();
   const { data: match } = await supabase
@@ -46,11 +47,14 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
     .eq("event_id", id)
     .maybeSingle();
   if (!match) notFound();
-  const [{ data: canEdit }, { data: ratings }, { data: notes }] = await Promise.all([
+  const [{ data: canEdit }, { data: ratings }, { data: notes }, { data: staffNotes }] = await Promise.all([
     supabase.rpc("can_edit_event", { p_event: id }),
     supabase.from("match_rating").select("coach_id, aspect, stars, note, show_player, show_parents, profile(full_name)").eq("match_id", matchId),
     supabase.from("match_note").select("id, kind, text, show_player, show_parents, exercise(id, number, variant, title)").eq("match_id", matchId),
+    supabase.from("staff_note").select("created_by, text, profile:created_by(full_name)").eq("match_id", matchId),
   ]);
+  const internalNotes = (staffNotes ?? []) as unknown as { created_by: string; text: string; profile: { full_name: string | null } | null }[];
+  const myInternal = internalNotes.find((n) => n.created_by === user!.id)?.text ?? "";
   const { data: canRate } = await supabase.rpc("can_comment_match", { p_match: matchId });
   const canChange = !!canEdit && !!canRate && match.tabt_position == null && match.tabt_key == null;
   const { data: exercises } = canRate
@@ -92,6 +96,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
         {canRate ? (
           <form action={saveMatchRatings} className="flex flex-col gap-2">
             {hidden}
+            <input type="hidden" name="player_id" value={match.player_id} />
             <ul className="flex flex-col divide-y divide-slate-100">
               {MATCH_ASPECTS.map((a) => (
                 <li key={a} className="flex flex-wrap items-center gap-2 py-2">
@@ -100,14 +105,15 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
                   <input
                     name={`note_${a}`}
                     defaultValue={mine.get(a)?.note ?? ""}
-                    placeholder={t("note")}
-                    aria-label={t("note")}
+                    placeholder={te("noteExternal")}
+                    aria-label={`${te("noteExternal")} · ${te("noteExternalHelp")}`}
                     className="input min-w-40 flex-1 py-1 text-sm"
                   />
                 </li>
               ))}
             </ul>
-            <VisibilityTicks player={[...mine.values()][0]?.show_player ?? true} parents={[...mine.values()][0]?.show_parents ?? true} />
+            <p className="text-xs text-slate-500">{te("noteExternal")}: {te("noteExternalHelp")}</p>
+            <InternalNoteField value={myInternal} />
             <button className="btn-primary self-start">{tt("save")}</button>
           </form>
         ) : null}
@@ -122,6 +128,13 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
             ))}
           </ul>
         )}
+        {internalNotes
+          .filter((n) => n.created_by !== user!.id)
+          .map((n) => (
+            <p key={n.created_by} className="text-sm">
+              🔒 {n.text} <span className="text-xs text-slate-500">({n.profile?.full_name ?? t("coach")})</span>
+            </p>
+          ))}
         {!canRate && !others.length && <p className="text-sm text-slate-600">{t("noRatings")}</p>}
       </section>
 
@@ -185,7 +198,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
               <input name="text" required className="input" />
             </label>
             <div className="sm:col-span-2">
-              <VisibilityTicks />
+              <NoteKindChoice />
             </div>
             <button className="btn-secondary self-start">{t("addNote")}</button>
           </form>
