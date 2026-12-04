@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { readVisibility } from "@/lib/visibility";
 import { saveStaffNote } from "@/lib/evaluate";
 import { EVENT_KINDS as KINDS, MATCH_ASPECTS, MATCH_RATING_ASPECTS } from "@/lib/matches";
+import { OUTCOMES, STROKES, type TagPoint } from "@/lib/tags";
 
 // Interclub and tournament days, the selected players, their matches and the coach's
 // ratings. The database rules decide who may (club manager, club coach, event coach).
@@ -220,4 +221,56 @@ export async function saveMatchOverall(matchId: string, stars: number | null) {
           )
       : await supabase.from("match_rating").delete().eq("match_id", matchId).eq("coach_id", userId).eq("aspect", "overall");
   return { ok: !error };
+}
+
+// Tagging screen: the whole list of tagged points of one match is saved at once
+// (a few hundred rows at most). The database rules decide who may tag.
+export async function saveMatchPoints(matchId: string, points: TagPoint[]) {
+  const { supabase } = await client();
+  const rows = points
+    .filter(
+      (p, i) =>
+        p.seq === i + 1 &&
+        Number.isInteger(p.set_no) && p.set_no >= 1 && p.set_no <= 7 &&
+        (STROKES as readonly string[]).includes(p.stroke) &&
+        (OUTCOMES as readonly string[]).includes(p.outcome),
+    )
+    .slice(0, 400)
+    .map((p) => ({
+      match_id: matchId,
+      seq: p.seq,
+      set_no: p.set_no,
+      stroke: p.stroke,
+      outcome: p.outcome,
+      video_sec: p.video_sec == null || !Number.isFinite(p.video_sec) || p.video_sec < 0 ? null : Math.round(p.video_sec * 10) / 10,
+    }));
+  if (rows.length !== points.length) return { ok: false };
+  const { error: delError } = await supabase.from("match_point").delete().eq("match_id", matchId);
+  if (delError) return { ok: false };
+  if (rows.length) {
+    const { error } = await supabase.from("match_point").insert(rows);
+    if (error) return { ok: false };
+  }
+  return { ok: true };
+}
+
+// A work point from the tags becomes a personal goal with the suggested exercises.
+export async function addTagGoal(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "event_id");
+  const matchId = str(formData, "match_id");
+  const path = `/matches/${id}/m/${matchId}`;
+  const title = str(formData, "title").slice(0, 120);
+  if (!title) to(path, "missing", "#tags");
+  const { data, error } = await supabase
+    .from("player_goal")
+    .insert({ player_id: str(formData, "player_id"), title, note: str(formData, "note").slice(0, 1000) || null })
+    .select("id")
+    .single();
+  if (error || !data) to(path, error?.code === "42501" ? "notAllowed" : "error", "#tags");
+  const exercises = formData.getAll("exercise_id").map(String).filter(Boolean).slice(0, 5);
+  if (exercises.length) {
+    await supabase.from("player_goal_exercise").insert(exercises.map((exercise_id) => ({ goal_id: data.id, exercise_id })));
+  }
+  to(path, "goalAdded", "#tags");
 }
