@@ -12,6 +12,8 @@ What it does:
     TabT member number. Names, ranking and club are updated; data a club entered itself
     (birth date, play style, left-handed) is kept unless TabT returns a value.
   * Players are never deleted. Players that are no longer listed are only counted in the report.
+  * GetMembers with results (same clubs): tournament games of the club's players become one
+    event per tournament (kind 'tournament') and one match per game, with the set score.
   * GetMatches (clubs that use the app, current season): each team match becomes an event of the
     club, each game of one of the club's players a match with set scores (details need a TabT login).
     Coach comments and ratings stay: rows are matched on the TabT keys.
@@ -100,6 +102,8 @@ class Report:
     games: int = 0
     games_without_player: int = 0
     details_missing: int = 0
+    tournaments: int = 0
+    tournament_games: int = 0
     errors: list[str] = field(default_factory=list)
     with_credentials: bool = False
     categories: dict = field(default_factory=dict)  # (TabT category name, province code) -> clubs
@@ -128,6 +132,8 @@ class Report:
             f"| Individuele partijen van onze spelers | {self.games} |",
             f"| Partijen van spelers die (nog) niet in de app staan | {self.games_without_player} |",
             f"| Gespeelde wedstrijden zonder details (TabT-login nodig of nog niet ingevuld) | {self.details_missing} |",
+            f"| Tornooien met spelers van onze clubs | {self.tournaments} |",
+            f"| Tornooipartijen van onze spelers | {self.tournament_games} |",
         ]
         if self.categories:
             lines += ["", "| TabT-categorie | Provincie in de app | Clubs |", "| --- | --- | ---: |"]
@@ -215,6 +221,13 @@ class TabT:
         if season is not None:
             params["Season"] = season
         return as_list(get(self.call("GetMatches", **params), "TeamMatchesEntries"))
+
+    def results(self, club: str, season):
+        """Individual results of all members of a club (interclub and tournaments)."""
+        params = {"Club": club, "WithResults": True}
+        if season is not None:
+            params["Season"] = season
+        return as_list(get(self.call("GetMembers", **params), "MemberEntries"))
 
     def members(self, club: str, extended: bool):
         found = {}
@@ -361,6 +374,66 @@ def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: b
             )
 
 
+def sync_club_tournaments(cur, api, club_code: str, club_id, season, report: Report):
+    """Tournament games of the club's players (from their TabT results) become one event per
+    tournament and club, and one match per game. Coach reviews stay: rows are matched on TabT keys."""
+    cur.execute("select member_number, id from public.player where club_id = %s and member_number is not null", (club_id,))
+    players = {str(k): v for k, v in cur.fetchall()}
+    events: dict = {}
+    seen_keys: dict = {}
+    for m in api.results(club_code, season):
+        pid = players.get(str(get(m, "UniqueIndex")))
+        if not pid:
+            continue
+        for r in as_list(get(m, "ResultEntries")):
+            if str(get(r, "CompetitionType") or "") != "T":
+                continue
+            name = (get(r, "TournamentName") or "").strip()
+            date = get(r, "Date")
+            if not name or not date:
+                continue
+            key = f"T:{date}:{name}"[:200]
+            if key not in events:
+                cur.execute(
+                    """
+                    insert into public.event (club_id, kind, name, date, tabt_unique_id, synced_at)
+                    values (%s, 'tournament', %s, %s, %s, now())
+                    on conflict (tabt_unique_id, club_id) where tabt_unique_id is not null do update set
+                      name = excluded.name, synced_at = now()
+                    returning id, (xmax = 0)
+                    """,
+                    (club_id, name, date, key),
+                )
+                events[key] = cur.fetchone()[0]
+                report.tournaments += 1
+            event_id = events[key]
+            cur.execute("insert into public.event_player (event_id, player_id) values (%s, %s) on conflict do nothing",
+                        (event_id, pid))
+            serie = (get(r, "TournamentSerieName") or "").strip()
+            opp = str(get(r, "UniqueIndex") or "")
+            base = f"{get(m, 'UniqueIndex')}|{serie}|{opp}"
+            n = seen_keys[(event_id, base)] = seen_keys.get((event_id, base), 0) + 1
+            set_for, set_against = get(r, "SetFor"), get(r, "SetAgainst")
+            result = str(get(r, "Result") or "")
+            won = True if result == "V" else False if result == "D" else None
+            opp_name = " ".join(filter(None, [(get(r, "FirstName") or "").strip().title(),
+                                               (get(r, "LastName") or "").strip().title()])) or None
+            cur.execute(
+                """
+                insert into public.match (event_id, player_id, opponent_name, opponent_ranking, opponent_member,
+                                          won, set_score, serie, tabt_key)
+                values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                on conflict (event_id, tabt_key) where tabt_key is not null do update set
+                  opponent_name = excluded.opponent_name, opponent_ranking = excluded.opponent_ranking,
+                  won = excluded.won, set_score = excluded.set_score, serie = excluded.serie
+                """,
+                (event_id, pid, opp_name, get(r, "Ranking"), opp or None, won,
+                 f"{set_for}-{set_against}" if set_for is not None and set_against is not None else None,
+                 serie or None, f"{base}|{n}"),
+            )
+            report.tournament_games += 1
+
+
 def stored_credentials(conn):
     """TabT login set by an admin in the app: account in app_setting, password in Supabase Vault."""
     try:
@@ -459,6 +532,13 @@ def run(args) -> Report:
                     except Exception as e:  # noqa: BLE001 - report and continue with the next club
                         cur.execute("rollback to savepoint club_matches")
                         report.errors.append(f"{code}: wedstrijden ophalen mislukt: {e}")
+                    try:
+                        cur.execute("savepoint club_tournaments")
+                        sync_club_tournaments(cur, api, code, club_id, season, report)
+                        cur.execute("release savepoint club_tournaments")
+                    except Exception as e:  # noqa: BLE001 - report and continue with the next club
+                        cur.execute("rollback to savepoint club_tournaments")
+                        report.errors.append(f"{code}: tornooien ophalen mislukt: {e}")
 
             if args.players == "none":
                 continue

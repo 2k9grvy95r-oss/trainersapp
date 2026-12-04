@@ -44,16 +44,19 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
     .maybeSingle();
   if (!event) notFound();
   const fromTabt = !!event.tabt_unique_id;
-  const [{ data: mayEdit }, { data: selected }, { data: matches }, { data: reviewRows }] = await Promise.all([
+  // TabT tournaments: games come from TabT, the coach still gives the overall review per player.
+  const reviewable = !fromTabt || event.kind === "tournament";
+  const [{ data: mayReview }, { data: mayEdit }, { data: selected }, { data: matches }, { data: reviewRows }] = await Promise.all([
+    reviewable ? supabase.rpc("can_review_event", { p_event: id }) : Promise.resolve({ data: false }),
     supabase.rpc("can_edit_event", { p_event: id }),
     supabase.from("event_player").select("player(id, first_name, last_name, ranking)").eq("event_id", id),
     supabase
       .from("match")
-      .select("id, player_id, opponent_name, opponent_ranking, sets, won, match_rating(stars)")
+      .select("id, player_id, opponent_name, opponent_ranking, sets, set_score, serie, won, match_rating(stars)")
       .eq("event_id", id)
       .order("tabt_position", { nullsFirst: false })
       .order("created_at"),
-    fromTabt
+    !reviewable
       ? Promise.resolve({ data: [] })
       : supabase
           .from("event_review")
@@ -61,6 +64,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
           .eq("event_id", id),
   ]);
   const canEdit = !!mayEdit && !fromTabt;
+  const canReview = !!mayReview;
   const reviews = (reviewRows ?? []) as unknown as Review[];
   const chosen = (selected ?? [])
     .map((r) => r.player as unknown as Player | null)
@@ -129,7 +133,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
                           {m.won == null ? "·" : m.won ? "✅" : "❌"} {t("vs")} {m.opponent_name || t("unknownOpponent")}
                           {m.opponent_ranking ? ` (${m.opponent_ranking})` : ""}
                         </Link>
-                        {m.sets?.length ? <span className="ml-1 text-slate-500">{m.sets.join(" ")}</span> : null}
+                        {m.sets?.length ? <span className="ml-1 text-slate-500">{m.sets.join(" ")}</span> : m.set_score ? <span className="ml-1 text-slate-500">{m.set_score}</span> : null}
+                        {m.serie ? <span className="ml-1 text-xs text-slate-400">{m.serie}</span> : null}
                         {avg != null && <span className="ml-1 text-amber-600">★ {avg.toFixed(1)}</span>}
                       </li>
                     );
@@ -178,13 +183,13 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
         )}
       </section>
 
-      {!fromTabt && chosen.length > 0 && (
+      {reviewable && chosen.length > 0 && (
         <section id="reviews" className="card flex flex-col gap-3">
           <h2 className="font-semibold">{t("reviewTitle")}</h2>
           <p className="text-xs text-slate-500">{t("reviewHelp")}</p>
           {chosen.map((p) => {
             const mine = reviews.find((r) => r.player_id === p.id && r.coach_id === user!.id);
-            const others = reviews.filter((r) => r.player_id === p.id && (r.coach_id !== user!.id || !canEdit));
+            const others = reviews.filter((r) => r.player_id === p.id && (r.coach_id !== user!.id || !canReview));
             return (
               <div key={p.id} id={`review-${p.id}`} className="flex flex-col gap-2 border-t border-slate-100 pt-3">
                 <h3 className="font-medium">
@@ -205,7 +210,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
                     <p className="text-xs text-slate-500">— {r.profile?.full_name ?? t("coach")}</p>
                   </div>
                 ))}
-                {canEdit && (
+                {canReview && (
                   <form action={saveEventReview} className="flex flex-col gap-2">
                     {hidden}
                     <input type="hidden" name="player_id" value={p.id} />
