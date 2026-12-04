@@ -7,6 +7,9 @@ test.describe.configure({ mode: "serial" });
 test("startscherm toont Vandaag", async ({ page }) => {
   await login(page, "trainer@e2e.test");
   await expect(page.getByRole("heading", { name: "Vandaag" })).toBeVisible();
+  // Dashboard of a head trainer: the club in one dark card with counters.
+  await expect(page.getByText("Aanwezigheid deze maand")).toBeVisible();
+  await expect(page.getByText("Groepen", { exact: true })).toBeVisible();
 });
 
 test("training maken, oefening kiezen, afdrukken en evalueren", async ({ page }) => {
