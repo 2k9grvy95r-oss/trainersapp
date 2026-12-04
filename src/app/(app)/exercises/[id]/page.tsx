@@ -36,7 +36,7 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
   const [{ data: paths }, { data: family }, { data: base }, { data: stats }, { data: mine }, { data: fav }, { data: videos }, { data: canEdit }] =
     await Promise.all([
       supabase.from("ball_path").select("*").eq("exercise_id", id).order("position"),
-      supabase.from("exercise").select("id, number, variant, title").or(`id.eq.${baseId},base_exercise_id.eq.${baseId}`)
+      supabase.from("exercise").select("id, number, variant, title, variation_text").or(`id.eq.${baseId},base_exercise_id.eq.${baseId}`)
         .order("variant", { nullsFirst: true }),
       exercise.base_exercise_id
         ? supabase.from("exercise").select("drawing_path").eq("id", exercise.base_exercise_id).maybeSingle()
@@ -59,6 +59,9 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         ])
       : [{ data: null }, { data: false }];
   const tr = translation as Translation | null;
+  // Variations of this card, as text under the drawing (the drawing itself no longer shows them).
+  type Family = { id: string; number: number | null; variant: string | null; title: string | null; variation_text: string | null };
+  const familyList = await withTranslations(supabase, (family ?? []) as Family[], locale);
   const dutch = data as Record<string, string | null>;
   const videoList = (videos ?? []) as { id: string; provider: string; provider_video_id: string }[];
 
@@ -114,6 +117,26 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         <img src={drawing} alt={t("drawingAlt", { label: exerciseLabel(exercise) })} className="card w-full max-w-xl p-2" />
       )}
 
+      {familyList.length > 1 && (
+        <section className="card flex max-w-xl flex-col gap-1">
+          <h2 className="font-semibold">{t("variations")}</h2>
+          <ul className="flex flex-col divide-y divide-slate-100">
+            {familyList.map((f) => (
+              <li key={f.id}>
+                <Link
+                  href={`/exercises/${f.id}`}
+                  aria-current={f.id === exercise.id ? "page" : undefined}
+                  className={`flex items-baseline gap-2 rounded-lg px-2 py-2 text-sm ${f.id === exercise.id ? "bg-teal-50 font-semibold text-brand" : "hover:bg-slate-50"}`}
+                >
+                  <span className="w-12 shrink-0 font-mono font-bold">{exerciseLabel(f)}</span>
+                  <span>{f.variant ? f.variation_text || "—" : t("baseCard")}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {(videoList.length > 0 || canEdit) && (
         <section id="videos" className="card flex flex-col gap-3">
           <h2 className="font-semibold">{t("videos")}</h2>
@@ -147,21 +170,6 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
             </form>
           )}
           {canEdit && <p className="text-xs text-slate-500">{t("videoHelp")}</p>}
-        </section>
-      )}
-
-      {(family?.length ?? 0) > 1 && (
-        <section className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold">{t("variants")}</span>
-          {family!.map((f) => (
-            <Link
-              key={f.id}
-              href={`/exercises/${f.id}`}
-              className={`rounded-md border px-2 py-1 text-sm ${f.id === exercise.id ? "border-brand bg-brand text-white" : "border-slate-300 bg-white"}`}
-            >
-              {exerciseLabel(f)}
-            </Link>
-          ))}
         </section>
       )}
 
