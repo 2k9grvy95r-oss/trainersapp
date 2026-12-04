@@ -287,7 +287,9 @@
       "repeat_from": "Herhalen vanaf",
       "variation_text": "Variatie",
       "remarks": "Opmerkingen"
-    }
+    },
+    "variations": "Variaties",
+    "baseCard": "Basisoefening"
   },
   "enums": {
     "cardType": {

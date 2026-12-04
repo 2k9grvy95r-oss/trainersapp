@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
-import { drawingUrl } from "@/lib/env";
 import {
   ATTACK_DEFENSE, CARD_COLORS, CARD_TYPES, exerciseLabel, FORMS, REGULARITY, SERVES, withTranslations, type ExerciseRow,
 } from "@/lib/exercises";
@@ -24,6 +23,7 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
   const form = one(sp.form);
   const reg = one(sp.reg);
   const serve = one(sp.serve);
+  const baseOnly = one(sp.base) === "1";
   const mine = one(sp.mine) === "1";
   const page = Math.max(1, Number(one(sp.page)) || 1);
 
@@ -35,10 +35,6 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
     .order("variant", { ascending: true, nullsFirst: true })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
-  // Variations share the drawing of their base card: the list shows base cards only,
-  // unless someone searches a variation by number (e.g. 45a). Variations are on the detail page.
-  const variantSearch = /^\d+[a-d]$/i.test(q);
-  if (!variantSearch) query = query.is("variant", null);
   if (q) {
     const numberMatch = q.match(/^(\d+)([a-d])?$/i);
     if (numberMatch) {
@@ -56,6 +52,7 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
   if ((FORMS as readonly string[]).includes(form)) query = query.eq("form", form);
   if ((REGULARITY as readonly string[]).includes(reg)) query = query.eq("regularity", reg);
   if ((SERVES as readonly string[]).includes(serve)) query = query.contains("serves", [serve]);
+  if (baseOnly) query = query.is("variant", null);
   if (mine) query = query.not("owner_id", "is", null);
 
   const { data, count, error } = await query;
@@ -88,7 +85,7 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
     const qs = params.toString();
     return qs ? `/exercises?${qs}` : "/exercises";
   };
-  const activeFilters = [ad, form, reg, serve].filter(Boolean).length + (mine ? 1 : 0);
+  const activeFilters = [ad, form, reg, serve].filter(Boolean).length + (baseOnly ? 1 : 0) + (mine ? 1 : 0);
 
   return (
     <div className="flex flex-col gap-4">
@@ -124,6 +121,9 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-4 text-sm">
             <label className="flex items-center gap-1">
+              <input type="checkbox" name="base" value="1" defaultChecked={baseOnly} /> {t("baseOnly")}
+            </label>
+            <label className="flex items-center gap-1">
               <input type="checkbox" name="mine" value="1" defaultChecked={mine} /> {t("mineOnly")}
             </label>
           </div>
@@ -148,29 +148,27 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
 
       {error && <p className="text-red-700">{error.message}</p>}
 
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {rows.map((e) => {
-          const img = drawingUrl(e.drawing_path && e.card_type !== "warmup" ? `crop/${e.drawing_path}` : e.drawing_path);
-          return (
-            <li key={e.id}>
-              <Link
-                href={`/exercises/${e.id}`}
-                aria-label={`${exerciseLabel(e)} · ${te(`cardType.${e.card_type}`)}`}
-                className="card flex h-full flex-col overflow-hidden p-0"
-              >
-                {img ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={img} alt="" loading="lazy" className="max-h-72 w-full bg-white object-contain p-2" />
-                ) : (
-                  <span className="flex min-h-24 items-center p-4 text-sm font-semibold text-slate-700">
-                    {e.title ?? e.instruction ?? e.ball_paths_text?.split("\n")[0]}
-                  </span>
-                )}
-                <span className={`mt-auto h-1.5 w-full ${CARD_COLORS[e.card_type] ?? "bg-slate-200"}`} aria-hidden />
-              </Link>
-            </li>
-          );
-        })}
+      <ul className="flex flex-col gap-2">
+        {rows.map((e) => (
+          <li key={e.id}>
+            <Link href={`/exercises/${e.id}`} className="card flex items-center gap-3 p-3">
+              <span className={`grid h-12 min-w-12 shrink-0 place-items-center rounded-xl px-1 font-black ${CARD_COLORS[e.card_type] ?? ""}`}>
+                {exerciseLabel(e)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-bold">{e.instruction ?? e.ball_paths_text?.split("\n")[0]}</p>
+                <div className="truncate text-xs text-slate-500">
+                  {[
+                    te(`cardType.${e.card_type}`),
+                    e.attack_defense && te(`attackDefense.${e.attack_defense}`),
+                    e.form && te(`form.${e.form}`),
+                    e.regularity && te(`regularity.${e.regularity}`),
+                  ].filter(Boolean).join(" · ")}
+                </div>
+              </div>
+            </Link>
+          </li>
+        ))}
       </ul>
 
       {pages > 1 && (

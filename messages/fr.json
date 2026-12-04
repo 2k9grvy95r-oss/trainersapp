@@ -287,7 +287,9 @@
       "repeat_from": "Répéter à partir de",
       "variation_text": "Variante",
       "remarks": "Remarques"
-    }
+    },
+    "variations": "Variations",
+    "baseCard": "Exercice de base"
   },
   "enums": {
     "cardType": {
