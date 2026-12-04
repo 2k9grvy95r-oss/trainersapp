@@ -1316,6 +1316,39 @@ begin
   reset role;
   perform pg_temp.expect('future birth date refused', v_ok::int, 0);
 end $$;
+-- ---------------------------------------------------------------------------
+-- Match statistics (second dashboard card)
+-- ---------------------------------------------------------------------------
+select pg_temp.expect('ranking order', (select count(*) from (values ('A'), ('B0'), ('C6'), ('E6'), ('NG')) v(r)
+  where public.ranking_value(r) is not null), 5);
+select pg_temp.expect('C0 is stronger than C2', (public.ranking_value('C0') < public.ranking_value('C2'))::int, 1);
+select pg_temp.expect('NG is the weakest', (public.ranking_value('NG') > public.ranking_value('E6'))::int, 1);
+insert into public.event (id, club_id, kind, name, date, is_home)
+values ('7a000000-0000-0000-0000-0000000000f1', '10000000-0000-0000-0000-000000000001', 'interclub', 'Statistiektest', current_date - 3, true);
+insert into public.match (event_id, player_id, opponent_name, opponent_ranking, sets, won) values
+  ('7a000000-0000-0000-0000-0000000000f1', '20000000-0000-0000-0000-000000000001', 'Tegen A', 'C0', '{11-8,9-11,11-9,12-10}', true),
+  ('7a000000-0000-0000-0000-0000000000f1', '20000000-0000-0000-0000-000000000001', 'Tegen B', 'C0', '{5-11,8-11,9-11}', false),
+  ('7a000000-0000-0000-0000-0000000000f1', '20000000-0000-0000-0000-000000000001', 'Tegen C', 'E2', '{11-3,11-4,11-5}', true);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer sees C0 results per ranking',
+  (select (x ->> 'played')::bigint from jsonb_array_elements(public.player_match_stats('20000000-0000-0000-0000-000000000001', current_date - 30, current_date) -> 'per_ranking') x
+   where x ->> 'ranking' = 'C0'), 2);
+select pg_temp.expect('won against C0',
+  (select (x ->> 'won')::bigint from jsonb_array_elements(public.player_match_stats('20000000-0000-0000-0000-000000000001', current_date - 30, current_date) -> 'per_ranking') x
+   where x ->> 'ranking' = 'C0'), 1);
+select pg_temp.expect('home games counted',
+  (select (public.player_match_stats('20000000-0000-0000-0000-000000000001', current_date - 30, current_date) -> 'home_away' -> 'home' ->> 'played')::bigint), 3);
+select pg_temp.expect('close sets counted',
+  (select ((public.player_match_stats('20000000-0000-0000-0000-000000000001', current_date - 30, current_date) ->> 'close_won')::int >= 2)::int), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+do $$ begin
+  perform public.player_match_stats('20000000-0000-0000-0000-000000000001', current_date - 30, current_date);
+  raise notice 'checked access of another club trainer';
+exception when insufficient_privilege then raise notice 'ok: no statistics for players of another club without access';
+end $$;
+reset role;
+
 -- TabT tournaments: the player's trainer gives the overall review; not on TabT interclub.
 insert into public.event (id, club_id, kind, name, date, tabt_unique_id) values
   ('72000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'tournament', 'Tornooi', '2026-11-01', 'T:2026-11-01:Tornooi'),

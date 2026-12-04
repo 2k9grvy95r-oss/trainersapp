@@ -545,7 +545,8 @@
     "detailsTitle": "Details",
     "detailsHelp": "TabT only sends the birth date with an admin login, and never the playing hand. Fill them in here; the nightly TabT sync does not overwrite them.",
     "birthDate": "Birth date",
-    "leftHanded": "Left-handed"
+    "leftHanded": "Left-handed",
+    "stats": "Match statistics"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -1104,7 +1105,14 @@
     "rated": "Rated",
     "perGroup": "Attendance per group this month",
     "oftenMissing": "Often absent (30 days)",
-    "missedTimes": "missed {n}×"
+    "missedTimes": "missed {n}×",
+    "overview": "Overview",
+    "perRanking": "Matches per ranking",
+    "vsStronger": "vs stronger",
+    "vsEqual": "vs equal",
+    "vsWeaker": "vs weaker",
+    "allStats": "Full statistics",
+    "noMatches": "No matches this season yet."
   },
   "clubRequest": {
     "back": "More",
@@ -1255,5 +1263,32 @@
     "viewerLine": "{actor}: {views}× for {players} players",
     "topViewersHelp": "Reports, evaluations, injuries and exports. Check that this fits the person's role.",
     "auditLink": "Privacy and audit log"
+  },
+  "matchStats": {
+    "title": "Match statistics",
+    "matches": "Matches",
+    "wonLost": "{won} won, {lost} lost",
+    "winPct": "Win %",
+    "ownRanking": "own ranking {ranking}",
+    "sets": "Sets won",
+    "setsLine": "{won} sets won, {lost} lost",
+    "deciding": "Deciding set",
+    "decidingLine": "won {won} of {played} matches in the deciding set",
+    "none": "No matches in this period.",
+    "perRanking": "Per opponent ranking",
+    "strength": "Against stronger, equal and weaker players",
+    "stronger": "Stronger",
+    "equal": "Equal",
+    "weaker": "Weaker",
+    "strengthHelp": "Compared with the own ranking ({ranking}).",
+    "homeAway": "Home and away (interclub)",
+    "home": "Home",
+    "away": "Away",
+    "perKind": "Interclub and tournaments",
+    "perMonth": "Per month",
+    "setsTitle": "Sets",
+    "closeLine": "won {won} of {total} close sets (2 points difference)",
+    "bestWins": "Best wins",
+    "opponents": "Most frequent opponents"
   }
 }

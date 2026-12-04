@@ -116,6 +116,19 @@ test("clubrapport openen en exporteren", async ({ page }) => {
   expect(await res.text()).toContain("Peeters Lien");
 });
 
+test("matchstatistiek van een speler", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.goto("/groups");
+  await page.getByRole("link", { name: /Jeugd A/ }).first().click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+  await page.goto((await page.getByRole("link", { name: "← TTC E2E" }).getAttribute("href"))!);
+  await page.goto((await page.getByRole("link", { name: "Peeters Lien" }).first().getAttribute("href"))!);
+  await page.getByRole("link", { name: /Matchstatistiek/ }).click();
+  await expect(page.getByRole("heading", { name: "Matchstatistiek" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Per klassement van de tegenstander" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Interclub en tornooien" })).toBeVisible();
+});
+
 test("leidraad en oefenkaart openen", async ({ page }) => {
   await login(page, "trainer@e2e.test");
   await page.goto("/guide");
