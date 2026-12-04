@@ -94,7 +94,7 @@ export default async function MatchDayReportPage({ params }: PageProps<"/matches
           <Link href={`/matches/${id}`} className="text-sm text-brand hover:underline print:hidden">
             ← {event.name}
           </Link>
-          <h1 className="text-2xl font-bold">
+          <h1 className="page-title">
             {t("title")}: {event.name}
           </h1>
           <p className="text-sm text-slate-600">

@@ -73,7 +73,7 @@ export default async function RegionPage({ params, searchParams }: PageProps<"/r
           ← {t("title")}
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold">{regionRow.name}</h1>
+          <h1 className="page-title">{regionRow.name}</h1>
           <Link href={`/regions/${kind}/${id}/report`} className="btn-secondary">
             📊 {t("report")}
           </Link>

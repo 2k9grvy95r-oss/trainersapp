@@ -49,7 +49,7 @@ export default async function LabelsPage({ searchParams }: PageProps<"/admin/lab
     <div className="flex flex-col gap-4">
       <div>
         <Link href="/admin" className="text-sm text-brand hover:underline">← {t("back")}</Link>
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <p className="text-sm text-slate-600">{t("intro")}</p>
       </div>
       <Flash msg={sp.msg} />

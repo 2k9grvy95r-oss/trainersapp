@@ -29,7 +29,7 @@ export default async function RegionsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <p className="text-sm text-slate-600">{t("intro")}</p>
       </div>
       {!regions.length && <p className="card text-slate-600">{t("none")}</p>}

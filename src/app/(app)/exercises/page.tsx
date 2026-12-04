@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
-import { CardBadge } from "@/components/card-badge";
 import {
-  ATTACK_DEFENSE, CARD_TYPES, exerciseLabel, FORMS, REGULARITY, SERVES, withTranslations, type ExerciseRow,
+  ATTACK_DEFENSE, CARD_COLORS, CARD_TYPES, exerciseLabel, FORMS, REGULARITY, SERVES, withTranslations, type ExerciseRow,
 } from "@/lib/exercises";
 
 const PAGE_SIZE = 40;
@@ -78,40 +77,87 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
     </select>
   );
 
+  // Quick chips per card type keep the other filters.
+  const typeLink = (value: string) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (one(v) && k !== "page" && k !== "type") params.set(k, one(v));
+    if (value) params.set("type", value);
+    const qs = params.toString();
+    return qs ? `/exercises?${qs}` : "/exercises";
+  };
+  const activeFilters = [ad, form, reg, serve].filter(Boolean).length + (baseOnly ? 1 : 0) + (mine ? 1 : 0);
+
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t("title")}</h1>
+      <div>
+        <h1 className="page-title">{t("title")}</h1>
+        <p className="page-sub">{t("count", { count: count ?? 0 })}</p>
+      </div>
 
-      <form className="card flex flex-col gap-2" action="/exercises">
-        <input name="q" defaultValue={q} placeholder={t("searchPlaceholder")} className="input" type="search" />
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {select("type", type, CARD_TYPES, "cardType")}
-          {select("ad", ad, ATTACK_DEFENSE, "attackDefense")}
-          {select("form", form, FORMS, "form")}
-          {select("reg", reg, REGULARITY, "regularity")}
-          {select("serve", serve, SERVES, "serve")}
+      <form className="flex flex-col gap-2" action="/exercises">
+        {type && <input type="hidden" name="type" value={type} />}
+        <div className="card flex items-center gap-2 py-2 pr-2">
+          <span aria-hidden className="text-slate-400">🔍</span>
+          <input
+            name="q"
+            defaultValue={q}
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("searchPlaceholder")}
+            className="min-w-0 flex-1 bg-transparent py-1 text-base outline-none"
+            type="search"
+          />
+          <button className="btn-primary px-3 py-1.5 text-sm">{t("apply")}</button>
         </div>
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          <label className="flex items-center gap-1">
-            <input type="checkbox" name="base" value="1" defaultChecked={baseOnly} /> {t("baseOnly")}
-          </label>
-          <label className="flex items-center gap-1">
-            <input type="checkbox" name="mine" value="1" defaultChecked={mine} /> {t("mineOnly")}
-          </label>
-          <button className="btn-primary ml-auto py-1">{t("apply")}</button>
-        </div>
+        <details className="card py-2" open={activeFilters > 0}>
+          <summary className="cursor-pointer text-sm font-semibold text-slate-600">
+            {t("filters")}
+            {activeFilters > 0 ? ` · ${activeFilters}` : ""}
+          </summary>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {select("ad", ad, ATTACK_DEFENSE, "attackDefense")}
+            {select("form", form, FORMS, "form")}
+            {select("reg", reg, REGULARITY, "regularity")}
+            {select("serve", serve, SERVES, "serve")}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-4 text-sm">
+            <label className="flex items-center gap-1">
+              <input type="checkbox" name="base" value="1" defaultChecked={baseOnly} /> {t("baseOnly")}
+            </label>
+            <label className="flex items-center gap-1">
+              <input type="checkbox" name="mine" value="1" defaultChecked={mine} /> {t("mineOnly")}
+            </label>
+          </div>
+        </details>
       </form>
 
+      <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <Link href={typeLink("")} className={`chip ${!type ? "chip-on" : ""}`}>
+          {t("allTypes")}
+        </Link>
+        {CARD_TYPES.map((c) => (
+          <Link
+            key={c}
+            href={typeLink(c)}
+            className={`chip ${type === c ? `${CARD_COLORS[c]} ring-2 ring-slate-900` : ""}`}
+          >
+            <span className={`h-2.5 w-2.5 rounded-full ${CARD_COLORS[c]}`} aria-hidden />
+            {te(`cardType.${c}`)}
+          </Link>
+        ))}
+      </nav>
+
       {error && <p className="text-red-700">{error.message}</p>}
-      <p className="text-sm text-slate-600">{t("count", { count: count ?? 0 })}</p>
 
       <ul className="flex flex-col gap-2">
         {rows.map((e) => (
           <li key={e.id}>
-            <Link href={`/exercises/${e.id}`} className="card flex items-start gap-3 hover:border-brand">
-              <CardBadge type={e.card_type} label={exerciseLabel(e)} />
+            <Link href={`/exercises/${e.id}`} className="card flex items-center gap-3 p-3">
+              <span className={`grid h-12 min-w-12 shrink-0 place-items-center rounded-xl px-1 font-black ${CARD_COLORS[e.card_type] ?? ""}`}>
+                {exerciseLabel(e)}
+              </span>
               <div className="min-w-0 flex-1">
-                <div className="text-sm text-slate-600">
+                <p className="truncate font-bold">{e.instruction ?? e.ball_paths_text?.split("\n")[0]}</p>
+                <div className="truncate text-xs text-slate-500">
                   {[
                     te(`cardType.${e.card_type}`),
                     e.attack_defense && te(`attackDefense.${e.attack_defense}`),
@@ -119,7 +165,6 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
                     e.regularity && te(`regularity.${e.regularity}`),
                   ].filter(Boolean).join(" · ")}
                 </div>
-                <p className="truncate">{e.instruction ?? e.ball_paths_text?.split("\n")[0]}</p>
               </div>
             </Link>
           </li>

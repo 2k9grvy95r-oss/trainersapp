@@ -64,7 +64,7 @@ export default async function ClubReportPage({ params, searchParams }: PageProps
           <Link href={`/clubs/${id}`} className="text-sm text-brand hover:underline print:hidden">
             ← {club.name}
           </Link>
-          <h1 className="text-2xl font-bold">
+          <h1 className="page-title">
             {t("title")}: {club.name}
           </h1>
           <p className="text-sm text-slate-600">

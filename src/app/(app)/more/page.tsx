@@ -14,6 +14,7 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
   const { msg } = await searchParams;
   const t = await getTranslations("more");
   const tr = await getTranslations("roles");
+  const tnav = await getTranslations("nav");
   const { supabase, user } = await requireUser();
   const contexts = await getContexts(supabase);
   const { data: profile } = await supabase.from("profile").select("full_name, email").eq("id", user!.id).single();
@@ -33,46 +34,8 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       <Flash msg={msg} />
-
-      <section className="card flex flex-col gap-3">
-        <h2 className="font-semibold">{t("account")}</h2>
-        <p className="text-sm text-slate-600">{profile?.email}</p>
-        <form action={updateName} className="flex gap-2">
-          <input name="full_name" defaultValue={profile?.full_name ?? ""} className="input flex-1" aria-label={t("name")} />
-          <button className="btn-secondary">{t("save")}</button>
-        </form>
-      </section>
-
-      <section id="password" className="card flex flex-col gap-3">
-        <h2 className="font-semibold">{t("password")}</h2>
-        <p className="text-sm text-slate-600">{t("passwordHelp")}</p>
-        <form action={setPassword} className="flex flex-col gap-2">
-          <input type="email" name="username" autoComplete="username" defaultValue={profile?.email ?? ""} hidden readOnly />
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            placeholder={t("newPassword")}
-            aria-label={t("newPassword")}
-            className="input"
-          />
-          <input
-            name="confirm"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            placeholder={t("repeatPassword")}
-            aria-label={t("repeatPassword")}
-            className="input"
-          />
-          <button className="btn-secondary self-start">{t("setPassword")}</button>
-        </form>
-      </section>
 
       {(isAdmin || managedClubs.length > 0 || hasRegions || approver) && (
         <section className="card flex flex-col gap-2">
@@ -126,6 +89,28 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
         </section>
       )}
 
+      <nav className="grid grid-cols-2 gap-3">
+        <Link href="/guide" className="card flex flex-col gap-1">
+          <span className="font-bold">📘 {t("guide")}</span>
+          <span className="text-xs text-slate-500">{t("guideText")}</span>
+        </Link>
+        <Link href="/matches" className="card flex flex-col gap-1">
+          <span className="font-bold">🏆 {t("matches")}</span>
+          <span className="text-xs text-slate-500">{t("matchesText")}</span>
+        </Link>
+        <Link href="/chat" className="card flex flex-col gap-1">
+          <span className="font-bold">💬 {tnav("chat")}</span>
+        </Link>
+        <Link href="/privacy" className="card flex flex-col gap-1">
+          <span className="font-bold">🔒 {t("privacy")}</span>
+          <span className="text-xs text-slate-500">{t("privacyText")}</span>
+        </Link>
+        <Link href="/club-request" className="card col-span-2 flex flex-col gap-1">
+          <span className="font-bold">{t("clubRequest")}</span>
+          <span className="text-xs text-slate-500">{t("clubRequestText")}</span>
+        </Link>
+      </nav>
+
       <section id="notifications" className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("notifications")}</h2>
         <p className="text-sm text-slate-600">{t("notificationsHelp")}</p>
@@ -175,21 +160,6 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
         </form>
       </section>
 
-      <Link href="/club-request" className="card block hover:border-brand">
-        <h2 className="font-semibold">{t("clubRequest")}</h2>
-        <p className="text-sm text-slate-600">{t("clubRequestText")}</p>
-      </Link>
-
-      <Link href="/guide" className="card block hover:border-brand">
-        <h2 className="font-semibold">📘 {t("guide")}</h2>
-        <p className="text-sm text-slate-600">{t("guideText")}</p>
-      </Link>
-
-      <Link href="/matches" className="card block hover:border-brand">
-        <h2 className="font-semibold">{t("matches")}</h2>
-        <p className="text-sm text-slate-600">{t("matchesText")}</p>
-      </Link>
-
       {calUrl && (
         <section id="calendar" className="card flex flex-col gap-2">
           <h2 className="font-semibold">{t("calendar")}</h2>
@@ -209,10 +179,43 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
         </section>
       )}
 
-      <Link href="/privacy" className="card block hover:border-brand">
-        <h2 className="font-semibold">{t("privacy")}</h2>
-        <p className="text-sm text-slate-600">{t("privacyText")}</p>
-      </Link>
+      <section className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("account")}</h2>
+        <p className="text-sm text-slate-600">{profile?.email}</p>
+        <form action={updateName} className="flex gap-2">
+          <input name="full_name" defaultValue={profile?.full_name ?? ""} className="input flex-1" aria-label={t("name")} />
+          <button className="btn-secondary">{t("save")}</button>
+        </form>
+      </section>
+
+      <section id="password" className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("password")}</h2>
+        <p className="text-sm text-slate-600">{t("passwordHelp")}</p>
+        <form action={setPassword} className="flex flex-col gap-2">
+          <input type="email" name="username" autoComplete="username" defaultValue={profile?.email ?? ""} hidden readOnly />
+          <input
+            name="password"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            placeholder={t("newPassword")}
+            aria-label={t("newPassword")}
+            className="input"
+          />
+          <input
+            name="confirm"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            placeholder={t("repeatPassword")}
+            aria-label={t("repeatPassword")}
+            className="input"
+          />
+          <button className="btn-secondary self-start">{t("setPassword")}</button>
+        </form>
+      </section>
 
       <section className="card flex flex-col gap-2">
         <h2 className="font-semibold">{t("language")}</h2>

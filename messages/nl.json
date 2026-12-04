@@ -22,7 +22,8 @@
     "exercises": "Oefenbank",
     "groups": "Groepen",
     "more": "Meer",
-    "chat": "Chat"
+    "chat": "Chat",
+    "home": "Home"
   },
   "home": {
     "welcome": "Welkom {name}",
@@ -49,7 +50,13 @@
     "unreadChat": "{count, plural, one {# nieuw bericht} other {# nieuwe berichten}}",
     "unreadNotes": "{count, plural, one {# melding} other {# meldingen}}",
     "myReport": "Mijn rapport",
-    "clubRequest": "Ben je clubverantwoordelijke? Vraag het hier aan."
+    "clubRequest": "Ben je clubverantwoordelijke? Vraag het hier aan.",
+    "coming": "komen",
+    "absentShort": "afwezig",
+    "injuredShort": "blessure",
+    "startTraining": "Start training",
+    "open": "Open",
+    "shortcuts": "Snel naar"
   },
   "trainings": {
     "title": "Trainingen",
@@ -135,7 +142,15 @@
     "groupFocus": "Werkpunten van deze groep",
     "groupFocusHelp": "Uit de beoordelingen en werkpunten van de spelers van de laatste 3 maanden. Bij \"+ Oefening kiezen\" in een blok zie je passende kaarten.",
     "period": "Periode",
-    "periodHelp": "Bepaalt de aanbevolen verhouding controle / voetenwerk / tactisch."
+    "periodHelp": "Bepaalt de aanbevolen verhouding controle / voetenwerk / tactisch.",
+    "thisMonth": "Laatste 30 dagen · komend",
+    "planned": "gepland",
+    "given": "gegeven",
+    "cancelled": "geannuleerd",
+    "attendancePerTraining": "aanwezigheid per training",
+    "all": "Alles",
+    "today": "vandaag",
+    "present": "{n}/{total} aanwezig"
   },
   "groups": {
     "title": "Groepen",
@@ -230,7 +245,9 @@
       "form": "Elke vorm",
       "reg": "Elke regelmaat",
       "serve": "Elke opslag"
-    }
+    },
+    "filters": "Filters",
+    "allTypes": "Alles"
   },
   "exercise": {
     "back": "Oefenbank",
@@ -440,7 +457,15 @@
       "guardian": "voogd",
       "other": "ouder / begeleider"
     },
-    "report": "Groepsrapport"
+    "report": "Groepsrapport",
+    "attendanceSeason": "Aanwezig · seizoen",
+    "avgStars": "Gem. sterren",
+    "vsPrevSeason": "t.o.v. vorig seizoen",
+    "lastTrainings": "laatste trainingen",
+    "invite": "Uitnodigen",
+    "colHeads": "aanwezig · ★",
+    "pendingShort": "{count, plural, one {# aanvraag wacht} other {# aanvragen wachten}} op goedkeuring",
+    "view": "Bekijk"
   },
   "flash": {
     "saved": "Bewaard.",

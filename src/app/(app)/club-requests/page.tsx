@@ -32,7 +32,7 @@ export default async function ClubRequestsPage({ searchParams }: PageProps<"/clu
   return (
     <div className="flex flex-col gap-4">
       <Link href="/more" className="text-sm text-slate-600">← {t("back")}</Link>
-      <h1 className="text-2xl font-bold">{t("approveTitle")}</h1>
+      <h1 className="page-title">{t("approveTitle")}</h1>
       <p className="text-sm text-slate-600">{t("approveIntro")}</p>
       <Flash msg={msg} />
       {!list.length ? (

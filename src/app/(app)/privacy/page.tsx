@@ -48,7 +48,7 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/privacy"
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <p className="text-sm text-slate-600">{t("intro", { version: version ?? 1 })}</p>
       </div>
       <Flash msg={msg} />

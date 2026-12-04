@@ -173,7 +173,7 @@ export default async function PlayerReportPage({ params, searchParams }: PagePro
           <Link href={`/players/${id}`} className="text-sm text-brand hover:underline print:hidden">
             ← {player.first_name} {player.last_name}
           </Link>
-          <h1 className="text-2xl font-bold">
+          <h1 className="page-title">
             {t("title")}: {player.first_name} {player.last_name}
           </h1>
           <p className="text-sm text-slate-600">

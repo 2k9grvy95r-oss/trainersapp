@@ -15,6 +15,16 @@ import { openGroupChat } from "../../chat/actions";
 import { decideJoinRequest, resetInviteLink } from "../invite-actions";
 import QRCode from "qrcode";
 import { siteUrl } from "@/lib/site";
+import { seasonStart } from "@/lib/period";
+import { Delta, Sparkline } from "@/components/dashboard";
+
+type GroupReport = {
+  attendance: { now: number | null; before: number | null };
+  trainings: { date: string; status: string; avg: number | null }[];
+  players: { id: string; pct: number | null; avg: number | null }[];
+};
+
+const AVATAR = ["bg-teal-100 text-teal-800", "bg-sky-100 text-sky-800", "bg-rose-100 text-rose-800", "bg-violet-100 text-violet-800", "bg-amber-100 text-amber-800"];
 
 const GROUP_KINDS = ["youth", "development", "competition", "recreational", "other"] as const;
 
@@ -137,6 +147,26 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
     requests = (reqs ?? []) as unknown as typeof requests;
   }
 
+  // Key numbers for the dark card: season so far, from the group report.
+  let report: GroupReport | null = null;
+  if (canPlan) {
+    const today = new Date();
+    const { data } = await supabase.rpc("group_report", {
+      p_group: id,
+      p_from: seasonStart(today).toISOString().slice(0, 10),
+      p_to: today.toISOString().slice(0, 10),
+    });
+    report = (data as GroupReport | null) ?? null;
+  }
+  const perPlayer = new Map((report?.players ?? []).map((p) => [p.id, p]));
+  const starLine = (report?.trainings ?? [])
+    .filter((x) => x.avg != null)
+    .slice(0, 12)
+    .reverse()
+    .map((x) => Number(x.avg));
+  const rated = (report?.players ?? []).filter((p) => p.avg != null);
+  const groupAvg = rated.length ? rated.reduce((sum, p) => sum + Number(p.avg), 0) / rated.length : null;
+
   const owner = (group.club ?? group.province ?? group.wing) as unknown as { name: string } | null;
   const season = group.season as unknown as { name: string } | null;
   const hidden = <input type="hidden" name="group_id" value={id} />;
@@ -156,23 +186,66 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
             ← {owner?.name}
           </Link>
         )}
-        <h1 className="text-2xl font-bold">{group.name}</h1>
-        <p className="text-sm text-slate-600">
-          {tk(group.kind)} · {owner?.name} · {season?.name}
+        <h1 className="page-title">{group.name}</h1>
+        <p className="page-sub">
+          {tk(group.kind)} · {season?.name}
         </p>
       </div>
       <Flash msg={msg} />
-      <div className="flex flex-wrap gap-2">
-        <form action={openGroupChat}>
+
+      {report && (
+        <section className="hero">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1 border-r border-slate-700 pr-4">
+              <span className="label">{t("attendanceSeason")}</span>
+              <span className="flex items-baseline gap-1">
+                <span className="text-5xl font-extrabold tracking-tight">{report.attendance.now == null ? "–" : `${report.attendance.now}%`}</span>
+                <Delta now={report.attendance.now} before={report.attendance.before} unit="%" />
+              </span>
+              <span className="text-xs text-slate-400">{t("vsPrevSeason")}</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="label">{t("avgStars")}</span>
+              <span className="flex items-baseline gap-1">
+                <span className="text-4xl font-bold">{groupAvg == null ? "–" : groupAvg.toFixed(1)}</span>
+                <span className="text-amber-400">★</span>
+              </span>
+              <Sparkline values={starLine} min={1} max={5} />
+              <span className="text-xs text-slate-400">{t("lastTrainings")}</span>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div className="grid grid-cols-3 gap-2">
+        <form action={openGroupChat} className="contents">
           <input type="hidden" name="group_id" value={id} />
-          <button className="btn-secondary">💬 {t("chat")}</button>
+          <button className="card flex flex-col items-center gap-1 py-3 text-sm font-semibold">
+            <span aria-hidden>💬</span>
+            {t("chat")}
+          </button>
         </form>
         {canPlan && (
-          <Link href={`/groups/${id}/report`} className="btn-secondary">
-            📊 {t("report")}
+          <Link href={`/groups/${id}/report`} className="card flex flex-col items-center gap-1 py-3 text-sm font-semibold">
+            <span aria-hidden>📊</span>
+            {t("report")}
           </Link>
         )}
+        {invite && (
+          <a href="#invite" className="card flex flex-col items-center gap-1 py-3 text-sm font-semibold">
+            <span aria-hidden>🔗</span>
+            {t("invite")}
+          </a>
+        )}
       </div>
+
+      {canPlan && requests.length > 0 && (
+        <a href="#requests" className="flex items-center gap-3 rounded-2xl bg-amber-100 p-3 text-sm text-amber-950">
+          <span aria-hidden className="text-xl">⏳</span>
+          <span className="flex-1 font-semibold">{t("pendingShort", { count: requests.length })}</span>
+          <span className="font-bold">{t("view")} →</span>
+        </a>
+      )}
 
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("trainers")}</h2>
@@ -216,25 +289,47 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
       </section>
 
       <section className="card flex flex-col gap-3">
-        <h2 className="font-semibold">{t("players", { count: memberList.length })}</h2>
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-semibold">{t("players", { count: memberList.length })}</h2>
+          {report && <span className="text-xs text-slate-500">{t("colHeads")}</span>}
+        </div>
         {memberList.length ? (
           <ul className="flex flex-col divide-y divide-slate-100">
-            {memberList.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-2 py-2">
-                <span>
-                  {p.last_name} {p.first_name}
-                  {p.ranking && <span className="text-sm text-slate-500"> · {p.ranking}</span>}
-                  {regional && p.club && <span className="text-sm text-slate-500"> · {p.club.name}</span>}
+            {memberList.map((p, i) => {
+              const r = perPlayer.get(p.id);
+              return (
+              <li key={p.id} className="flex items-center gap-3 py-2">
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold ${AVATAR[i % AVATAR.length]}`} aria-hidden>
+                  {p.first_name[0]}
+                  {p.last_name[0]}
                 </span>
+                <Link href={`/players/${p.id}`} className="min-w-0 flex-1 truncate hover:text-brand">
+                  <span className="font-semibold">
+                    {p.first_name} {p.last_name}
+                  </span>
+                  {p.ranking && <span className="ml-1 font-mono text-xs text-slate-400">{p.ranking}</span>}
+                  {regional && p.club && <span className="text-xs text-slate-500"> · {p.club.name}</span>}
+                </Link>
+                {report && (
+                  <>
+                    <span className={`w-11 text-right text-sm tabular-nums ${r?.pct != null && r.pct < 60 ? "font-semibold text-red-500" : "text-slate-600"}`}>
+                      {r?.pct == null ? "–" : `${r.pct}%`}
+                    </span>
+                    <span className="w-9 text-right text-sm tabular-nums text-amber-500">{r?.avg == null ? "–" : Number(r.avg).toFixed(1)}</span>
+                  </>
+                )}
                 {canManage && (
                   <form action={removeGroupMember}>
                     {hidden}
                     <input type="hidden" name="player_id" value={p.id} />
-                    <button className="text-sm text-red-700 hover:underline">{t("remove")}</button>
+                    <button className="text-sm text-red-700 hover:underline" aria-label={`${t("remove")} ${p.first_name} ${p.last_name}`}>
+                      ✕
+                    </button>
                   </form>
                 )}
               </li>
-            ))}
+              );
+            })}
           </ul>
         ) : (
           <p className="text-sm text-slate-600">{t("noPlayers")}</p>
@@ -310,7 +405,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
       </section>
 
       {canPlan && requests.length > 0 && (
-        <section id="requests" className="card flex flex-col gap-2 border-amber-300 bg-amber-50">
+        <section id="requests" className="card flex flex-col gap-2 bg-amber-50 ring-amber-300">
           <h2 className="font-semibold">{t("requests", { count: requests.length })}</h2>
           <ul className="flex flex-col divide-y divide-amber-200">
             {requests.map((r) => (
@@ -346,7 +441,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
           <h2 className="font-semibold">{t("inviteTitle")}</h2>
           <p className="text-sm text-slate-600">{t("inviteHelp")}</p>
           <div className="flex flex-wrap items-start gap-4">
-            <div className="w-40 shrink-0 rounded bg-white p-1" dangerouslySetInnerHTML={{ __html: invite.qr }} />
+            <div className="w-40 shrink-0 rounded bg-white p-1 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: invite.qr }} />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <input readOnly value={invite.url} aria-label={t("inviteTitle")} className="input w-full font-mono text-xs" />
               <a href={invite.share} target="_blank" rel="noopener noreferrer" className="btn-primary self-start">

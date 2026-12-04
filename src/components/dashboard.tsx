@@ -38,7 +38,7 @@ type StaffDash = {
   missing: { id: string; name: string; missed: number }[];
 };
 
-function Sparkline({ values, min, max, color = "#facc15" }: { values: number[]; min: number; max: number; color?: string }) {
+export function Sparkline({ values, min, max, color = "#facc15" }: { values: number[]; min: number; max: number; color?: string }) {
   if (values.length < 2) return <div className="h-14" />;
   const W = 160, H = 56, P = 4;
   const x = (i: number) => P + (i * (W - 2 * P)) / (values.length - 1);
@@ -53,7 +53,7 @@ function Sparkline({ values, min, max, color = "#facc15" }: { values: number[]; 
   );
 }
 
-function Delta({ now, before, unit = "" }: { now: number | null; before: number | null; unit?: string }) {
+export function Delta({ now, before, unit = "" }: { now: number | null; before: number | null; unit?: string }) {
   if (now == null || before == null) return null;
   const d = Math.round((now - before) * 10) / 10;
   if (d === 0) return null;
@@ -119,7 +119,7 @@ function MatchStatsCard({ s, playerId, t }: { s: MatchStats; playerId: string; t
   const max = Math.max(1, ...s.per_ranking.map((r) => r.played));
   const st = s.strength;
   return (
-    <section className="flex h-full flex-col gap-3 overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
+    <section className="flex h-full flex-col gap-3 hero">
       <div className="flex items-baseline justify-between">
         <Label>{t("perRanking")}</Label>
         <span className="text-xs text-slate-400">
@@ -210,7 +210,7 @@ export async function PlayerDashboard({ supabase, playerId }: { supabase: Supaba
   return (
     <div className="flex flex-col gap-4">
       <Swipe labels={[t("overview"), t("perRanking")]}>
-        <section className="h-full overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
+        <section className="h-full hero">
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1 border-r border-slate-700 pr-4">
               <Label>{t("ranking")}</Label>
@@ -253,7 +253,7 @@ export async function PlayerDashboard({ supabase, playerId }: { supabase: Supaba
       {ev && (
         <section className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wide text-slate-600">
+            <h2 className="section-title">
               {t("lastMatch")} · {date(ev.date)}
             </h2>
             <Link href={`/matches/${ev.id}`} className="text-sm text-slate-600 hover:text-brand">
@@ -314,7 +314,7 @@ export async function StaffDashboard({ supabase, clubId, title }: { supabase: Su
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg">
+      <section className="hero">
         <Label>{title}</Label>
         <div className="mt-2 grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-1 border-r border-slate-700 pr-4">
@@ -341,7 +341,7 @@ export async function StaffDashboard({ supabase, clubId, title }: { supabase: Su
 
       {d.per_group.length > 1 && (
         <section className="card flex flex-col gap-2">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-600">{t("perGroup")}</h2>
+          <h2 className="section-title">{t("perGroup")}</h2>
           <ul className="flex flex-col gap-2">
             {d.per_group.map((g) => (
               <li key={g.id} className="grid grid-cols-[1fr_6rem_3rem] items-center gap-2 text-sm">
@@ -360,7 +360,7 @@ export async function StaffDashboard({ supabase, clubId, title }: { supabase: Su
 
       {d.missing.length > 0 && (
         <section className="card flex flex-col gap-1">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-600">{t("oftenMissing")}</h2>
+          <h2 className="section-title">{t("oftenMissing")}</h2>
           <ul className="text-sm">
             {d.missing.map((p) => (
               <li key={p.id}>

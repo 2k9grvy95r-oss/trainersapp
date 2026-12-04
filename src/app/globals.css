@@ -2,6 +2,8 @@
 
 @theme {
   --color-brand: #0f766e;
+  --color-ink: #0b1120;            /* donkere kaarten */
+  --color-canvas: #eef1f5;         /* achtergrond */
   --color-card-control: #facc15;   /* geel: controle 1-131 */
   --color-card-footwork: #60a5fa;  /* blauw: voetenwerk 133-302 */
   --color-card-tactical: #b8860b;  /* oud-goud: tactisch 303-609 */
@@ -10,15 +12,51 @@
 
 @layer components {
   .input {
-    @apply min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/20;
+    @apply min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/20;
   }
   .btn-primary {
-    @apply rounded-lg bg-brand px-4 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50;
+    @apply rounded-xl bg-brand px-4 py-2 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50;
   }
   .btn-secondary {
-    @apply rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium hover:bg-slate-100;
+    @apply rounded-xl border border-slate-200 bg-white px-4 py-2 font-medium shadow-sm hover:bg-slate-50;
   }
+  /* Witte kaart op de grijze achtergrond. */
   .card {
-    @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm;
+    @apply rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/5;
+  }
+  .card h2 {
+    @apply font-bold;
+  }
+  a.card {
+    @apply transition-shadow hover:shadow-md hover:ring-brand/30;
+  }
+  /* Donkere kaart met grote cijfers, zoals het dashboard. */
+  .hero {
+    @apply overflow-hidden rounded-3xl p-5 text-white shadow-lg;
+    background:
+      radial-gradient(circle at 88% 0%, rgb(20 184 166 / 0.4), transparent 45%),
+      var(--color-ink);
+  }
+  .page-title {
+    @apply text-3xl font-black tracking-tight;
+  }
+  .page-sub {
+    @apply font-mono text-sm uppercase tracking-wide text-slate-500;
+  }
+  .label {
+    @apply font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400;
+  }
+  .section-title {
+    @apply text-[13px] font-extrabold uppercase tracking-wider text-slate-600;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5;
+  }
+  .chip-on {
+    @apply bg-slate-900 text-white ring-slate-900;
+  }
+  /* Datumblokje links in een lijst (dag + nummer). */
+  .date-tile {
+    @apply flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-slate-100 leading-none;
   }
 }
