@@ -1231,4 +1231,54 @@ reset role;
 select pg_temp.expect('exporting a club report is logged',
   (select count(*) from public.audit_log where action = 'EXPORT_REPORT' and details ->> 'part' = 'trainers'), 1);
 
+-- ---------------------------------------------------------------------------
+-- Regional reports (step 5)
+-- ---------------------------------------------------------------------------
+select pg_temp.expect('club numbers computed for every active club',
+  public.refresh_club_stats(), (select count(*) from public.club where active));
+select pg_temp.expect('no averages for a club under 5 players',
+  (select count(*) from public.club_stats where players < 5 and (attendance is not null or avg_stars is not null)), 0);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect('VTTL technical director sees the VTTL clubs',
+  (select count(*) from public.club_stats where club_id in ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002')), 2);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.expect('AFTT technical director does not see VTTL clubs',
+  (select count(*) from public.club_stats where club_id in ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002')), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('club manager sees only the own club numbers',
+  (select count(*) from public.club_stats where club_id in ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002')), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parents see no club numbers', (select count(*) from public.club_stats), 0);
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Admin report and monthly summary (step 6)
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.expect('admin opens the admin report',
+  (select (public.admin_report(current_date - 365, current_date) -> 'usage' ->> 'players')::bigint), (select count(*) from public.player));
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  perform public.admin_report(current_date - 30, current_date);
+  raise exception 'FAILED: a club manager opened the admin report';
+exception when insufficient_privilege then raise notice 'ok: admin report only for admins';
+end $$;
+reset role;
+do $$ declare n integer; begin
+  n := public.monthly_reports(true);
+  if n < 1 then raise exception 'FAILED: no monthly summaries made'; end if;
+  raise notice 'ok: monthly summaries made (%)', n;
+end $$;
+select pg_temp.expect('admin gets a monthly summary',
+  (select count(*) from public.notification where kind = 'monthly_report' and user_id = '00000000-0000-0000-0000-00000000000a'), 1);
+select pg_temp.expect('club manager gets the club summary',
+  (select count(*) from public.notification where kind = 'monthly_report' and user_id = '00000000-0000-0000-0000-000000000001'
+     and payload ->> 'scope' = 'club'), 1);
+select pg_temp.expect('monthly summaries are never sent twice', public.monthly_reports(true), 0);
+select pg_temp.expect('monthly summary goes by e-mail by default', public.default_email('monthly_report')::int, 1);
+
 \echo 'All access tests passed.'

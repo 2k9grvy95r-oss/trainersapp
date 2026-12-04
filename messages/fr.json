@@ -352,7 +352,9 @@
     "smtpFrom": "Expéditeur (adresse e-mail)",
     "smtpSite": "Adresse de l'app (p.ex. https://trainersapp-eight.vercel.app)",
     "smtpSave": "Enregistrer les paramètres e-mail",
-    "smtpTest": "Tester : allez dans Plus > Notifications et touchez « M'envoyer une notification de test »."
+    "smtpTest": "Tester : allez dans Plus > Notifications et touchez « M'envoyer une notification de test ».",
+    "report": "Utilisation et vie privée",
+    "reportText": "Combien de clubs et d'entraîneurs utilisent l'app, croissance par mois, et qui a consulté des données personnelles."
   },
   "club": {
     "groups": "Groupes de la saison",
@@ -581,7 +583,8 @@
     "wing": "Aile",
     "groups": "Groupes de sélection cette saison",
     "groupsHelp": "Un joueur peut être en même temps dans un groupe de club, un groupe provincial et un groupe d'aile.",
-    "noStaff": "Personne n'a encore de rôle ici."
+    "noStaff": "Personne n'a encore de rôle ici.",
+    "report": "Rapport régional"
   },
   "trainingEnums": {
     "ageCategory": {
@@ -805,7 +808,8 @@
       "test": "Notification de test : vos notifications fonctionnent.",
       "club_manager_request": "{requester} demande à devenir responsable de {club}.",
       "club_manager_approved": "Vous êtes maintenant responsable de {club}.",
-      "club_manager_rejected": "Votre demande de responsable de {club} n’a pas été approuvée."
+      "club_manager_rejected": "Votre demande de responsable de {club} n’a pas été approuvée.",
+      "monthly_report": "{scope, select, player {Résumé mensuel {player} ({from} – {to}) : {attended} entraînements sur {total}, moyenne {stars} étoiles, {won} matchs gagnés sur {played}.} trainer {Résumé mensuel ({from} – {to}) : vous avez donné {trainings} entraînements, présence {pct}%.} club {Résumé mensuel {club} ({from} – {to}) : {trainings} entraînements, présence {pct}%, {players} joueurs présents.} coach {Résumé mensuel {club} ({from} – {to}) : {won} matchs gagnés sur {played}.} region {Résumé mensuel {region} : {clubs} clubs actifs, {players} joueurs actifs, {trainings} entraînements en 30 jours.} other {Résumé mensuel ({from} – {to}) : {trainings} entraînements donnés, {clubs} clubs actifs, {players} utilisateurs.}}"
     },
     "kindLabel": {
       "absence": "Absence d'un joueur",
@@ -814,7 +818,8 @@
       "training_cancelled": "Entraînement annulé",
       "selected": "Sélection pour un match",
       "consent_requested": "Demande de consentement (parent)",
-      "join_request": "Demande pour rejoindre un groupe"
+      "join_request": "Demande pour rejoindre un groupe",
+      "monthly_report": "Résumé mensuel"
     },
     "pushTitle": "Trainersapp",
     "emailGreeting": "Bonjour {name},",
@@ -1199,5 +1204,51 @@
     "trainings": "Entraînements",
     "matchesPlayed": "Matchs joués",
     "matchesWon": "Matchs gagnés"
+  },
+  "regionReport": {
+    "title": "Rapport régional",
+    "season": "Cette saison",
+    "computed": "chiffres du {date}",
+    "clubs": "Clubs",
+    "inUse": "{n} utilisent l'app",
+    "players": "Joueurs",
+    "activeN": "{n} actifs (30 jours)",
+    "trainings": "Entraînements",
+    "last30": "{n} ces 30 derniers jours",
+    "perProvince": "Par province",
+    "provinceLine": "{clubs} clubs, {players} joueurs, {active} actifs, {trainings} entraînements",
+    "perClub": "Par club",
+    "club": "Club",
+    "active": "Actifs",
+    "matches": "Matchs",
+    "notInUse": "pas d'entraînement en 30 jours",
+    "privacyHelp": "Uniquement des chiffres par club, sans noms. Les clubs de moins de 5 joueurs n'affichent pas de moyennes. Cliquez sur une colonne pour trier.",
+    "noClubs": "Pas encore de chiffres. Ils sont calculés chaque nuit.",
+    "selectionPlayers": "{n} joueurs"
+  },
+  "adminReport": {
+    "title": "Utilisation et vie privée",
+    "users": "Utilisateurs",
+    "newActive": "{new} nouveaux, {active} connectés",
+    "clubsInUse": "Clubs actifs",
+    "players": "Joueurs",
+    "trainings": "Entraînements",
+    "ratings": "{n} évaluations",
+    "perMonth": "Par mois",
+    "monthLine": "{trainings} entraînements · {users} nouveaux",
+    "perRegion": "Par province",
+    "province": "Province",
+    "privacy": "Vie privée",
+    "consent": "Mineurs avec consentement",
+    "consentLine": "{n} sur {total}",
+    "expiring": "Consentement expire dans 30 jours",
+    "erasuresOpen": "Demandes d'effacement ouvertes",
+    "erasuresDone": "Effacés pendant cette période",
+    "logged": "Journalisé pendant cette période",
+    "nothingLogged": "Rien de journalisé pendant cette période.",
+    "topViewers": "Qui a le plus consulté",
+    "viewerLine": "{actor} : {views}× pour {players} joueurs",
+    "topViewersHelp": "Rapports, évaluations, blessures et exports. Vérifiez que cela correspond au rôle de la personne.",
+    "auditLink": "Vie privée et journal d'audit"
   }
 }

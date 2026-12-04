@@ -25,6 +25,7 @@ export const NOTE_KINDS = [
   "club_manager_request",
   "club_manager_approved",
   "club_manager_rejected",
+  "monthly_report",
 ] as const;
 
 // Kinds someone can switch on or off on the Meer page (others always follow the default).
@@ -36,6 +37,7 @@ export const PREF_KINDS = [
   "selected",
   "consent_requested",
   "join_request",
+  "monthly_report",
 ] as const;
 
 // Same rule as public.default_email in the database.
@@ -52,6 +54,7 @@ export const DEFAULT_EMAIL = new Set([
   "club_manager_request",
   "club_manager_approved",
   "club_manager_rejected",
+  "monthly_report",
 ]);
 
 export function noteTarget(n: Pick<Note, "kind" | "payload">) {
@@ -81,6 +84,8 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
       return "/admin#errors";
     case "erasure_requested":
       return `/clubs/${p.club_id}`;
+    case "monthly_report":
+      return String(p.path ?? "/");
     default:
       return "/privacy";
   }
@@ -107,5 +112,16 @@ export function noteText(t: T, date: (v: unknown) => string, n: Pick<Note, "kind
     days: Number(p.days_left ?? 0),
     path: String(p.path ?? "/"),
     message: String(p.message ?? ""),
+    scope: String(p.scope ?? ""),
+    region: String(p.region ?? ""),
+    attended: Number(p.attended ?? 0),
+    total: Number(p.total ?? 0),
+    stars: p.stars == null ? "–" : String(p.stars),
+    won: Number(p.won ?? 0),
+    played: Number(p.played ?? 0),
+    trainings: Number(p.trainings ?? 0),
+    pct: p.pct == null ? "–" : String(p.pct),
+    clubs: Number(p.clubs ?? 0),
+    players: Number(p.players ?? 0),
   });
 }

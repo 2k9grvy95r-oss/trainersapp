@@ -352,7 +352,9 @@
     "smtpFrom": "Afzender (e-mailadres)",
     "smtpSite": "Adres van de app (bv. https://trainersapp-eight.vercel.app)",
     "smtpSave": "Bewaar e-mailinstellingen",
-    "smtpTest": "Testen: ga naar Meer > Meldingen en tik op \"Stuur mij een testmelding\"."
+    "smtpTest": "Testen: ga naar Meer > Meldingen en tik op \"Stuur mij een testmelding\".",
+    "report": "Gebruik en privacy",
+    "reportText": "Hoeveel clubs en trainers de app gebruiken, groei per maand, en wie persoonsgegevens bekeek."
   },
   "club": {
     "groups": "Groepen dit seizoen",
@@ -581,7 +583,8 @@
     "wing": "Vleugel",
     "groups": "Selectiegroepen dit seizoen",
     "groupsHelp": "Een speler kan tegelijk in een clubgroep, een provinciale groep en een vleugelgroep zitten.",
-    "noStaff": "Nog niemand met een rol hier."
+    "noStaff": "Nog niemand met een rol hier.",
+    "report": "Regiorapport"
   },
   "trainingEnums": {
     "ageCategory": {
@@ -805,7 +808,8 @@
       "test": "Testmelding: je meldingen werken.",
       "club_manager_request": "{requester} vraagt om clubverantwoordelijke te worden van {club}.",
       "club_manager_approved": "Je bent nu clubverantwoordelijke van {club}.",
-      "club_manager_rejected": "Je aanvraag als clubverantwoordelijke van {club} is niet goedgekeurd."
+      "club_manager_rejected": "Je aanvraag als clubverantwoordelijke van {club} is niet goedgekeurd.",
+      "monthly_report": "{scope, select, player {Maandoverzicht {player} ({from} – {to}): {attended} van {total} trainingen, gemiddeld {stars} sterren, {won} van {played} matchen gewonnen.} trainer {Maandoverzicht ({from} – {to}): je gaf {trainings} trainingen, aanwezigheid {pct}%.} club {Maandoverzicht {club} ({from} – {to}): {trainings} trainingen, aanwezigheid {pct}%, {players} spelers aanwezig.} coach {Maandoverzicht {club} ({from} – {to}): {won} van {played} matchen gewonnen.} region {Maandoverzicht {region}: {clubs} clubs actief, {players} actieve spelers, {trainings} trainingen in 30 dagen.} other {Maandoverzicht ({from} – {to}): {trainings} trainingen gegeven, {clubs} clubs actief, {players} gebruikers.}}"
     },
     "kindLabel": {
       "absence": "Afmelding van een speler",
@@ -814,7 +818,8 @@
       "training_cancelled": "Training gaat niet door",
       "selected": "Selectie voor een wedstrijd",
       "consent_requested": "Vraag om toestemming (ouder)",
-      "join_request": "Aanvraag om bij een groep te komen"
+      "join_request": "Aanvraag om bij een groep te komen",
+      "monthly_report": "Maandoverzicht"
     },
     "pushTitle": "Trainersapp",
     "emailGreeting": "Hallo {name},",
@@ -1199,5 +1204,51 @@
     "trainings": "Trainingen",
     "matchesPlayed": "Matchen gespeeld",
     "matchesWon": "Matchen gewonnen"
+  },
+  "regionReport": {
+    "title": "Regiorapport",
+    "season": "Dit seizoen",
+    "computed": "cijfers van {date}",
+    "clubs": "Clubs",
+    "inUse": "{n} gebruiken de app",
+    "players": "Spelers",
+    "activeN": "{n} actief (30 dagen)",
+    "trainings": "Trainingen",
+    "last30": "{n} in de laatste 30 dagen",
+    "perProvince": "Per provincie",
+    "provinceLine": "{clubs} clubs, {players} spelers, {active} actief, {trainings} trainingen",
+    "perClub": "Per club",
+    "club": "Club",
+    "active": "Actief",
+    "matches": "Matchen",
+    "notInUse": "geen trainingen in 30 dagen",
+    "privacyHelp": "Alleen cijfers per club, geen namen. Clubs met minder dan 5 spelers tonen geen gemiddelden. Klik op een kolom om te sorteren.",
+    "noClubs": "Nog geen cijfers. Ze worden elke nacht berekend.",
+    "selectionPlayers": "{n} spelers"
+  },
+  "adminReport": {
+    "title": "Gebruik en privacy",
+    "users": "Gebruikers",
+    "newActive": "{new} nieuw, {active} ingelogd",
+    "clubsInUse": "Clubs actief",
+    "players": "Spelers",
+    "trainings": "Trainingen",
+    "ratings": "{n} beoordelingen",
+    "perMonth": "Per maand",
+    "monthLine": "{trainings} trainingen · {users} nieuw",
+    "perRegion": "Per provincie",
+    "province": "Provincie",
+    "privacy": "Privacy",
+    "consent": "Minderjarigen met toestemming",
+    "consentLine": "{n} van {total}",
+    "expiring": "Toestemming vervalt binnen 30 dagen",
+    "erasuresOpen": "Wisaanvragen open",
+    "erasuresDone": "Gewist in deze periode",
+    "logged": "Gelogd in deze periode",
+    "nothingLogged": "Niets gelogd in deze periode.",
+    "topViewers": "Wie bekeek het meest",
+    "viewerLine": "{actor}: {views}× bij {players} spelers",
+    "topViewersHelp": "Rapporten, evaluaties, blessures en exports. Controleer of dit past bij iemands rol.",
+    "auditLink": "Privacy en auditlog"
   }
 }

@@ -65,4 +65,6 @@ if (!hasEvent) {
   must(await db.from("event_player").insert({ event_id: event.id, player_id: lien.id }).select());
   must(await db.from("match").insert({ event_id: event.id, player_id: lien.id, opponent_name: "Tegenstander", sets: ["11-8", "9-11", "11-6", "11-4"], won: true }).select());
 }
+// Club numbers for the regional report (normally computed every night).
+await db.rpc("refresh_club_stats");
 console.log("Seed klaar:", { club: club.id, group: group.id });
