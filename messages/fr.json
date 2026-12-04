@@ -436,7 +436,8 @@
       "father": "père",
       "guardian": "tuteur",
       "other": "parent / accompagnant"
-    }
+    },
+    "report": "Rapport du groupe"
   },
   "flash": {
     "saved": "Enregistré.",
@@ -1113,5 +1114,28 @@
     "forClub": "pour {club}",
     "approve": "Approuver",
     "reject": "Refuser"
+  },
+  "groupReport": {
+    "title": "Rapport du groupe",
+    "given": "Entraînements donnés",
+    "cancelled": "{n} annulés",
+    "players": "Joueurs",
+    "minutes": "Minutes sur fiches",
+    "signals": "Points d'attention",
+    "missingRun": "{name} était absent aux {n} derniers entraînements",
+    "ready": "{name} semble prêt pour un groupe supérieur (beaucoup d'étoiles, bonne présence)",
+    "tooHard": "L'exercice {card} est trop difficile pour la plupart",
+    "perPlayer": "Présence par joueur",
+    "player": "Joueur",
+    "present": "Présent",
+    "excused": "Excusé",
+    "absent": "Absent",
+    "injured": "Blessé",
+    "trainings": "Entraînements",
+    "statusCancelled": "annulé",
+    "cards": "{n} fiches",
+    "noTrainings": "Aucun entraînement pendant cette période.",
+    "exercises": "Exercices utilisés",
+    "usedTimes": "utilisé {n}×"
   }
 }

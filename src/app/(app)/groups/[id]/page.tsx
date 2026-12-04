@@ -162,10 +162,17 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
         </p>
       </div>
       <Flash msg={msg} />
-      <form action={openGroupChat}>
-        <input type="hidden" name="group_id" value={id} />
-        <button className="btn-secondary">💬 {t("chat")}</button>
-      </form>
+      <div className="flex flex-wrap gap-2">
+        <form action={openGroupChat}>
+          <input type="hidden" name="group_id" value={id} />
+          <button className="btn-secondary">💬 {t("chat")}</button>
+        </form>
+        {canPlan && (
+          <Link href={`/groups/${id}/report`} className="btn-secondary">
+            📊 {t("report")}
+          </Link>
+        )}
+      </div>
 
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("trainers")}</h2>

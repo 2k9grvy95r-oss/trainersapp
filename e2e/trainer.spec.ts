@@ -79,6 +79,17 @@ test("spelersrapport met periodekiezer", async ({ page }) => {
   await expect(page.getByRole("button", { name: "PDF maken" })).toBeVisible();
 });
 
+test("groepsrapport openen", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.goto("/groups");
+  await page.getByRole("link", { name: /Jeugd A/ }).first().click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: /Groepsrapport/ }).click();
+  await expect(page.getByRole("heading", { name: "Groepsrapport: Jeugd A" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Aanwezigheid per speler" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Peeters Lien" })).toBeVisible();
+});
+
 test("leidraad en oefenkaart openen", async ({ page }) => {
   await login(page, "trainer@e2e.test");
   await page.goto("/guide");

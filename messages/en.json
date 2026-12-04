@@ -436,7 +436,8 @@
       "father": "father",
       "guardian": "guardian",
       "other": "parent / carer"
-    }
+    },
+    "report": "Group report"
   },
   "flash": {
     "saved": "Saved.",
@@ -1113,5 +1114,28 @@
     "forClub": "for {club}",
     "approve": "Approve",
     "reject": "Reject"
+  },
+  "groupReport": {
+    "title": "Group report",
+    "given": "Trainings given",
+    "cancelled": "{n} cancelled",
+    "players": "Players",
+    "minutes": "Minutes on cards",
+    "signals": "Points of attention",
+    "missingRun": "{name} missed the last {n} trainings",
+    "ready": "{name} looks ready for a higher group (many stars, good attendance)",
+    "tooHard": "Exercise {card} is too hard for most",
+    "perPlayer": "Attendance per player",
+    "player": "Player",
+    "present": "Present",
+    "excused": "Excused",
+    "absent": "Absent",
+    "injured": "Injured",
+    "trainings": "Trainings",
+    "statusCancelled": "cancelled",
+    "cards": "{n} cards",
+    "noTrainings": "No trainings in this period.",
+    "exercises": "Exercises used",
+    "usedTimes": "used {n}×"
   }
 }

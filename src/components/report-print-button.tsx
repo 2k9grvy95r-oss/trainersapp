@@ -1,11 +1,10 @@
 "use client";
 
 import { useTransition } from "react";
-import { logReportPrint } from "@/app/(app)/players/[id]/report/actions";
 
-// "PDF maken": logs the print in the audit log, then opens the browser's print dialog
-// (choose "Save as PDF" there).
-export function ReportPrintButton({ playerId, label }: { playerId: string; label: string }) {
+// "PDF maken": logs the print in the audit log (a bound server action), then opens the
+// browser's print dialog (choose "Save as PDF" there).
+export function ReportPrintButton({ log, label }: { log: () => Promise<boolean>; label: string }) {
   const [pending, start] = useTransition();
   return (
     <button
@@ -13,7 +12,7 @@ export function ReportPrintButton({ playerId, label }: { playerId: string; label
       disabled={pending}
       onClick={() =>
         start(async () => {
-          await logReportPrint(playerId);
+          await log();
           window.print();
         })
       }

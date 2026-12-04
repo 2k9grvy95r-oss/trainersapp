@@ -1135,4 +1135,39 @@ select pg_temp.expect('approved: the person is club manager',
 select pg_temp.expect('the requester is told',
   (select count(*) from public.notification where kind = 'club_manager_approved' and user_id = '00000000-0000-0000-0000-000000000007'), 1);
 
+
+-- ---------------------------------------------------------------------------
+-- Group report (step 2)
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('group report: players of the group',
+  (select jsonb_array_length(public.group_report('30000000-0000-0000-0000-000000000001', current_date - 30, current_date) -> 'players')),
+  (select count(*) from public.group_member where group_id = '30000000-0000-0000-0000-000000000001' and public.in_range(valid_from, valid_to)));
+select pg_temp.expect('group report: trainings in the period',
+  (select jsonb_array_length(public.group_report('30000000-0000-0000-0000-000000000001', current_date - 30, current_date) -> 'trainings')),
+  (select count(*) from public.training where group_id = '30000000-0000-0000-0000-000000000001' and date between current_date - 30 and current_date));
+select public.log_group_report('30000000-0000-0000-0000-000000000001');
+reset role;
+-- (earlier tests gave the adult player and the sparring partner club roles: use a new player login)
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000b1', 'groupplayer@test');
+update public.player set user_id = '00000000-0000-0000-0000-0000000000b1' where id = '20000000-0000-0000-0000-000000000003';
+insert into public.group_member (group_id, player_id) values ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003')
+  on conflict do nothing;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000b1');
+do $$ begin
+  perform public.group_report('30000000-0000-0000-0000-000000000001', current_date - 30, current_date);
+  raise exception 'FAILED: a player opened the group report';
+exception when insufficient_privilege then raise notice 'ok: group report not for players';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+do $$ begin
+  perform public.group_report('30000000-0000-0000-0000-000000000001', current_date - 30, current_date);
+  raise exception 'FAILED: a parent opened the group report';
+exception when insufficient_privilege then raise notice 'ok: group report not for parents';
+end $$;
+reset role;
+select pg_temp.expect('printing a group report is logged',
+  (select count(*) from public.audit_log where action = 'PRINT_REPORT' and details ? 'group_id'), 1);
+
 \echo 'All access tests passed.'

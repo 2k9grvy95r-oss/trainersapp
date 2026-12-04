@@ -6,6 +6,7 @@ import { MATCH_ASPECTS } from "@/lib/matches";
 import { PERIODS, readPeriod } from "@/lib/period";
 import { exerciseLabel } from "@/lib/exercises";
 import { ReportPrintButton } from "@/components/report-print-button";
+import { logReportPrint } from "./actions";
 
 type Count = Record<string, number>;
 type Report = {
@@ -179,7 +180,7 @@ export default async function PlayerReportPage({ params, searchParams }: PagePro
             {[club?.name, player.ranking].filter(Boolean).join(" · ")} · {date(r.period.from)} – {date(r.period.to)}
           </p>
         </div>
-        <ReportPrintButton playerId={id} label={t("pdf")} />
+        <ReportPrintButton log={logReportPrint.bind(null, id)} label={t("pdf")} />
       </div>
 
       <form method="get" className="card flex flex-wrap items-end gap-2 print:hidden">

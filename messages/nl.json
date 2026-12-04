@@ -436,7 +436,8 @@
       "father": "vader",
       "guardian": "voogd",
       "other": "ouder / begeleider"
-    }
+    },
+    "report": "Groepsrapport"
   },
   "flash": {
     "saved": "Bewaard.",
@@ -1113,5 +1114,28 @@
     "forClub": "voor {club}",
     "approve": "Goedkeuren",
     "reject": "Weigeren"
+  },
+  "groupReport": {
+    "title": "Groepsrapport",
+    "given": "Gegeven trainingen",
+    "cancelled": "{n} geannuleerd",
+    "players": "Spelers",
+    "minutes": "Minuten op oefenkaarten",
+    "signals": "Aandachtspunten",
+    "missingRun": "{name} was de laatste {n} trainingen niet aanwezig",
+    "ready": "{name} lijkt klaar voor een hogere groep (veel sterren, goede aanwezigheid)",
+    "tooHard": "Oefening {card} is voor de meesten te moeilijk",
+    "perPlayer": "Aanwezigheid per speler",
+    "player": "Speler",
+    "present": "Aanwezig",
+    "excused": "Verwittigd",
+    "absent": "Afwezig",
+    "injured": "Geblesseerd",
+    "trainings": "Trainingen",
+    "statusCancelled": "geannuleerd",
+    "cards": "{n} kaarten",
+    "noTrainings": "Geen trainingen in deze periode.",
+    "exercises": "Gebruikte oefeningen",
+    "usedTimes": "{n}× gebruikt"
   }
 }
