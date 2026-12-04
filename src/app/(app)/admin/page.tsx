@@ -175,7 +175,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">{t("clubs", { count: count ?? 0 })}</h2>
+        <h2 className="section-title">{t("clubs", { count: count ?? 0 })}</h2>
         <form action="/admin" className="card grid gap-2 sm:grid-cols-4">
           <input
             name="q"

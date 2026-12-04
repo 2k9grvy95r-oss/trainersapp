@@ -117,28 +117,43 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         <Link href="/trainings" className="text-sm text-brand hover:underline">
           ← {t("back")}
         </Link>
-        <h1 className="page-title">
-          {training.training_group?.name} ·{" "}
-          {format.dateTime(new Date(training.date), { weekday: "short", day: "numeric", month: "short" })}
-          {training.start_time ? ` · ${training.start_time.slice(0, 5)}` : ""}
-        </h1>
-        <p className="text-sm text-slate-600">
-          {[
-            te(`status.${training.status}`),
-            training.period ? te(`period.${training.period}`) : null,
-            t("total", { min: total }),
-            training.level ? "★".repeat(training.level) : null,
-            training.age_category ? te(`ageCategory.${training.age_category}`) : null,
-            themeName(training.theme, locale),
-            ...training.equipment.map((e) => te(`equipment.${e}`)),
-            training.series_id ? t("series") : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        {training.lesson_goal && <p className="mt-1 font-medium">{training.lesson_goal}</p>}
-        {training.sub_goal && <p className="text-sm text-slate-600">{training.sub_goal}</p>}
-        <div className="mt-2 flex flex-wrap gap-2">
+        <section className="hero mt-2 flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-white/10 leading-none">
+              <span className="font-mono text-[10px] uppercase text-slate-300">
+                {format.dateTime(new Date(`${training.date}T12:00:00Z`), { weekday: "short" })}
+              </span>
+              <span className="text-xl font-black">{Number(training.date.slice(8, 10))}</span>
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-2xl font-black tracking-tight">{training.training_group?.name}</h1>
+              <p className="label">
+                {format.dateTime(new Date(training.date), { day: "numeric", month: "long" })}
+                {training.start_time ? ` · ${training.start_time.slice(0, 5)}` : ""} · {te(`status.${training.status}`)} ·{" "}
+                {t("total", { min: total })}
+              </p>
+            </div>
+          </div>
+          {training.lesson_goal && <p className="text-lg font-bold leading-snug">{training.lesson_goal}</p>}
+          {training.sub_goal && <p className="text-sm text-slate-300">{training.sub_goal}</p>}
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              training.period ? te(`period.${training.period}`) : null,
+              training.level ? "★".repeat(training.level) : null,
+              training.age_category ? te(`ageCategory.${training.age_category}`) : null,
+              themeName(training.theme, locale),
+              ...training.equipment.map((e) => te(`equipment.${e}`)),
+              training.series_id ? t("series") : null,
+            ]
+              .filter(Boolean)
+              .map((x, i) => (
+                <span key={i} className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-slate-200">
+                  {x}
+                </span>
+              ))}
+          </div>
+        </section>
+        <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/trainings/${id}/live`} className="btn-primary">
             {t("live")}
           </Link>
@@ -236,7 +251,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">{t("blocks")}</h2>
+        <h2 className="section-title">{t("blocks")}</h2>
         {blocks.map((b, bi) => (
           <article key={b.id} id={`block-${b.id}`} className="card flex flex-col gap-3">
             <div className="flex items-start justify-between gap-2">
