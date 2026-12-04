@@ -25,6 +25,8 @@ const must = ({ data, error }) => {
 const admin = await user("admin@e2e.test", "Admin Test");
 const trainer = await user("trainer@e2e.test", "Tina Trainer");
 must(await db.from("profile").update({ is_admin: true }).eq("id", admin).select());
+// Notifications are delivered by this local app, not by the live one.
+await db.from("app_setting").update({ value: process.env.E2E_SITE_URL ?? "http://localhost:3100" }).eq("key", "site_url");
 
 const province = must(await db.from("province").select("id").eq("code", "LIM").single());
 const season = must(await db.from("season").select("id").eq("is_current", true).single());

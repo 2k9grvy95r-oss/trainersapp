@@ -179,7 +179,21 @@
     "calendarStepOutlook": "Outlook: Add calendar → Subscribe from web → paste the link.",
     "calendarReset": "Make a new link (the old one stops working)",
     "guide": "Training guide",
-    "guideText": "Structure, warm-up, periods and variations, from the booklet that comes with the exercise cards."
+    "guideText": "Structure, warm-up, periods and variations, from the booklet that comes with the exercise cards.",
+    "notifications": "Notifications",
+    "notificationsHelp": "Choose per type whether you get a notification on your phone and/or by e-mail. In the app you always see them under the bell.",
+    "pushOn": "Notifications are on for this phone.",
+    "pushOff": "Notifications are off for this phone.",
+    "pushTurnOn": "Turn on",
+    "pushTurnOff": "Turn off",
+    "pushUnsupported": "This browser cannot show notifications. Use Chrome on Android, or Safari on iPhone with the app on your home screen.",
+    "pushIos": "On iPhone: open the app in Safari, tap Share and choose \"Add to Home Screen\". Then open the app from that icon and turn notifications on here.",
+    "pushDenied": "You blocked notifications for this app. Allow them in your browser or phone settings and come back.",
+    "pushFailed": "Turning on failed. Please try again.",
+    "notifyKind": "Type",
+    "notifyPush": "Phone",
+    "notifyEmail": "E-mail",
+    "notifyTest": "Send me a test notification"
   },
   "roles": {
     "admin": "Admin",
@@ -308,7 +322,19 @@
     "errorsHelp": "App errors from the last 60 days, grouped per day. You get a notification for each new error.",
     "noErrors": "No errors reported.",
     "labels": "Label exercises",
-    "labelsText": "Check and approve the proposed level, duration and theme of the exercises."
+    "labelsText": "Check and approve the proposed level, duration and theme of the exercises.",
+    "smtp": "Sending e-mail",
+    "smtpHelp": "The app sends e-mails (notifications) through a mailbox, for example the one of your own website. You find the details at your hosting provider under \"e-mail settings\" (outgoing server, SMTP). The password is stored encrypted and cannot be read back.",
+    "smtpReady": "E-mail is ready and is sent from {from}.",
+    "smtpNone": "No mailbox set yet: notifications only go to the app and phones.",
+    "smtpHost": "Outgoing server (e.g. smtp.yoursite.com)",
+    "smtpPort": "Port (usually 465)",
+    "smtpUser": "User name (usually the e-mail address)",
+    "smtpPassword": "Mailbox password",
+    "smtpFrom": "Sender (e-mail address)",
+    "smtpSite": "App address (e.g. https://trainersapp-eight.vercel.app)",
+    "smtpSave": "Save e-mail settings",
+    "smtpTest": "Test: go to More > Notifications and tap \"Send me a test notification\"."
   },
   "club": {
     "groups": "Groups this season",
@@ -429,7 +455,9 @@
     "nothingCopied": "Nothing to copy: those groups already exist in the new season.",
     "badVideo": "That is not a valid YouTube or Vimeo link.",
     "videoAdded": "Video added.",
-    "linkReset": "New link made. The old one no longer works."
+    "linkReset": "New link made. The old one no longer works.",
+    "testSent": "Test notification sent. You will get it within a minute on your phone and/or by e-mail.",
+    "tooMany": "Too many attempts. Try again later."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -732,7 +760,7 @@
   "notifications": {
     "title": "Notifications",
     "none": "No notifications yet.",
-    "help": "You get a notification here for an absence, a selection, a cancelled training, a consent request or an erasure request. E-mail notifications will follow.",
+    "help": "You get a notification here for an absence, a chat message, a new or cancelled training, a selection, a consent request or an erasure request.",
     "kind": {
       "absence": "{player} is excused from {from} to {to}.",
       "selected": "{player} is selected for {event} on {date}.",
@@ -742,8 +770,25 @@
       "consent_expiring": "The consents for {player} expire in {days} days. Please confirm them again.",
       "app_error": "App error on {path}: {message}",
       "join_request": "{requester} asks access for {player} in {group}.",
-      "join_approved": "Your request for {player} ({group}) was approved."
-    }
+      "join_approved": "Your request for {player} ({group}) was approved.",
+      "chat_message": "{author} in {channel}: {preview}",
+      "training_planned": "New training for {group} on {date} at {time}.",
+      "test": "Test notification: your notifications work."
+    },
+    "kindLabel": {
+      "absence": "Player absence",
+      "chat_message": "New chat message",
+      "training_planned": "New training planned",
+      "training_cancelled": "Training cancelled",
+      "selected": "Selected for a match",
+      "consent_requested": "Consent request (parent)",
+      "join_request": "Request to join a group"
+    },
+    "pushTitle": "Trainersapp",
+    "emailGreeting": "Hello {name},",
+    "emailOpen": "Open in the app",
+    "emailFooter": "You get this e-mail from the trainers app. Choose your notifications: {url}",
+    "settings": "Choose which notifications you get on your phone or by e-mail."
   },
   "analysis": {
     "title": "Analysis and suggestions",

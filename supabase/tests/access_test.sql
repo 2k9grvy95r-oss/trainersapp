@@ -928,4 +928,78 @@ select pg_temp.expect('accepted footwork cards have a level and themes',
 select pg_temp.expect('other proposals still pending',
   (select (count(*) > 0)::int from public.exercise_label_proposal where status = 'pending'), 1);
 
+-- Notifications by push and e-mail (G2)
+reset role;
+delete from public.notification where kind = 'chat_message';
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+insert into public.chat_message (channel_id, author_id, body)
+values (public.group_channel('30000000-0000-0000-0000-000000000001'), '00000000-0000-0000-0000-000000000002', 'Morgen 18u');
+insert into public.chat_message (channel_id, author_id, body)
+values (public.group_channel('30000000-0000-0000-0000-000000000001'), '00000000-0000-0000-0000-000000000002', 'Neem water mee');
+reset role;
+select pg_temp.expect('parent of a minor in the group is told about a chat message, once',
+  (select count(*) from public.notification where kind = 'chat_message' and user_id = '00000000-0000-0000-0000-000000000006'), 1);
+select pg_temp.expect('the author is not told about their own message',
+  (select count(*) from public.notification where kind = 'chat_message' and user_id = '00000000-0000-0000-0000-000000000002'), 0);
+select pg_temp.expect('a trainer of another club is not told',
+  (select count(*) from public.notification where kind = 'chat_message' and user_id = '00000000-0000-0000-0000-000000000003'), 0);
+insert into public.chat_read (channel_id, user_id, last_read_at)
+values (public.group_channel('30000000-0000-0000-0000-000000000001'), '00000000-0000-0000-0000-000000000006', now())
+on conflict (channel_id, user_id) do update set last_read_at = now();
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+insert into public.chat_message (channel_id, author_id, body)
+values (public.group_channel('30000000-0000-0000-0000-000000000001'), '00000000-0000-0000-0000-000000000002', 'Tot morgen');
+reset role;
+select pg_temp.expect('after opening the chat, a new message gives a new notification',
+  (select count(*) from public.notification where kind = 'chat_message' and user_id = '00000000-0000-0000-0000-000000000006'), 2);
+
+insert into public.training (id, group_id, trainer_id, date)
+values ('70000000-0000-0000-0000-0000000000f1', '30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', current_date + 7);
+update public.training set status = 'planned' where id = '70000000-0000-0000-0000-0000000000f1';
+select pg_temp.expect('planning a training tells the parent',
+  (select count(*) from public.notification where kind = 'training_planned' and user_id = '00000000-0000-0000-0000-000000000006'
+     and payload->>'training_id' = '70000000-0000-0000-0000-0000000000f1'), 1);
+
+set role anon;
+do $$ begin
+  perform public.dispatch_context('wrong', gen_random_uuid());
+  raise exception 'FAILED: dispatch with a wrong secret';
+exception when insufficient_privilege then raise notice 'ok: dispatch needs the secret';
+end $$;
+do $$ begin
+  perform public.vault_secret('notify_dispatch_secret');
+  raise exception 'FAILED: anon read a vault secret';
+exception when insufficient_privilege then raise notice 'ok: vault_secret not callable by the app';
+end $$;
+reset role;
+select public.vault_secret('notify_dispatch_secret') as dsecret \gset
+select id as note_id from public.notification where kind = 'training_planned' and user_id = '00000000-0000-0000-0000-000000000006' limit 1 \gset
+set role anon;
+select pg_temp.expect('dispatch context with the secret: e-mail on by default for a planned training',
+  (select ((public.dispatch_context(:'dsecret', :'note_id'))->>'want_email')::boolean::int), 1);
+select public.mark_dispatched(:'dsecret', :'note_id', array['push']);
+select pg_temp.expect('a dispatched notification is not sent twice',
+  (select (public.dispatch_context(:'dsecret', :'note_id') is null)::int), 1);
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+insert into public.notification_pref (user_id, kind, push, email) values ('00000000-0000-0000-0000-000000000006', 'chat_message', false, false);
+do $$ begin
+  insert into public.notification_pref (user_id, kind, push, email) values ('00000000-0000-0000-0000-000000000007', 'chat_message', false, false);
+  raise exception 'FAILED: set someone else''s notification settings';
+exception when insufficient_privilege then raise notice 'ok: only own notification settings';
+end $$;
+select public.save_push_subscription('https://push.example/abc', 'p', 'a', 'test');
+select public.send_test_notification();
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select public.save_push_subscription('https://push.example/abc', 'p2', 'a2', 'test');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('a shared phone moves to whoever registered last',
+  (select count(*) from public.push_subscription where endpoint = 'https://push.example/abc'), 0);
+select pg_temp.expect('test notification for yourself',
+  (select count(*) from public.notification where kind = 'test'), 1);
+reset role;
+
 \echo 'All access tests passed.'

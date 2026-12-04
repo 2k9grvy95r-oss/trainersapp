@@ -179,7 +179,21 @@
     "calendarStepOutlook": "Outlook: Agenda toevoegen → Abonneren via internet → plak de link.",
     "calendarReset": "Nieuwe link maken (de oude werkt dan niet meer)",
     "guide": "Leidraad trainingen",
-    "guideText": "Opbouw, opwarmen, periodes en variaties, volgens het boekje bij de oefenkaarten."
+    "guideText": "Opbouw, opwarmen, periodes en variaties, volgens het boekje bij de oefenkaarten.",
+    "notifications": "Meldingen",
+    "notificationsHelp": "Kies per soort of je een melding op je gsm en/of per e-mail krijgt. In de app zie je ze altijd onder het belletje.",
+    "pushOn": "Meldingen op deze gsm staan aan.",
+    "pushOff": "Meldingen op deze gsm staan uit.",
+    "pushTurnOn": "Aanzetten",
+    "pushTurnOff": "Uitzetten",
+    "pushUnsupported": "Deze browser kan geen meldingen tonen. Gebruik Chrome op Android, of Safari op iPhone met de app op je beginscherm.",
+    "pushIos": "Op een iPhone: open de app in Safari, tik op Delen en kies \"Zet op beginscherm\". Open de app daarna via dat icoon en zet hier de meldingen aan.",
+    "pushDenied": "Je hebt meldingen geweigerd voor deze app. Zet ze aan in de instellingen van je browser of gsm en kom dan terug.",
+    "pushFailed": "Aanzetten lukte niet. Probeer opnieuw.",
+    "notifyKind": "Soort",
+    "notifyPush": "Gsm",
+    "notifyEmail": "E-mail",
+    "notifyTest": "Stuur mij een testmelding"
   },
   "roles": {
     "admin": "Admin",
@@ -308,7 +322,19 @@
     "errorsHelp": "Fouten in de app van de laatste 60 dagen, per dag gegroepeerd. Bij een nieuwe fout krijg je een melding.",
     "noErrors": "Geen fouten gemeld.",
     "labels": "Oefeningen labelen",
-    "labelsText": "Voorstellen voor niveau, duur en thema van de oefeningen nakijken en goedkeuren."
+    "labelsText": "Voorstellen voor niveau, duur en thema van de oefeningen nakijken en goedkeuren.",
+    "smtp": "E-mail versturen",
+    "smtpHelp": "De app verstuurt e-mails (meldingen) via een mailbox, bijvoorbeeld die van je eigen website. De gegevens vind je bij je hostingpartij onder \"e-mail instellingen\" (uitgaande server, SMTP). Het wachtwoord wordt versleuteld bewaard en is nadien niet meer leesbaar.",
+    "smtpReady": "E-mail staat klaar en vertrekt van {from}.",
+    "smtpNone": "Nog geen mailbox ingesteld: meldingen gaan enkel naar de app en de gsm.",
+    "smtpHost": "Uitgaande server (bv. smtp.jouwsite.nl)",
+    "smtpPort": "Poort (meestal 465)",
+    "smtpUser": "Gebruikersnaam (meestal het e-mailadres)",
+    "smtpPassword": "Wachtwoord van de mailbox",
+    "smtpFrom": "Afzender (e-mailadres)",
+    "smtpSite": "Adres van de app (bv. https://trainersapp-eight.vercel.app)",
+    "smtpSave": "Bewaar e-mailinstellingen",
+    "smtpTest": "Testen: ga naar Meer > Meldingen en tik op \"Stuur mij een testmelding\"."
   },
   "club": {
     "groups": "Groepen dit seizoen",
@@ -429,7 +455,9 @@
     "nothingCopied": "Er was niets te kopiëren: die groepen bestaan al in het nieuwe seizoen.",
     "badVideo": "Dat is geen geldige YouTube- of Vimeo-link.",
     "videoAdded": "Video toegevoegd.",
-    "linkReset": "Nieuwe link gemaakt. De oude werkt niet meer."
+    "linkReset": "Nieuwe link gemaakt. De oude werkt niet meer.",
+    "testSent": "Testmelding verstuurd. Je krijgt ze binnen een minuut op je gsm en/of per e-mail.",
+    "tooMany": "Te veel pogingen. Probeer later opnieuw."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -732,7 +760,7 @@
   "notifications": {
     "title": "Meldingen",
     "none": "Nog geen meldingen.",
-    "help": "Je krijgt hier een melding bij een afmelding, een selectie, een afgelaste training, een vraag om toestemming of een aanvraag tot verwijdering. Meldingen per e-mail volgen later.",
+    "help": "Je krijgt hier een melding bij een afmelding, een chatbericht, een nieuwe of afgelaste training, een selectie, een vraag om toestemming of een aanvraag tot verwijdering.",
     "kind": {
       "absence": "{player} is afgemeld van {from} tot {to}.",
       "selected": "{player} is geselecteerd voor {event} op {date}.",
@@ -742,8 +770,25 @@
       "consent_expiring": "De toestemmingen voor {player} vervallen over {days} dagen. Bevestig ze opnieuw.",
       "app_error": "Fout in de app op {path}: {message}",
       "join_request": "{requester} vraagt toegang voor {player} in {group}.",
-      "join_approved": "Je aanvraag voor {player} ({group}) is goedgekeurd."
-    }
+      "join_approved": "Je aanvraag voor {player} ({group}) is goedgekeurd.",
+      "chat_message": "{author} in {channel}: {preview}",
+      "training_planned": "Nieuwe training voor {group} op {date} om {time}.",
+      "test": "Testmelding: je meldingen werken."
+    },
+    "kindLabel": {
+      "absence": "Afmelding van een speler",
+      "chat_message": "Nieuw chatbericht",
+      "training_planned": "Nieuwe training gepland",
+      "training_cancelled": "Training gaat niet door",
+      "selected": "Selectie voor een wedstrijd",
+      "consent_requested": "Vraag om toestemming (ouder)",
+      "join_request": "Aanvraag om bij een groep te komen"
+    },
+    "pushTitle": "Trainersapp",
+    "emailGreeting": "Hallo {name},",
+    "emailOpen": "Openen in de app",
+    "emailFooter": "Je krijgt deze e-mail van de trainersapp. Kies zelf welke meldingen je krijgt: {url}",
+    "settings": "Kies welke meldingen je op je gsm of per e-mail krijgt."
   },
   "analysis": {
     "title": "Analyse en voorstellen",

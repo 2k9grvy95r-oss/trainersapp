@@ -32,6 +32,10 @@ jobs:
         run: supabase db push --db-url "$SUPABASE_DB_URL" --include-all --yes
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - name: Push keys (once)
+        run: scripts/init-push-keys.sh
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       - uses: actions/setup-python@v5
         if: ${{ inputs.import_exercises }}
         with:

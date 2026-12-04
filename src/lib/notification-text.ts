@@ -1,0 +1,98 @@
+// Text and link of a notification, shared by the notifications page and the
+// delivery by push and e-mail (/api/notify).
+
+export type Note = {
+  id: string;
+  kind: string;
+  payload: Record<string, string | number | null>;
+  read_at?: string | null;
+  created_at: string;
+};
+
+export const NOTE_KINDS = [
+  "absence",
+  "selected",
+  "training_cancelled",
+  "training_planned",
+  "chat_message",
+  "erasure_requested",
+  "consent_requested",
+  "consent_expiring",
+  "app_error",
+  "join_request",
+  "join_approved",
+  "test",
+] as const;
+
+// Kinds someone can switch on or off on the Meer page (others always follow the default).
+export const PREF_KINDS = [
+  "absence",
+  "chat_message",
+  "training_planned",
+  "training_cancelled",
+  "selected",
+  "consent_requested",
+  "join_request",
+] as const;
+
+// Same rule as public.default_email in the database.
+export const DEFAULT_EMAIL = new Set([
+  "consent_requested",
+  "consent_expiring",
+  "join_request",
+  "join_approved",
+  "erasure_requested",
+  "selected",
+  "training_cancelled",
+  "training_planned",
+  "app_error",
+]);
+
+export function noteTarget(n: Pick<Note, "kind" | "payload">) {
+  const p = n.payload;
+  switch (n.kind) {
+    case "absence":
+      return `/players/${p.player_id}#absences`;
+    case "selected":
+      return `/matches/${p.event_id}`;
+    case "training_cancelled":
+    case "training_planned":
+      return "/trainings";
+    case "chat_message":
+      return `/chat/${p.channel_id}`;
+    case "join_request":
+      return `/groups/${p.group_id}#requests`;
+    case "join_approved":
+    case "test":
+      return "/";
+    case "app_error":
+      return "/admin#errors";
+    case "erasure_requested":
+      return `/clubs/${p.club_id}`;
+    default:
+      return "/privacy";
+  }
+}
+
+type T = (key: string, values?: Record<string, string | number>) => string;
+
+export function noteText(t: T, date: (v: unknown) => string, n: Pick<Note, "kind" | "payload">) {
+  const p = n.payload;
+  if (!(NOTE_KINDS as readonly string[]).includes(n.kind)) return n.kind;
+  return t(`kind.${n.kind}`, {
+    player: String(p.player ?? ""),
+    from: date(p.from),
+    to: date(p.to),
+    event: String(p.event ?? ""),
+    date: date(p.date),
+    time: String(p.time ?? ""),
+    group: String(p.group ?? ""),
+    requester: String(p.requester ?? ""),
+    author: String(p.author ?? ""),
+    channel: String(p.channel ?? ""),
+    preview: String(p.preview ?? ""),
+    days: Number(p.days_left ?? 0),
+    path: String(p.path ?? "/"),
+    message: String(p.message ?? ""),
+  });
+}
