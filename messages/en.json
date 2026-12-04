@@ -252,7 +252,20 @@
     "removeVideo": "Remove video",
     "videoLink": "Video link",
     "addVideo": "Add video",
-    "videoHelp": "Paste a YouTube or Vimeo link. A video on the base card also shows on its variations."
+    "videoHelp": "Paste a YouTube or Vimeo link. A video on the base card also shows on its variations.",
+    "machineTranslated": "Machine translated, not yet checked",
+    "reviewTitle": "Check translation",
+    "reviewEdit": "Edit translation",
+    "reviewHelp": "Read the translation, correct it where needed and save. The card is then marked as checked for everyone.",
+    "reviewSave": "Save as checked",
+    "field": {
+      "title": "Title",
+      "instruction": "Instruction",
+      "ball_paths_text": "Ball paths",
+      "repeat_from": "Repeat from",
+      "variation_text": "Variation",
+      "remarks": "Remarks"
+    }
   },
   "enums": {
     "cardType": {
@@ -457,7 +470,8 @@
     "videoAdded": "Video added.",
     "linkReset": "New link made. The old one no longer works.",
     "testSent": "Test notification sent. You will get it within a minute on your phone and/or by e-mail.",
-    "tooMany": "Too many attempts. Try again later."
+    "tooMany": "Too many attempts. Try again later.",
+    "translationReviewed": "Thanks! The translation is checked."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",

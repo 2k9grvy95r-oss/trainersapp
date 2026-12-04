@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { drawingUrl } from "@/lib/env";
 import { CardBadge } from "@/components/card-badge";
 import { exerciseLabel, withTranslations, type ExerciseRow } from "@/lib/exercises";
-import { addVideo, rateDifficulty, removeVideo, toggleFavorite } from "./actions";
+import { addVideo, rateDifficulty, removeVideo, reviewTranslation, toggleFavorite } from "./actions";
 import { Flash } from "@/components/flash";
 import { embedUrl } from "@/lib/video";
 
@@ -48,6 +48,18 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         .in("exercise_id", [id, ...(exercise.base_exercise_id ? [exercise.base_exercise_id] : [])]).eq("status", "ready").order("created_at"),
       supabase.rpc("can_edit_exercise", { p_exercise: id }),
     ]);
+  type Translation = { status: string; title: string | null; instruction: string | null; ball_paths_text: string | null; repeat_from: string | null; variation_text: string | null; remarks: string | null };
+  const shared = !(data as { owner_id: string | null }).owner_id;
+  const [{ data: translation }, { data: canReview }] =
+    locale !== "nl" && shared
+      ? await Promise.all([
+          supabase.from("exercise_translation").select("status, title, instruction, ball_paths_text, repeat_from, variation_text, remarks")
+            .eq("exercise_id", id).eq("locale", locale).maybeSingle(),
+          supabase.rpc("can_review_translations"),
+        ])
+      : [{ data: null }, { data: false }];
+  const tr = translation as Translation | null;
+  const dutch = data as Record<string, string | null>;
   const videoList = (videos ?? []) as { id: string; provider: string; provider_video_id: string }[];
 
   // A variant shows the drawing of its base card.
@@ -75,6 +87,9 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
       <Flash msg={msg} />
       {exercise.untranslated && (
         <p className="w-fit rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">{t("notTranslated")}</p>
+      )}
+      {tr?.status === "machine" && (
+        <p className="w-fit rounded bg-sky-100 px-2 py-0.5 text-xs text-sky-900">{t("machineTranslated")}</p>
       )}
 
       <div className="flex flex-wrap gap-2 text-sm">
@@ -203,6 +218,29 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
           <h2 className="font-semibold">{t("remarks")}</h2>
           <p className="whitespace-pre-line">{exercise.remarks}</p>
         </section>
+      )}
+
+      {canReview && (
+        <details id="translation" className="card">
+          <summary className="cursor-pointer font-semibold">
+            {tr?.status === "reviewed" ? t("reviewEdit") : t("reviewTitle")}
+          </summary>
+          <p className="mt-2 text-sm text-slate-600">{t("reviewHelp")}</p>
+          <form action={reviewTranslation} className="mt-3 flex flex-col gap-3">
+            <input type="hidden" name="exercise_id" value={id} />
+            <input type="hidden" name="locale" value={locale} />
+            {(["title", "instruction", "ball_paths_text", "repeat_from", "variation_text", "remarks"] as const)
+              .filter((f) => dutch[f])
+              .map((f) => (
+                <label key={f} className="flex flex-col gap-1 text-sm">
+                  <span className="font-medium">{t(`field.${f}`)}</span>
+                  <span className="text-xs text-slate-500">NL: {dutch[f]}</span>
+                  <textarea name={f} defaultValue={tr?.[f] ?? ""} rows={f === "title" || f === "repeat_from" ? 1 : 3} className="input" />
+                </label>
+              ))}
+            <button className="btn-primary self-start">{t("reviewSave")}</button>
+          </form>
+        </details>
       )}
 
       <section className="card flex flex-col gap-2">

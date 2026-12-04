@@ -252,7 +252,20 @@
     "removeVideo": "Supprimer la vidéo",
     "videoLink": "Lien vers la vidéo",
     "addVideo": "Ajouter une vidéo",
-    "videoHelp": "Collez un lien YouTube ou Vimeo. Une vidéo de la fiche de base est aussi visible pour les variantes."
+    "videoHelp": "Collez un lien YouTube ou Vimeo. Une vidéo de la fiche de base est aussi visible pour les variantes.",
+    "machineTranslated": "Traduit automatiquement, pas encore vérifié",
+    "reviewTitle": "Vérifier la traduction",
+    "reviewEdit": "Modifier la traduction",
+    "reviewHelp": "Relisez la traduction, corrigez si nécessaire et enregistrez. La fiche est alors marquée vérifiée pour tous.",
+    "reviewSave": "Enregistrer comme vérifiée",
+    "field": {
+      "title": "Titre",
+      "instruction": "Consigne",
+      "ball_paths_text": "Trajectoire de balle",
+      "repeat_from": "Répéter à partir de",
+      "variation_text": "Variante",
+      "remarks": "Remarques"
+    }
   },
   "enums": {
     "cardType": {
@@ -457,7 +470,8 @@
     "videoAdded": "Vidéo ajoutée.",
     "linkReset": "Nouveau lien créé. L'ancien ne fonctionne plus.",
     "testSent": "Notification de test envoyée. Vous la recevrez dans la minute sur votre téléphone et/ou par e-mail.",
-    "tooMany": "Trop de tentatives. Réessayez plus tard."
+    "tooMany": "Trop de tentatives. Réessayez plus tard.",
+    "translationReviewed": "Merci ! La traduction est vérifiée."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",

@@ -1002,4 +1002,20 @@ select pg_temp.expect('test notification for yourself',
   (select count(*) from public.notification where kind = 'test'), 1);
 reset role;
 
+-- Translation review (G3)
+select id as shared_ex from public.exercise where owner_id is null limit 1 \gset
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+do $$ begin
+  perform public.review_exercise_translation((select id from public.exercise where owner_id is null limit 1), 'fr', 't', 'i', null, null, null, null);
+  raise exception 'FAILED: parent reviewed a translation';
+exception when insufficient_privilege then raise notice 'ok: parents cannot review translations';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select public.review_exercise_translation(:'shared_ex', 'fr', 'Titre', 'Consigne', null, null, null, null);
+reset role;
+select pg_temp.expect('trainer reviewed a French translation',
+  (select count(*) from public.exercise_translation where exercise_id = :'shared_ex' and locale = 'fr' and status = 'reviewed'
+     and reviewed_by = '00000000-0000-0000-0000-000000000003'), 1);
+
 \echo 'All access tests passed.'

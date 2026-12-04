@@ -252,7 +252,20 @@
     "removeVideo": "Video verwijderen",
     "videoLink": "Link naar video",
     "addVideo": "Video toevoegen",
-    "videoHelp": "Plak een link van YouTube of Vimeo. Een video van de basiskaart is ook zichtbaar bij de variaties."
+    "videoHelp": "Plak een link van YouTube of Vimeo. Een video van de basiskaart is ook zichtbaar bij de variaties.",
+    "machineTranslated": "Automatisch vertaald, nog niet nagekeken",
+    "reviewTitle": "Vertaling nakijken",
+    "reviewEdit": "Vertaling aanpassen",
+    "reviewHelp": "Lees de vertaling na, verbeter waar nodig en bewaar. De kaart krijgt dan het label nagekeken voor iedereen.",
+    "reviewSave": "Bewaren als nagekeken",
+    "field": {
+      "title": "Titel",
+      "instruction": "Uitleg",
+      "ball_paths_text": "Balverloop",
+      "repeat_from": "Herhalen vanaf",
+      "variation_text": "Variatie",
+      "remarks": "Opmerkingen"
+    }
   },
   "enums": {
     "cardType": {
@@ -457,7 +470,8 @@
     "videoAdded": "Video toegevoegd.",
     "linkReset": "Nieuwe link gemaakt. De oude werkt niet meer.",
     "testSent": "Testmelding verstuurd. Je krijgt ze binnen een minuut op je gsm en/of per e-mail.",
-    "tooMany": "Te veel pogingen. Probeer later opnieuw."
+    "tooMany": "Te veel pogingen. Probeer later opnieuw.",
+    "translationReviewed": "Bedankt! De vertaling is nagekeken."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
