@@ -14,3 +14,5 @@ for f in supabase/migrations/*.sql; do
 done
 "$PYTHON" -I scripts/import/import_exercises.py data/oefenkaarten.xlsx --out build/import --database-url "$DATABASE_URL"
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/access_test.sql
+"$PYTHON" -I scripts/translations/sync_translations.py --database-url "$DATABASE_URL"
+psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/translations_test.sql
