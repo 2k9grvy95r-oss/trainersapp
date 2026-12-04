@@ -51,7 +51,7 @@ export async function PlayerGoals({ supabase, playerId, staff }: { supabase: Sup
         )}
       </div>
       {g.note && <p className="text-sm text-slate-600">{g.note}</p>}
-      {g.progress != null && (
+      {g.progress != null && !(staff && g.status === "open") && (
         <p className="text-sm">
           {t("progress")}: <span className="text-amber-500">{"★".repeat(g.progress)}</span>
           <span className="text-slate-300">{"★".repeat(5 - g.progress)}</span>

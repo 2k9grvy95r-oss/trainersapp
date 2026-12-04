@@ -1452,7 +1452,8 @@
     "overview": "Beschikbaarheid spelers",
     "noAnswer": "Geen antwoord",
     "nobody": "Nog niemand antwoordde. Spelers en ouders duiden het aan op hun startscherm.",
-    "overviewHelp": "Spelers die dit seizoen in deze ploeg speelden, plus iedereen die antwoordde. Wie 'Nee' kiest, stuurt de coach een melding."
+    "overviewHelp": "Spelers die dit seizoen in deze ploeg speelden, plus iedereen die antwoordde. Wie 'Nee' kiest, stuurt de coach een melding.",
+    "saveNote": "Bewaar"
   },
   "rankingHistory": {
     "title": "Klassement per seizoen",
@@ -1510,7 +1511,10 @@
     "noOpponents": "De opstellingen van de tegenploeg worden 's nachts uit TabT gehaald, voor wedstrijden binnen 3 weken.",
     "appearances": "{n} keer opgesteld",
     "neverPlayed": "Nog nooit tegen onze spelers gespeeld.",
-    "source": "Spelers die dit seizoen voor de tegenploeg speelden (TabT) en de onderlinge uitslagen."
+    "source": "Uit TabT: wie dit seizoen voor de tegenploeg speelde en de onderlinge uitslagen (ook vorige seizoenen).",
+    "likely": "waarschijnlijk",
+    "recent": "{n} van de laatste 3 speeldagen",
+    "likelyHelp": "De opstelling is pas kort voor de wedstrijd bekend. De app raadt ze uit de vorige speeldagen: wie de laatste 3 speeldagen het vaakst speelde, staat bovenaan en krijgt het label 'waarschijnlijk'."
   },
   "tags": {
     "title": "Partij taggen",

@@ -1452,7 +1452,8 @@
     "overview": "Player availability",
     "noAnswer": "No answer",
     "nobody": "Nobody has answered yet. Players and parents answer on their home screen.",
-    "overviewHelp": "Players who played in this team this season, plus everyone who answered. A 'No' notifies the coach."
+    "overviewHelp": "Players who played in this team this season, plus everyone who answered. A 'No' notifies the coach.",
+    "saveNote": "Save"
   },
   "rankingHistory": {
     "title": "Ranking per season",
@@ -1510,7 +1511,10 @@
     "noOpponents": "The opposing team's line-ups are fetched from TabT at night, for matches within 3 weeks.",
     "appearances": "Played {n} times",
     "neverPlayed": "Never played against our players yet.",
-    "source": "Players who played for the opposing team this season (TabT) and the head-to-head results."
+    "source": "Players who played for the opposing team this season (TabT) and the head-to-head results.",
+    "likely": "likely",
+    "recent": "{n} of the last 3 match days",
+    "likelyHelp": "The line-up is only known just before the match. The app guesses it from earlier match days: whoever played most in the last 3 match days is on top, marked 'likely'."
   },
   "tags": {
     "title": "Tag match",
