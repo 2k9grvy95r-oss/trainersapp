@@ -703,7 +703,8 @@
     "aspect": {
       "physical": "Fysiek",
       "mental": "Mentaal",
-      "behaviour": "Gedrag"
+      "behaviour": "Gedrag",
+      "overall": "Totaal"
     },
     "evaluation": "Evaluatie van de training",
     "evalGood": "Wat ging goed?",
@@ -745,7 +746,14 @@
     "finished": "Training staat op gegeven",
     "noScoreYet": "Geef eerst een score aan de groep of de speler.",
     "clear": "Wissen",
-    "internalNotes": "Interne nota's"
+    "internalNotes": "Interne nota's",
+    "blockTitle": "Hoe ging",
+    "blockHelp": "Tik een score voor de groep. Tik een speler die opviel: 1× = beter, 2× = moeite, 3× = terug.",
+    "better": "beter",
+    "struggled": "moeite",
+    "blockDone": "Klaar",
+    "firstGroup": "Geef eerst een score aan de groep.",
+    "rateBlock": "Beoordeel dit blok"
   },
   "tracking": {
     "absences": "Afmelden",
@@ -817,7 +825,8 @@
       "tactics": "Tactiek",
       "physical": "Fysiek",
       "mental": "Mentaal",
-      "behaviour": "Gedrag"
+      "behaviour": "Gedrag",
+      "overall": "Totaal"
     },
     "notes": "Wat ging goed en werkpunten",
     "noteKind": {
@@ -843,7 +852,10 @@
     "reviewHelp": "Een beoordeling van het hele tornooi per speler, bovenop de sterren per wedstrijd.",
     "reportPlaceholder": "Algemeen verslag",
     "seasonReport": "📊 Seizoensoverzicht",
-    "matchReport": "📄 Matchrapport"
+    "matchReport": "📄 Matchrapport",
+    "overallScore": "Totaalscore",
+    "details": "Details en nota's",
+    "open": "Bekijken"
   },
   "notifications": {
     "title": "Meldingen",

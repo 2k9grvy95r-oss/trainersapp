@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { readVisibility } from "@/lib/visibility";
 import { saveStaffNote } from "@/lib/evaluate";
-import { EVENT_KINDS as KINDS, MATCH_ASPECTS } from "@/lib/matches";
+import { EVENT_KINDS as KINDS, MATCH_ASPECTS, MATCH_RATING_ASPECTS } from "@/lib/matches";
 
 // Interclub and tournament days, the selected players, their matches and the coach's
 // ratings. The database rules decide who may (club manager, club coach, event coach).
@@ -139,7 +139,7 @@ export async function saveMatchRatings(formData: FormData) {
   const { supabase, userId } = await client();
   const id = str(formData, "event_id");
   const matchId = str(formData, "match_id");
-  const rows = MATCH_ASPECTS.map((aspect) => ({
+  const rows = MATCH_RATING_ASPECTS.map((aspect) => ({
     aspect,
     stars: Number(str(formData, `stars_${aspect}`)),
     note: str(formData, `note_${aspect}`) || null,
@@ -205,4 +205,19 @@ export async function deleteMatchNote(formData: FormData) {
   const matchId = str(formData, "match_id");
   const { error } = await supabase.from("match_note").delete().eq("id", str(formData, "note_id"));
   to(`/matches/${id}/m/${matchId}`, error ? "error" : "removed", "#notes");
+}
+
+// One tap on the event page: the overall score of a match (null removes it).
+export async function saveMatchOverall(matchId: string, stars: number | null) {
+  const { supabase, userId } = await client();
+  const { error } =
+    stars && Number.isInteger(stars) && stars >= 1 && stars <= 5
+      ? await supabase
+          .from("match_rating")
+          .upsert(
+            { match_id: matchId, coach_id: userId, aspect: "overall", stars, show_player: true, show_parents: true },
+            { onConflict: "match_id,coach_id,aspect" },
+          )
+      : await supabase.from("match_rating").delete().eq("match_id", matchId).eq("coach_id", userId).eq("aspect", "overall");
+  return { ok: !error };
 }

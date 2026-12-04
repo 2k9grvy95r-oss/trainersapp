@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BlockRating, type RatingData, type RatingLabels } from "@/components/block-rating";
 
 type Block = { id: string; name: string; minutes: number; lines: string[] };
 type Labels = { start: string; pause: string; next: string; prev: string; reset: string; finished: string; blockOf: string; nextBlock: string };
@@ -22,8 +23,22 @@ function signal() {
 
 // Phone timer: one block at a time, counts down, beeps and vibrates at the end of a block
 // and goes on with the next block straight away.
-export function LiveTimer({ blocks, labels }: { blocks: Block[]; labels: Labels }) {
+export function LiveTimer({
+  blocks,
+  labels,
+  rating,
+  ratingLabels,
+}: {
+  blocks: Block[];
+  labels: Labels;
+  rating?: RatingData;
+  ratingLabels?: RatingLabels & { rateBlock: string };
+}) {
   const [state, setState] = useState<State>({ index: 0, left: (blocks[0]?.minutes ?? 0) * 60 });
+  // Block whose rating sheet is open (opens by itself when a block with exercises ends).
+  const [ratingFor, setRatingFor] = useState<number | null>(null);
+  const [ratingBlocks, setRatingBlocks] = useState(rating?.blocks ?? {});
+  const canRate = (i: number) => !!rating && !!blocks[i] && (rating.blocks[blocks[i].id]?.length ?? 0) > 0;
   const [running, setRunning] = useState(false);
   const current = useRef(state);
   const lastTick = useRef(0);
@@ -48,6 +63,7 @@ export function LiveTimer({ blocks, labels }: { blocks: Block[]; labels: Labels 
         return;
       }
       signal();
+      if (rating && (rating.blocks[blocks[s.index].id]?.length ?? 0) > 0) setRatingFor(s.index);
       if (s.index < blocks.length - 1) {
         update({ index: s.index + 1, left: blocks[s.index + 1].minutes * 60 });
       } else {
@@ -56,7 +72,7 @@ export function LiveTimer({ blocks, labels }: { blocks: Block[]; labels: Labels 
       }
     }, 250);
     return () => clearInterval(timer);
-  }, [running, blocks]);
+  }, [running, blocks, rating]);
 
   const go = (i: number) => update({ index: i, left: blocks[i].minutes * 60 });
   const { index, left } = state;
@@ -88,6 +104,25 @@ export function LiveTimer({ blocks, labels }: { blocks: Block[]; labels: Labels 
       <button className="text-sm text-slate-600 underline" onClick={() => go(index)}>
         {labels.reset}
       </button>
+      {canRate(index) && ratingLabels && (
+        <button type="button" className="btn-secondary h-12" onClick={() => setRatingFor(index)}>
+          {ratingLabels.rateBlock}
+        </button>
+      )}
+      {ratingFor !== null && rating && ratingLabels && blocks[ratingFor] && (
+        <BlockRating
+          key={blocks[ratingFor].id}
+          data={rating}
+          exercises={ratingBlocks[blocks[ratingFor].id] ?? []}
+          onChange={(ex, change) => {
+            const bid = blocks[ratingFor].id;
+            setRatingBlocks((rb) => ({ ...rb, [bid]: (rb[bid] ?? []).map((x) => (x.id === ex ? change(x) : x)) }));
+          }}
+          blockName={blocks[ratingFor].name}
+          labels={ratingLabels}
+          onClose={() => setRatingFor(null)}
+        />
+      )}
       {block.lines.length > 0 && (
         <ul className="card flex flex-col gap-1 text-base">
           {block.lines.map((l, i) => (

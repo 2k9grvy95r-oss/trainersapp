@@ -5,6 +5,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { InternalNoteField } from "@/components/visibility-ticks";
+import { MatchQuickScore } from "@/components/match-quick-score";
 import { EVENT_KINDS, MATCH_ASPECTS } from "@/lib/matches";
 import { addMatch, deleteEvent, saveEventReview, setEventPlayers, updateEvent } from "../actions";
 
@@ -52,7 +53,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
     supabase.from("event_player").select("player(id, first_name, last_name, ranking)").eq("event_id", id),
     supabase
       .from("match")
-      .select("id, player_id, opponent_name, opponent_ranking, sets, set_score, serie, won, match_rating(stars)")
+      .select("id, player_id, opponent_name, opponent_ranking, sets, set_score, serie, won, match_rating(stars, aspect, coach_id)")
       .eq("event_id", id)
       .order("tabt_position", { nullsFirst: false })
       .order("created_at"),
@@ -81,6 +82,15 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
   const club = event.club as unknown as { name: string } | null;
   const hidden = <input type="hidden" name="event_id" value={id} />;
   const label = "flex flex-col gap-1 text-sm font-medium";
+  // Which matches may this user rate (coach, or a trainer of the player for TabT interclub)?
+  const rateable = new Set(
+    (
+      await Promise.all(
+        (matches ?? []).map(async (m) => ((await supabase.rpc("can_comment_match", { p_match: m.id })).data ? m.id : null)),
+      )
+    ).filter((x): x is string => !!x),
+  );
+  const te = await getTranslations("evaluate");
   const byPlayer = new Map<string, NonNullable<typeof matches>>();
   for (const m of matches ?? []) byPlayer.set(m.player_id, [...(byPlayer.get(m.player_id) ?? []), m]);
 
@@ -127,19 +137,28 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
                   {p.ranking ? <span className="ml-1 text-xs text-slate-500">{p.ranking}</span> : null}
                   {ms.length > 0 && <span className="ml-2 text-sm text-slate-600">{t("record", { won, lost: ms.length - won })}</span>}
                 </span>
-                <ul className="flex flex-col gap-1 pl-3 text-sm">
+                <ul className="flex flex-col gap-2 text-sm">
                   {ms.map((m) => {
-                    const stars = (m.match_rating ?? []) as { stars: number }[];
+                    const stars = (m.match_rating ?? []) as { stars: number; aspect: string; coach_id: string }[];
                     const avg = stars.length ? stars.reduce((s, r) => s + r.stars, 0) / stars.length : null;
+                    const mine = stars.find((r) => r.aspect === "overall" && r.coach_id === user!.id)?.stars ?? null;
                     return (
-                      <li key={m.id}>
-                        <Link href={`/matches/${id}/m/${m.id}`} className="text-brand hover:underline">
-                          {m.won == null ? "·" : m.won ? "✅" : "❌"} {t("vs")} {m.opponent_name || t("unknownOpponent")}
-                          {m.opponent_ranking ? ` (${m.opponent_ranking})` : ""}
-                        </Link>
-                        {m.sets?.length ? <span className="ml-1 text-slate-500">{m.sets.join(" ")}</span> : m.set_score ? <span className="ml-1 text-slate-500">{m.set_score}</span> : null}
-                        {m.serie ? <span className="ml-1 text-xs text-slate-400">{m.serie}</span> : null}
-                        {avg != null && <span className="ml-1 text-amber-600">★ {avg.toFixed(1)}</span>}
+                      <li key={m.id} className="flex flex-col gap-1.5 rounded-2xl border border-slate-100 p-2">
+                        <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                          <span>
+                            {m.won == null ? "·" : m.won ? "✅" : "❌"} {t("vs")} {m.opponent_name || t("unknownOpponent")}
+                            {m.opponent_ranking ? ` (${m.opponent_ranking})` : ""}
+                            {m.sets?.length ? <span className="ml-1 text-slate-500">{m.sets.join(" ")}</span> : m.set_score ? <span className="ml-1 text-slate-500">{m.set_score}</span> : null}
+                            {m.serie ? <span className="ml-1 text-xs text-slate-400">{m.serie}</span> : null}
+                            {avg != null && <span className="ml-1 text-amber-600">★ {avg.toFixed(1)}</span>}
+                          </span>
+                          <Link href={`/matches/${id}/m/${m.id}`} className="text-sm font-semibold text-brand hover:underline">
+                            {rateable.has(m.id) ? t("details") : t("open")} →
+                          </Link>
+                        </span>
+                        {rateable.has(m.id) && (
+                          <MatchQuickScore matchId={m.id} value={mine} label={t("overallScore")} savedText={te("savedAuto")} errorText={te("saveError")} />
+                        )}
                       </li>
                     );
                   })}

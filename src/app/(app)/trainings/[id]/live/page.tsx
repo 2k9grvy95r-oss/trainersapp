@@ -3,14 +3,15 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { LiveTimer } from "@/components/live-timer";
-import { loadTraining } from "@/lib/trainings";
+import { groupPlayers, loadTraining } from "@/lib/trainings";
+import type { RatingData } from "@/components/block-rating";
 
 // Giving the training on the phone: a timer per block with the exercises of that block.
 export default async function LiveTrainingPage({ params }: PageProps<"/trainings/[id]/live">) {
   const { id } = await params;
   const t = await getTranslations("trainings");
   const locale = await getLocale();
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
   const loaded = await loadTraining(supabase, id, locale);
   if (!loaded) notFound();
   const { training, blocks } = loaded;
@@ -26,6 +27,46 @@ export default async function LiveTrainingPage({ params }: PageProps<"/trainings
       ),
     ],
   }));
+  // Rating per block, for whoever may edit the training (not for sparring partners).
+  const { data: canEdit } = await supabase.rpc("can_edit_training", { p_training: id });
+  let rating: RatingData | undefined;
+  if (canEdit) {
+    const players = await groupPlayers(supabase, training.group_id);
+    const ids = players.map((p) => p.id);
+    const exIds = blocks.flatMap((b) => b.exercises.filter((e) => e.exercise || e.free_text).map((e) => e.id));
+    const none = ["00000000-0000-0000-0000-000000000000"];
+    const [{ data: attendance }, { data: absences }, { data: group }, { data: own }] = await Promise.all([
+      supabase.from("attendance").select("player_id, status").eq("training_id", id),
+      supabase.from("absence").select("player_id").in("player_id", ids.length ? ids : none).lte("from_date", training.date).gte("to_date", training.date),
+      supabase.from("exercise_rating").select("training_exercise_id, stars").eq("trainer_id", user!.id).in("training_exercise_id", exIds.length ? exIds : none),
+      supabase.from("player_exercise_rating").select("training_exercise_id, player_id, stars").eq("from_group", false).in("training_exercise_id", exIds.length ? exIds : none),
+    ]);
+    const att = new Map((attendance ?? []).map((a) => [a.player_id as string, a.status as string]));
+    const away = new Set((absences ?? []).map((a) => a.player_id as string));
+    const groupStars = new Map((group ?? []).map((g) => [g.training_exercise_id as string, g.stars as number | null]));
+    rating = {
+      trainingId: id,
+      // Not filled in yet = there, unless the player reported an absence.
+      players: players
+        .filter((p) => (att.has(p.id) ? ["present", "late"].includes(att.get(p.id)!) : !away.has(p.id)))
+        .map((p) => ({ id: p.id, name: `${p.first_name} ${p.last_name.slice(0, 1)}.` })),
+      blocks: Object.fromEntries(
+        blocks.map((b) => [
+          b.id,
+          b.exercises
+            .filter((e) => e.exercise || e.free_text)
+            .map((e) => ({
+              id: e.id,
+              label: e.label,
+              title: e.exercise?.title ?? "",
+              stars: groupStars.get(e.id) ?? null,
+              own: Object.fromEntries((own ?? []).filter((r) => r.training_exercise_id === e.id).map((r) => [r.player_id as string, r.stars as number])),
+            })),
+        ]),
+      ),
+    };
+  }
+  const te = await getTranslations("evaluate");
   // next-intl placeholders are filled in on the client.
   const raw = (key: string) => t.raw(key) as string;
 
@@ -46,6 +87,19 @@ export default async function LiveTrainingPage({ params }: PageProps<"/trainings
           finished: t("finished"),
           blockOf: raw("blockOf"),
           nextBlock: raw("nextBlock"),
+        }}
+        rating={rating}
+        ratingLabels={{
+          title: te("blockTitle"),
+          groupScore: te("groupScore"),
+          help: te("blockHelp"),
+          better: te("better"),
+          struggled: te("struggled"),
+          done: te("blockDone"),
+          saved: te("savedAuto"),
+          offline: te("savedOffline"),
+          firstGroup: te("firstGroup"),
+          rateBlock: te("rateBlock"),
         }}
       />
     </div>
