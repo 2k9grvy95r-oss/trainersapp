@@ -15,6 +15,22 @@ export async function saveTabtCredentials(formData: FormData) {
   redirect(`/admin?msg=${error ? (error.code === "42501" ? "notAllowed" : "error") : "saved"}`);
 }
 
+export async function saveSmtpSettings(formData: FormData) {
+  const supabase = await createClient();
+  const get = (k: string) => String(formData.get(k) ?? "").trim();
+  const port = Number(get("port")) || 465;
+  const { error } = await supabase.rpc("set_smtp_settings", {
+    p_host: get("host"),
+    p_port: port,
+    p_user: get("user"),
+    p_from: get("from") || get("user"),
+    p_password: String(formData.get("password") ?? ""),
+    p_site_url: get("site_url") || null,
+  });
+  revalidatePath("/admin");
+  redirect(`/admin?msg=${error ? (error.code === "42501" ? "notAllowed" : "error") : "saved"}#mail`);
+}
+
 export async function clearTabtCredentials() {
   const supabase = await createClient();
   const { error } = await supabase.rpc("clear_tabt_credentials");

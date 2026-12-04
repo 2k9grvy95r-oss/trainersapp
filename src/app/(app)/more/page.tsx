@@ -6,6 +6,9 @@ import { resetCalendarLink, setPassword, updateName } from "@/app/actions";
 import { siteUrl } from "@/lib/site";
 import { Flash } from "@/components/flash";
 import { LocalePicker } from "@/components/locale-picker";
+import { PushToggle } from "@/components/push-toggle";
+import { DEFAULT_EMAIL, PREF_KINDS } from "@/lib/notification-text";
+import { saveNotificationPrefs, sendTestNotification } from "./notification-actions";
 
 export default async function MorePage({ searchParams }: PageProps<"/more">) {
   const { msg } = await searchParams;
@@ -20,6 +23,12 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
   const hasRegions = (regions?.length ?? 0) > 0;
   const { data: calToken } = await supabase.rpc("my_calendar_token");
   const calUrl = calToken ? `${await siteUrl()}/cal/${calToken}.ics` : null;
+  const [{ data: vapidKey }, { data: prefRows }] = await Promise.all([
+    supabase.rpc("vapid_public_key"),
+    supabase.from("notification_pref").select("kind, push, email"),
+  ]);
+  const prefs = new Map(((prefRows ?? []) as { kind: string; push: boolean; email: boolean }[]).map((p) => [p.kind, p]));
+  const tn = await getTranslations("notifications");
 
   return (
     <div className="flex flex-col gap-4">
@@ -108,6 +117,55 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
           <p className="text-xs text-slate-500">{t("myPlayersHelp")}</p>
         </section>
       )}
+
+      <section id="notifications" className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("notifications")}</h2>
+        <p className="text-sm text-slate-600">{t("notificationsHelp")}</p>
+        <PushToggle
+          vapidKey={(vapidKey as string | null) ?? null}
+          labels={{
+            on: t("pushOn"),
+            off: t("pushOff"),
+            turnOn: t("pushTurnOn"),
+            turnOff: t("pushTurnOff"),
+            unsupported: t("pushUnsupported"),
+            ios: t("pushIos"),
+            denied: t("pushDenied"),
+            failed: t("pushFailed"),
+          }}
+        />
+        <form action={saveNotificationPrefs} className="flex flex-col gap-2">
+          <table className="text-sm">
+            <thead>
+              <tr className="text-left text-xs text-slate-500">
+                <th className="py-1 font-normal">{t("notifyKind")}</th>
+                <th className="w-16 py-1 text-center font-normal">{t("notifyPush")}</th>
+                <th className="w-16 py-1 text-center font-normal">{t("notifyEmail")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PREF_KINDS.map((kind) => {
+                const p = prefs.get(kind);
+                return (
+                  <tr key={kind} className="border-t border-slate-100">
+                    <td className="py-1.5">{tn(`kindLabel.${kind}`)}</td>
+                    <td className="text-center">
+                      <input type="checkbox" name={`push_${kind}`} defaultChecked={p ? p.push : true} aria-label={`${tn(`kindLabel.${kind}`)}: ${t("notifyPush")}`} className="h-5 w-5" />
+                    </td>
+                    <td className="text-center">
+                      <input type="checkbox" name={`email_${kind}`} defaultChecked={p ? p.email : DEFAULT_EMAIL.has(kind)} aria-label={`${tn(`kindLabel.${kind}`)}: ${t("notifyEmail")}`} className="h-5 w-5" />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <button className="btn-secondary self-start">{t("save")}</button>
+        </form>
+        <form action={sendTestNotification}>
+          <button className="text-sm text-brand hover:underline">{t("notifyTest")}</button>
+        </form>
+      </section>
 
       <Link href="/guide" className="card block hover:border-brand">
         <h2 className="font-semibold">📘 {t("guide")}</h2>

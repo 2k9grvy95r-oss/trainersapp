@@ -179,7 +179,21 @@
     "calendarStepOutlook": "Outlook : Ajouter un calendrier → S’abonner à partir du web → collez le lien.",
     "calendarReset": "Créer un nouveau lien (l’ancien ne fonctionnera plus)",
     "guide": "Guide d'entraînement",
-    "guideText": "Structure, échauffement, périodes et variantes, d'après le livret des fiches d'exercices."
+    "guideText": "Structure, échauffement, périodes et variantes, d'après le livret des fiches d'exercices.",
+    "notifications": "Notifications",
+    "notificationsHelp": "Choisissez par type si vous recevez une notification sur votre téléphone et/ou par e-mail. Dans l'app, vous les voyez toujours sous la cloche.",
+    "pushOn": "Les notifications sont activées sur ce téléphone.",
+    "pushOff": "Les notifications sont désactivées sur ce téléphone.",
+    "pushTurnOn": "Activer",
+    "pushTurnOff": "Désactiver",
+    "pushUnsupported": "Ce navigateur ne peut pas afficher de notifications. Utilisez Chrome sur Android, ou Safari sur iPhone avec l'app sur l'écran d'accueil.",
+    "pushIos": "Sur iPhone : ouvrez l'app dans Safari, touchez Partager puis « Sur l'écran d'accueil ». Ouvrez ensuite l'app via cette icône et activez ici les notifications.",
+    "pushDenied": "Vous avez refusé les notifications pour cette app. Activez-les dans les réglages du navigateur ou du téléphone, puis revenez.",
+    "pushFailed": "L'activation n'a pas fonctionné. Réessayez.",
+    "notifyKind": "Type",
+    "notifyPush": "Téléphone",
+    "notifyEmail": "E-mail",
+    "notifyTest": "M'envoyer une notification de test"
   },
   "roles": {
     "admin": "Admin",
@@ -238,7 +252,20 @@
     "removeVideo": "Supprimer la vidéo",
     "videoLink": "Lien vers la vidéo",
     "addVideo": "Ajouter une vidéo",
-    "videoHelp": "Collez un lien YouTube ou Vimeo. Une vidéo de la fiche de base est aussi visible pour les variantes."
+    "videoHelp": "Collez un lien YouTube ou Vimeo. Une vidéo de la fiche de base est aussi visible pour les variantes.",
+    "machineTranslated": "Traduit automatiquement, pas encore vérifié",
+    "reviewTitle": "Vérifier la traduction",
+    "reviewEdit": "Modifier la traduction",
+    "reviewHelp": "Relisez la traduction, corrigez si nécessaire et enregistrez. La fiche est alors marquée vérifiée pour tous.",
+    "reviewSave": "Enregistrer comme vérifiée",
+    "field": {
+      "title": "Titre",
+      "instruction": "Consigne",
+      "ball_paths_text": "Trajectoire de balle",
+      "repeat_from": "Répéter à partir de",
+      "variation_text": "Variante",
+      "remarks": "Remarques"
+    }
   },
   "enums": {
     "cardType": {
@@ -308,7 +335,19 @@
     "errorsHelp": "Erreurs de l'app des 60 derniers jours, groupées par jour. Vous recevez une notification pour chaque nouvelle erreur.",
     "noErrors": "Aucune erreur signalée.",
     "labels": "Étiqueter les exercices",
-    "labelsText": "Vérifier et approuver les propositions de niveau, durée et thème des exercices."
+    "labelsText": "Vérifier et approuver les propositions de niveau, durée et thème des exercices.",
+    "smtp": "Envoi des e-mails",
+    "smtpHelp": "L'app envoie les e-mails (notifications) via une boîte mail, par exemple celle de votre site web. Vous trouvez les données chez votre hébergeur sous « paramètres e-mail » (serveur sortant, SMTP). Le mot de passe est stocké chiffré et n'est plus lisible ensuite.",
+    "smtpReady": "L'e-mail est prêt et part de {from}.",
+    "smtpNone": "Pas encore de boîte mail : les notifications vont uniquement vers l'app et le téléphone.",
+    "smtpHost": "Serveur sortant (p.ex. smtp.monsite.be)",
+    "smtpPort": "Port (souvent 465)",
+    "smtpUser": "Nom d'utilisateur (souvent l'adresse e-mail)",
+    "smtpPassword": "Mot de passe de la boîte mail",
+    "smtpFrom": "Expéditeur (adresse e-mail)",
+    "smtpSite": "Adresse de l'app (p.ex. https://trainersapp-eight.vercel.app)",
+    "smtpSave": "Enregistrer les paramètres e-mail",
+    "smtpTest": "Tester : allez dans Plus > Notifications et touchez « M'envoyer une notification de test »."
   },
   "club": {
     "groups": "Groupes de la saison",
@@ -429,7 +468,10 @@
     "nothingCopied": "Rien à copier : ces groupes existent déjà dans la nouvelle saison.",
     "badVideo": "Ce n'est pas un lien YouTube ou Vimeo valide.",
     "videoAdded": "Vidéo ajoutée.",
-    "linkReset": "Nouveau lien créé. L'ancien ne fonctionne plus."
+    "linkReset": "Nouveau lien créé. L'ancien ne fonctionne plus.",
+    "testSent": "Notification de test envoyée. Vous la recevrez dans la minute sur votre téléphone et/ou par e-mail.",
+    "tooMany": "Trop de tentatives. Réessayez plus tard.",
+    "translationReviewed": "Merci ! La traduction est vérifiée."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -732,7 +774,7 @@
   "notifications": {
     "title": "Notifications",
     "none": "Pas encore de notifications.",
-    "help": "Vous recevez ici une notification en cas d’absence, de sélection, d’entraînement annulé, de demande d’accord ou de demande de suppression. Les notifications par e-mail suivront.",
+    "help": "Vous recevez ici une notification en cas d'absence, de message, d'entraînement nouveau ou annulé, de sélection, de demande de consentement ou de demande de suppression.",
     "kind": {
       "absence": "{player} est excusé(e) du {from} au {to}.",
       "selected": "{player} est sélectionné(e) pour {event} le {date}.",
@@ -742,8 +784,25 @@
       "consent_expiring": "Les accords pour {player} expirent dans {days} jours. Confirmez-les à nouveau.",
       "app_error": "Erreur dans l'app sur {path} : {message}",
       "join_request": "{requester} demande l'accès pour {player} dans {group}.",
-      "join_approved": "Votre demande pour {player} ({group}) est approuvée."
-    }
+      "join_approved": "Votre demande pour {player} ({group}) est approuvée.",
+      "chat_message": "{author} dans {channel} : {preview}",
+      "training_planned": "Nouvel entraînement pour {group} le {date} à {time}.",
+      "test": "Notification de test : vos notifications fonctionnent."
+    },
+    "kindLabel": {
+      "absence": "Absence d'un joueur",
+      "chat_message": "Nouveau message",
+      "training_planned": "Nouvel entraînement planifié",
+      "training_cancelled": "Entraînement annulé",
+      "selected": "Sélection pour un match",
+      "consent_requested": "Demande de consentement (parent)",
+      "join_request": "Demande pour rejoindre un groupe"
+    },
+    "pushTitle": "Trainersapp",
+    "emailGreeting": "Bonjour {name},",
+    "emailOpen": "Ouvrir dans l'app",
+    "emailFooter": "Vous recevez cet e-mail de l'app des entraîneurs. Choisissez vos notifications : {url}",
+    "settings": "Choisissez quelles notifications vous recevez sur votre téléphone ou par e-mail."
   },
   "analysis": {
     "title": "Analyse et propositions",

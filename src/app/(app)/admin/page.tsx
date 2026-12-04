@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { createClub } from "../clubs/actions";
-import { clearTabtCredentials, createSeason, saveTabtCredentials, setCurrentSeason } from "./actions";
+import { clearTabtCredentials, createSeason, saveSmtpSettings, saveTabtCredentials, setCurrentSeason } from "./actions";
 
 type Province = { id: string; name: string; wing: { code: string } | null };
 type Club = { id: string; name: string; city: string | null; tabt_code: string | null; province_id: string; active: boolean };
@@ -43,11 +43,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       }
       return query;
     })(),
-    supabase.from("app_setting").select("key, value").in("key", ["tabt_account", "tabt_password_set_at"]),
+    supabase.from("app_setting").select("key, value").in("key", ["tabt_account", "tabt_password_set_at", "smtp_host", "smtp_port", "smtp_user", "smtp_from", "smtp_password_set_at", "site_url"]),
   ]);
   const setting = (key: string) => settings?.find((s) => s.key === key)?.value ?? null;
   const tabtAccount = setting("tabt_account");
   const tabtPasswordSet = !!setting("tabt_password_set_at");
+  const smtpPasswordSet = !!setting("smtp_password_set_at");
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
   const link = (p: number) => {
     const params = new URLSearchParams();
@@ -120,6 +121,29 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             <button className="text-sm text-red-700 hover:underline">{t("tabtClear")}</button>
           </form>
         )}
+      </section>
+
+      <section id="mail" className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{t("smtp")}</h2>
+        <p className="text-sm text-slate-600">{t("smtpHelp")}</p>
+        <p className="text-sm">{setting("smtp_host") && smtpPasswordSet ? t("smtpReady", { from: setting("smtp_from") ?? setting("smtp_user") ?? "" }) : t("smtpNone")}</p>
+        <form action={saveSmtpSettings} className="grid gap-2 sm:grid-cols-2">
+          <input name="host" required defaultValue={setting("smtp_host") ?? ""} placeholder={t("smtpHost")} aria-label={t("smtpHost")} autoComplete="off" className="input" />
+          <input name="port" type="number" required defaultValue={setting("smtp_port") ?? "465"} placeholder={t("smtpPort")} aria-label={t("smtpPort")} className="input" />
+          <input name="user" required defaultValue={setting("smtp_user") ?? ""} placeholder={t("smtpUser")} aria-label={t("smtpUser")} autoComplete="off" className="input" />
+          <input
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            placeholder={smtpPasswordSet ? t("tabtPasswordKeep") : t("smtpPassword")}
+            aria-label={t("smtpPassword")}
+            className="input"
+          />
+          <input name="from" type="email" defaultValue={setting("smtp_from") ?? ""} placeholder={t("smtpFrom")} aria-label={t("smtpFrom")} className="input" />
+          <input name="site_url" type="url" defaultValue={setting("site_url") ?? ""} placeholder={t("smtpSite")} aria-label={t("smtpSite")} className="input" />
+          <button className="btn-primary sm:col-span-2">{t("smtpSave")}</button>
+        </form>
+        <p className="text-xs text-slate-500">{t("smtpTest")}</p>
       </section>
 
       <section id="seasons" className="card flex flex-col gap-3">

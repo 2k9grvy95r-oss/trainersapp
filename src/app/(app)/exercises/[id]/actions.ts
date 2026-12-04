@@ -66,3 +66,23 @@ export async function removeVideo(formData: FormData) {
   await supabase.from("exercise_video").delete().eq("id", String(formData.get("id")));
   revalidatePath(`/exercises/${exerciseId}`);
 }
+
+// G3: a trainer checks (and corrects) the machine translation of a shared card.
+export async function reviewTranslation(formData: FormData) {
+  const id = String(formData.get("exercise_id"));
+  const locale = String(formData.get("locale"));
+  const get = (k: string) => String(formData.get(k) ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("review_exercise_translation", {
+    p_exercise: id,
+    p_locale: locale,
+    p_title: get("title"),
+    p_instruction: get("instruction"),
+    p_ball_paths_text: get("ball_paths_text"),
+    p_repeat_from: get("repeat_from"),
+    p_variation_text: get("variation_text"),
+    p_remarks: get("remarks"),
+  });
+  revalidatePath(`/exercises/${id}`);
+  redirect(`/exercises/${id}?msg=${error ? (error.code === "42501" ? "notAllowed" : "error") : "translationReviewed"}`);
+}

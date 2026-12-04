@@ -1,0 +1,37 @@
+name: Oefeningen vertalen
+
+# Translates the shared exercise cards to French and English with Claude (once; later
+# runs only translate new cards). Needs the repository secret ANTHROPIC_API_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Proef: maximaal zoveel kaarten per taal (leeg = alles)"
+        required: false
+        default: ""
+      batch:
+        description: "Resultaten ophalen van een eerdere batch (msgbatch_...)"
+        required: false
+        default: ""
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/translate/requirements.txt
+      - name: Translate
+        run: |
+          args=()
+          [ -n "$LIMIT" ] && args+=(--limit "$LIMIT")
+          [ -n "$BATCH" ] && args+=(--batch "$BATCH")
+          python -I scripts/translate/translate_exercises.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          LIMIT: ${{ inputs.limit }}
+          BATCH: ${{ inputs.batch }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
