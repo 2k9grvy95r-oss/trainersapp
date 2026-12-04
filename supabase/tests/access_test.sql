@@ -1064,4 +1064,48 @@ reset role;
 select pg_temp.expect('printing a report is logged',
   (select count(*) from public.audit_log where action = 'PRINT_REPORT'), 1);
 
+-- "Ik ben clubverantwoordelijke" (club manager requests)
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('a member asks to be club manager',
+  (select (public.request_club_manager('10000000-0000-0000-0000-000000000001', 'Ik ben de secretaris') = 'requested')::int), 1);
+select pg_temp.expect('asking twice is not a new request',
+  (select (public.request_club_manager('10000000-0000-0000-0000-000000000001') = 'already_requested')::int), 1);
+reset role;
+select id as cm_req from public.club_manager_request where user_id = '00000000-0000-0000-0000-000000000007' \gset
+select pg_temp.expect('admins are told about the request',
+  (select count(*) from public.notification where kind = 'club_manager_request' and user_id = '00000000-0000-0000-0000-00000000000a'), 1);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+do $$ begin
+  perform public.decide_club_manager_request((select id from public.club_manager_request limit 1), true);
+  raise exception 'FAILED: a trainer approved a club manager';
+exception when insufficient_privilege then raise notice 'ok: trainers cannot approve club managers';
+end $$;
+select pg_temp.expect('trainer does not see the request',
+  (select count(*) from public.club_manager_request), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+do $$ begin
+  perform public.decide_club_manager_request((select id from public.club_manager_request limit 1), true);
+  raise exception 'FAILED: a club manager approved a club manager';
+exception when insufficient_privilege then raise notice 'ok: club managers cannot approve club managers';
+end $$;
+reset role;
+select pg_temp.expect('the TD of another wing cannot approve',
+  (select count(*) from public.role_assignment ra
+     join public.club c on c.id = '10000000-0000-0000-0000-000000000001'
+     join public.province pr on pr.id = c.province_id
+   where ra.role = 'technical_director' and ra.wing_id <> pr.wing_id and ra.user_id = '00000000-0000-0000-0000-000000000005'), 1);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.expect('... and does not see it', (select count(*) from public.club_manager_request), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.decide_club_manager_request(:'cm_req', true);
+reset role;
+select pg_temp.expect('approved: the person is club manager',
+  (select count(*) from public.role_assignment where user_id = '00000000-0000-0000-0000-000000000007'
+     and club_id = '10000000-0000-0000-0000-000000000001' and role = 'club_manager'), 1);
+select pg_temp.expect('the requester is told',
+  (select count(*) from public.notification where kind = 'club_manager_approved' and user_id = '00000000-0000-0000-0000-000000000007'), 1);
+
 \echo 'All access tests passed.'

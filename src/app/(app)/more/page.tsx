@@ -21,6 +21,7 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
   const managedClubs = contexts.filter((c) => c.role === "club_manager" && c.scope_id);
   const { data: regions } = await supabase.rpc("my_regions");
   const hasRegions = (regions?.length ?? 0) > 0;
+  const { data: approver } = await supabase.rpc("is_club_manager_approver");
   const { data: calToken } = await supabase.rpc("my_calendar_token");
   const calUrl = calToken ? `${await siteUrl()}/cal/${calToken}.ics` : null;
   const [{ data: vapidKey }, { data: prefRows }] = await Promise.all([
@@ -73,7 +74,7 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
         </form>
       </section>
 
-      {(isAdmin || managedClubs.length > 0 || hasRegions) && (
+      {(isAdmin || managedClubs.length > 0 || hasRegions || approver) && (
         <section className="card flex flex-col gap-2">
           <h2 className="font-semibold">{t("management")}</h2>
           <ul className="flex flex-col gap-1">
@@ -81,6 +82,13 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
               <li>
                 <Link href="/admin" className="text-brand hover:underline">
                   {t("allClubs")}
+                </Link>
+              </li>
+            )}
+            {approver && (
+              <li>
+                <Link href="/club-requests" className="text-brand hover:underline">
+                  {t("clubRequests")}
                 </Link>
               </li>
             )}
@@ -166,6 +174,11 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
           <button className="text-sm text-brand hover:underline">{t("notifyTest")}</button>
         </form>
       </section>
+
+      <Link href="/club-request" className="card block hover:border-brand">
+        <h2 className="font-semibold">{t("clubRequest")}</h2>
+        <p className="text-sm text-slate-600">{t("clubRequestText")}</p>
+      </Link>
 
       <Link href="/guide" className="card block hover:border-brand">
         <h2 className="font-semibold">📘 {t("guide")}</h2>

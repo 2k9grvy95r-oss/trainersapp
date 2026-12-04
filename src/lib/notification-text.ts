@@ -22,6 +22,9 @@ export const NOTE_KINDS = [
   "join_request",
   "join_approved",
   "test",
+  "club_manager_request",
+  "club_manager_approved",
+  "club_manager_rejected",
 ] as const;
 
 // Kinds someone can switch on or off on the Meer page (others always follow the default).
@@ -46,6 +49,9 @@ export const DEFAULT_EMAIL = new Set([
   "training_cancelled",
   "training_planned",
   "app_error",
+  "club_manager_request",
+  "club_manager_approved",
+  "club_manager_rejected",
 ]);
 
 export function noteTarget(n: Pick<Note, "kind" | "payload">) {
@@ -65,6 +71,12 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
     case "join_approved":
     case "test":
       return "/";
+    case "club_manager_request":
+      return "/club-requests";
+    case "club_manager_approved":
+      return `/clubs/${p.club_id}`;
+    case "club_manager_rejected":
+      return "/club-request";
     case "app_error":
       return "/admin#errors";
     case "erasure_requested":
@@ -87,6 +99,7 @@ export function noteText(t: T, date: (v: unknown) => string, n: Pick<Note, "kind
     date: date(p.date),
     time: String(p.time ?? ""),
     group: String(p.group ?? ""),
+    club: String(p.club ?? ""),
     requester: String(p.requester ?? ""),
     author: String(p.author ?? ""),
     channel: String(p.channel ?? ""),
