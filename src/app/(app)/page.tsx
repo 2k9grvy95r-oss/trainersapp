@@ -154,6 +154,9 @@ export default async function HomePage() {
       ) : (
         <div className="card">
           <p>{t("noRoles")}</p>
+          <Link href="/club-request" className="mt-2 inline-block text-sm text-brand hover:underline">
+            {t("clubRequest")}
+          </Link>
         </div>
       )}
       {current && <Today supabase={supabase} userId={user!.id} ctx={current} />}
