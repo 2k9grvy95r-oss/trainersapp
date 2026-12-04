@@ -47,6 +47,7 @@ export async function AvailabilityCard({ supabase, playerId }: { supabase: Supab
         <input type="hidden" name="event_id" value={r.event_id} />
         <input type="hidden" name="player_id" value={playerId} />
         <input type="hidden" name="back" value="/#availability" />
+        <input type="hidden" name="note" value={r.note ?? ""} />
         <div className="grid grid-cols-3 gap-2">
           {STATUS.map((s) => (
             <button
@@ -60,8 +61,17 @@ export async function AvailabilityCard({ supabase, playerId }: { supabase: Supab
             </button>
           ))}
         </div>
-        <input name="note" defaultValue={r.note ?? ""} maxLength={300} placeholder={t("notePlaceholder")} aria-label={t("note")} className="input text-sm" />
       </form>
+      {r.status && (
+        <form action={setAvailability} className="flex gap-2">
+          <input type="hidden" name="event_id" value={r.event_id} />
+          <input type="hidden" name="player_id" value={playerId} />
+          <input type="hidden" name="back" value="/#availability" />
+          <input type="hidden" name="status" value={r.status} />
+          <input name="note" defaultValue={r.note ?? ""} maxLength={300} placeholder={t("notePlaceholder")} aria-label={t("note")} className="input flex-1 text-sm" />
+          <button className="btn-secondary text-sm">{t("saveNote")}</button>
+        </form>
+      )}
     </li>
   );
 
