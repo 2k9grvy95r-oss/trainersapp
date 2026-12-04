@@ -1478,4 +1478,20 @@ select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
 select pg_temp.expect('trainer of another club gets no trainer list',
   (select count(*) from public.group_trainer_options('30000000-0000-0000-0000-000000000001')), 0);
 reset role;
+
+-- Privacy page list: only own children / own adult profile.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent sees own child on privacy page',
+  (select count(*) from public.my_consent_players() where id = '20000000-0000-0000-0000-000000000001'), 1);
+select pg_temp.expect('parent sees no other child on privacy page',
+  (select count(*) from public.my_consent_players() where id = '20000000-0000-0000-0000-000000000003'), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('adult player sees own profile on privacy page',
+  (select count(*) from public.my_consent_players()), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.expect('trainer has nobody on privacy page',
+  (select count(*) from public.my_consent_players()), 0);
+reset role;
 \echo 'All access tests passed.'

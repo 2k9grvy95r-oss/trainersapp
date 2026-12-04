@@ -60,3 +60,9 @@
     @apply flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-slate-100 leading-none;
   }
 }
+
+/* Loading bar on PageLoading (src/components/page-loading.tsx). */
+@keyframes page-loading {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
