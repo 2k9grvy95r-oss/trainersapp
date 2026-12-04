@@ -390,7 +390,8 @@
     "copyGroups": "Groepen overzetten naar een nieuw seizoen",
     "copyGroupsHelp": "Maakt dezelfde groepen aan in het gekozen seizoen, met dezelfde trainers. Groepen die daar al bestaan, worden overgeslagen.",
     "copyMembers": "Spelers ook meenemen",
-    "copyGroupsButton": "Overzetten"
+    "copyGroupsButton": "Overzetten",
+    "report": "Clubrapport"
   },
   "group": {
     "back": "Groepen",
@@ -1165,5 +1166,38 @@
     "wentWell": "Wat ging goed",
     "workPoints": "Werkpunten",
     "coachReport": "Verslag coach"
+  },
+  "clubReport": {
+    "title": "Clubrapport",
+    "given": "Trainingen gegeven",
+    "cancelledN": "{n} afgelast",
+    "groups": "Groepen",
+    "players": "Spelers",
+    "attention": "Aandacht",
+    "lowAttendance": "{name}: {pct}% aanwezig ({n} van {total})",
+    "perGroup": "Per groep",
+    "group": "Groep",
+    "trainers": "Trainers",
+    "perTrainer": "Trainers vergelijken",
+    "trainer": "Trainer",
+    "evaluated": "Geëvalueerd",
+    "evaluatedHelp": "Deel van de gegeven trainingen met een evaluatie (wat ging goed, volgende keer)",
+    "rated": "Beoordeeld",
+    "ratedHelp": "Deel van de gegeven trainingen waarin spelers sterren kregen",
+    "trainerHelp": "Gegeven trainingen, hoeveel daarvan geëvalueerd en beoordeeld werden, de aanwezigheid en de gemiddelde sterren van de spelers.",
+    "noTrainings": "Geen trainingen in deze periode.",
+    "perPlayer": "Per speler",
+    "player": "Speler",
+    "attended": "Aanwezig",
+    "matchesShort": "Matchen",
+    "excel": "Excel",
+    "cancelled": "Afgelast",
+    "attendancePct": "Aanwezigheid %",
+    "avgStars": "Gemiddelde sterren",
+    "birthYear": "Geboortejaar",
+    "ranking": "Klassement",
+    "trainings": "Trainingen",
+    "matchesPlayed": "Matchen gespeeld",
+    "matchesWon": "Matchen gewonnen"
   }
 }

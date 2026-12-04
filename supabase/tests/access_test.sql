@@ -1200,4 +1200,35 @@ reset role;
 select pg_temp.expect('printing a club report is logged',
   (select count(*) from public.audit_log where action = 'PRINT_REPORT' and details ->> 'kind' = 'club'), 1);
 
+-- ---------------------------------------------------------------------------
+-- Club report and export (step 4)
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('club manager opens the club report',
+  (select jsonb_array_length(public.club_report('10000000-0000-0000-0000-000000000001', current_date - 365, current_date) -> 'players')),
+  (select count(*)::int from public.player where club_id = '10000000-0000-0000-0000-000000000001'));
+select pg_temp.expect('club report compares trainers',
+  (select case when jsonb_typeof(public.club_report('10000000-0000-0000-0000-000000000001', current_date - 365, current_date) -> 'trainers') = 'array' then 1 else 0 end), 1);
+select public.log_report_export('10000000-0000-0000-0000-000000000001', 'trainers');
+do $$ begin
+  perform public.club_report('10000000-0000-0000-0000-000000000002', current_date - 30, current_date);
+  raise exception 'FAILED: club manager opened the report of another club';
+exception when insufficient_privilege then raise notice 'ok: club report limited to own club';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  perform public.club_report('10000000-0000-0000-0000-000000000001', current_date - 30, current_date);
+  raise exception 'FAILED: a trainer opened the club report';
+exception when insufficient_privilege then raise notice 'ok: club report not for trainers';
+end $$;
+do $$ begin
+  perform public.log_report_export('10000000-0000-0000-0000-000000000001', 'players');
+  raise exception 'FAILED: a trainer exported the club report';
+exception when insufficient_privilege then raise notice 'ok: trainers cannot export the club report';
+end $$;
+reset role;
+select pg_temp.expect('exporting a club report is logged',
+  (select count(*) from public.audit_log where action = 'EXPORT_REPORT' and details ->> 'part' = 'trainers'), 1);
+
 \echo 'All access tests passed.'
