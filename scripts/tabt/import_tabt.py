@@ -89,6 +89,7 @@ class Report:
     clubs_unmatched: list[str] = field(default_factory=list)
     player_clubs: int = 0
     players_seen: int = 0
+    players_with_birth: int = 0
     players_new: int = 0
     players_updated: int = 0
     players_not_listed: int = 0
@@ -116,6 +117,7 @@ class Report:
             f"| Clubs zonder provincie (overgeslagen) | {len(self.clubs_unmatched)} |",
             f"| Clubs waarvan spelers opgehaald zijn | {self.player_clubs} |",
             f"| Spelers in TabT | {self.players_seen} |",
+            f"| Spelers met geboortedatum van TabT | {self.players_with_birth} |",
             f"| Nieuwe spelers | {self.players_new} |",
             f"| Bijgewerkte spelers | {self.players_updated} |",
             f"| Spelers in de app die niet meer in TabT staan | {self.players_not_listed} |",
@@ -477,6 +479,8 @@ def run(args) -> Report:
                     last = (get(m, "LastName") or "").strip().title() or "?"
                     ranking = entry["ranking"] or entry["ranking_women"]
                     birth = get(m, "BirthDate")
+                    if birth:
+                        report.players_with_birth += 1
                     cur.execute(
                         """
                         insert into public.player (club_id, first_name, last_name, member_number, ranking, birth_date)
