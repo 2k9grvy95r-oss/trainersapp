@@ -48,7 +48,8 @@
     "lastRating": "Dernière évaluation ({date})",
     "unreadChat": "{count, plural, one {# nouveau message} other {# nouveaux messages}}",
     "unreadNotes": "{count, plural, one {# notification} other {# notifications}}",
-    "myReport": "Mon rapport"
+    "myReport": "Mon rapport",
+    "clubRequest": "Vous êtes responsable de club ? Faites la demande ici."
   },
   "trainings": {
     "title": "Entraînements",
@@ -194,7 +195,10 @@
     "notifyKind": "Type",
     "notifyPush": "Téléphone",
     "notifyEmail": "E-mail",
-    "notifyTest": "M'envoyer une notification de test"
+    "notifyTest": "M'envoyer une notification de test",
+    "clubRequest": "Je suis responsable de club",
+    "clubRequestText": "Demandez ce rôle pour votre club. Un administrateur ou la fédération l’approuve.",
+    "clubRequests": "Demandes de responsable de club"
   },
   "roles": {
     "admin": "Admin",
@@ -472,7 +476,10 @@
     "linkReset": "Nouveau lien créé. L'ancien ne fonctionne plus.",
     "testSent": "Notification de test envoyée. Vous la recevrez dans la minute sur votre téléphone et/ou par e-mail.",
     "tooMany": "Trop de tentatives. Réessayez plus tard.",
-    "translationReviewed": "Merci ! La traduction est vérifiée."
+    "translationReviewed": "Merci ! La traduction est vérifiée.",
+    "clubRequestSent": "Votre demande est envoyée. Vous recevrez une notification dès qu’elle sera traitée.",
+    "already_manager": "Vous êtes déjà responsable de ce club.",
+    "already_requested": "Votre demande pour ce club attend encore une approbation."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -791,7 +798,10 @@
       "join_approved": "Votre demande pour {player} ({group}) est approuvée.",
       "chat_message": "{author} dans {channel} : {preview}",
       "training_planned": "Nouvel entraînement pour {group} le {date} à {time}.",
-      "test": "Notification de test : vos notifications fonctionnent."
+      "test": "Notification de test : vos notifications fonctionnent.",
+      "club_manager_request": "{requester} demande à devenir responsable de {club}.",
+      "club_manager_approved": "Vous êtes maintenant responsable de {club}.",
+      "club_manager_rejected": "Votre demande de responsable de {club} n’a pas été approuvée."
     },
     "kindLabel": {
       "absence": "Absence d'un joueur",
@@ -1081,5 +1091,27 @@
     "perGroup": "Présence par groupe ce mois",
     "oftenMissing": "Souvent absent (30 jours)",
     "missedTimes": "{n}× absent"
+  },
+  "clubRequest": {
+    "back": "Plus",
+    "title": "Je suis responsable de club",
+    "intro": "Cherchez votre club et demandez le rôle de responsable. Un administrateur ou le directeur technique de la fédération examine votre demande. Ensuite, vous pourrez gérer les entraîneurs, groupes et joueurs de votre club.",
+    "search": "Nom du club, ville ou code TabT",
+    "find": "Chercher",
+    "none": "Aucun club trouvé.",
+    "message": "Message (facultatif), p.ex. votre fonction au club",
+    "button": "Je suis responsable de club",
+    "mine": "Mes demandes",
+    "status": {
+      "pending": "en attente",
+      "approved": "approuvée",
+      "rejected": "refusée"
+    },
+    "approveTitle": "Demandes de responsable de club",
+    "approveIntro": "N’approuvez que si vous êtes sûr que cette personne représente le club.",
+    "noneOpen": "Aucune demande en attente.",
+    "forClub": "pour {club}",
+    "approve": "Approuver",
+    "reject": "Refuser"
   }
 }

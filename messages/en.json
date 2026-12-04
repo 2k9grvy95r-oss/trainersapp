@@ -48,7 +48,8 @@
     "lastRating": "Latest rating ({date})",
     "unreadChat": "{count, plural, one {# new message} other {# new messages}}",
     "unreadNotes": "{count, plural, one {# notification} other {# notifications}}",
-    "myReport": "My report"
+    "myReport": "My report",
+    "clubRequest": "Are you a club manager? Ask for it here."
   },
   "trainings": {
     "title": "Trainings",
@@ -194,7 +195,10 @@
     "notifyKind": "Type",
     "notifyPush": "Phone",
     "notifyEmail": "E-mail",
-    "notifyTest": "Send me a test notification"
+    "notifyTest": "Send me a test notification",
+    "clubRequest": "I am a club manager",
+    "clubRequestText": "Ask for this role for your club. An admin or the federation approves it.",
+    "clubRequests": "Club manager requests"
   },
   "roles": {
     "admin": "Admin",
@@ -472,7 +476,10 @@
     "linkReset": "New link made. The old one no longer works.",
     "testSent": "Test notification sent. You will get it within a minute on your phone and/or by e-mail.",
     "tooMany": "Too many attempts. Try again later.",
-    "translationReviewed": "Thanks! The translation is checked."
+    "translationReviewed": "Thanks! The translation is checked.",
+    "clubRequestSent": "Your request was sent. You will be notified once it is reviewed.",
+    "already_manager": "You are already club manager of this club.",
+    "already_requested": "Your request for this club is still waiting for approval."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -791,7 +798,10 @@
       "join_approved": "Your request for {player} ({group}) was approved.",
       "chat_message": "{author} in {channel}: {preview}",
       "training_planned": "New training for {group} on {date} at {time}.",
-      "test": "Test notification: your notifications work."
+      "test": "Test notification: your notifications work.",
+      "club_manager_request": "{requester} asks to become club manager of {club}.",
+      "club_manager_approved": "You are now club manager of {club}.",
+      "club_manager_rejected": "Your request to be club manager of {club} was not approved."
     },
     "kindLabel": {
       "absence": "Player absence",
@@ -1081,5 +1091,27 @@
     "perGroup": "Attendance per group this month",
     "oftenMissing": "Often absent (30 days)",
     "missedTimes": "missed {n}×"
+  },
+  "clubRequest": {
+    "back": "More",
+    "title": "I am a club manager",
+    "intro": "Find your club and ask for the club manager role. An admin or the technical director of the federation reviews your request. Then you can manage the trainers, groups and players of your club.",
+    "search": "Club name, town or TabT code",
+    "find": "Search",
+    "none": "No club found.",
+    "message": "Message (optional), e.g. your role in the club",
+    "button": "I am a club manager",
+    "mine": "My requests",
+    "status": {
+      "pending": "waiting for approval",
+      "approved": "approved",
+      "rejected": "not approved"
+    },
+    "approveTitle": "Club manager requests",
+    "approveIntro": "Only approve if you are sure this person represents the club.",
+    "noneOpen": "There are no open requests.",
+    "forClub": "for {club}",
+    "approve": "Approve",
+    "reject": "Reject"
   }
 }

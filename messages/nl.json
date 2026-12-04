@@ -48,7 +48,8 @@
     "lastRating": "Laatste beoordeling ({date})",
     "unreadChat": "{count, plural, one {# nieuw bericht} other {# nieuwe berichten}}",
     "unreadNotes": "{count, plural, one {# melding} other {# meldingen}}",
-    "myReport": "Mijn rapport"
+    "myReport": "Mijn rapport",
+    "clubRequest": "Ben je clubverantwoordelijke? Vraag het hier aan."
   },
   "trainings": {
     "title": "Trainingen",
@@ -194,7 +195,10 @@
     "notifyKind": "Soort",
     "notifyPush": "Gsm",
     "notifyEmail": "E-mail",
-    "notifyTest": "Stuur mij een testmelding"
+    "notifyTest": "Stuur mij een testmelding",
+    "clubRequest": "Ik ben clubverantwoordelijke",
+    "clubRequestText": "Vraag de rol aan voor je club. Een beheerder of de federatie keurt ze goed.",
+    "clubRequests": "Aanvragen clubverantwoordelijke"
   },
   "roles": {
     "admin": "Admin",
@@ -472,7 +476,10 @@
     "linkReset": "Nieuwe link gemaakt. De oude werkt niet meer.",
     "testSent": "Testmelding verstuurd. Je krijgt ze binnen een minuut op je gsm en/of per e-mail.",
     "tooMany": "Te veel pogingen. Probeer later opnieuw.",
-    "translationReviewed": "Bedankt! De vertaling is nagekeken."
+    "translationReviewed": "Bedankt! De vertaling is nagekeken.",
+    "clubRequestSent": "Je aanvraag is verstuurd. Je krijgt een melding zodra ze bekeken is.",
+    "already_manager": "Je bent al clubverantwoordelijke van deze club.",
+    "already_requested": "Je aanvraag voor deze club wacht nog op goedkeuring."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -791,7 +798,10 @@
       "join_approved": "Je aanvraag voor {player} ({group}) is goedgekeurd.",
       "chat_message": "{author} in {channel}: {preview}",
       "training_planned": "Nieuwe training voor {group} op {date} om {time}.",
-      "test": "Testmelding: je meldingen werken."
+      "test": "Testmelding: je meldingen werken.",
+      "club_manager_request": "{requester} vraagt om clubverantwoordelijke te worden van {club}.",
+      "club_manager_approved": "Je bent nu clubverantwoordelijke van {club}.",
+      "club_manager_rejected": "Je aanvraag als clubverantwoordelijke van {club} is niet goedgekeurd."
     },
     "kindLabel": {
       "absence": "Afmelding van een speler",
@@ -1081,5 +1091,27 @@
     "perGroup": "Aanwezigheid per groep deze maand",
     "oftenMissing": "Vaak afwezig (30 dagen)",
     "missedTimes": "{n}× gemist"
+  },
+  "clubRequest": {
+    "back": "Meer",
+    "title": "Ik ben clubverantwoordelijke",
+    "intro": "Zoek je club en vraag de rol van clubverantwoordelijke aan. Een beheerder of de technisch directeur van de federatie bekijkt je aanvraag. Daarna kan je trainers, groepen en spelers van je club beheren.",
+    "search": "Clubnaam, stad of TabT-code",
+    "find": "Zoeken",
+    "none": "Geen club gevonden.",
+    "message": "Bericht (optioneel), bv. je functie in de club",
+    "button": "Ik ben clubverantwoordelijke",
+    "mine": "Mijn aanvragen",
+    "status": {
+      "pending": "wacht op goedkeuring",
+      "approved": "goedgekeurd",
+      "rejected": "niet goedgekeurd"
+    },
+    "approveTitle": "Aanvragen clubverantwoordelijke",
+    "approveIntro": "Keur alleen goed als je zeker bent dat deze persoon de club vertegenwoordigt.",
+    "noneOpen": "Er zijn geen open aanvragen.",
+    "forClub": "voor {club}",
+    "approve": "Goedkeuren",
+    "reject": "Weigeren"
   }
 }
