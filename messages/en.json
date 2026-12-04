@@ -306,7 +306,9 @@
     "seasonAdd": "Add season",
     "errors": "Errors",
     "errorsHelp": "App errors from the last 60 days, grouped per day. You get a notification for each new error.",
-    "noErrors": "No errors reported."
+    "noErrors": "No errors reported.",
+    "labels": "Label exercises",
+    "labelsText": "Check and approve the proposed level, duration and theme of the exercises."
   },
   "club": {
     "groups": "Groups this season",
@@ -916,5 +918,20 @@
     "alreadyTitle": "Already linked",
     "alreadyText": "You are already linked to this player of {group}.",
     "home": "Go to the home page"
+  },
+  "labels": {
+    "back": "Admin",
+    "title": "Label exercises",
+    "intro": "The app proposed a level (1–5), a duration and themes for each exercise, from the card (kind, form, regularity, strokes, variation) and the booklet (about 10 minutes per exercise). Approving only fills what is still empty.",
+    "bulk": "Per card type",
+    "pending": "{count} proposals",
+    "acceptAll": "Approve all",
+    "rejectAll": "Reject all",
+    "nothingPending": "No proposals left to check.",
+    "regenerate": "Recompute proposals for exercises without labels",
+    "minutes": "{min} min",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages}"
   }
 }

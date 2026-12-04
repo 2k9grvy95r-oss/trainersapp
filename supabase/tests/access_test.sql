@@ -900,4 +900,32 @@ select pg_temp.expect('old link stops after reset',
   (select (public.request_group_join((select t from invite_tok), 'Kind', 'Minder', 2014, 'father') = 'invalid_link')::int), 1);
 reset role;
 
+-- Exercise labels: proposals for the shared bank, only admins decide.
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.generate_label_proposals();
+reset role;
+select pg_temp.expect('a proposal for every shared card without labels',
+  (select count(*) from public.exercise_label_proposal),
+  (select count(*) from public.exercise e where e.owner_id is null and e.active
+     and (e.level is null or e.duration_min is null or not exists (select 1 from public.exercise_theme t where t.exercise_id = e.id))));
+select pg_temp.expect('footwork card gets the footwork theme',
+  (select count(*) from public.exercise_label_proposal lp join public.exercise e on e.id = lp.exercise_id
+   where e.number = 133 and e.variant is null and 'footwork' = any (lp.theme_codes)), 1);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  perform public.decide_label_proposals(true);
+  raise exception 'FAILED: trainer decided labels';
+exception when insufficient_privilege then raise notice 'ok: only admins decide labels';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.decide_label_proposals(true, null, 'footwork');
+reset role;
+select pg_temp.expect('accepted footwork cards have a level and themes',
+  (select count(*) from public.exercise e where e.owner_id is null and e.card_type = 'footwork'
+     and (e.level is null or not exists (select 1 from public.exercise_theme t where t.exercise_id = e.id))), 0);
+select pg_temp.expect('other proposals still pending',
+  (select (count(*) > 0)::int from public.exercise_label_proposal where status = 'pending'), 1);
+
 \echo 'All access tests passed.'

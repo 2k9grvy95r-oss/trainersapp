@@ -306,7 +306,9 @@
     "seasonAdd": "Seizoen toevoegen",
     "errors": "Foutmeldingen",
     "errorsHelp": "Fouten in de app van de laatste 60 dagen, per dag gegroepeerd. Bij een nieuwe fout krijg je een melding.",
-    "noErrors": "Geen fouten gemeld."
+    "noErrors": "Geen fouten gemeld.",
+    "labels": "Oefeningen labelen",
+    "labelsText": "Voorstellen voor niveau, duur en thema van de oefeningen nakijken en goedkeuren."
   },
   "club": {
     "groups": "Groepen dit seizoen",
@@ -916,5 +918,20 @@
     "alreadyTitle": "Al gekoppeld",
     "alreadyText": "Je bent al gekoppeld aan deze speler van {group}.",
     "home": "Naar de startpagina"
+  },
+  "labels": {
+    "back": "Admin",
+    "title": "Oefeningen labelen",
+    "intro": "De app stelde per oefening een niveau (1–5), een duur en thema's voor, op basis van de kaart (soort, vorm, regelmaat, slagen, variatie) en het boekje (ongeveer 10 minuten per oefening). Goedkeuren vult enkel wat nog leeg is.",
+    "bulk": "Per kaartsoort",
+    "pending": "{count} voorstellen",
+    "acceptAll": "Alles goedkeuren",
+    "rejectAll": "Alles weigeren",
+    "nothingPending": "Geen voorstellen meer om na te kijken.",
+    "regenerate": "Voorstellen opnieuw berekenen voor oefeningen zonder labels",
+    "minutes": "{min} min",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "page": "Pagina {page} van {pages}"
   }
 }
