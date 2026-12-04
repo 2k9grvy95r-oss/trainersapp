@@ -19,7 +19,7 @@ export default async function NewEventPage({ searchParams }: PageProps<"/matches
         <Link href="/matches" className="text-sm text-brand hover:underline">
           ← {t("title")}
         </Link>
-        <h1 className="text-2xl font-bold">{t("new")}</h1>
+        <h1 className="page-title">{t("new")}</h1>
       </div>
       <Flash msg={msg} />
       {!clubs.length ? (

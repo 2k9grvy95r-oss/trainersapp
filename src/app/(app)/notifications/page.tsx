@@ -17,14 +17,14 @@ export default async function NotificationsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       {!list.length ? (
         <p className="card text-slate-600">{t("none")}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {list.map((n) => (
             <li key={n.id}>
-              <Link href={noteTarget(n)} className={`card flex flex-col gap-0.5 hover:border-brand ${n.read_at ? "" : "border-brand bg-blue-50"}`}>
+              <Link href={noteTarget(n)} className={`card flex flex-col gap-0.5 ${n.read_at ? "" : "border-brand bg-blue-50"}`}>
                 <span className="text-sm">{text(n)}</span>
                 <span className="text-xs text-slate-500">{format.relativeTime(new Date(n.created_at))}</span>
               </Link>

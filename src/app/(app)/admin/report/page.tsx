@@ -51,7 +51,7 @@ export default async function AdminReportPage({ searchParams }: PageProps<"/admi
           <Link href="/admin" className="text-sm text-brand hover:underline print:hidden">
             ← {ta("title")}
           </Link>
-          <h1 className="text-2xl font-bold">{t("title")}</h1>
+          <h1 className="page-title">{t("title")}</h1>
           <p className="text-sm text-slate-600">
             {date(r.period.from)} – {date(r.period.to)}
           </p>

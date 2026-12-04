@@ -87,7 +87,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
           ← {t("title")}
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold">{event.name}</h1>
+          <h1 className="page-title">{event.name}</h1>
           <Link href={`/matches/${id}/report`} className="btn-secondary">
             {t("matchReport")}
           </Link>

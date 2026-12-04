@@ -66,7 +66,7 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
         <Link href={`/trainings/${id}`} className="text-sm text-brand hover:underline">
           ← {training.training_group?.name} · {format.dateTime(new Date(training.date), { dateStyle: "medium" })}
         </Link>
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
       </div>
       <Flash msg={msg} />
       <OfflineForms />

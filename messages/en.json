@@ -22,7 +22,8 @@
     "exercises": "Exercises",
     "groups": "Groups",
     "more": "More",
-    "chat": "Chat"
+    "chat": "Chat",
+    "home": "Home"
   },
   "home": {
     "welcome": "Welcome {name}",
@@ -49,7 +50,13 @@
     "unreadChat": "{count, plural, one {# new message} other {# new messages}}",
     "unreadNotes": "{count, plural, one {# notification} other {# notifications}}",
     "myReport": "My report",
-    "clubRequest": "Are you a club manager? Ask for it here."
+    "clubRequest": "Are you a club manager? Ask for it here.",
+    "coming": "coming",
+    "absentShort": "absent",
+    "injuredShort": "injured",
+    "startTraining": "Start training",
+    "open": "Open",
+    "shortcuts": "Go to"
   },
   "trainings": {
     "title": "Trainings",
@@ -135,7 +142,15 @@
     "groupFocus": "Work points of this group",
     "groupFocusHelp": "From the players’ ratings and work points of the last 3 months. With \"+ Choose exercise\" in a block you see matching cards.",
     "period": "Period",
-    "periodHelp": "Sets the advised split between control, footwork and tactics."
+    "periodHelp": "Sets the advised split between control, footwork and tactics.",
+    "thisMonth": "Last 30 days · upcoming",
+    "planned": "planned",
+    "given": "given",
+    "cancelled": "cancelled",
+    "attendancePerTraining": "attendance per training",
+    "all": "All",
+    "today": "today",
+    "present": "{n}/{total} present"
   },
   "groups": {
     "title": "Groups",
@@ -230,7 +245,9 @@
       "form": "Any form",
       "reg": "Any regularity",
       "serve": "Any serve"
-    }
+    },
+    "filters": "Filters",
+    "allTypes": "All"
   },
   "exercise": {
     "back": "Exercise bank",
@@ -440,7 +457,15 @@
       "guardian": "guardian",
       "other": "parent / carer"
     },
-    "report": "Group report"
+    "report": "Group report",
+    "attendanceSeason": "Attendance · season",
+    "avgStars": "Avg. stars",
+    "vsPrevSeason": "vs last season",
+    "lastTrainings": "latest trainings",
+    "invite": "Invite",
+    "colHeads": "attendance · ★",
+    "pendingShort": "{count, plural, one {# request waits} other {# requests wait}} for approval",
+    "view": "View"
   },
   "flash": {
     "saved": "Saved.",

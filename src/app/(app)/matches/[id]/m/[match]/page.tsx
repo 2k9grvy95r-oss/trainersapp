@@ -76,7 +76,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
         <Link href={`/matches/${id}`} className="text-sm text-brand hover:underline">
           ← {event?.name}
         </Link>
-        <h1 className="text-2xl font-bold">
+        <h1 className="page-title">
           {player?.first_name} {player?.last_name} {t("vs")} {match.opponent_name || t("unknownOpponent")}
         </h1>
         <p className="text-slate-600">

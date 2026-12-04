@@ -15,7 +15,7 @@ export default async function GuidePage() {
         <Link href="/trainings" className="text-sm text-brand hover:underline">
           ← {t("back")}
         </Link>
-        <h1 className="text-2xl font-bold">📘 {t("title")}</h1>
+        <h1 className="page-title">📘 {t("title")}</h1>
         <p className="text-sm text-slate-600">{t("intro")}</p>
       </div>
       <nav className="card flex flex-wrap gap-2 text-sm">

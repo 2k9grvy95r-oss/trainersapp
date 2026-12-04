@@ -31,7 +31,7 @@ export default async function NewTrainingPage({ searchParams }: PageProps<"/trai
         <Link href="/trainings" className="text-sm text-brand hover:underline">
           ← {t("back")}
         </Link>
-        <h1 className="text-2xl font-bold">{t("new")}</h1>
+        <h1 className="page-title">{t("new")}</h1>
       </div>
       <Flash msg={sp.msg} />
       {!groupList.length ? (

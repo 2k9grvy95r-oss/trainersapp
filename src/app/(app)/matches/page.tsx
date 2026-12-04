@@ -37,22 +37,28 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
 
   const row = (e: EventRow) => (
     <li key={e.id}>
-      <Link href={`/matches/${e.id}`} className="card flex items-center justify-between gap-2 hover:border-brand">
-        <span>
-          <span className="font-medium">
+      <Link href={`/matches/${e.id}`} className="card flex items-center gap-3">
+        <span className={`date-tile ${e.date >= today ? "bg-teal-50 text-brand" : ""}`}>
+          <span className="font-mono text-[10px] uppercase opacity-70">{format.dateTime(new Date(`${e.date}T12:00:00Z`), { month: "short" })}</span>
+          <span className="text-xl font-black">{Number(e.date.slice(8, 10))}</span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="font-bold">
             {e.name}
             {e.from_tabt && <span className="ml-1 rounded bg-slate-100 px-1 text-[10px] font-normal text-slate-600">TabT</span>}
           </span>
-          <span className="block text-sm text-slate-600">
-            {t(`kind.${e.kind}`)} · {format.dateTime(new Date(e.date), { dateStyle: "medium" })}
+          <span className="block text-sm text-slate-500">
+            {t(`kind.${e.kind}`)}
             {e.location ? ` · ${e.location}` : ""} · {e.club_name}
           </span>
+          <span className="block text-xs text-slate-400">
+            {t("counts", { players: e.player_count, matches: e.match_count })}
+            {e.rated_count > 0 ? <span className="text-amber-600"> · ★ {t("ratedCount", { count: e.rated_count })}</span> : null}
+          </span>
         </span>
-        <span className="shrink-0 text-right text-xs text-slate-500">
-          {e.from_tabt && e.score ? <span className="block text-base font-bold text-slate-900">{e.score}</span> : null}
-          {t("counts", { players: e.player_count, matches: e.match_count })}
-          {e.rated_count > 0 ? <span className="block text-amber-600">★ {t("ratedCount", { count: e.rated_count })}</span> : null}
-        </span>
+        {e.from_tabt && e.score ? (
+          <span className="shrink-0 rounded-lg bg-ink px-2 py-0.5 text-base font-extrabold text-white">{e.score}</span>
+        ) : null}
       </Link>
     </li>
   );
@@ -60,7 +66,7 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <div className="flex flex-wrap gap-2">
           {reportClub && (
             <Link href={`/matches/report?club=${reportClub.scope_id}`} className="btn-secondary">
@@ -75,17 +81,17 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
         </div>
       </div>
       <Flash msg={msg} />
-      <p className="text-sm text-slate-600">{t("intro")}</p>
+      <p className="text-sm text-slate-500">{t("intro")}</p>
       {!list.length && <p className="card text-slate-600">{t("none")}</p>}
       {upcoming.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-semibold">{t("upcoming")}</h2>
+          <h2 className="section-title">{t("upcoming")}</h2>
           <ul className="flex flex-col gap-2">{upcoming.map(row)}</ul>
         </section>
       )}
       {past.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-semibold">{t("past")}</h2>
+          <h2 className="section-title">{t("past")}</h2>
           <ul className="flex flex-col gap-2">{past.map(row)}</ul>
         </section>
       )}

@@ -10,12 +10,12 @@ export function ContextSwitcher({ options, current }: { options: Option[]; curre
   const t = useTranslations("roles");
   const tc = useTranslations("context");
   if (options.length === 0) {
-    return <span className="text-sm text-white/80">{tc("none")}</span>;
+    return <span className="page-sub">{tc("none")}</span>;
   }
   if (options.length === 1) {
     const o = options[0];
     return (
-      <span className="truncate text-sm text-white/90">
+      <span className="page-sub block truncate">
         {o.scopeName} · {t(o.role)}
       </span>
     );
@@ -30,7 +30,7 @@ export function ContextSwitcher({ options, current }: { options: Option[]; curre
         name="context"
         defaultValue={current ?? undefined}
         onChange={(e) => e.currentTarget.form?.requestSubmit()}
-        className="max-w-[16rem] truncate rounded-md border-0 bg-white/15 px-2 py-1 text-sm text-white"
+        className="max-w-full truncate rounded-full border-0 bg-white py-1 pr-8 pl-3 font-mono text-xs uppercase tracking-wide text-slate-600 shadow-sm ring-1 ring-slate-900/5"
       >
         {options.map((o) => (
           <option key={o.key} value={o.key} className="text-slate-900">

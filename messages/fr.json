@@ -22,7 +22,8 @@
     "exercises": "Exercices",
     "groups": "Groupes",
     "more": "Plus",
-    "chat": "Chat"
+    "chat": "Chat",
+    "home": "Accueil"
   },
   "home": {
     "welcome": "Bienvenue {name}",
@@ -49,7 +50,13 @@
     "unreadChat": "{count, plural, one {# nouveau message} other {# nouveaux messages}}",
     "unreadNotes": "{count, plural, one {# notification} other {# notifications}}",
     "myReport": "Mon rapport",
-    "clubRequest": "Vous êtes responsable de club ? Faites la demande ici."
+    "clubRequest": "Vous êtes responsable de club ? Faites la demande ici.",
+    "coming": "présents",
+    "absentShort": "absents",
+    "injuredShort": "blessés",
+    "startTraining": "Démarrer l'entraînement",
+    "open": "Ouvrir",
+    "shortcuts": "Accès rapide"
   },
   "trainings": {
     "title": "Entraînements",
@@ -135,7 +142,15 @@
     "groupFocus": "Points de travail de ce groupe",
     "groupFocusHelp": "D’après les évaluations et points de travail des joueurs des 3 derniers mois. Avec « + Choisir un exercice » dans un bloc, vous voyez les cartes adaptées.",
     "period": "Période",
-    "periodHelp": "Détermine la répartition conseillée entre contrôle, jeu de jambes et tactique."
+    "periodHelp": "Détermine la répartition conseillée entre contrôle, jeu de jambes et tactique.",
+    "thisMonth": "30 derniers jours · à venir",
+    "planned": "prévus",
+    "given": "donnés",
+    "cancelled": "annulés",
+    "attendancePerTraining": "présence par entraînement",
+    "all": "Tout",
+    "today": "aujourd'hui",
+    "present": "{n}/{total} présents"
   },
   "groups": {
     "title": "Groupes",
@@ -230,7 +245,9 @@
       "form": "Toute forme",
       "reg": "Toute régularité",
       "serve": "Tout service"
-    }
+    },
+    "filters": "Filtres",
+    "allTypes": "Tout"
   },
   "exercise": {
     "back": "Banque d'exercices",
@@ -440,7 +457,15 @@
       "guardian": "tuteur",
       "other": "parent / accompagnant"
     },
-    "report": "Rapport du groupe"
+    "report": "Rapport du groupe",
+    "attendanceSeason": "Présence · saison",
+    "avgStars": "Moy. étoiles",
+    "vsPrevSeason": "par rapport à la saison passée",
+    "lastTrainings": "derniers entraînements",
+    "invite": "Inviter",
+    "colHeads": "présence · ★",
+    "pendingShort": "{count, plural, one {# demande attend} other {# demandes attendent}} une approbation",
+    "view": "Voir"
   },
   "flash": {
     "saved": "Enregistré.",

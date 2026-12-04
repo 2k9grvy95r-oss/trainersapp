@@ -11,6 +11,7 @@ import { openDirectChat } from "../../chat/actions";
 import { AuditTrail } from "@/components/audit-trail";
 import { PlayerTracking } from "@/components/player-tracking";
 import { PlayerAnalysis } from "@/components/player-analysis";
+import { PlayerDashboard } from "@/components/dashboard";
 
 type Guardian = {
   id: string;
@@ -59,32 +60,46 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
         <Link href={`/clubs/${player.club_id}`} className="text-sm text-brand hover:underline">
           ← {club?.name}
         </Link>
-        <h1 className="text-2xl font-bold">
+        <h1 className="page-title">
           {player.first_name} {player.last_name}
         </h1>
-        <p className="text-sm text-slate-600">
+        <p className="page-sub">
           {[player.ranking, player.member_number, details && player.birth_date ? format.dateTime(new Date(player.birth_date), { dateStyle: "medium" }) : null]
             .filter(Boolean)
             .join(" · ")}
         </p>
       </div>
       <Flash msg={sp.msg} />
-      {details && (
-        <div className="flex flex-wrap gap-2">
-          <Link href={`/players/${id}/report`} className="btn-primary">
-            📊 {t("report")}
-          </Link>
-          <Link href={`/players/${id}/stats`} className="btn-secondary">
-            🏓 {t("stats")}
-          </Link>
+      {details && <PlayerDashboard supabase={supabase} playerId={id} />}
+      {(details || access === "staff") && (
+        <div className="grid grid-cols-3 gap-2">
+          {details && (
+            <Link href={`/players/${id}/report`} className="card flex flex-col items-center gap-1 py-3 text-center text-sm font-semibold">
+              <span aria-hidden>📊</span>
+              {t("report")}
+            </Link>
+          )}
+          {details && (
+            <Link href={`/players/${id}/stats`} className="card flex flex-col items-center gap-1 py-3 text-center text-sm font-semibold">
+              <span aria-hidden>🏓</span>
+              {t("stats")}
+            </Link>
+          )}
+          {access === "staff" && (
+            <form action={openDirectChat} className="contents">
+              <input type="hidden" name="player_id" value={id} />
+              <button className="card flex flex-col items-center gap-1 py-3 text-center text-sm font-semibold">
+                <span aria-hidden>💬</span>
+                {t("chat")}
+              </button>
+            </form>
+          )}
         </div>
       )}
-      {access === "staff" && (
-        <form action={openDirectChat}>
-          <input type="hidden" name="player_id" value={id} />
-          <button className="btn-secondary">💬 {t("chat")}</button>
-        </form>
-      )}
+
+      {details && <PlayerAnalysis supabase={supabase} playerId={id} staff={access === "staff"} />}
+
+      {details && <PlayerTracking supabase={supabase} playerId={id} access={access as string | null} />}
 
       {access === "staff" && (
         <section className="card flex flex-col gap-2">
@@ -217,9 +232,6 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
         </section>
       )}
 
-      {details && <PlayerAnalysis supabase={supabase} playerId={id} staff={access === "staff"} />}
-
-      {details && <PlayerTracking supabase={supabase} playerId={id} access={access as string | null} />}
 
       {canManage && (
         <section className="card flex flex-col gap-2">
