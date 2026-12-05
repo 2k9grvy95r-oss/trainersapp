@@ -35,6 +35,7 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
   const list = (events ?? []) as EventRow[];
   // Only the profile chosen in the switcher counts.
   const { current } = await getCurrentContext(supabase, user!.id);
+  const tt = await getTranslations("tactics");
   const contexts = current ? [current] : [];
   const reportClub = contexts.find((c) => c.scope_type === "club" && c.scope_id && ["club_manager", "head_trainer", "coach", "trainer"].includes(c.role));
   const today = new Date().toISOString().slice(0, 10);
@@ -77,6 +78,11 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="page-title">{t("title")}</h1>
         <div className="flex flex-wrap gap-2">
+          {current && !["player", "parent", "sparring"].includes(current.role) && (
+            <Link href="/tactics" className="btn-secondary">
+              {tt("title")}
+            </Link>
+          )}
           {reportClub && (
             <Link href={`/matches/report?club=${reportClub.scope_id}`} className="btn-secondary">
               {t("seasonReport")}

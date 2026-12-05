@@ -33,7 +33,8 @@
     "club": "Club",
     "region": "Region",
     "admin": "Admin",
-    "me": "Me: account and settings"
+    "me": "Me: account and settings",
+    "tactics": "Tactics"
   },
   "home": {
     "welcome": "Welcome {name}",
@@ -304,7 +305,8 @@
       "serve": "Any serve"
     },
     "filters": "Filters",
-    "allTypes": "All"
+    "allTypes": "All",
+    "new": "New exercise"
   },
   "exercise": {
     "back": "Exercise bank",
@@ -349,7 +351,8 @@
     "baseCard": "Base exercise",
     "enlargeDrawing": "Tap to enlarge the drawing",
     "closeDrawing": "Close",
-    "whichVariantShort": "Which one fits?"
+    "whichVariantShort": "Which one fits?",
+    "edit": "Edit exercise"
   },
   "enums": {
     "cardType": {
@@ -1769,7 +1772,8 @@
     "noNext": "No next match known yet",
     "matchDay": "Match day {n}",
     "previous": "previous:",
-    "nextShort": "next"
+    "nextShort": "next",
+    "tacticBoard": "Tactic board"
   },
   "usage": {
     "title": "App usage",
@@ -2044,5 +2048,93 @@
     "notFoundTitle": "Not found",
     "notFoundText": "This page does not exist or belongs to another profile. Pick another profile at the top and try again.",
     "home": "Go to home"
+  },
+  "board": {
+    "tool": {
+      "arrow": "Arrow",
+      "free": "Free line",
+      "move": "Movement",
+      "sym": "Symbol",
+      "text": "Text",
+      "drag": "Move",
+      "erase": "Eraser"
+    },
+    "sym": {
+      "ball": "Ball",
+      "playerA": "Player A",
+      "playerB": "Player B",
+      "topspin": "Topspin",
+      "backspin": "Backspin",
+      "sidespin": "Sidespin",
+      "target": "Target zone",
+      "cross": "Not here"
+    },
+    "quick": {
+      "fhTopspin": "forehand topspin",
+      "bhTopspin": "backhand topspin",
+      "fhPush": "forehand push",
+      "bhPush": "backhand push",
+      "shortServe": "short serve",
+      "longServe": "long serve",
+      "flip": "flick",
+      "block": "block",
+      "smash": "smash",
+      "elbow": "elbow"
+    },
+    "colorName": {
+      "0": "Black",
+      "1": "Red",
+      "2": "Blue",
+      "3": "Green"
+    },
+    "color": "Colour",
+    "undo": "Undo",
+    "clear": "Clear all",
+    "clearSure": "Sure? Tap again",
+    "tables": "{n, plural, one {# table} other {# tables}}",
+    "lessTables": "One table less",
+    "moreTables": "One table more",
+    "fullscreen": "Full screen",
+    "done": "Done",
+    "textPlaceholder": "Text",
+    "textHelp": "Pick or type a text and tap the table.",
+    "rotateHint": "Turn your phone for a bigger board.",
+    "boardLabel": "Drawing board with table"
+  },
+  "tactics": {
+    "title": "Tactic board",
+    "new": "New tactic board",
+    "intro": "Draw arrows and symbols on the table with your finger to explain tactics. Save a board on its own or with a match.",
+    "none": "You have no tactic boards yet.",
+    "untitled": "Untitled tactic board",
+    "titleLabel": "Title",
+    "titlePlaceholder": "Title, e.g. Short serve to the forehand",
+    "showPlayer": "Also show to the player (and parents)",
+    "save": "Save",
+    "delete": "Delete this board",
+    "by": "Drawn by {name}",
+    "matchTitle": "Tactic boards",
+    "matchEmpty": "No tactic board for this match yet."
+  },
+  "exerciseForm": {
+    "newTitle": "New exercise",
+    "editTitle": "Edit exercise",
+    "title": "Name of the exercise",
+    "titlePlaceholder": "e.g. Forehand topspin against backspin",
+    "cardType": "Card type",
+    "attackDefense": "Attack or defence",
+    "level": "Level",
+    "duration": "Minutes",
+    "drawing": "Drawing",
+    "drawingHelp": "Draw the ball paths as on the exercise cards: A at the bottom, B at the top, arrows are numbered automatically.",
+    "ballPaths": "Ball paths",
+    "ballPathsPlaceholder": "1. A: short serve → FH of B\n2. B: flick → BH of A",
+    "instruction": "Explanation",
+    "remarks": "Remarks",
+    "shared": "In the shared exercise bank (for everyone)",
+    "number": "Card number (optional)",
+    "privateHelp": "This exercise is only for you and you can use it in your trainings.",
+    "save": "Save exercise",
+    "delete": "Delete this exercise"
   }
 }

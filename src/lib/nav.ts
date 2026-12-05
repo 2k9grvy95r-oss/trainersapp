@@ -8,6 +8,7 @@ const TRAININGS: NavItem = { href: "/trainings", key: "trainings", icon: "traini
 const EXERCISES: NavItem = { href: "/exercises", key: "exercises", icon: "exercises" };
 const PLAYERS: NavItem = { href: "/groups", key: "players", icon: "groups" };
 const MATCHES: NavItem = { href: "/matches", key: "matches", icon: "trophy" };
+const TACTICS: NavItem = { href: "/tactics", key: "tactics", icon: "board" };
 const AGENDA: NavItem = { href: "/agenda", key: "agenda", icon: "trainings" };
 
 // The bottom bar follows the profile chosen at the top: each role gets the
@@ -23,7 +24,7 @@ export function navFor(ctx: AppContext | null): NavItem[] {
     case "sparring":
       return [HOME, AGENDA, EXERCISES, ...(own ? [{ ...own, key: "myProfile" }] : [])];
     case "coach":
-      return [HOME, MATCHES, PLAYERS, EXERCISES];
+      return [HOME, MATCHES, TACTICS, PLAYERS, EXERCISES];
     case "club_manager":
       return [HOME, TRAININGS, PLAYERS, MATCHES, ...(ctx.scope_id ? [{ href: `/clubs/${ctx.scope_id}`, key: "club", icon: "club" as const }] : [])];
     case "provincial_manager":

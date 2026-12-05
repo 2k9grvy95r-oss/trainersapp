@@ -12,6 +12,8 @@ import { MATCH_RATING_ASPECTS } from "@/lib/matches";
 import { exerciseLabel } from "@/lib/exercises";
 import { addMatchNote, addTagGoal, deleteMatch, deleteMatchNote, saveMatchRatings, updateMatch } from "../../../actions";
 import { strokeStats } from "@/lib/tags";
+import { BoardView } from "@/components/tactic-board";
+import { emptyBoard, parseBoard } from "@/lib/board";
 
 type Rating = {
   coach_id: string;
@@ -69,6 +71,12 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
     supabase.from("match_point").select("stroke, outcome").eq("match_id", matchId),
     supabase.rpc("player_tag_stats", { p_player: match.player_id, p_last: 3 }),
   ]);
+  const { data: boardRows } = await supabase
+    .from("tactic_board")
+    .select("id, title, data, show_player")
+    .eq("match_id", matchId)
+    .order("created_at");
+  const tb = await getTranslations("tactics");
   const tagStats = strokeStats((tagRows ?? []) as { stroke: "other"; outcome: "won" }[]);
   const recurring = new Set(((history ?? []) as { stroke: string; work_point: boolean; matches: number }[]).filter((h) => h.work_point && h.matches > 1).map((h) => h.stroke));
   const tagFocus = tagStats.filter((s) => s.work_point).slice(0, 3);
@@ -194,6 +202,36 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
           </>
         )}
       </section>
+
+      {(canRate || (boardRows ?? []).length > 0) && (
+        <section id="boards" className="card flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">{tb("matchTitle")}</h2>
+            {canRate && (
+              <Link href={`/tactics/new?match=${matchId}`} className="btn-primary text-sm">
+                ＋ {tb("new")}
+              </Link>
+            )}
+          </div>
+          {!(boardRows ?? []).length ? (
+            <p className="text-sm text-slate-600">{tb("matchEmpty")}</p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {(boardRows ?? []).map((b) => (
+                <li key={b.id}>
+                  <Link href={`/tactics/${b.id}`} className="flex flex-col gap-1 rounded-xl p-1 ring-1 ring-slate-200">
+                    <BoardView data={parseBoard(b.data) ?? emptyBoard()} className="aspect-[4/3] w-full rounded-lg" />
+                    <span className="truncate px-1 text-sm font-semibold">
+                      {canRate && !b.show_player && <span title={tv("trainersOnly")}>🔒 </span>}
+                      {b.title || tb("untitled")}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section id="ratings" className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("ratings")}</h2>

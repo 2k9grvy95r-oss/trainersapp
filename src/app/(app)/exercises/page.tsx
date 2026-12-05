@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { Flash } from "@/components/flash";
 import {
   ATTACK_DEFENSE, CARD_COLORS, CARD_TYPES, exerciseLabel, FORMS, REGULARITY, SERVES, withTranslations, type ExerciseRow,
 } from "@/lib/exercises";
@@ -61,7 +62,7 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
 
   const link = (p: number) => {
     const params = new URLSearchParams();
-    for (const [k, v] of Object.entries(sp)) if (one(v) && k !== "page") params.set(k, one(v));
+    for (const [k, v] of Object.entries(sp)) if (one(v) && k !== "page" && k !== "msg") params.set(k, one(v));
     params.set("page", String(p));
     return `/exercises?${params}`;
   };
@@ -80,7 +81,7 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
   // Quick chips per card type keep the other filters.
   const typeLink = (value: string) => {
     const params = new URLSearchParams();
-    for (const [k, v] of Object.entries(sp)) if (one(v) && k !== "page" && k !== "type") params.set(k, one(v));
+    for (const [k, v] of Object.entries(sp)) if (one(v) && k !== "page" && k !== "type" && k !== "msg") params.set(k, one(v));
     if (value) params.set("type", value);
     const qs = params.toString();
     return qs ? `/exercises?${qs}` : "/exercises";
@@ -89,9 +90,12 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="page-title">{t("title")}</h1>
-        <p className="page-sub">{t("count", { count: count ?? 0 })}</p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h1 className="page-title">{t("title")}</h1>
+          <p className="page-sub">{t("count", { count: count ?? 0 })}</p>
+        </div>
+        <Link href="/exercises/new" className="btn-primary shrink-0">＋ {t("new")}</Link>
       </div>
 
       <form className="flex flex-col gap-2" action="/exercises">
@@ -146,6 +150,7 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
         ))}
       </nav>
 
+      <Flash msg={one(sp.msg)} />
       {error && <p className="text-red-700">{error.message}</p>}
 
       <ul className="flex flex-col gap-2">
@@ -156,7 +161,7 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
                 {exerciseLabel(e)}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-bold">{e.instruction ?? e.ball_paths_text?.split("\n")[0]}</p>
+                <p className="truncate font-bold">{e.instruction ?? e.ball_paths_text?.split("\n")[0] ?? e.title}</p>
                 <div className="truncate text-xs text-slate-500">
                   {[
                     te(`cardType.${e.card_type}`),

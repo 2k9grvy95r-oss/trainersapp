@@ -33,7 +33,8 @@
     "club": "Club",
     "region": "Regio",
     "admin": "Beheer",
-    "me": "Ik: account en instellingen"
+    "me": "Ik: account en instellingen",
+    "tactics": "Tactiek"
   },
   "home": {
     "welcome": "Welkom {name}",
@@ -304,7 +305,8 @@
       "serve": "Elke opslag"
     },
     "filters": "Filters",
-    "allTypes": "Alles"
+    "allTypes": "Alles",
+    "new": "Nieuwe oefening"
   },
   "exercise": {
     "back": "Oefenbank",
@@ -349,7 +351,8 @@
     "baseCard": "Basisoefening",
     "enlargeDrawing": "Tik om de tekening groot te zien",
     "closeDrawing": "Sluiten",
-    "whichVariantShort": "Welke past?"
+    "whichVariantShort": "Welke past?",
+    "edit": "Oefening aanpassen"
   },
   "enums": {
     "cardType": {
@@ -1769,7 +1772,8 @@
     "noNext": "Nog geen volgende wedstrijd bekend",
     "matchDay": "Speeldag {n}",
     "previous": "vorige:",
-    "nextShort": "volgende"
+    "nextShort": "volgende",
+    "tacticBoard": "Tactiekbord"
   },
   "usage": {
     "title": "Gebruik van de app",
@@ -2044,5 +2048,93 @@
     "notFoundTitle": "Niet gevonden",
     "notFoundText": "Deze pagina bestaat niet, of hoort bij een ander profiel. Kies bovenaan een ander profiel en probeer opnieuw.",
     "home": "Naar start"
+  },
+  "board": {
+    "tool": {
+      "arrow": "Pijl",
+      "free": "Vrije lijn",
+      "move": "Verplaatsen",
+      "sym": "Symbool",
+      "text": "Tekst",
+      "drag": "Schuiven",
+      "erase": "Gom"
+    },
+    "sym": {
+      "ball": "Bal",
+      "playerA": "Speler A",
+      "playerB": "Speler B",
+      "topspin": "Topspin",
+      "backspin": "Backspin",
+      "sidespin": "Zijspin",
+      "target": "Doelzone",
+      "cross": "Niet hier"
+    },
+    "quick": {
+      "fhTopspin": "voorhand topspin",
+      "bhTopspin": "rughand topspin",
+      "fhPush": "voorhand push",
+      "bhPush": "rughand push",
+      "shortServe": "korte opslag",
+      "longServe": "lange opslag",
+      "flip": "flip",
+      "block": "block",
+      "smash": "smash",
+      "elbow": "elleboog"
+    },
+    "colorName": {
+      "0": "Zwart",
+      "1": "Rood",
+      "2": "Blauw",
+      "3": "Groen"
+    },
+    "color": "Kleur",
+    "undo": "Terug",
+    "clear": "Alles wissen",
+    "clearSure": "Zeker? Tik opnieuw",
+    "tables": "{n, plural, one {# tafel} other {# tafels}}",
+    "lessTables": "Eén tafel minder",
+    "moreTables": "Eén tafel meer",
+    "fullscreen": "Groot scherm",
+    "done": "Klaar",
+    "textPlaceholder": "Tekst",
+    "textHelp": "Kies of typ een tekst en tik op de tafel.",
+    "rotateHint": "Draai je gsm voor een groter bord.",
+    "boardLabel": "Tekenbord met tafel"
+  },
+  "tactics": {
+    "title": "Tactiekbord",
+    "new": "Nieuw tactiekbord",
+    "intro": "Teken met je vinger pijlen en symbolen op de tafel om de tactiek uit te leggen. Bewaar een bord los of bij een partij.",
+    "none": "Je hebt nog geen tactiekborden.",
+    "untitled": "Tactiekbord zonder titel",
+    "titleLabel": "Titel",
+    "titlePlaceholder": "Titel, bv. Opslag kort op de voorhand",
+    "showPlayer": "Ook tonen aan de speler (en ouders)",
+    "save": "Bewaren",
+    "delete": "Dit bord verwijderen",
+    "by": "Getekend door {name}",
+    "matchTitle": "Tactiekborden",
+    "matchEmpty": "Nog geen tactiekbord bij deze partij."
+  },
+  "exerciseForm": {
+    "newTitle": "Nieuwe oefening",
+    "editTitle": "Oefening aanpassen",
+    "title": "Naam van de oefening",
+    "titlePlaceholder": "bv. Voorhand topspin op backspin",
+    "cardType": "Soort kaart",
+    "attackDefense": "Aanval of verdediging",
+    "level": "Niveau",
+    "duration": "Minuten",
+    "drawing": "Tekening",
+    "drawingHelp": "Teken de balwegen zoals op de oefenkaarten: A onderaan, B bovenaan, pijlen krijgen vanzelf een nummer.",
+    "ballPaths": "Verloop balwegen",
+    "ballPathsPlaceholder": "1. A: korte opslag → VH van B\n2. B: flip → RH van A",
+    "instruction": "Uitleg",
+    "remarks": "Opmerkingen",
+    "shared": "In de gedeelde oefenbank (voor iedereen)",
+    "number": "Kaartnummer (niet verplicht)",
+    "privateHelp": "Deze oefening is enkel voor jou en je kan ze gebruiken in je trainingen.",
+    "save": "Oefening bewaren",
+    "delete": "Deze oefening verwijderen"
   }
 }

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { drawingUrl } from "@/lib/env";
+import { BoardView } from "@/components/tactic-board";
+import { isEmptyBoard, parseBoard } from "@/lib/board";
 import { CardBadge } from "@/components/card-badge";
 import { exerciseLabel, withTranslations, type ExerciseRow } from "@/lib/exercises";
 import { addVideo, rateDifficulty, removeVideo, reviewTranslation, toggleFavorite } from "./actions";
@@ -72,6 +74,10 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
   const drawingPath = exercise.drawing_path ?? (base as { drawing_path: string | null } | null)?.drawing_path;
   const drawing = drawingUrl(drawingPath && exercise.card_type !== "warmup" ? `crop/${drawingPath}` : drawingPath);
   const ballPaths = (paths ?? []) as BallPath[];
+  // Exercises made in the app carry their drawing from the board (no image).
+  const own = data as { board: unknown; source: string };
+  const board = parseBoard(own.board);
+  const editable = !!canEdit && own.source !== "import";
   // When translated, show the translated text instead of the Dutch parsed steps.
   const showParsed = locale === "nl" || exercise.untranslated;
 
@@ -132,6 +138,11 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         </form>
       </div>
       <Flash msg={msg} />
+      {editable && (
+        <Link href={`/exercises/${exercise.id}/edit`} className="btn-secondary self-start text-sm">
+          ✎ {t("edit")}
+        </Link>
+      )}
       {exercise.untranslated && (
         <p className="w-fit rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">{t("notTranslated")}</p>
       )}
@@ -178,6 +189,9 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
           </section>
         )}
 
+        {!drawing && !isEmptyBoard(board) && (
+          <BoardView data={board!} className="card w-full p-2" label={t("drawingAlt", { label: exerciseLabel(exercise) })} />
+        )}
         {drawing && (
           <ZoomImage
             src={drawing}
@@ -199,6 +213,7 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         </section>
       )}
 
+      {(ballPaths.length > 0 || exercise.ball_paths_text || exercise.repeat_from) && (
       <section className="card p-3">
         <h2 className="mb-1.5 px-1 text-sm">{exercise.card_type === "warmup" ? t("program") : t("ballPaths")}</h2>
         {showParsed && ballPaths.length > 0 ? (
@@ -234,6 +249,7 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
           <p className="mt-1.5 px-1 text-xs text-slate-600">{t("repeatFrom", { from: exercise.repeat_from })}</p>
         )}
       </section>
+      )}
 
       {(exercise.instruction || exercise.remarks) && (
         <section className="card flex flex-col gap-2 p-3 text-sm">
