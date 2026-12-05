@@ -63,6 +63,15 @@ PREFIX_TO_PROVINCE = {
     "BXL": "BBW",
 }
 
+# Both TabT servers list the clubs of both wings; each wing only handles its own provinces,
+# otherwise every app club is fetched twice (and TabT's quota runs out).
+WING_PROVINCES = {
+    "VTTL": {"ANT", "OVL", "WVL", "VBR", "LIM"},
+    "AFTT": {"HAI", "LIE", "NAM", "LUX", "BBW"},
+}
+QUOTA_WAIT = 60      # seconds to wait when TabT says the quota is exceeded
+QUOTA_RETRIES = 20   # at most 20 minutes per call
+
 # Fallback on the TabT category name of the club.
 NAME_TO_PROVINCE = [  # checked in this order, so "brabant wallon" wins over "bruxelles"
     ("luxemb", "LUX"),       # Luxembourg / Luxemburg (before "limburg"-like codes)
@@ -184,6 +193,13 @@ def province_for(code: str, category_name: str | None, wing: str | None = None) 
     return None
 
 
+def own_wing(club, fed: str) -> bool:
+    """Clubs of this wing's provinces (and clubs without a known province, which are reported)."""
+    code = str(get(club, "UniqueIndex") or "").strip().upper()
+    prov = province_for(code, html.unescape(str(get(club, "CategoryName") or "")), fed)
+    return prov is None or prov in WING_PROVINCES[fed]
+
+
 def as_list(value):
     if value is None:
         return []
@@ -217,7 +233,17 @@ class TabT:
     def call(self, name: str, **params):
         if self.credentials:
             params["Credentials"] = self.credentials
-        result = getattr(self.client.service, name)(**params)
+        # TabT limits how much one caller may ask in a sliding window ("Quota exceeded [31876 > 30000]").
+        # Wait until the window has room again instead of skipping the club.
+        for attempt in range(QUOTA_RETRIES + 1):
+            try:
+                result = getattr(self.client.service, name)(**params)
+                break
+            except Exception as e:  # noqa: BLE001
+                if "quota" not in str(e).lower() or attempt == QUOTA_RETRIES:
+                    raise
+                log(f"TabT-quotum bereikt bij {name}, {QUOTA_WAIT} s wachten")
+                time.sleep(QUOTA_WAIT)
         time.sleep(self.pause)
         return result
 
@@ -746,7 +772,7 @@ def run(args) -> Report:
             wsdl = (args.vttl_wsdl if fed == "VTTL" else args.aftt_wsdl) or ENDPOINTS[fed]
             try:
                 api = TabT(wsdl, account, password, args.pause)
-                tabt_clubs = api.clubs()
+                tabt_clubs = [c for c in api.clubs() if own_wing(c, fed)]
             except Exception as e:  # noqa: BLE001 - report and continue with the other federation
                 report.errors.append(f"{fed}: clubs ophalen mislukt: {e}")
                 continue
