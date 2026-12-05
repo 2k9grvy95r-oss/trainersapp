@@ -9,6 +9,7 @@ import { addVideo, rateDifficulty, removeVideo, reviewTranslation, toggleFavorit
 import { Flash } from "@/components/flash";
 import { embedUrl } from "@/lib/video";
 import { ZoomImage } from "@/components/zoom-image";
+import { PopupButton } from "@/components/popup-button";
 
 type BallPath = {
   position: number;
@@ -83,7 +84,47 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         <h1 className="min-w-0 text-lg leading-tight font-bold">
           {exercise.title ?? te(`cardType.${exercise.card_type}`)}
         </h1>
-        <form action={toggleFavorite} className="ml-auto">
+        {(videoList.length > 0 || canEdit) && (
+          <div id="videos" className="ml-auto shrink-0">
+            <PopupButton
+              title={t("videos")}
+              closeLabel={t("closeDrawing")}
+              className={`rounded-full px-3 py-1.5 text-sm font-semibold ${videoList.length ? "bg-brand text-white" : "bg-slate-200 text-slate-700"}`}
+              label={videoList.length ? <>▶ {t("videos")}{videoList.length > 1 ? ` (${videoList.length})` : ""}</> : <>＋ {t("videos")}</>}
+            >
+              {videoList.map((v) => {
+                const src = embedUrl(v.provider, v.provider_video_id);
+                return src ? (
+                  <div key={v.id} className="flex flex-col gap-1">
+                    <iframe
+                      src={src}
+                      title={t("videoTitle", { label: exerciseLabel(exercise) })}
+                      className="aspect-video w-full rounded-lg bg-black"
+                      allow="autoplay; fullscreen; picture-in-picture"
+                      allowFullScreen
+                    />
+                    {canEdit && (
+                      <form action={removeVideo} className="self-end">
+                        <input type="hidden" name="exercise_id" value={exercise.id} />
+                        <input type="hidden" name="id" value={v.id} />
+                        <button className="text-xs text-red-300 hover:underline">{t("removeVideo")}</button>
+                      </form>
+                    )}
+                  </div>
+                ) : null;
+              })}
+              {canEdit && (
+                <form action={addVideo} className="flex flex-col gap-2 rounded-xl bg-white p-3">
+                  <input type="hidden" name="exercise_id" value={exercise.id} />
+                  <input name="url" type="url" required placeholder="https://youtu.be/…" aria-label={t("videoLink")} className="input" />
+                  <button className="btn-primary">{t("addVideo")}</button>
+                  <p className="text-xs text-slate-500">{t("videoHelp")}</p>
+                </form>
+              )}
+            </PopupButton>
+          </div>
+        )}
+        <form action={toggleFavorite} className={videoList.length > 0 || canEdit ? "" : "ml-auto"}>
           <input type="hidden" name="exercise_id" value={exercise.id} />
           <button className="flex h-10 w-10 items-center justify-center text-2xl" aria-label={t("favorite")} title={t("favorite")}>
             {fav ? "★" : "☆"}
@@ -147,36 +188,6 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
           />
         )}
       </div>
-
-      {videoList.length > 0 && (
-        <section id="videos" className="card flex flex-col gap-2 p-3">
-          <h2 className="px-1 text-sm">{t("videos")}</h2>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {videoList.map((v) => {
-              const src = embedUrl(v.provider, v.provider_video_id);
-              return src ? (
-                <div key={v.id} className="flex flex-col gap-1">
-                  <iframe
-                    src={src}
-                    title={t("videoTitle", { label: exerciseLabel(exercise) })}
-                    className="aspect-video w-full rounded-lg"
-                    allow="fullscreen; picture-in-picture"
-                    allowFullScreen
-                    loading="lazy"
-                  />
-                  {canEdit && (
-                    <form action={removeVideo} className="self-end">
-                      <input type="hidden" name="exercise_id" value={exercise.id} />
-                      <input type="hidden" name="id" value={v.id} />
-                      <button className="text-xs text-red-700 hover:underline">{t("removeVideo")}</button>
-                    </form>
-                  )}
-                </div>
-              ) : null;
-            })}
-          </div>
-        </section>
-      )}
 
       {exercise.variation_text && familyList.length <= 1 && (
         <section className="card p-3">
@@ -285,17 +296,6 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         </p>
       </section>
 
-      {canEdit && (
-        <details id={videoList.length ? undefined : "videos"} className="card p-3">
-          <summary className="cursor-pointer px-1 text-sm font-semibold text-brand">＋ {t("addVideo")}</summary>
-          <form action={addVideo} className="mt-2 flex flex-wrap gap-2">
-            <input type="hidden" name="exercise_id" value={exercise.id} />
-            <input name="url" type="url" required placeholder="https://youtu.be/…" aria-label={t("videoLink")} className="input min-w-0 flex-1" />
-            <button className="btn-secondary">{t("addVideo")}</button>
-          </form>
-          <p className="mt-1 px-1 text-xs text-slate-500">{t("videoHelp")}</p>
-        </details>
-      )}
     </div>
   );
 }
