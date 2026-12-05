@@ -185,3 +185,30 @@ test("partij taggen: werkpunt met oefeningen", async ({ page }) => {
   await page.getByRole("button", { name: "Als persoonlijk doel" }).click();
   await expect(page.getByText("Het werkpunt staat bij de persoonlijke doelen.")).toBeVisible();
 });
+
+test("live: partij starten, punten tikken en meldingen aanzetten", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.getByRole("link", { name: /^Live:/ }).click();
+  await expect(page.getByRole("heading", { name: "Live" })).toBeVisible();
+  // The tournament of yesterday is still listed (finished matches stay 3 days).
+  await page.getByRole("link", { name: /E2E Tornooi/ }).first().click();
+  await page.getByLabel("Speler").selectOption({ index: 1 });
+  await page.getByLabel("Tegenstander").fill("Live Tegenstander");
+  await submitWith(page, "Start de partij");
+  await expect(page).toHaveURL(/\/live\/game\/[0-9a-f-]{36}$/);
+  const tap = page.getByRole("button", { name: /^Punt voor Lien/ });
+  for (let i = 0; i < 11; i++) await tap.click();
+  await expect(page.getByText("Sets 1 – 0")).toBeVisible();
+  await page.getByRole("button", { name: "Setstand typen" }).click();
+  await page.getByLabel("Lien Peeters", { exact: true }).fill("9");
+  await page.getByLabel("Live Tegenstander", { exact: true }).fill("11");
+  await page.getByRole("button", { name: "Bewaar" }).click();
+  await expect(page.getByText("Sets 1 – 1")).toBeVisible();
+  await page.getByRole("button", { name: "Ongedaan maken" }).click();
+  await expect(page.getByText("Sets 1 – 0")).toBeVisible();
+  // Saved on the server: the match page shows the game in progress.
+  await page.getByRole("link", { name: /Terug/ }).click();
+  await expect(page.getByText("1 – 0").first()).toBeVisible();
+  await page.getByRole("button", { name: "Meldingen aan voor deze wedstrijd" }).click();
+  await expect(page.getByText("Je krijgt een melding na elke set en na elke partij.")).toBeVisible();
+});

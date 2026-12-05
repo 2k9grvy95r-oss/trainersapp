@@ -28,6 +28,8 @@ export const NOTE_KINDS = [
   "monthly_report",
   "availability",
   "match_focus",
+  "live_result",
+  "live_set",
 ] as const;
 
 // Kinds someone can switch on or off on the Meer page (others always follow the default).
@@ -42,6 +44,8 @@ export const PREF_KINDS = [
   "monthly_report",
   "availability",
   "match_focus",
+  "live_result",
+  "live_set",
 ] as const;
 
 // Same rule as public.default_email in the database.
@@ -94,6 +98,9 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
       return `/matches/${p.event_id}#availability`;
     case "match_focus":
       return `/players/${p.player_id}#analysis`;
+    case "live_result":
+    case "live_set":
+      return `/live/${p.event_id}`;
     default:
       return "/privacy";
   }
@@ -132,6 +139,10 @@ export function noteText(t: T, date: (v: unknown) => string, n: Pick<Note, "kind
     clubs: Number(p.clubs ?? 0),
     players: Number(p.players ?? 0),
     note: String(p.note ?? ""),
+    opponent: String(p.opponent ?? ""),
+    score: String(p.score ?? ""),
+    set: Number(p.set ?? 0),
+    setScore: String(p.set_score ?? ""),
     points: String(p.strokes ?? "")
       .split(",")
       .filter(Boolean)

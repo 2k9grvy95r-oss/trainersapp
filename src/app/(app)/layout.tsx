@@ -19,11 +19,13 @@ function Badge({ n }: { n: number }) {
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { supabase, user } = await requireUser();
   if (!user) redirect("/login");
-  const [{ contexts, current }, { data: unread }, { data: channels }] = await Promise.all([
+  const [{ contexts, current }, { data: unread }, { data: channels }, { data: liveNow }] = await Promise.all([
     getCurrentContext(supabase, user.id),
     supabase.rpc("unread_notifications"),
     supabase.rpc("my_channels"),
+    supabase.rpc("live_count"),
   ]);
+  const live = Number(liveNow ?? 0);
   const count = Number(unread ?? 0);
   const chat = ((channels ?? []) as { unread: number | null }[]).reduce((s, c) => s + Number(c.unread ?? 0), 0);
   const t = await getTranslations("notifications");
@@ -38,6 +40,21 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <span className="text-lg font-black tracking-tight">Trainersapp</span>
           </Link>
           <span className="flex items-center gap-2">
+            {/* LIVE: today's matches of the own club and of one's selections; red while games are being played. */}
+            <Link
+              href="/live"
+              className={`relative grid h-10 min-w-11 place-items-center rounded-full px-2 text-[11px] font-extrabold tracking-tight shadow-sm ring-1 ${
+                live > 0 ? "bg-red-600 text-white ring-red-600/20" : "bg-white text-slate-600 ring-slate-900/5"
+              }`}
+              aria-label={`${tn("live")}: ${live}`}
+            >
+              LIVE
+              {live > 0 && (
+                <span className="absolute -top-1 -right-1 rounded-full bg-white px-1.5 text-[10px] font-bold leading-4 text-red-600 shadow">
+                  {live > 99 ? "99+" : live}
+                </span>
+              )}
+            </Link>
             <Link
               href="/chat"
               className="relative grid h-10 w-10 place-items-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-900/5"
