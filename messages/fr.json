@@ -33,7 +33,8 @@
     "club": "Club",
     "region": "Région",
     "admin": "Gestion",
-    "me": "Moi : compte et réglages"
+    "me": "Moi : compte et réglages",
+    "tactics": "Tactique"
   },
   "home": {
     "welcome": "Bienvenue {name}",
@@ -304,7 +305,8 @@
       "serve": "Tout service"
     },
     "filters": "Filtres",
-    "allTypes": "Tout"
+    "allTypes": "Tout",
+    "new": "Nouvel exercice"
   },
   "exercise": {
     "back": "Banque d'exercices",
@@ -349,7 +351,8 @@
     "baseCard": "Exercice de base",
     "enlargeDrawing": "Touchez pour agrandir le dessin",
     "closeDrawing": "Fermer",
-    "whichVariantShort": "Laquelle choisir ?"
+    "whichVariantShort": "Laquelle choisir ?",
+    "edit": "Modifier l'exercice"
   },
   "enums": {
     "cardType": {
@@ -1769,7 +1772,8 @@
     "noNext": "Pas encore de prochain match",
     "matchDay": "Journée {n}",
     "previous": "précédent :",
-    "nextShort": "suivant"
+    "nextShort": "suivant",
+    "tacticBoard": "Tableau tactique"
   },
   "usage": {
     "title": "Utilisation de l'app",
@@ -2044,5 +2048,93 @@
     "notFoundTitle": "Introuvable",
     "notFoundText": "Cette page n'existe pas ou appartient à un autre profil. Choisissez un autre profil en haut et réessayez.",
     "home": "Vers l'accueil"
+  },
+  "board": {
+    "tool": {
+      "arrow": "Flèche",
+      "free": "Ligne libre",
+      "move": "Déplacement",
+      "sym": "Symbole",
+      "text": "Texte",
+      "drag": "Glisser",
+      "erase": "Gomme"
+    },
+    "sym": {
+      "ball": "Balle",
+      "playerA": "Joueur A",
+      "playerB": "Joueur B",
+      "topspin": "Topspin",
+      "backspin": "Backspin",
+      "sidespin": "Effet latéral",
+      "target": "Zone cible",
+      "cross": "Pas ici"
+    },
+    "quick": {
+      "fhTopspin": "topspin coup droit",
+      "bhTopspin": "topspin revers",
+      "fhPush": "poussette coup droit",
+      "bhPush": "poussette revers",
+      "shortServe": "service court",
+      "longServe": "service long",
+      "flip": "flip",
+      "block": "bloc",
+      "smash": "smash",
+      "elbow": "coude"
+    },
+    "colorName": {
+      "0": "Noir",
+      "1": "Rouge",
+      "2": "Bleu",
+      "3": "Vert"
+    },
+    "color": "Couleur",
+    "undo": "Annuler",
+    "clear": "Tout effacer",
+    "clearSure": "Sûr ? Touchez encore",
+    "tables": "{n, plural, one {# table} other {# tables}}",
+    "lessTables": "Une table de moins",
+    "moreTables": "Une table de plus",
+    "fullscreen": "Plein écran",
+    "done": "Terminé",
+    "textPlaceholder": "Texte",
+    "textHelp": "Choisissez ou tapez un texte et touchez la table.",
+    "rotateHint": "Tournez votre téléphone pour un tableau plus grand.",
+    "boardLabel": "Tableau avec table"
+  },
+  "tactics": {
+    "title": "Tableau tactique",
+    "new": "Nouveau tableau tactique",
+    "intro": "Dessinez avec le doigt des flèches et des symboles sur la table pour expliquer la tactique. Enregistrez un tableau seul ou avec un match.",
+    "none": "Vous n'avez pas encore de tableau tactique.",
+    "untitled": "Tableau tactique sans titre",
+    "titleLabel": "Titre",
+    "titlePlaceholder": "Titre, p.ex. Service court sur le coup droit",
+    "showPlayer": "Montrer aussi au joueur (et aux parents)",
+    "save": "Enregistrer",
+    "delete": "Supprimer ce tableau",
+    "by": "Dessiné par {name}",
+    "matchTitle": "Tableaux tactiques",
+    "matchEmpty": "Pas encore de tableau tactique pour ce match."
+  },
+  "exerciseForm": {
+    "newTitle": "Nouvel exercice",
+    "editTitle": "Modifier l'exercice",
+    "title": "Nom de l'exercice",
+    "titlePlaceholder": "p.ex. Topspin coup droit sur backspin",
+    "cardType": "Type de fiche",
+    "attackDefense": "Attaque ou défense",
+    "level": "Niveau",
+    "duration": "Minutes",
+    "drawing": "Dessin",
+    "drawingHelp": "Dessinez les trajectoires comme sur les fiches : A en bas, B en haut, les flèches sont numérotées automatiquement.",
+    "ballPaths": "Déroulement des trajectoires",
+    "ballPathsPlaceholder": "1. A : service court → CD de B\n2. B : flip → RV de A",
+    "instruction": "Explication",
+    "remarks": "Remarques",
+    "shared": "Dans la banque d'exercices partagée (pour tous)",
+    "number": "Numéro de fiche (facultatif)",
+    "privateHelp": "Cet exercice est seulement pour vous et vous pouvez l'utiliser dans vos entraînements.",
+    "save": "Enregistrer l'exercice",
+    "delete": "Supprimer cet exercice"
   }
 }
