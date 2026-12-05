@@ -90,11 +90,16 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
             {[province?.name, club.city, club.tabt_code].filter(Boolean).join(" · ")}
           </p>
         </div>
-        {canReport && (
-          <Link href={`/clubs/${id}/report`} className="btn-secondary">
-            📊 {t("report")}
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/clubs/${id}/stats`} className="btn-secondary">
+            📈 {t("stats")}
           </Link>
-        )}
+          {canReport && (
+            <Link href={`/clubs/${id}/report`} className="btn-secondary">
+              📊 {t("report")}
+            </Link>
+          )}
+        </div>
       </div>
       <Flash msg={msg} />
 

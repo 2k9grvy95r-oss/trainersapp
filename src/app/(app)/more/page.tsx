@@ -20,6 +20,7 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
   const { data: profile } = await supabase.from("profile").select("full_name, email").eq("id", user!.id).single();
   const isAdmin = contexts.some((c) => c.role === "admin");
   const managedClubs = contexts.filter((c) => c.role === "club_manager" && c.scope_id);
+  const statsClubs = [...new Map(contexts.filter((c) => c.scope_type === "club" && c.scope_id).map((c) => [c.scope_id!, c.scope_name.split(" · ")[0]])).entries()];
   const { data: regions } = await supabase.rpc("my_regions");
   const hasRegions = (regions?.length ?? 0) > 0;
   const { data: approver } = await supabase.rpc("is_club_manager_approver");
@@ -98,6 +99,12 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
           <span className="font-bold">🏆 {t("matches")}</span>
           <span className="text-xs text-slate-500">{t("matchesText")}</span>
         </Link>
+        {statsClubs.map(([clubId, name]) => (
+          <Link key={clubId} href={`/clubs/${clubId}/stats`} className="card flex flex-col gap-1">
+            <span className="font-bold">{t("clubStats")}</span>
+            <span className="text-xs text-slate-500">{statsClubs.length > 1 ? name : t("clubStatsText")}</span>
+          </Link>
+        ))}
         <Link href="/chat" className="card flex flex-col gap-1">
           <span className="font-bold">💬 {tnav("chat")}</span>
         </Link>

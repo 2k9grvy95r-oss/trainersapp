@@ -1796,4 +1796,49 @@ select public.live_point(g.id, 'set', 12, 10) from public.live_game g where g.ev
 select pg_temp.expect('tournament game result stored as match',
   (select count(*) from public.match where event_id = '4e000000-0000-0000-0000-000000000011' and won and sets = array['11-3', '9-11', '12-10']), 1);
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Club statistics: what each role sees
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('club manager: full level',
+  (select (public.club_statistics('10000000-0000-0000-0000-000000000001', current_date - 365, current_date) ->> 'level' = 'full')::int), 1);
+select pg_temp.expect('club manager sees trainers',
+  (select (jsonb_typeof(public.club_statistics('10000000-0000-0000-0000-000000000001', current_date - 365, current_date) -> 'trainers') = 'array')::int), 1);
+select pg_temp.expect('club manager sees interclub players with names',
+  (select (jsonb_array_length(public.club_statistics('10000000-0000-0000-0000-000000000001', current_date - 365, current_date) -> 'interclub' -> 'players') > 0)::int), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent: member level',
+  (select (public.club_statistics('10000000-0000-0000-0000-000000000001', current_date - 365, current_date) ->> 'level' = 'member')::int), 1);
+select pg_temp.expect('parent sees no trainers',
+  (select (public.club_statistics('10000000-0000-0000-0000-000000000001', current_date - 365, current_date) -> 'trainers' = 'null'::jsonb)::int), 1);
+create temp table parent_stats as
+  select public.club_statistics('10000000-0000-0000-0000-000000000001', current_date - 365, current_date) as s;
+reset role;
+-- Names next to the own players: only adults, or minors with parental consent (Nico, option C).
+select pg_temp.expect('parent sees no minor without consent in ranked lists',
+  (select count(*) from parent_stats, jsonb_array_elements(s -> 'interclub' -> 'players') x
+   where not (x ->> 'me')::boolean and public.is_minor((x ->> 'id')::uuid)
+     and not exists (select 1 from public.current_consent c where c.player_id = (x ->> 'id')::uuid
+                     and c.consent_type = 'performance_tracking' and c.active)), 0);
+select pg_temp.expect('parent sees at most 10 others in the interclub ranking',
+  (select (count(*) filter (where not (x ->> 'me')::boolean) <= 10)::int
+   from parent_stats, jsonb_array_elements(s -> 'interclub' -> 'players') x), 1);
+select pg_temp.expect('parent sees no per-player training list of others',
+  (select count(*) from parent_stats, jsonb_array_elements(s -> 'training' -> 'players') x where not (x ->> 'me')::boolean), 0);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect('technical director: region level without names',
+  (select ((public.club_statistics('10000000-0000-0000-0000-000000000001', current_date - 365, current_date) ->> 'level' = 'region')
+     and jsonb_array_length(public.club_statistics('10000000-0000-0000-0000-000000000001', current_date - 365, current_date) -> 'interclub' -> 'players') = 0)::int), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+do $$ begin
+  perform public.club_statistics('10000000-0000-0000-0000-000000000001', current_date - 30, current_date);
+  raise exception 'FAILED: technical director of the other wing opened club statistics';
+exception when insufficient_privilege then raise notice 'ok: club statistics not for the other wing';
+end $$;
+reset role;
+
 \echo 'All access tests passed.'
