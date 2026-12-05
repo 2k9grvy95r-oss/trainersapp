@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { getCurrentContext } from "@/lib/context";
 import { supabaseEnv } from "@/lib/env";
 import { LiveRefresh } from "@/components/live-refresh";
 import { dayLabel, hhmm, teamScore, type LiveEvent } from "@/lib/live";
@@ -63,19 +64,28 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
   const filter = typeof f === "string" ? f : "all";
   const t = await getTranslations("live");
   const locale = await getLocale();
-  const { supabase } = await requireUser();
-  const [{ data: ev }, { data: sel }, { data: nx }, { data: sm }] = await Promise.all([
+  const { supabase, user } = await requireUser();
+  const { current } = await getCurrentContext(supabase, user.id);
+  const [{ data: ev }, { data: sel }, { data: nx }, { data: sm }, { data: cx }] = await Promise.all([
     supabase.rpc("live_club_events"),
     supabase.rpc("live_selection_games"),
     supabase.rpc("live_teams"),
     supabase.rpc("live_selection_matches"),
+    current && current.scope_type !== "platform"
+      ? supabase.rpc("live_context", { p_role: current.role, p_scope_type: current.scope_type, p_scope_id: current.scope_id })
+      : Promise.resolve({ data: null }),
   ]);
-  const selMatches = (sm ?? []) as SelMatch[];
-  const teams = ((nx ?? []) as Team[]).filter((n) => filter === "all" || filter === `c:${n.club_name}`);
+  // Only what belongs to the selected profile (Nico): a club profile sees its club, a
+  // province/wing/federation profile its selection groups. Admin (platform) sees everything.
+  const scope = cx as { kind: string; name: string }[] | null;
+  const inClub = (c: string) => !scope || scope.some((x) => x.kind === "club" && x.name === c);
+  const inGroup = (g: string) => !scope || scope.some((x) => x.kind === "group" && x.name === g);
+  const selMatches = ((sm ?? []) as SelMatch[]).filter((m) => inGroup(m.group_name));
+  const teams = ((nx ?? []) as Team[]).filter((n) => inClub(n.club_name) && (filter === "all" || filter === `c:${n.club_name}`));
   const longDate = (d: string) =>
     new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
-  const events = (ev ?? []) as LiveEvent[];
-  const games = (sel ?? []) as SelGame[];
+  const events = ((ev ?? []) as LiveEvent[]).filter((e) => inClub(e.club_name));
+  const games = ((sel ?? []) as SelGame[]).filter((g) => inGroup(g.group_name));
 
   const clubs = [...new Set(events.map((e) => e.club_name))];
   const groups = [...new Set([...games.map((g) => g.group_name), ...selMatches.map((m) => m.group_name)])];
