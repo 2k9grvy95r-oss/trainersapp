@@ -23,15 +23,18 @@ type SelGame = {
   status: "live" | "done";
 };
 
-type NextMatch = {
-  event_id: string;
-  date: string;
-  start_time: string | null;
+type Team = {
   club_name: string;
   team: string;
-  home_team: string;
-  away_team: string;
-  division: string | null;
+  last_event_id: string | null;
+  last_date: string | null;
+  last_opponent: string | null;
+  last_score: string | null;
+  last_won: boolean | null;
+  next_event_id: string | null;
+  next_date: string | null;
+  next_time: string | null;
+  next_opponent: string | null;
 };
 
 function LiveDot({ label }: { label: string }) {
@@ -49,11 +52,11 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
   const [{ data: ev }, { data: sel }, { data: nx }] = await Promise.all([
     supabase.rpc("live_club_events"),
     supabase.rpc("live_selection_games"),
-    supabase.rpc("live_next_matches"),
+    supabase.rpc("live_teams"),
   ]);
-  const next = ((nx ?? []) as NextMatch[]).filter((n) => filter === "all" || filter === `c:${n.club_name}`);
-  const longDate = (d: string) =>
-    new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+  const teams = ((nx ?? []) as Team[]).filter((n) => filter === "all" || filter === `c:${n.club_name}`);
+  const shortDate = (d: string) =>
+    new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
   const events = (ev ?? []) as LiveEvent[];
   const games = (sel ?? []) as SelGame[];
 
@@ -70,7 +73,8 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
   // Matches being played right now come first (Nico), then the next match per team.
   const liveEvents = events.filter((e) => e.games_live > 0 && showClub(e.club_name));
   const liveGames = games.filter((g) => g.status === "live" && showGroup(g.group_name));
-  const nextIds = new Set(next.map((n) => n.event_id));
+  // Matches shown in the team overview are not repeated below.
+  const nextIds = new Set(teams.flatMap((n) => [n.next_event_id, n.last_event_id]).filter(Boolean) as string[]);
 
   const eventCard = (e: LiveEvent) => {
     const started = e.games_live + e.games_won + e.games_lost > 0;
@@ -145,7 +149,7 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
         </div>
       )}
 
-      {events.length === 0 && games.length === 0 && next.length === 0 && (
+      {events.length === 0 && games.length === 0 && teams.length === 0 && (
         <p className="card text-sm text-slate-600">{t("empty")}</p>
       )}
 
@@ -159,24 +163,32 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
         </section>
       )}
 
-      {next.length > 0 && (
+      {teams.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-xs font-bold text-slate-500">{t("nextPerTeam")}</h2>
+          <h2 className="text-xs font-bold text-slate-500">{t("teams")}</h2>
           <div className="card flex flex-col divide-y divide-slate-100 p-0">
-            {next.map((n) => (
-              <Link key={n.event_id} href={`/live/${n.event_id}`} className="flex items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <div className="font-bold">{n.team}</div>
-                  <div className="truncate text-xs text-slate-500">
-                    {t("vs", { name: n.team === n.home_team ? n.away_team : n.home_team })}
-                    {n.division ? ` · ${n.division}` : ""}
-                  </div>
-                </div>
-                <div className="shrink-0 text-right">
-                  <div className="text-sm font-bold">{longDate(n.date)}</div>
-                  {n.start_time && <div className="text-xs text-slate-500">{hhmm(n.start_time)}</div>}
-                </div>
-              </Link>
+            {teams.map((n) => (
+              <div key={`${n.club_name}-${n.team}`} className="flex flex-col gap-0.5 px-3 py-2 text-sm">
+                <div className="font-bold">{n.team}</div>
+                {n.last_event_id && n.last_date ? (
+                  <Link href={`/live/${n.last_event_id}`} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-2">
+                    <span className="text-xs text-slate-500">{shortDate(n.last_date)}</span>
+                    <span className="truncate text-slate-600">{n.last_opponent}</span>
+                    <span className={`font-extrabold tabular-nums ${n.last_won ? "text-brand" : n.last_won === false ? "text-red-700" : "text-slate-600"}`}>
+                      {n.last_score}
+                    </span>
+                  </Link>
+                ) : null}
+                {n.next_event_id && n.next_date ? (
+                  <Link href={`/live/${n.next_event_id}`} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-2">
+                    <span className="text-xs font-semibold text-brand">{shortDate(n.next_date)}</span>
+                    <span className="truncate">{n.next_opponent}</span>
+                    <span className="text-xs text-slate-500">{n.next_time ? hhmm(n.next_time) : t("next")}</span>
+                  </Link>
+                ) : (
+                  <span className="text-xs text-slate-400">{t("noNext")}</span>
+                )}
+              </div>
             ))}
           </div>
         </section>

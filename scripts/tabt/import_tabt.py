@@ -307,9 +307,21 @@ def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: b
     report.match_clubs += 1
     for e in entries:
         unique = str(get(e, "MatchUniqueId") or "").strip()
+        match_no = str(get(e, "MatchId") or "").strip()
         date = get(e, "Date")
-        if not unique or not date:
+        if not date or not (unique or match_no):
             continue
+        # Matches still to be played may come without a unique id: keep them under the match
+        # number (so the LIVE screen can show the next match per team) and move them to the
+        # unique id once TabT gives one.
+        fallback = f"M:{season}:{match_no}" if match_no else None
+        if unique and fallback:
+            cur.execute(
+                "update public.event set tabt_unique_id = %s where club_id = %s and tabt_unique_id = %s"
+                " and not exists (select 1 from public.event x where x.club_id = %s and x.tabt_unique_id = %s)",
+                (unique, club_id, fallback, club_id, unique),
+            )
+        unique = unique or fallback
         report.team_matches += 1
         home_club = str(get(e, "HomeClub") or "").upper()
         home_team = (get(e, "HomeTeam") or "").strip()
@@ -394,15 +406,17 @@ def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: b
             cur.execute(
                 """
                 insert into public.match (event_id, player_id, opponent_name, opponent_ranking, opponent_member,
-                                          sets, won, tabt_position)
-                values (%s, %s, %s, %s, %s, %s, %s, %s)
+                                          sets, won, tabt_position, set_score)
+                values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 on conflict (event_id, tabt_position) where tabt_position is not null do update set
                   player_id = excluded.player_id, opponent_name = excluded.opponent_name,
                   opponent_ranking = excluded.opponent_ranking, opponent_member = excluded.opponent_member,
-                  sets = excluded.sets, won = excluded.won
+                  sets = excluded.sets, won = excluded.won, set_score = excluded.set_score
                 """,
                 (event_id, pid, opp_name, get(opp, "Ranking"), str(opp_idx) if opp_idx else None,
-                 sets, won, int(get(g, "Position") or 0)),
+                 sets, won, int(get(g, "Position") or 0),
+                 # TabT gives the sets won per game (3-1), not always the points per set.
+                 f"{mine_sets}-{opp_sets}" if mine_sets is not None and opp_sets is not None else None),
             )
 
 

@@ -1755,7 +1755,10 @@
     "gamesPlayed": "{n, plural, one {# game played} other {# games played}}",
     "openMatch": "Open the full match (ratings, notes)",
     "nextPerTeam": "Next match per team",
-    "nowLive": "Live now"
+    "nowLive": "Live now",
+    "teams": "Teams: previous and next match",
+    "next": "next",
+    "noNext": "No next match known yet"
   },
   "usage": {
     "title": "App usage",
