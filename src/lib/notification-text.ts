@@ -30,6 +30,8 @@ export const NOTE_KINDS = [
   "match_focus",
   "live_result",
   "live_set",
+  "volunteer_call",
+  "volunteer_reminder",
 ] as const;
 
 // Kinds someone can switch on or off on the Meer page (others always follow the default).
@@ -46,6 +48,8 @@ export const PREF_KINDS = [
   "match_focus",
   "live_result",
   "live_set",
+  "volunteer_call",
+  "volunteer_reminder",
 ] as const;
 
 // Same rule as public.default_email in the database.
@@ -63,6 +67,8 @@ export const DEFAULT_EMAIL = new Set([
   "club_manager_approved",
   "club_manager_rejected",
   "monthly_report",
+  "volunteer_call",
+  "volunteer_reminder",
 ]);
 
 export function noteTarget(n: Pick<Note, "kind" | "payload">) {
@@ -101,6 +107,9 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
     case "live_result":
     case "live_set":
       return `/live/${p.event_id}`;
+    case "volunteer_call":
+    case "volunteer_reminder":
+      return `/volunteer/${p.event_id}`;
     default:
       return "/privacy";
   }
@@ -127,6 +136,8 @@ export function noteText(t: T, date: (v: unknown) => string, n: Pick<Note, "kind
     days: Number(p.days_left ?? 0),
     path: String(p.path ?? "/"),
     message: String(p.message ?? ""),
+    call: String(p.call ?? "call"),
+    task: String(p.note ?? ""),
     scope: String(p.scope ?? ""),
     region: String(p.region ?? ""),
     attended: Number(p.attended ?? 0),

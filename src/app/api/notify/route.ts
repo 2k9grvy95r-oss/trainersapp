@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   const { url, key } = supabaseEnv();
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  let body: { id?: unknown } = {};
+  let body: { id?: unknown; guest_mail?: unknown } = {};
   try {
     body = await request.json();
   } catch {
@@ -54,7 +54,55 @@ export async function POST(request: Request) {
       console.error("notify", id, e);
     }
   }
-  return Response.json({ handled: ids.size, sent });
+  // Mails to people without an account (volunteer links, order confirmations).
+  const mails = new Set<string>();
+  if (typeof body.guest_mail === "string") mails.add(body.guest_mail);
+  const { data: pendingMails } = await db.rpc("pending_guest_mails", { p_secret: secret });
+  for (const id of (pendingMails ?? []) as string[]) mails.add(id);
+  let mailed = 0;
+  for (const id of mails) {
+    try {
+      mailed += await deliverGuestMail(db, secret, id);
+    } catch (e) {
+      console.error("guest mail", id, e);
+    }
+  }
+  return Response.json({ handled: ids.size, sent, mailed });
+}
+
+type GuestMail = {
+  id: string;
+  to: string;
+  subject: string;
+  body: string;
+  smtp: { host: string; port: number | null; user: string | null; from: string | null; password: string | null } | null;
+};
+
+async function deliverGuestMail(db: SupabaseClient, secret: string, id: string) {
+  const { data } = await db.rpc("dispatch_guest_mail", { p_secret: secret, p_mail: id });
+  const m = data as GuestMail | null;
+  // No SMTP yet: leave the mail waiting, a later sweep sends it.
+  if (!m || !m.smtp?.host || !m.smtp.password) return 0;
+  const mailer = nodemailer.createTransport({
+    host: m.smtp.host,
+    port: m.smtp.port || 465,
+    secure: (m.smtp.port || 465) === 465,
+    auth: { user: m.smtp.user ?? m.smtp.from ?? "", pass: m.smtp.password },
+  });
+  let ok = true;
+  try {
+    await mailer.sendMail({
+      from: m.smtp.from ? `Trainersapp <${m.smtp.from}>` : m.smtp.user ?? undefined,
+      to: m.to,
+      subject: m.subject,
+      text: m.body,
+    });
+  } catch (e) {
+    console.error("guest mail send", e);
+    ok = false;
+  }
+  await db.rpc("mark_guest_mail", { p_secret: secret, p_mail: id, p_ok: ok });
+  return ok ? 1 : 0;
 }
 
 async function deliver(db: SupabaseClient, secret: string, id: string) {

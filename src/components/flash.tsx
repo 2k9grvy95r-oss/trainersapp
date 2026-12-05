@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
-const ERRORS = new Set(["error", "missing", "duplicate", "invalidEmail", "notAllowed", "noSeason", "passwordShort", "passwordMismatch", "passwordWeak", "badVideo", "tooMany", "noDates", "holidaysFetchFailed"]);
+const ERRORS = new Set(["error", "missing", "duplicate", "invalidEmail", "notAllowed", "noSeason", "passwordShort", "passwordMismatch", "passwordWeak", "badVideo", "tooMany", "noDates", "holidaysFetchFailed", "volunteerFull", "unknownUser", "volunteerBadTime", "orderClosed", "orderEmpty"]);
 
 // Shows the result of the last form action (?msg=<key>).
 export async function Flash({ msg }: { msg?: string | string[] }) {
