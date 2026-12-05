@@ -157,7 +157,7 @@ test("buitenlandse tegenstander toevoegen telt mee in head-to-head", async ({ pa
   await page.getByRole("combobox", { name: /^Land/ }).first().selectOption("NL");
   await page.getByLabel("Klassement in zijn land").fill("1850 pt");
   await page.getByLabel(/Vergelijkbaar Belgisch klassement/).fill("C2");
-  await page.getByLabel("Sets").fill("11-8 11-9 11-5");
+  await page.getByRole("textbox", { name: /^Sets/ }).fill("11-8 11-9 11-5");
   await submitWith(page, "Toevoegen en beoordelen");
   await expect(page.getByRole("heading", { name: /tegen 🇳🇱 Jan Jansen/ })).toBeVisible();
   await page.getByRole("link", { name: /Alle partijen tegen deze tegenstander/ }).click();
