@@ -874,7 +874,20 @@
     "overallScore": "Note globale",
     "details": "Détails et notes",
     "open": "Voir",
-    "prepare": "Préparer"
+    "prepare": "Préparer",
+    "country": "Pays",
+    "belgium": "Belgique",
+    "levelLabel": "Niveau",
+    "level": {
+      "regional": "Régional / club",
+      "national": "National",
+      "international": "International",
+      "ittf_wtt": "ITTF / WTT"
+    },
+    "ageCategory": "Catégorie d'âge",
+    "ageCategoryPlaceholder": "p. ex. U13, U15, seniors",
+    "finalResult": "Résultat final",
+    "finalResultPlaceholder": "p. ex. quart de finale, 3e place"
   },
   "notifications": {
     "title": "Notifications",
@@ -1574,6 +1587,20 @@
       "defense": "Défense",
       "other": "Autre"
     }
+  },
+  "opponents": {
+    "search": "Tapez un nom (belge ou étranger)",
+    "change": "Modifier",
+    "newForeign": "Nouvel adversaire étranger",
+    "name": "Nom",
+    "club": "Club",
+    "ranking": "Classement dans son pays",
+    "rankingHelp": "p. ex. 1250 points, N12",
+    "rankingBe": "Classement belge comparable (estimation)",
+    "rankingBeHelp": "Facultatif. Le match compte alors dans plus fort/égal/plus faible dans les statistiques.",
+    "freeText": "Ou tapez seulement un nom : le match ne compte alors pas dans le face-à-face.",
+    "noHits": "Personne trouvé.",
+    "h2hLink": "Tous les matchs contre cet adversaire"
   },
   "usage": {
     "title": "Utilisation de l'app",

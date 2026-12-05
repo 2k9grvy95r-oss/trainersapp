@@ -146,6 +146,24 @@ test("leidraad en oefenkaart openen", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Balwegen" })).toBeVisible();
 });
 
+test("buitenlandse tegenstander toevoegen telt mee in head-to-head", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.goto("/matches");
+  await page.getByRole("link", { name: /E2E Tornooi/ }).first().click();
+  await expect(page.getByRole("heading", { name: "E2E Tornooi" })).toBeVisible();
+  await page.getByRole("button", { name: "+ Nieuwe buitenlandse tegenstander" }).click();
+  await page.getByLabel("Naam", { exact: true }).first().fill("Jan Jansen");
+  // The name of a select in a label also holds the chosen option ("Land 🇳🇱 Nederland").
+  await page.getByRole("combobox", { name: /^Land/ }).first().selectOption("NL");
+  await page.getByLabel("Klassement in zijn land").fill("1850 pt");
+  await page.getByLabel(/Vergelijkbaar Belgisch klassement/).fill("C2");
+  await page.getByRole("textbox", { name: /^Sets/ }).fill("11-8 11-9 11-5");
+  await submitWith(page, "Toevoegen en beoordelen");
+  await expect(page.getByRole("heading", { name: /tegen 🇳🇱 Jan Jansen/ })).toBeVisible();
+  await page.getByRole("link", { name: /Alle partijen tegen deze tegenstander/ }).click();
+  await expect(page.getByText("Jan Jansen").first()).toBeVisible();
+});
+
 test("partij taggen: werkpunt met oefeningen", async ({ page }) => {
   await login(page, "trainer@e2e.test");
   await page.goto("/matches");

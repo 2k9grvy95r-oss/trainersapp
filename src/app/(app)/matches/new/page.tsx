@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { EVENT_KINDS } from "@/lib/matches";
 import { createEvent } from "../actions";
+import { EventExtraFields } from "@/components/event-extra-fields";
 
 export default async function NewEventPage({ searchParams }: PageProps<"/matches/new">) {
   const { msg } = await searchParams;
@@ -58,6 +59,7 @@ export default async function NewEventPage({ searchParams }: PageProps<"/matches
             {t("location")}
             <input name="location" className="input" />
           </label>
+          <EventExtraFields />
           <button className="btn-primary self-start">{t("create")}</button>
         </form>
       )}

@@ -1,14 +1,18 @@
 import Link from "next/link";
 import { StarInput } from "@/components/star-input";
 import { notFound } from "next/navigation";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { InternalNoteField } from "@/components/visibility-ticks";
 import { MatchQuickScore } from "@/components/match-quick-score";
 import { AvailabilityList } from "@/components/availability-card";
 import { EVENT_KINDS, MATCH_ASPECTS } from "@/lib/matches";
-import { addMatch, deleteEvent, saveEventReview, setEventPlayers, updateEvent } from "../actions";
+import { addMatch, deleteEvent, saveEventReview, saveFinalResult, setEventPlayers, updateEvent } from "../actions";
+import { OpponentPicker } from "@/components/opponent-picker";
+import { EventExtraFields } from "@/components/event-extra-fields";
+import { countryName, countryOptions, flag } from "@/lib/countries";
+import { pickerTexts } from "@/lib/opponent-texts";
 
 type Player = { id: string; first_name: string; last_name: string; ranking: string | null };
 type Review = {
@@ -41,7 +45,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
   const { supabase, user } = await requireUser();
   const { data: event } = await supabase
     .from("event")
-    .select("id, club_id, kind, name, date, location, tabt_unique_id, home_team, away_team, score, week_name, division, start_time, synced_at, club(name)")
+    .select("id, club_id, kind, name, date, location, country, level, age_category, tabt_unique_id, home_team, away_team, score, week_name, division, start_time, synced_at, club(name)")
     .eq("id", id)
     .maybeSingle();
   if (!event) notFound();
@@ -51,10 +55,10 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
   const [{ data: mayReview }, { data: mayEdit }, { data: selected }, { data: matches }, { data: reviewRows }] = await Promise.all([
     reviewable ? supabase.rpc("can_review_event", { p_event: id }) : Promise.resolve({ data: false }),
     supabase.rpc("can_edit_event", { p_event: id }),
-    supabase.from("event_player").select("player(id, first_name, last_name, ranking)").eq("event_id", id),
+    supabase.from("event_player").select("final_result, player(id, first_name, last_name, ranking)").eq("event_id", id),
     supabase
       .from("match")
-      .select("id, player_id, opponent_name, opponent_ranking, sets, set_score, serie, won, match_rating(stars, aspect, coach_id)")
+      .select("id, player_id, opponent_name, opponent_ranking, sets, set_score, serie, won, opponent(country), match_rating(stars, aspect, coach_id)")
       .eq("event_id", id)
       .order("tabt_position", { nullsFirst: false })
       .order("created_at"),
@@ -79,6 +83,9 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
     .filter((p): p is Player => !!p)
     .sort((a, b) => a.last_name.localeCompare(b.last_name));
   const chosenIds = new Set(chosen.map((p) => p.id));
+  const finalResult = new Map((selected ?? []).map((r) => [(r.player as unknown as Player | null)?.id, r.final_result as string | null]));
+  const locale = await getLocale();
+  const tp = await getTranslations("opponents");
   const { data: clubPlayers } = canEdit
     ? await supabase.from("player").select("id, first_name, last_name, ranking").eq("club_id", event.club_id).order("last_name").order("first_name")
     : { data: [] };
@@ -121,6 +128,13 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
           {event.start_time ? ` · ${String(event.start_time).slice(0, 5)}` : ""}
           {event.location ? ` · ${event.location}` : ""} · {club?.name}
         </p>
+        {(event.country || event.level || event.age_category) && (
+          <p className="mt-1 flex flex-wrap gap-2 text-sm">
+            {event.country && <span className="chip">{flag(event.country)} {countryName(event.country, locale)}</span>}
+            {event.level && <span className="chip">{t(`level.${event.level}`)}</span>}
+            {event.age_category && <span className="chip">{event.age_category}</span>}
+          </p>
+        )}
         {fromTabt && (
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
             {event.score && <span className="rounded bg-slate-900 px-2 py-0.5 font-bold text-white">{event.score}</span>}
@@ -148,6 +162,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
                   {p.first_name} {p.last_name}
                   {p.ranking ? <span className="ml-1 text-xs text-slate-500">{p.ranking}</span> : null}
                   {ms.length > 0 && <span className="ml-2 text-sm text-slate-600">{t("record", { won, lost: ms.length - won })}</span>}
+                  {finalResult.get(p.id) && <span className="ml-2 rounded bg-amber-100 px-1.5 text-xs font-semibold text-amber-800">🏆 {finalResult.get(p.id)}</span>}
                 </span>
                 <ul className="flex flex-col gap-2 text-sm">
                   {ms.map((m) => {
@@ -158,7 +173,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
                       <li key={m.id} className="flex flex-col gap-1.5 rounded-2xl border border-slate-100 p-2">
                         <span className="flex flex-wrap items-baseline justify-between gap-x-2">
                           <span>
-                            {m.won == null ? "·" : m.won ? "✅" : "❌"} {t("vs")} {m.opponent_name || t("unknownOpponent")}
+                            {m.won == null ? "·" : m.won ? "✅" : "❌"} {t("vs")} {(m.opponent as unknown as { country: string } | null)?.country ? `${flag((m.opponent as unknown as { country: string }).country)} ` : ""}
+                            {m.opponent_name || t("unknownOpponent")}
                             {m.opponent_ranking ? ` (${m.opponent_ranking})` : ""}
                             {m.sets?.length ? <span className="ml-1 text-slate-500">{m.sets.join(" ")}</span> : m.set_score ? <span className="ml-1 text-slate-500">{m.set_score}</span> : null}
                             {m.serie ? <span className="ml-1 text-xs text-slate-400">{m.serie}</span> : null}
@@ -193,10 +209,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
                 ))}
               </select>
             </label>
-            <label className={label}>
-              {t("opponent")}
-              <input name="opponent_name" className="input" />
-            </label>
+            <OpponentPicker texts={pickerTexts(t, tp)} countries={countryOptions(locale)} />
             <label className={label}>
               {t("opponentRanking")}
               <input name="opponent_ranking" placeholder="C4" className="input" />
@@ -245,6 +258,17 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
                     <p className="text-xs text-slate-500">— {r.profile?.full_name ?? t("coach")}</p>
                   </div>
                 ))}
+                {canReview && (
+                  <form action={saveFinalResult} className="flex flex-wrap items-end gap-2">
+                    {hidden}
+                    <input type="hidden" name="player_id" value={p.id} />
+                    <label className="flex flex-col gap-1 text-xs font-medium">
+                      {t("finalResult")}
+                      <input name="final_result" defaultValue={finalResult.get(p.id) ?? ""} placeholder={t("finalResultPlaceholder")} maxLength={60} className="input py-1 text-sm" />
+                    </label>
+                    <button className="btn-secondary py-1 text-sm">{tt("save")}</button>
+                  </form>
+                )}
                 {canReview && (
                   <form action={saveEventReview} className="flex flex-col gap-2">
                     {hidden}
@@ -319,6 +343,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
               {t("location")}
               <input name="location" defaultValue={event.location ?? ""} className="input" />
             </label>
+            <EventExtraFields value={event} />
             <button className="btn-secondary self-start">{tt("save")}</button>
           </form>
           <form action={deleteEvent} className="mt-4 border-t border-slate-100 pt-3">
@@ -331,3 +356,4 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
     </div>
   );
 }
+

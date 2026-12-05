@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { getContexts } from "@/lib/context";
+import { flag } from "@/lib/countries";
 
 type EventRow = {
   id: string;
@@ -19,6 +20,9 @@ type EventRow = {
   away_team: string | null;
   score: string | null;
   rated_count: number;
+  country: string | null;
+  level: string | null;
+  age_category: string | null;
 };
 
 // Interclub and tournament days: upcoming first, then the recent past.
@@ -44,11 +48,14 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
         </span>
         <span className="min-w-0 flex-1">
           <span className="font-bold">
+            {e.country ? `${flag(e.country)} ` : ""}
             {e.name}
             {e.from_tabt && <span className="ml-1 rounded bg-slate-100 px-1 text-[10px] font-normal text-slate-600">TabT</span>}
           </span>
           <span className="block text-sm text-slate-500">
             {t(`kind.${e.kind}`)}
+            {e.level ? ` · ${t(`level.${e.level}`)}` : ""}
+            {e.age_category ? ` · ${e.age_category}` : ""}
             {e.location ? ` · ${e.location}` : ""} · {e.club_name}
           </span>
           <span className="block text-xs text-slate-400">

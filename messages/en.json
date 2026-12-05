@@ -874,7 +874,20 @@
     "overallScore": "Overall score",
     "details": "Details and notes",
     "open": "View",
-    "prepare": "Prepare"
+    "prepare": "Prepare",
+    "country": "Country",
+    "belgium": "Belgium",
+    "levelLabel": "Level",
+    "level": {
+      "regional": "Regional / club",
+      "national": "National",
+      "international": "International",
+      "ittf_wtt": "ITTF / WTT"
+    },
+    "ageCategory": "Age category",
+    "ageCategoryPlaceholder": "e.g. U13, U15, seniors",
+    "finalResult": "Final result",
+    "finalResultPlaceholder": "e.g. quarter-final, 3rd place"
   },
   "notifications": {
     "title": "Notifications",
@@ -1574,6 +1587,20 @@
       "defense": "Defence",
       "other": "Other"
     }
+  },
+  "opponents": {
+    "search": "Type a name (Belgian or foreign)",
+    "change": "Change",
+    "newForeign": "New foreign opponent",
+    "name": "Name",
+    "club": "Club",
+    "ranking": "Ranking in their country",
+    "rankingHelp": "e.g. 1250 points, N12",
+    "rankingBe": "Comparable Belgian ranking (estimate)",
+    "rankingBeHelp": "Optional. The game then counts in stronger/equal/weaker in the statistics.",
+    "freeText": "Or just type a name: the game then does not count in head-to-head.",
+    "noHits": "Nobody found.",
+    "h2hLink": "All games against this opponent"
   },
   "usage": {
     "title": "App usage",
