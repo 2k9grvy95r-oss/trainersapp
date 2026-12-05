@@ -3,11 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireUser } from "@/lib/supabase/server";
 import { getCurrentContext, TRAINING_ROLES, type AppContext } from "@/lib/context";
-import { PlayerDashboard, StaffDashboard } from "@/components/dashboard";
-import { AvailabilityCard } from "@/components/availability-card";
-
-// Club roles see the whole club on their dashboard; trainers see their own groups.
-const CLUB_DASHBOARD_ROLES = ["club_manager", "head_trainer", "coach"];
+import { Tiles, type Tile } from "@/components/tiles";
 
 type NextTraining = { id: string; date: string; start_time: string | null; group_id: string; lesson_goal: string | null; training_group: { name: string } | null };
 const SELECT = "id, date, start_time, group_id, lesson_goal, training_group(name)";
@@ -153,52 +149,62 @@ async function Today({ supabase, userId, ctx }: { supabase: SupabaseClient; user
   );
 }
 
+type HomeTile = Tile;
+
+// Tiles on the home screen per role: the things one does often that are not in the bottom bar.
+async function homeTiles(supabase: SupabaseClient, ctx: AppContext | null): Promise<HomeTile[]> {
+  const t = await getTranslations("home");
+  if (!ctx) return [{ href: "/club-request", title: t("tileClubRequest"), icon: "club", tone: "slate" }];
+  const club = ctx.scope_type === "club" ? ctx.scope_id : null;
+  const p = ctx.player_id;
+  const tiles: (HomeTile | false | null)[] = [];
+  if (p) {
+    tiles.push(
+      { href: "/agenda", title: t("tileAgenda"), sub: t("tileAgendaSub"), icon: "trainings", tone: "teal" },
+      { href: "/overview", title: t("tileMyNumbers"), sub: t("tileMyNumbersSub"), icon: "chart", tone: "slate" },
+      { href: `/players/${p}/stats`, title: t("tileStats"), sub: t("tileStatsSub"), icon: "trophy", tone: "amber" },
+      { href: `/players/${p}/h2h`, title: t("tileH2h"), sub: t("tileH2hSub"), icon: "groups", tone: "violet" },
+      { href: `/players/${p}/report`, title: t("tileReport"), icon: "print", tone: "slate" },
+    );
+    if (ctx.role === "parent") tiles.push({ href: "/privacy", title: t("tilePrivacy"), sub: t("tilePrivacySub"), icon: "shield", tone: "rose" });
+    return tiles.filter(Boolean) as HomeTile[];
+  }
+  const plans = TRAINING_ROLES.includes(ctx.role);
+  if (ctx.role === "coach") tiles.push({ href: "/matches/new", title: t("tileNewEvent"), sub: t("tileNewEventSub"), icon: "plus", tone: "amber" });
+  if (plans) tiles.push({ href: "/trainings/new", title: t("tileNewTraining"), sub: t("tileNewTrainingSub"), icon: "plus", tone: "teal" });
+  tiles.push({ href: "/overview", title: t("tileNumbers"), sub: t("tileNumbersSub"), icon: "chart", tone: "slate" });
+  if (club) tiles.push({ href: `/clubs/${club}/stats`, title: t("tileClubStats"), icon: "chart", tone: "blue" });
+  if (club && ctx.role === "club_manager") tiles.push({ href: `/clubs/${club}/report`, title: t("tileClubReport"), icon: "print", tone: "slate" });
+  if (club && ctx.role === "coach") tiles.push({ href: `/matches/report?club=${club}`, title: t("tileSeason"), icon: "trophy", tone: "amber" });
+  if (ctx.role === "admin") {
+    tiles.push({ href: "/admin/usage", title: t("tileUsage"), icon: "eye", tone: "violet" });
+    tiles.push({ href: "/admin/translations", title: t("tileTranslations"), icon: "globe", tone: "blue" });
+  }
+  if (["admin", "national_technical_director", "technical_director"].includes(ctx.role)) {
+    const { data: approver } = await supabase.rpc("is_club_manager_approver");
+    if (approver) tiles.push({ href: "/club-requests", title: t("tileClubRequests"), icon: "groups", tone: "amber" });
+  }
+  tiles.push({ href: "/guide", title: t("tileGuide"), sub: t("tileGuideSub"), icon: "book", tone: "teal" });
+  return tiles.filter(Boolean) as HomeTile[];
+}
+
 export default async function HomePage() {
   const t = await getTranslations("home");
   const { supabase, user } = await requireUser();
   const { current } = await getCurrentContext(supabase, user!.id);
   const { data: profile } = await supabase.from("profile").select("full_name").eq("id", user!.id).single();
-
-  const tiles: { href: string; title: string; text: string }[] = [];
-  if (current && TRAINING_ROLES.includes(current.role)) tiles.push({ href: "/trainings", title: t("myTrainings"), text: t("myTrainingsText") });
-  if (current?.role === "admin") tiles.push({ href: "/admin", title: t("clubs"), text: t("clubsText") });
-  if (current?.role === "club_manager" && current.scope_id)
-    tiles.push({ href: `/clubs/${current.scope_id}`, title: t("myClub"), text: t("myClubText") });
-  tiles.push({ href: "/matches", title: t("matches"), text: t("matchesText") });
-  tiles.push({ href: "/exercises", title: t("exerciseBank"), text: t("exerciseBankText") });
+  const tiles = await homeTiles(supabase, current);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-black tracking-tight">{t("welcome", { name: profile?.full_name ?? "" })}</h1>
       {!current && (
         <div className="card">
           <p>{t("noRoles")}</p>
-          <Link href="/club-request" className="mt-2 inline-block text-sm text-brand hover:underline">
-            {t("clubRequest")}
-          </Link>
         </div>
-      )}
-      {current?.player_id && <PlayerDashboard supabase={supabase} playerId={current.player_id} />}
-      {current && !current.player_id && (TRAINING_ROLES.includes(current.role) || current.role === "coach") && (
-        <StaffDashboard
-          supabase={supabase}
-          clubId={current.scope_type === "club" && CLUB_DASHBOARD_ROLES.includes(current.role) ? current.scope_id : null}
-          title={current.scope_name}
-        />
       )}
       {current && <Today supabase={supabase} userId={user!.id} ctx={current} />}
-      {current?.player_id && <AvailabilityCard supabase={supabase} playerId={current.player_id} />}
-      <section className="flex flex-col gap-2">
-        <h2 className="section-title">{t("shortcuts")}</h2>
-        <div className="grid grid-cols-2 gap-3">
-          {tiles.map((x) => (
-            <Link key={x.href} href={x.href} className="card flex flex-col gap-1">
-              <span className="font-bold">{x.title}</span>
-              <span className="text-xs text-slate-500">{x.text}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <Tiles items={tiles} />
     </div>
   );
 }

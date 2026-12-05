@@ -7,6 +7,10 @@ test.describe.configure({ mode: "serial" });
 test("startscherm toont Vandaag", async ({ page }) => {
   await login(page, "trainer@e2e.test");
   await expect(page.getByRole("heading", { name: /^(Vandaag|Volgende training)/ })).toBeVisible();
+  // Bottom bar of a trainer, and tiles on the home screen.
+  const bar = page.getByRole("navigation").last();
+  for (const item of ["Home", "Trainingen", "Oefenbank", "Spelers", "Wedstrijden"]) await expect(bar.getByRole("link", { name: item })).toBeVisible();
+  await page.getByRole("link", { name: /^Cijfers/ }).click();
   // Dashboard of a head trainer: the club in one dark card with counters.
   await expect(page.getByText("Aanwezigheid deze maand")).toBeVisible();
   await expect(page.locator(".hero").getByText("Groepen", { exact: true })).toBeVisible();
@@ -18,11 +22,15 @@ test("training maken, oefening kiezen, afdrukken en evalueren", async ({ page })
   await page.getByLabel("Sjabloon").selectOption({ label: "90 minuten – wedstrijdperiode (90 min)" });
   await page.getByLabel("Totale duur (minuten)").fill("90");
   await submitWith(page, "Training aanmaken");
-  await expect(page).toHaveURL(/\/trainings\/[0-9a-f-]{36}$/);
+  // A new training opens on its blocks; the overview has tiles for the other parts.
+  await expect(page).toHaveURL(/\/trainings\/[0-9a-f-]{36}\?tab=blocks$/);
+  const blocksUrl = page.url();
 
   // Guide box: the template sets the competition period.
+  await page.goto(blocksUrl.replace("tab=blocks", "tab=guide"));
   await expect(page.getByText("📘 Leidraad")).toBeVisible();
   await expect(page.getByText(/Verdeling van de tafeltijd \(Wedstrijdperiode\)/)).toBeVisible();
+  await page.goto(blocksUrl);
 
   // Pick card 34 in the control block.
   const block = page.locator("article", { has: page.getByRole("heading", { name: /Controle-oefening/ }) });
@@ -64,6 +72,7 @@ test("groep: spelers aanvinken en uitnodigingslink met QR-code", async ({ page }
   await login(page, "trainer@e2e.test");
   await page.goto("/groups");
   await page.getByRole("link", { name: /Jeugd A/ }).first().click();
+  await page.getByRole("link", { name: /^Uitnodigen/ }).click();
   await expect(page.getByRole("heading", { name: "Uitnodigingslink" })).toBeVisible();
   await expect(page.locator("#invite svg")).toBeVisible();
   await expect(page.getByRole("link", { name: "Delen via WhatsApp" })).toHaveAttribute("href", /wa\.me/);
@@ -76,6 +85,7 @@ test("spelersrapport met periodekiezer", async ({ page }) => {
   await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
   await page.goto((await page.getByRole("link", { name: "← TTC E2E" }).getAttribute("href"))!);
   await expect(page).toHaveURL(/\/clubs\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: /^Alle spelers/ }).click();
   await page.goto((await page.getByRole("link", { name: "Peeters Lien" }).first().getAttribute("href"))!);
   await page.getByRole("link", { name: /Spelersrapport/ }).click();
   await expect(page.getByRole("heading", { name: "Spelersrapport: Lien Peeters" })).toBeVisible();
@@ -125,7 +135,7 @@ test("clubrapport openen en exporteren", async ({ page }) => {
 
 test("clubstatistiek openen en een blok exporteren", async ({ page }) => {
   await login(page, "trainer@e2e.test");
-  await page.goto("/more");
+  await page.goto("/");
   await page.getByRole("link", { name: /Clubstatistiek/ }).first().click();
   await expect(page.getByRole("heading", { name: "Clubstatistiek: TTC E2E" })).toBeVisible();
   for (const block of ["Leden en gebruik", "Training", "Interclub", "Tornooien", "Klassement", "Ontwikkeling", "Live"])
@@ -142,6 +152,7 @@ test("matchstatistiek van een speler", async ({ page }) => {
   await page.getByRole("link", { name: /Jeugd A/ }).first().click();
   await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
   await page.goto((await page.getByRole("link", { name: "← TTC E2E" }).getAttribute("href"))!);
+  await page.getByRole("link", { name: /^Alle spelers/ }).click();
   await page.goto((await page.getByRole("link", { name: "Peeters Lien" }).first().getAttribute("href"))!);
   await page.getByRole("link", { name: /Matchstatistiek/ }).click();
   await expect(page.getByRole("heading", { name: "Matchstatistiek" })).toBeVisible();
@@ -164,6 +175,7 @@ test("buitenlandse tegenstander toevoegen telt mee in head-to-head", async ({ pa
   await page.goto("/matches");
   await page.getByRole("link", { name: /E2E Tornooi/ }).first().click();
   await expect(page.getByRole("heading", { name: "E2E Tornooi" })).toBeVisible();
+  await page.getByRole("link", { name: /^Partijen/ }).click();
   await page.getByRole("button", { name: "+ Nieuwe buitenlandse tegenstander" }).click();
   await page.getByLabel("Naam", { exact: true }).first().fill("Jan Jansen");
   // The name of a select in a label also holds the chosen option ("Land 🇳🇱 Nederland").
@@ -181,6 +193,7 @@ test("partij taggen: werkpunt met oefeningen", async ({ page }) => {
   await login(page, "trainer@e2e.test");
   await page.goto("/matches");
   await page.getByRole("link", { name: /E2E Tornooi/ }).first().click();
+  await page.getByRole("link", { name: /^Partijen/ }).click();
   await page.goto((await page.getByRole("link", { name: /Details en nota's/ }).first().getAttribute("href"))!);
   await page.goto((await page.getByRole("link", { name: /Partij taggen|Verder taggen/ }).getAttribute("href"))!);
   await expect(page.getByRole("heading", { name: "Partij taggen" })).toBeVisible();

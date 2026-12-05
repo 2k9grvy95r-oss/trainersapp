@@ -3,7 +3,10 @@ import { login } from "./helpers";
 
 test("meldingen kiezen per soort en een testmelding sturen", async ({ page }) => {
   await login(page, "trainer@e2e.test");
-  await page.goto("/more#notifications");
+  // Settings are under "Ik" (the initials at the top right), tile Meldingen.
+  await page.goto("/");
+  await page.getByRole("link", { name: /^Ik: account en instellingen/ }).click();
+  await page.getByRole("main").getByRole("link", { name: /^Meldingen/ }).click();
   const section = page.locator("#notifications");
   await expect(section.getByRole("heading", { name: "Meldingen" })).toBeVisible();
   const chatMail = section.getByLabel("Nieuw chatbericht: E-mail");
@@ -19,7 +22,7 @@ test("meldingen kiezen per soort en een testmelding sturen", async ({ page }) =>
 
 test("admin ziet de e-mailinstellingen", async ({ page }) => {
   await login(page, "admin@e2e.test");
-  await page.goto("/admin#mail");
+  await page.goto("/admin?tab=mail");
   await expect(page.getByRole("heading", { name: "E-mail versturen" })).toBeVisible();
   await expect(page.getByLabel("Uitgaande server (bv. smtp.jouwsite.nl)")).toBeVisible();
 });

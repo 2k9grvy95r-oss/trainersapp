@@ -11,7 +11,7 @@
     "linkSent": "Kijk in je mailbox: we stuurden je een inloglink.",
     "error": "Inloggen lukte niet. Controleer je gegevens en probeer opnieuw.",
     "linkError": "De inloglink werkt niet (meer). Vraag een nieuwe link aan en open die in dezelfde browser, of probeer het opnieuw over enkele minuten.",
-    "forgot": "Wachtwoord vergeten of nog geen wachtwoord? Vraag een inloglink aan en stel daarna een (nieuw) wachtwoord in via Meer > Wachtwoord."
+    "forgot": "Wachtwoord vergeten of nog geen wachtwoord? Vraag een inloglink aan en stel daarna een (nieuw) wachtwoord in via Ik (je initialen rechtsboven) > Naam, wachtwoord en taal."
   },
   "context": {
     "label": "Profiel kiezen",
@@ -24,7 +24,16 @@
     "more": "Meer",
     "chat": "Chat",
     "home": "Home",
-    "live": "Live"
+    "live": "Live",
+    "matches": "Wedstrijden",
+    "players": "Spelers",
+    "agenda": "Agenda",
+    "myProfile": "Mijn profiel",
+    "myChild": "Mijn kind",
+    "club": "Club",
+    "region": "Regio",
+    "admin": "Beheer",
+    "me": "Ik: account en instellingen"
   },
   "home": {
     "welcome": "Welkom {name}",
@@ -57,7 +66,34 @@
     "injuredShort": "blessure",
     "startTraining": "Start training",
     "open": "Open",
-    "shortcuts": "Snel naar"
+    "shortcuts": "Snel naar",
+    "tileClubRequest": "Ik ben clubverantwoordelijke",
+    "tileAgenda": "Agenda en afmelden",
+    "tileAgendaSub": "Trainingen en wedstrijden",
+    "tileMyNumbers": "Mijn cijfers",
+    "tileMyNumbersSub": "Aanwezigheid, sterren, uitslagen",
+    "tileStats": "Matchstatistiek",
+    "tileStatsSub": "Per klassement",
+    "tileH2h": "Head-to-head",
+    "tileH2hSub": "Tegen wie win je?",
+    "tileReport": "Rapport",
+    "tilePrivacy": "Privacy en toestemming",
+    "tilePrivacySub": "Wat mag de club bewaren?",
+    "tileNewEvent": "Nieuw tornooi",
+    "tileNewEventSub": "Tornooi of buitenland",
+    "tileNewTraining": "Nieuwe training",
+    "tileNewTrainingSub": "Vanaf een sjabloon",
+    "tileNumbers": "Cijfers",
+    "tileNumbersSub": "Aanwezigheid en sterren",
+    "tileClubStats": "Clubstatistiek",
+    "tileClubReport": "Clubrapport",
+    "tileSeason": "Seizoensoverzicht",
+    "tileUsage": "Gebruik van de app",
+    "tileTranslations": "Vertalingen",
+    "tileClubRequests": "Aanvragen clubverantwoordelijke",
+    "tileGuide": "Leidraad",
+    "tileGuideSub": "Opbouw van een training",
+    "noNumbers": "Voor dit profiel zijn er nog geen cijfers."
   },
   "trainings": {
     "title": "Trainingen",
@@ -160,7 +196,16 @@
     "scorer2": "Trainer 2",
     "scorerHelp": "Enkel die trainer geeft de scores. Beide trainers kunnen de training voorbereiden en de aanwezigheden en de evaluatie invullen.",
     "scores": "vult de scores in",
-    "trainersLocked": "Trainer 1 kiest de trainers en wie de scores invult."
+    "trainersLocked": "Trainer 1 kiest de trainers en wie de scores invult.",
+    "overview": "Overzicht training",
+    "liveSub": "Timer per blok en aanwezigheid",
+    "blocksTile": "Blokken en oefeningen",
+    "blocksSub": "{count, plural, one {# blok} other {# blokken}} · {min} min",
+    "evaluateSub": "Na de training",
+    "printSub": "A4 voor in de zaal",
+    "settingsSub": "Datum, trainers, thema",
+    "guideTips": "{count, plural, one {# tip} other {# tips}}",
+    "copySub": "Kopiëren, reeks, sjabloon"
   },
   "groups": {
     "title": "Groepen",
@@ -385,9 +430,17 @@
     "smtpFrom": "Afzender (e-mailadres)",
     "smtpSite": "Adres van de app (bv. https://trainersapp-eight.vercel.app)",
     "smtpSave": "Bewaar e-mailinstellingen",
-    "smtpTest": "Testen: ga naar Meer > Meldingen en tik op \"Stuur mij een testmelding\".",
+    "smtpTest": "Testen: ga naar Ik (je initialen rechtsboven) > Meldingen en tik op \"Stuur mij een testmelding\".",
     "report": "Gebruik en privacy",
-    "reportText": "Hoeveel clubs en trainers de app gebruiken, groei per maand, en wie persoonsgegevens bekeek."
+    "reportText": "Hoeveel clubs en trainers de app gebruiken, groei per maand, en wie persoonsgegevens bekeek.",
+    "hubTitle": "Beheer",
+    "clubsTile": "Clubs",
+    "clubsSub": "{count, plural, one {# club} other {# clubs}}",
+    "clubRequestsTile": "Aanvragen clubverantwoordelijke",
+    "tabtSet": "Login ingesteld",
+    "tabtNotSet": "Nog geen login",
+    "smtpSet": "Ingesteld",
+    "smtpNotSet": "Nog niet ingesteld"
   },
   "club": {
     "groups": "Groepen dit seizoen",
@@ -427,7 +480,12 @@
     "copyMembers": "Spelers ook meenemen",
     "copyGroupsButton": "Overzetten",
     "report": "Clubrapport",
-    "stats": "Clubstatistiek"
+    "stats": "Clubstatistiek",
+    "overview": "Overzicht club",
+    "groupCount": "{count, plural, one {# groep} other {# groepen}}",
+    "peopleCount": "{count, plural, one {# persoon} other {# personen}}",
+    "playersTile": "Alle spelers",
+    "trainingsTile": "Trainingen"
   },
   "group": {
     "back": "Groepen",
@@ -482,7 +540,13 @@
     "invite": "Uitnodigen",
     "colHeads": "aanwezig · ★",
     "pendingShort": "{count, plural, one {# aanvraag wacht} other {# aanvragen wachten}} op goedkeuring",
-    "view": "Bekijk"
+    "view": "Bekijk",
+    "overview": "Overzicht groep",
+    "playersTile": "Spelers",
+    "playerCount": "{count, plural, one {# speler} other {# spelers}}",
+    "trainingsTile": "Trainingen",
+    "inviteSub": "Link of QR-code",
+    "requestsTile": "Aanvragen"
   },
   "flash": {
     "saved": "Bewaard.",
@@ -590,7 +654,19 @@
     "birthDate": "Geboortedatum",
     "leftHanded": "Linkshandig",
     "stats": "Matchstatistiek",
-    "h2h": "Head-to-head"
+    "h2h": "Head-to-head",
+    "overview": "Overzicht speler",
+    "numbersTile": "Cijfers",
+    "numbersSub": "Sterren, aanwezigheid, klassement",
+    "trackingTile": "Opvolging",
+    "trackingSub": "Afwezig, blessures, evolutie",
+    "analysisTile": "Analyse en oefeningen",
+    "analysisSub": "Werkpunten met oefeningen",
+    "goalsTile": "Doelen",
+    "detailsTile": "Gegevens en ouders",
+    "detailsSub": "Geboortedatum, login, ouders",
+    "privacyTile": "Toestemmingen",
+    "privacySub": "Privacy en export"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -623,7 +699,7 @@
     "footer": "Privacytekst versie {version}. Deze link werkt één keer en tot {date}. Je kunt je keuzes later altijd wijzigen of intrekken.",
     "confirm": "Bevestigen",
     "invalid": "Deze link is ongeldig, al gebruikt of verlopen. Vraag de club om een nieuwe link.",
-    "thanks": "Bedankt, je keuzes zijn bewaard. Je kunt ze later wijzigen via de app (Meer → Privacy & GDPR) of via een nieuwe link van de club."
+    "thanks": "Bedankt, je keuzes zijn bewaard. Je kunt ze later wijzigen via de app (Ik (je initialen rechtsboven) → Privacy & GDPR) of via een nieuwe link van de club."
   },
   "regions": {
     "title": "Provincies en vleugels",
@@ -891,7 +967,18 @@
     "ageCategory": "Leeftijdscategorie",
     "ageCategoryPlaceholder": "bv. U13, U15, senioren",
     "finalResult": "Eindresultaat",
-    "finalResultPlaceholder": "bv. kwartfinale, 3de plaats"
+    "finalResultPlaceholder": "bv. kwartfinale, 3de plaats",
+    "overview": "Overzicht wedstrijd",
+    "gamesTile": "Partijen",
+    "gamesSub": "{count, plural, one {# partij} other {# partijen}}",
+    "liveTile": "Live volgen",
+    "liveSub": "Punt per punt",
+    "availabilityTile": "Wie kan spelen?",
+    "prepareSub": "Tegenstanders bekijken",
+    "reviewsTile": "Beoordelen",
+    "reviewsSub": "{done} van {total} klaar",
+    "playersCount": "{count, plural, one {# speler} other {# spelers}}",
+    "reportTile": "Matchrapport"
   },
   "notifications": {
     "title": "Meldingen",
@@ -1239,7 +1326,7 @@
     "setScores": "Uitslag in sets"
   },
   "clubRequest": {
-    "back": "Meer",
+    "back": "Ik",
     "title": "Ik ben clubverantwoordelijke",
     "intro": "Zoek je club en vraag de rol van clubverantwoordelijke aan. Een beheerder of de technisch directeur van de federatie bekijkt je aanvraag. Daarna kan je trainers, groepen en spelers van je club beheren.",
     "search": "Clubnaam, stad of TabT-code",
@@ -1845,5 +1932,26 @@
     "rated": "Met sterren",
     "liveGames": "Live gevolgde partijen",
     "followers": "Volgers"
+  },
+  "me": {
+    "title": "Ik",
+    "profilesSub": "{count, plural, one {# profiel} other {# profielen}}",
+    "notificationsSub": "Gsm en e-mail per soort",
+    "calendarSub": "In je gsm, Google of Outlook",
+    "account": "Naam, wachtwoord en taal",
+    "privacySub": "Toestemmingen en gegevens",
+    "guideSub": "Opbouw van een training",
+    "clubRequestSub": "Rol aanvragen",
+    "admin": "Beheer"
+  },
+  "agenda": {
+    "title": "Agenda",
+    "trainings": "Trainingen",
+    "matches": "Wedstrijden",
+    "cancelled": "Gaat niet door",
+    "noTrainings": "Geen geplande trainingen.",
+    "noMatches": "Geen wedstrijden gepland.",
+    "calendarHint": "Alles ook in je eigen agenda?",
+    "calendarLink": "Agenda koppelen"
   }
 }

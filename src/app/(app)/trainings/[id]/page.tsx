@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
+import { TabBack, Tiles } from "@/components/tiles";
+import { Icon } from "@/components/icons";
+import { pickTab } from "@/lib/tabs";
 import { CardBadge } from "@/components/card-badge";
 import { TrainingParams } from "@/components/training-params";
 import { TrainingTrainers } from "@/components/training-trainers";
@@ -34,6 +37,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
   const pick = one(sp.pick);
   const q = one(sp.q).trim();
   const type = one(sp.type);
+  const tab = pick ? "blocks" : await pickTab(sp, `/trainings/${id}`, ["blocks", "settings", "guide", "copy"]);
   const t = await getTranslations("trainings");
   const tgd = await getTranslations("guide");
   const te = await getTranslations("trainingEnums");
@@ -181,23 +185,32 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
               ))}
           </div>
         </section>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link href={`/trainings/${id}/live`} className="btn-primary">
-            {t("live")}
-          </Link>
-          <Link href={`/trainings/${id}/print`} className="btn-secondary">
-            {t("print")}
-          </Link>
-          <OfflineReady trainingId={id} />
-          {canEdit && (
-            <Link href={`/trainings/${id}/evaluate`} className="btn-secondary">
-              {t("evaluate")}
-            </Link>
-          )}
-        </div>
       </div>
+      {tab && <TabBack href={`/trainings/${id}`} label={t("overview")} tab={tab} />}
       <Flash msg={sp.msg} />
-      {canEdit && (groupFocus ?? []).length > 0 && (
+      {!tab && (
+        <>
+          <Link href={`/trainings/${id}/live`} className="flex items-center gap-3 rounded-2xl bg-brand p-4 text-white shadow-sm">
+            <Icon name="play" className="h-8 w-8" />
+            <span className="flex flex-col">
+              <span className="text-lg font-extrabold">{t("live")}</span>
+              <span className="text-sm text-teal-100">{t("liveSub")}</span>
+            </span>
+          </Link>
+          <Tiles
+            items={[
+              { href: `/trainings/${id}?tab=blocks`, title: t("blocksTile"), sub: t("blocksSub", { count: blocks.length, min: total }), icon: "list", tone: "teal" },
+              canEdit && { href: `/trainings/${id}/evaluate`, title: t("evaluate"), sub: t("evaluateSub"), icon: "star", tone: "amber" },
+              { href: `/trainings/${id}/print`, title: t("print"), sub: t("printSub"), icon: "print", tone: "slate" },
+              canEdit && { href: `/trainings/${id}?tab=settings`, title: t("details"), sub: t("settingsSub"), icon: "gear", tone: "blue" },
+              canEdit && { href: `/trainings/${id}?tab=guide`, title: tgd("boxTitle"), sub: tips.length ? t("guideTips", { count: tips.length }) : `✓ ${tgd("allGood")}`, icon: "book", tone: "teal", badge: tips.length || null },
+              canEdit && { href: `/trainings/${id}?tab=copy`, title: t("copy"), sub: t("copySub"), icon: "copy", tone: "violet" },
+            ]}
+          />
+          <OfflineReady trainingId={id} />
+        </>
+      )}
+      {tab === "guide" && canEdit && (groupFocus ?? []).length > 0 && (
         <section className="card flex flex-col gap-1 border-amber-200 bg-amber-50">
           <h2 className="text-sm font-semibold">{t("groupFocus")}</h2>
           <p className="flex flex-wrap gap-2 text-sm">
@@ -211,7 +224,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         </section>
       )}
 
-      {canEdit && (
+      {tab === "guide" && canEdit && (
         <section className="card flex flex-col gap-2 border-sky-200 bg-sky-50">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">📘 {tgd("boxTitle")}</h2>
@@ -248,8 +261,8 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         </section>
       )}
 
-      {canEdit && (
-        <details className="card">
+      {tab === "settings" && canEdit && (
+        <details className="card" open>
           <summary className="cursor-pointer font-semibold">{t("details")}</summary>
           <form action={updateTraining} className="mt-3 grid gap-3 sm:grid-cols-2">
             {hidden}
@@ -299,6 +312,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         </details>
       )}
 
+      {tab === "blocks" && (
       <section className="flex flex-col gap-3">
         <h2 className="section-title">{t("blocks")}</h2>
         {blocks.map((b, bi) => (
@@ -424,6 +438,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
                   <div className="flex flex-col gap-2 rounded-lg bg-slate-50 p-2">
                     <form method="get" action={`/trainings/${id}#block-${b.id}`} className="flex flex-wrap gap-2">
                       <input type="hidden" name="pick" value={b.id} />
+                      <input type="hidden" name="tab" value="blocks" />
                       <input name="q" defaultValue={q} placeholder={t("search")} aria-label={t("search")} className="input flex-1" />
                       <select name="type" defaultValue={type} aria-label={t("pickExercise")} className="input">
                         <option value="">—</option>
@@ -434,7 +449,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
                         ))}
                       </select>
                       <button className="btn-secondary">{t("search")}</button>
-                      <Link href={`/trainings/${id}#block-${b.id}`} className="self-center text-sm text-slate-600 underline">
+                      <Link href={`/trainings/${id}?tab=blocks#block-${b.id}`} className="self-center text-sm text-slate-600 underline">
                         {t("closePicker")}
                       </Link>
                     </form>
@@ -482,7 +497,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
                     </ul>
                   </div>
                 ) : (
-                  <Link href={`/trainings/${id}?pick=${b.id}#block-${b.id}`} className="text-sm text-brand underline">
+                  <Link href={`/trainings/${id}?tab=blocks&pick=${b.id}#block-${b.id}`} className="text-sm text-brand underline">
                     + {t("pickExercise")}
                   </Link>
                 )}
@@ -551,9 +566,11 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         )}
       </section>
 
-      {tables > 0 && names.length > 0 && <p className="text-xs text-slate-500">{t("rotationHelp")}</p>}
+      )}
 
-      {canEdit && (
+      {tab === "blocks" && tables > 0 && names.length > 0 && <p className="text-xs text-slate-500">{t("rotationHelp")}</p>}
+
+      {tab === "copy" && canEdit && (
         <section className="card flex flex-col gap-3">
           <h2 className="font-semibold">{t("copy")}</h2>
           <p className="text-sm text-slate-600">{t("copyHelp")}</p>

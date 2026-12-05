@@ -10,7 +10,9 @@ test("admin keurt labels goed per kaartsoort", async ({ page }) => {
     await row.getByRole("button", { name: "Alles goedkeuren" }).click();
     await expect(page.getByText("Bewaard.")).toBeVisible();
   }
+  // Beheer is a screen with tiles; each tile opens one part.
   await page.goto("/admin");
+  await page.getByRole("link", { name: /Foutmeldingen/ }).click();
   await expect(page.getByRole("heading", { name: "Foutmeldingen" })).toBeVisible();
 });
 

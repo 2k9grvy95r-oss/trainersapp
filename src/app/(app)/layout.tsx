@@ -7,6 +7,7 @@ import { ContextSwitcher } from "@/components/context-switcher";
 import { BottomNav } from "@/components/bottom-nav";
 import { Icon } from "@/components/icons";
 import { UsageTracker } from "@/components/usage-tracker";
+import { navFor } from "@/lib/nav";
 
 function Badge({ n }: { n: number }) {
   if (n <= 0) return null;
@@ -20,12 +21,18 @@ function Badge({ n }: { n: number }) {
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { supabase, user } = await requireUser();
   if (!user) redirect("/login");
-  const [{ contexts, current }, { data: unread }, { data: channels }, { data: liveNow }] = await Promise.all([
+  const [{ contexts, current }, { data: unread }, { data: channels }, { data: liveNow }, { data: me }] = await Promise.all([
     getCurrentContext(supabase, user.id),
     supabase.rpc("unread_notifications"),
     supabase.rpc("my_channels"),
     supabase.rpc("live_count"),
+    supabase.from("profile").select("full_name, email").eq("id", user.id).maybeSingle(),
   ]);
+  // Initials for the round button that opens "Ik" (account and settings).
+  const name = (me?.full_name || me?.email || "?").trim();
+  const initials = name.includes("@")
+    ? name.slice(0, 2).toUpperCase()
+    : name.split(/\s+/).filter(Boolean).slice(0, 2).map((w: string) => w[0]).join("").toUpperCase();
   const live = Number(liveNow ?? 0);
   const count = Number(unread ?? 0);
   const chat = ((channels ?? []) as { unread: number | null }[]).reduce((s, c) => s + Number(c.unread ?? 0), 0);
@@ -40,7 +47,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand text-sm font-black text-white">T</span>
             <span className="text-lg font-black tracking-tight">Trainersapp</span>
           </Link>
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-1.5">
             {/* LIVE: today's matches of the own club and of one's selections; red while games are being played. */}
             <Link
               href="/live"
@@ -72,6 +79,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               <Icon name="bell" className="h-5 w-5" />
               <Badge n={count} />
             </Link>
+            <Link
+              href="/me"
+              className="grid h-10 w-10 place-items-center rounded-full bg-brand text-[13px] font-extrabold text-white shadow-sm"
+              aria-label={tn("me")}
+            >
+              {initials}
+            </Link>
           </span>
         </div>
         <div className="mx-auto max-w-3xl px-4 pb-2">
@@ -88,7 +102,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-2 pb-28 print:max-w-none print:p-0">
         {children}
       </main>
-      <BottomNav />
+      <BottomNav items={navFor(current)} />
       <UsageTracker />
     </>
   );

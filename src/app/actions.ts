@@ -36,7 +36,7 @@ export async function updateName(formData: FormData) {
   const { data } = await supabase.auth.getUser();
   if (!data.user || !fullName) return;
   await supabase.from("profile").update({ full_name: fullName }).eq("id", data.user.id);
-  revalidatePath("/more");
+  revalidatePath("/me");
 }
 
 // Set or change the own password, so the user can also log in with e-mail + password.
@@ -47,21 +47,21 @@ export async function setPassword(formData: FormData) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/login");
-  if (password.length < 8) redirect("/more?msg=passwordShort#password");
-  if (password !== confirm) redirect("/more?msg=passwordMismatch#password");
+  if (password.length < 8) redirect("/me?tab=account&msg=passwordShort");
+  if (password !== confirm) redirect("/me?tab=account&msg=passwordMismatch");
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
     console.error("updateUser password failed:", error.status, error.code, error.message);
     const weak = error.code === "weak_password" || error.code === "same_password";
-    redirect(`/more?msg=${weak ? "passwordWeak" : "error"}#password`);
+    redirect(`/me?tab=account&msg=${weak ? "passwordWeak" : "error"}`);
   }
-  redirect("/more?msg=passwordSet#password");
+  redirect("/me?tab=account&msg=passwordSet");
 }
 
 // A new secret calendar link; the old one stops working.
 export async function resetCalendarLink() {
   const supabase = await createClient();
   const { error } = await supabase.rpc("my_calendar_token", { p_reset: true });
-  revalidatePath("/more");
-  redirect(`/more?msg=${error ? "error" : "calendarReset"}#calendar`);
+  revalidatePath("/me");
+  redirect(`/me?tab=calendar&msg=${error ? "error" : "calendarReset"}`);
 }

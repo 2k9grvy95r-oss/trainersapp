@@ -11,7 +11,7 @@
     "linkSent": "Consultez votre boîte mail : nous vous avons envoyé un lien de connexion.",
     "error": "La connexion a échoué. Vérifiez vos données et réessayez.",
     "linkError": "Le lien de connexion ne fonctionne pas (ou plus). Demandez un nouveau lien et ouvrez-le dans le même navigateur, ou réessayez dans quelques minutes.",
-    "forgot": "Mot de passe oublié ou pas encore de mot de passe ? Demandez un lien de connexion, puis définissez un (nouveau) mot de passe via Plus > Mot de passe."
+    "forgot": "Mot de passe oublié ou pas encore de mot de passe ? Demandez un lien de connexion, puis définissez un (nouveau) mot de passe via Moi (tes initiales en haut à droite) > Nom, mot de passe et langue."
   },
   "context": {
     "label": "Choisir le profil",
@@ -24,7 +24,16 @@
     "more": "Plus",
     "chat": "Chat",
     "home": "Accueil",
-    "live": "Live"
+    "live": "Live",
+    "matches": "Matchs",
+    "players": "Joueurs",
+    "agenda": "Agenda",
+    "myProfile": "Mon profil",
+    "myChild": "Mon enfant",
+    "club": "Club",
+    "region": "Région",
+    "admin": "Gestion",
+    "me": "Moi : compte et réglages"
   },
   "home": {
     "welcome": "Bienvenue {name}",
@@ -57,7 +66,34 @@
     "injuredShort": "blessés",
     "startTraining": "Démarrer l'entraînement",
     "open": "Ouvrir",
-    "shortcuts": "Accès rapide"
+    "shortcuts": "Accès rapide",
+    "tileClubRequest": "Je suis responsable de club",
+    "tileAgenda": "Agenda et absences",
+    "tileAgendaSub": "Entraînements et matchs",
+    "tileMyNumbers": "Mes chiffres",
+    "tileMyNumbersSub": "Présences, étoiles, résultats",
+    "tileStats": "Statistiques de matchs",
+    "tileStatsSub": "Par classement",
+    "tileH2h": "Face-à-face",
+    "tileH2hSub": "Contre qui gagnes-tu ?",
+    "tileReport": "Rapport",
+    "tilePrivacy": "Vie privée et consentement",
+    "tilePrivacySub": "Que peut garder le club ?",
+    "tileNewEvent": "Nouveau tournoi",
+    "tileNewEventSub": "Tournoi ou étranger",
+    "tileNewTraining": "Nouvel entraînement",
+    "tileNewTrainingSub": "À partir d’un modèle",
+    "tileNumbers": "Chiffres",
+    "tileNumbersSub": "Présences et étoiles",
+    "tileClubStats": "Statistiques du club",
+    "tileClubReport": "Rapport du club",
+    "tileSeason": "Bilan de la saison",
+    "tileUsage": "Utilisation de l’app",
+    "tileTranslations": "Traductions",
+    "tileClubRequests": "Demandes de responsable",
+    "tileGuide": "Guide",
+    "tileGuideSub": "Construire un entraînement",
+    "noNumbers": "Pas encore de chiffres pour ce profil."
   },
   "trainings": {
     "title": "Entraînements",
@@ -160,7 +196,16 @@
     "scorer2": "Entraîneur 2",
     "scorerHelp": "Seul cet entraîneur donne les notes. Les deux entraîneurs peuvent préparer l'entraînement et encoder les présences et l'évaluation.",
     "scores": "encode les notes",
-    "trainersLocked": "L'entraîneur 1 choisit les entraîneurs et qui encode les notes."
+    "trainersLocked": "L'entraîneur 1 choisit les entraîneurs et qui encode les notes.",
+    "overview": "Aperçu de l’entraînement",
+    "liveSub": "Minuteur par bloc et présences",
+    "blocksTile": "Blocs et exercices",
+    "blocksSub": "{count, plural, one {# bloc} other {# blocs}} · {min} min",
+    "evaluateSub": "Après l’entraînement",
+    "printSub": "A4 pour la salle",
+    "settingsSub": "Date, entraîneurs, thème",
+    "guideTips": "{count, plural, one {# conseil} other {# conseils}}",
+    "copySub": "Copier, série, modèle"
   },
   "groups": {
     "title": "Groupes",
@@ -385,9 +430,17 @@
     "smtpFrom": "Expéditeur (adresse e-mail)",
     "smtpSite": "Adresse de l'app (p.ex. https://trainersapp-eight.vercel.app)",
     "smtpSave": "Enregistrer les paramètres e-mail",
-    "smtpTest": "Tester : allez dans Plus > Notifications et touchez « M'envoyer une notification de test ».",
+    "smtpTest": "Tester : allez dans Moi (tes initiales en haut à droite) > Notifications et touchez « M'envoyer une notification de test ».",
     "report": "Utilisation et vie privée",
-    "reportText": "Combien de clubs et d'entraîneurs utilisent l'app, croissance par mois, et qui a consulté des données personnelles."
+    "reportText": "Combien de clubs et d'entraîneurs utilisent l'app, croissance par mois, et qui a consulté des données personnelles.",
+    "hubTitle": "Gestion",
+    "clubsTile": "Clubs",
+    "clubsSub": "{count, plural, one {# club} other {# clubs}}",
+    "clubRequestsTile": "Demandes de responsable",
+    "tabtSet": "Connexion réglée",
+    "tabtNotSet": "Pas encore de connexion",
+    "smtpSet": "Réglé",
+    "smtpNotSet": "Pas encore réglé"
   },
   "club": {
     "groups": "Groupes de la saison",
@@ -427,7 +480,12 @@
     "copyMembers": "Reprendre aussi les joueurs",
     "copyGroupsButton": "Transférer",
     "report": "Rapport du club",
-    "stats": "Statistiques du club"
+    "stats": "Statistiques du club",
+    "overview": "Aperçu du club",
+    "groupCount": "{count, plural, one {# groupe} other {# groupes}}",
+    "peopleCount": "{count, plural, one {# personne} other {# personnes}}",
+    "playersTile": "Tous les joueurs",
+    "trainingsTile": "Entraînements"
   },
   "group": {
     "back": "Groupes",
@@ -482,7 +540,13 @@
     "invite": "Inviter",
     "colHeads": "présence · ★",
     "pendingShort": "{count, plural, one {# demande attend} other {# demandes attendent}} une approbation",
-    "view": "Voir"
+    "view": "Voir",
+    "overview": "Aperçu du groupe",
+    "playersTile": "Joueurs",
+    "playerCount": "{count, plural, one {# joueur} other {# joueurs}}",
+    "trainingsTile": "Entraînements",
+    "inviteSub": "Lien ou code QR",
+    "requestsTile": "Demandes"
   },
   "flash": {
     "saved": "Enregistré.",
@@ -590,7 +654,19 @@
     "birthDate": "Date de naissance",
     "leftHanded": "Gaucher",
     "stats": "Statistiques de matchs",
-    "h2h": "Face-à-face"
+    "h2h": "Face-à-face",
+    "overview": "Aperçu du joueur",
+    "numbersTile": "Chiffres",
+    "numbersSub": "Étoiles, présences, classement",
+    "trackingTile": "Suivi",
+    "trackingSub": "Absences, blessures, évolution",
+    "analysisTile": "Analyse et exercices",
+    "analysisSub": "Points à travailler",
+    "goalsTile": "Objectifs",
+    "detailsTile": "Données et parents",
+    "detailsSub": "Naissance, connexion, parents",
+    "privacyTile": "Consentements",
+    "privacySub": "Vie privée et export"
   },
   "privacy": {
     "title": "Vie privée & RGPD",
@@ -623,7 +699,7 @@
     "footer": "Texte de confidentialité version {version}. Ce lien fonctionne une fois et jusqu'au {date}. Vous pouvez toujours modifier ou retirer vos choix.",
     "confirm": "Confirmer",
     "invalid": "Ce lien n'est pas valable, a déjà été utilisé ou a expiré. Demandez un nouveau lien au club.",
-    "thanks": "Merci, vos choix sont enregistrés. Vous pouvez les modifier via l'application (Plus → Vie privée & RGPD) ou via un nouveau lien du club."
+    "thanks": "Merci, vos choix sont enregistrés. Vous pouvez les modifier via l'application (Moi (tes initiales en haut à droite) → Vie privée & RGPD) ou via un nouveau lien du club."
   },
   "regions": {
     "title": "Provinces et ailes",
@@ -891,7 +967,18 @@
     "ageCategory": "Catégorie d'âge",
     "ageCategoryPlaceholder": "p. ex. U13, U15, seniors",
     "finalResult": "Résultat final",
-    "finalResultPlaceholder": "p. ex. quart de finale, 3e place"
+    "finalResultPlaceholder": "p. ex. quart de finale, 3e place",
+    "overview": "Aperçu du match",
+    "gamesTile": "Parties",
+    "gamesSub": "{count, plural, one {# partie} other {# parties}}",
+    "liveTile": "Suivre en direct",
+    "liveSub": "Point par point",
+    "availabilityTile": "Qui peut jouer ?",
+    "prepareSub": "Voir les adversaires",
+    "reviewsTile": "Évaluer",
+    "reviewsSub": "{done} sur {total} faits",
+    "playersCount": "{count, plural, one {# joueur} other {# joueurs}}",
+    "reportTile": "Rapport de match"
   },
   "notifications": {
     "title": "Notifications",
@@ -1239,7 +1326,7 @@
     "setScores": "Score en sets"
   },
   "clubRequest": {
-    "back": "Plus",
+    "back": "Moi",
     "title": "Je suis responsable de club",
     "intro": "Cherchez votre club et demandez le rôle de responsable. Un administrateur ou le directeur technique de la fédération examine votre demande. Ensuite, vous pourrez gérer les entraîneurs, groupes et joueurs de votre club.",
     "search": "Nom du club, ville ou code TabT",
@@ -1845,5 +1932,26 @@
     "rated": "Avec étoiles",
     "liveGames": "Matchs suivis en live",
     "followers": "Abonnés"
+  },
+  "me": {
+    "title": "Moi",
+    "profilesSub": "{count, plural, one {# profil} other {# profils}}",
+    "notificationsSub": "Mobile et e-mail par type",
+    "calendarSub": "Sur ton mobile, Google ou Outlook",
+    "account": "Nom, mot de passe et langue",
+    "privacySub": "Consentements et données",
+    "guideSub": "Construire un entraînement",
+    "clubRequestSub": "Demander le rôle",
+    "admin": "Gestion"
+  },
+  "agenda": {
+    "title": "Agenda",
+    "trainings": "Entraînements",
+    "matches": "Matchs",
+    "cancelled": "Annulé",
+    "noTrainings": "Aucun entraînement prévu.",
+    "noMatches": "Aucun match prévu.",
+    "calendarHint": "Tout aussi dans ton agenda ?",
+    "calendarLink": "Lier l’agenda"
   }
 }

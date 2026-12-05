@@ -33,12 +33,12 @@ export async function saveNotificationPrefs(formData: FormData) {
     email: formData.get(`email_${kind}`) === "on",
   }));
   const { error } = await supabase.from("notification_pref").upsert(rows, { onConflict: "user_id,kind" });
-  revalidatePath("/more");
-  redirect(`/more?msg=${error ? "error" : "saved"}#notifications`);
+  revalidatePath("/me");
+  redirect(`/me?tab=notifications&msg=${error ? "error" : "saved"}`);
 }
 
 export async function sendTestNotification() {
   const supabase = await createClient();
   const { error } = await supabase.rpc("send_test_notification");
-  redirect(`/more?msg=${error ? (error.code === "54000" ? "tooMany" : "error") : "testSent"}#notifications`);
+  redirect(`/me?tab=notifications&msg=${error ? (error.code === "54000" ? "tooMany" : "error") : "testSent"}`);
 }

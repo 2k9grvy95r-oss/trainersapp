@@ -34,7 +34,7 @@ export default async function NotificationsPage() {
       )}
       <p className="text-xs text-slate-500">
         {t("help")}{" "}
-        <Link href="/more#notifications" className="text-brand hover:underline">
+        <Link href="/me?tab=notifications" className="text-brand hover:underline">
           {t("settings")}
         </Link>
       </p>

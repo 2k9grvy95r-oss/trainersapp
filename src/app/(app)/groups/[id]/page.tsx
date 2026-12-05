@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
+import { TabBack, Tiles } from "@/components/tiles";
+import { pickTab } from "@/lib/tabs";
 import {
   addGroupMember,
   addGroupTrainer,
@@ -47,6 +49,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const sp = await searchParams;
   const msg = sp.msg;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const tab = await pickTab(sp, `/groups/${id}`, ["players", "trainers", "invite", "requests", "settings"]);
   const t = await getTranslations("group");
   const tk = await getTranslations("groupKind");
   const tr = await getTranslations("roles");
@@ -191,9 +194,10 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
           {tk(group.kind)} · {season?.name}
         </p>
       </div>
+      {tab && <TabBack href={`/groups/${id}`} label={t("overview")} tab={tab} />}
       <Flash msg={msg} />
 
-      {report && (
+      {!tab && report && (
         <section className="hero">
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1 border-r border-slate-700 pr-4">
@@ -217,36 +221,22 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
         </section>
       )}
 
-      <div className="grid grid-cols-3 gap-2">
-        <form action={openGroupChat} className="contents">
-          <input type="hidden" name="group_id" value={id} />
-          <button className="card flex flex-col items-center gap-1 py-3 text-sm font-semibold">
-            <span aria-hidden>💬</span>
-            {t("chat")}
-          </button>
-        </form>
-        {canPlan && (
-          <Link href={`/groups/${id}/report`} className="card flex flex-col items-center gap-1 py-3 text-sm font-semibold">
-            <span aria-hidden>📊</span>
-            {t("report")}
-          </Link>
-        )}
-        {invite && (
-          <a href="#invite" className="card flex flex-col items-center gap-1 py-3 text-sm font-semibold">
-            <span aria-hidden>🔗</span>
-            {t("invite")}
-          </a>
-        )}
-      </div>
-
-      {canPlan && requests.length > 0 && (
-        <a href="#requests" className="flex items-center gap-3 rounded-2xl bg-amber-100 p-3 text-sm text-amber-950">
-          <span aria-hidden className="text-xl">⏳</span>
-          <span className="flex-1 font-semibold">{t("pendingShort", { count: requests.length })}</span>
-          <span className="font-bold">{t("view")} →</span>
-        </a>
+      {!tab && (
+        <Tiles
+          items={[
+            { href: `/groups/${id}?tab=players`, title: t("playersTile"), sub: t("playerCount", { count: memberList.length }), icon: "groups", tone: "violet" },
+            canPlan && { href: `/trainings?group=${id}`, title: t("trainingsTile"), icon: "trainings", tone: "teal" },
+            { href: `/groups/${id}?tab=trainers`, title: t("trainers"), sub: trainerList.map((x) => (x.profile?.full_name || x.profile?.email || "").split(" ")[0]).join(", ") || null, icon: "user", tone: "blue" },
+            invite && { href: `/groups/${id}?tab=invite`, title: t("invite"), sub: t("inviteSub"), icon: "qr", tone: "slate" },
+            canPlan && requests.length > 0 && { href: `/groups/${id}?tab=requests`, title: t("requestsTile"), sub: t("pendingShort", { count: requests.length }), icon: "groups", tone: "amber", badge: requests.length },
+            { title: t("chat"), icon: "chat", tone: "blue", form: { action: openGroupChat, fields: { group_id: id } } },
+            canPlan && { href: `/groups/${id}/report`, title: t("report"), icon: "chart", tone: "slate" },
+            canManage && { href: `/groups/${id}?tab=settings`, title: t("settings"), icon: "gear", tone: "slate" },
+          ]}
+        />
       )}
 
+      {tab === "trainers" && (
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("trainers")}</h2>
         {trainerList.length ? (
@@ -287,7 +277,9 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
             <p className="text-xs text-slate-500">{regional ? t("noRegionalTrainerChoices") : t("noTrainerChoices")}</p>
           ))}
       </section>
+      )}
 
+      {tab === "players" && (
       <section className="card flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
           <h2 className="font-semibold">{t("players", { count: memberList.length })}</h2>
@@ -403,8 +395,9 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
             <p className="text-xs text-slate-500">{t("noPlayerChoices")}</p>
           ))}
       </section>
+      )}
 
-      {canPlan && requests.length > 0 && (
+      {tab === "requests" && canPlan && requests.length > 0 && (
         <section id="requests" className="card flex flex-col gap-2 bg-amber-50 ring-amber-300">
           <h2 className="font-semibold">{t("requests", { count: requests.length })}</h2>
           <ul className="flex flex-col divide-y divide-amber-200">
@@ -436,7 +429,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
         </section>
       )}
 
-      {invite && (
+      {tab === "invite" && invite && (
         <section id="invite" className="card flex flex-col gap-2">
           <h2 className="font-semibold">{t("inviteTitle")}</h2>
           <p className="text-sm text-slate-600">{t("inviteHelp")}</p>
@@ -456,7 +449,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
         </section>
       )}
 
-      {canManage && (
+      {tab === "settings" && canManage && (
         <section className="card flex flex-col gap-3">
           <h2 className="font-semibold">{t("settings")}</h2>
           <form action={renameGroup} className="flex flex-wrap gap-2">

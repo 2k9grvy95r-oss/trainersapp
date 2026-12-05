@@ -132,7 +132,7 @@ export async function createTraining(formData: FormData) {
     })),
   );
   revalidatePath("/trainings");
-  redirect(`/trainings/${training.id}`);
+  redirect(`/trainings/${training.id}?tab=blocks`);
 }
 
 export async function updateTraining(formData: FormData) {
