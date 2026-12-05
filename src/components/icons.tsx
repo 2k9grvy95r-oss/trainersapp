@@ -4,7 +4,7 @@ const P = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap:
 export type IconName =
   | "home" | "trainings" | "exercises" | "groups" | "more" | "chat" | "bell"
   | "trophy" | "user" | "club" | "map" | "gear" | "chart" | "shield" | "star" | "qr" | "video" | "print"
-  | "play" | "copy" | "alert" | "lock" | "globe" | "mail" | "eye" | "target" | "list" | "tag" | "sync" | "book" | "plus";
+  | "play" | "copy" | "alert" | "lock" | "globe" | "mail" | "eye" | "target" | "list" | "tag" | "sync" | "book" | "plus" | "board";
 
 export function Icon({ name, className = "h-6 w-6" }: { name: IconName; className?: string }) {
   switch (name) {
@@ -68,6 +68,8 @@ export function Icon({ name, className = "h-6 w-6" }: { name: IconName; classNam
       return <svg {...P} className={className} aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a3 3 0 0 0-3 3M20 4v14h-6" /></svg>;
     case "plus":
       return <svg {...P} className={className} aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
+    case "board":
+      return <svg {...P} className={className} aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="1" /><path d="M3.5 12h17M9 17l5-8M14 9h-2.8M14 9v2.8" /></svg>;
     case "bell":
       return <svg {...P} className={className} aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" /></svg>;
   }

@@ -108,6 +108,9 @@ export function LiveScorer({ url, anonKey, initial }: { url: string; anonKey: st
     <div className="-mx-4 -mt-2 flex min-h-[calc(100dvh-9rem)] flex-col gap-3 bg-slate-900 p-4 text-white">
       <div className="flex items-center justify-between gap-2 text-sm">
         <Link href={`/live/${initial.event_id}`} className="text-teal-300">‹ {t("back")}</Link>
+        {initial.can_enter && (
+          <Link href="/tactics/new" className="shrink-0 rounded-lg bg-slate-800 px-2.5 py-1 text-teal-300">{t("tacticBoard")}</Link>
+        )}
         <span className="truncate text-xs text-slate-400">
           {[initial.table_no ? t("tableN", { n: initial.table_no }) : null, initial.event_name].filter(Boolean).join(" · ")}
         </span>
