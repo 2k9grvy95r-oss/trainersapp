@@ -332,7 +332,8 @@ def first(value):
     return items[0] if items else None
 
 
-def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: bool, report: Report):
+def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: bool, report: Report,
+                      only_date: str | None = None):
     """Team matches of one app club become events; games of the club's players become matches.
     Ratings and comments stay: events and matches are matched on the TabT keys."""
     entries = api.team_matches(club_code, season, with_details)
@@ -343,6 +344,8 @@ def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: b
         date = get(e, "Date")
         if not date or not (unique or match_no):
             continue
+        if only_date and str(date)[:10] != only_date:
+            continue  # quick run for today's results: leave the rest of the season alone
         # Matches still to be played may come without a unique id: keep them under the match
         # number (so the LIVE screen can show the next match per team) and move them to the
         # unique id once TabT gives one.
@@ -841,6 +844,8 @@ def run(args) -> Report:
                                 " and date = public.brussels_today() and score is null"
                                 " and (start_time is null or start_time <= (now() at time zone 'Europe/Brussels')::time)")
                     playing = {r[0] for r in cur.fetchall()}
+                    cur.execute("select public.brussels_today()::text")
+                    today = cur.fetchone()[0]
                     match_clubs = [m for m in match_clubs if m[1] in playing]
                 if args.clubs:
                     wanted = {c.strip().upper() for c in args.clubs.split(",")}
@@ -853,7 +858,8 @@ def run(args) -> Report:
                 for code, club_id in match_clubs:
                     try:
                         cur.execute("savepoint club_matches")
-                        sync_club_matches(cur, api, code, club_id, season, report.with_credentials, report)
+                        sync_club_matches(cur, api, code, club_id, season, report.with_credentials, report,
+                                          today if args.matches == "today" else None)
                         cur.execute("release savepoint club_matches")
                     except Exception as e:  # noqa: BLE001 - report and continue with the next club
                         cur.execute("rollback to savepoint club_matches")
