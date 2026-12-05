@@ -129,7 +129,7 @@ test("clubstatistiek openen en een blok exporteren", async ({ page }) => {
   await page.getByRole("link", { name: /Clubstatistiek/ }).first().click();
   await expect(page.getByRole("heading", { name: "Clubstatistiek: TTC E2E" })).toBeVisible();
   for (const block of ["Leden en gebruik", "Training", "Interclub", "Tornooien", "Klassement", "Ontwikkeling", "Live"])
-    await expect(page.getByRole("heading", { name: block, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: block, exact: true })).toBeVisible();
   const href = await page.locator("#training").getByRole("link", { name: /Excel/ }).getAttribute("href");
   const res = await page.request.get(href!);
   expect(res.headers()["content-type"]).toContain("text/csv");
