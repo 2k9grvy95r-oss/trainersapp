@@ -656,7 +656,7 @@ reset role;
 -- Matches: coach ratings
 -- ---------------------------------------------------------------------------
 select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
-select pg_temp.expect('coach may create events for the club', (select count(*) from public.my_event_clubs()), 1);
+select pg_temp.expect('coach (club 1) and trainer (club 2) may create events in both clubs', (select count(*) from public.my_event_clubs()), 2);
 insert into public.event (club_id, kind, name, date, created_by)
 values ('10000000-0000-0000-0000-000000000001', 'tournament', 'Jeugdtornooi', current_date, '00000000-0000-0000-0000-000000000003')
 returning id as ev_id \gset
@@ -689,18 +689,23 @@ select pg_temp.expect('adult player sees only own match', (select count(*) from 
 select set_config('test.m1', :'m1', false);
 reset role;
 select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
-select pg_temp.expect('club trainer cannot create events in that club', (select count(*) from public.my_event_clubs() where id = '10000000-0000-0000-0000-000000000001'), 0);
+-- A trainer is automatically a coach for matches (Nico, 2026-12-05).
+select pg_temp.expect('club trainer may create events in that club', (select count(*) from public.my_event_clubs() where id = '10000000-0000-0000-0000-000000000001'), 1);
+insert into public.event (club_id, kind, name, date)
+values ('10000000-0000-0000-0000-000000000001', 'tournament', 'Trainerstornooi', current_date);
+select pg_temp.expect('trainer created a tournament', (select count(*) from public.event where name = 'Trainerstornooi'), 1);
+delete from public.event where name = 'Trainerstornooi';
+insert into public.match_rating (match_id, coach_id, aspect, stars)
+values (current_setting('test.m1')::uuid, '00000000-0000-0000-0000-000000000002', 'mental', 3);
+select pg_temp.expect('trainer rates the match of an own player', (select count(*) from public.match_rating where coach_id = auth.uid()), 1);
+delete from public.match_rating where coach_id = auth.uid();
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
 do $$ begin
   insert into public.event (club_id, kind, name, date)
-  values ('10000000-0000-0000-0000-000000000001', 'interclub', 'X', current_date);
-  raise exception 'FAILED: trainer created an event';
-exception when insufficient_privilege then raise notice 'ok: trainer cannot create events';
-end $$;
-do $$ begin
-  insert into public.match_rating (match_id, coach_id, aspect, stars)
-  values (current_setting('test.m1')::uuid, '00000000-0000-0000-0000-000000000002', 'mental', 3);
-  raise exception 'FAILED: trainer rated a match';
-exception when insufficient_privilege then raise notice 'ok: trainer cannot rate matches';
+  values ('10000000-0000-0000-0000-000000000001', 'tournament', 'X', current_date);
+  raise exception 'FAILED: parent created an event';
+exception when insufficient_privilege then raise notice 'ok: parent cannot create events';
 end $$;
 reset role;
 
