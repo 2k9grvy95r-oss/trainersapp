@@ -833,6 +833,13 @@ def run(args) -> Report:
                     (list(dict.fromkeys(codes)),),
                 )
                 match_clubs = cur.fetchall()
+                if args.matches == "today":
+                    # Quick check during match days (workflow "TabT uitslagen vandaag"): only the
+                    # clubs that play today, only their interclub matches.
+                    cur.execute("select distinct club_id from public.event where kind = 'interclub'"
+                                " and date = public.brussels_today()")
+                    playing = {r[0] for r in cur.fetchall()}
+                    match_clubs = [m for m in match_clubs if m[1] in playing]
                 if args.clubs:
                     wanted = {c.strip().upper() for c in args.clubs.split(",")}
                     match_clubs = [m for m in match_clubs if m[0] in wanted]
@@ -851,6 +858,8 @@ def run(args) -> Report:
                         report.errors.append(f"{code}: wedstrijden ophalen mislukt: {e}")
                     checkpoint()
                     log(f"{fed}: {code} wedstrijden klaar ({report.team_matches} in totaal)")
+                if args.matches == "today":
+                    continue
                 try:
                     cur.execute("savepoint opponents")
                     sync_opponents(cur, api, season, [c for _, c in match_clubs], report)
@@ -929,7 +938,7 @@ def main(argv=None) -> int:
     p.add_argument("--federation", choices=["VTTL", "AFTT", "both"], default="both")
     p.add_argument("--players", choices=["none", "app_clubs", "all"], default="all",
                    help="Players of no clubs, of clubs that use the app, or of all clubs (default)")
-    p.add_argument("--matches", choices=["none", "app_clubs"], default="app_clubs",
+    p.add_argument("--matches", choices=["none", "app_clubs", "today"], default="app_clubs",
                    help="Interclub matches (with individual results) of clubs that use the app (default), or none")
     p.add_argument("--history-seasons", type=int, default=3,
                    help="Earlier seasons fetched once per app club (rankings + results for head-to-head); 0 = none")
