@@ -67,6 +67,60 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
   const showClub = (c: string) => filter === "all" || filter === `c:${c}`;
   const showGroup = (g: string) => filter === "all" || filter === `g:${g}`;
   const { url, key } = supabaseEnv();
+  // Matches being played right now come first (Nico), then the next match per team.
+  const liveEvents = events.filter((e) => e.games_live > 0 && showClub(e.club_name));
+  const liveGames = games.filter((g) => g.status === "live" && showGroup(g.group_name));
+  const nextIds = new Set(next.map((n) => n.event_id));
+
+  const eventCard = (e: LiveEvent) => {
+    const started = e.games_live + e.games_won + e.games_lost > 0;
+    return (
+      <Link key={e.event_id} href={`/live/${e.event_id}`} className="card flex flex-col gap-1.5">
+        <div className="flex items-center justify-between text-xs text-slate-500">
+          <span>{[dayLabel(e.date, locale), e.kind === "interclub" ? t("interclub") : t("tournament")].filter(Boolean).join(" · ")}</span>
+          {e.games_live > 0 ? (
+            <LiveDot label={t("liveNow", { n: e.games_live })} />
+          ) : e.tabt_score ? (
+            <span>{t("official")}</span>
+          ) : !started && e.start_time ? (
+            <span>{t("startsAt", { time: hhmm(e.start_time)! })}</span>
+          ) : null}
+        </div>
+        {e.home_team && e.away_team ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+            <span className="font-bold">{e.home_team}</span>
+            <span className="text-2xl font-black text-brand">{e.tabt_score ?? (started ? teamScore(e) : "–")}</span>
+            <span className="text-right font-bold">{e.away_team}</span>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold">{e.name}</span>
+            {started && <span className="text-lg font-black text-brand">{t("wonLost", { won: e.games_won, lost: e.games_lost })}</span>}
+          </div>
+        )}
+      </Link>
+    );
+  };
+
+  const selRow = (g: SelGame) => (
+    <Link key={g.game_id} href={`/live/${g.event_id}`} className="flex items-center justify-between gap-3 px-4 py-3">
+      <div className="min-w-0">
+        <div className="font-bold">{g.player_name}</div>
+        <div className="truncate text-xs text-slate-500">
+          {[dayLabel(g.day, locale), g.club_name, g.event_name].filter(Boolean).join(" · ")}
+          {g.opponent_name ? ` · ${t("vs", { name: g.opponent_name })}` : ""}
+        </div>
+      </div>
+      <div className="shrink-0 text-right">
+        <div className="text-xl font-black">{g.sets_us} – {g.sets_them}</div>
+        {g.status === "live" ? (
+          <div className="text-xs font-bold text-red-600">{t("inSet", { us: g.cur_us, them: g.cur_them, set: g.sets.length + 1 })}</div>
+        ) : (
+          <div className="text-xs text-slate-500">{g.sets_us > g.sets_them ? t("won") : t("lost")}</div>
+        )}
+      </div>
+    </Link>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -95,71 +149,15 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
         <p className="card text-sm text-slate-600">{t("empty")}</p>
       )}
 
-      {clubs.filter(showClub).map((club) => (
-        <section key={club} className="flex flex-col gap-2">
-          <h2 className="text-xs font-bold text-slate-500">{t("myClub", { club })}</h2>
-          {events
-            .filter((e) => e.club_name === club)
-            .map((e) => {
-              const started = e.games_live + e.games_won + e.games_lost > 0;
-              return (
-                <Link key={e.event_id} href={`/live/${e.event_id}`} className="card flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>{[dayLabel(e.date, locale), e.kind === "interclub" ? t("interclub") : t("tournament")].filter(Boolean).join(" · ")}</span>
-                    {e.games_live > 0 ? (
-                      <LiveDot label={t("liveNow", { n: e.games_live })} />
-                    ) : e.tabt_score ? (
-                      <span>{t("official")}</span>
-                    ) : !started && e.start_time ? (
-                      <span>{t("startsAt", { time: hhmm(e.start_time)! })}</span>
-                    ) : null}
-                  </div>
-                  {e.home_team && e.away_team ? (
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-                      <span className="font-bold">{e.home_team}</span>
-                      <span className="text-2xl font-black text-brand">{e.tabt_score ?? (started ? teamScore(e) : "–")}</span>
-                      <span className="text-right font-bold">{e.away_team}</span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold">{e.name}</span>
-                      {started && <span className="text-lg font-black text-brand">{t("wonLost", { won: e.games_won, lost: e.games_lost })}</span>}
-                    </div>
-                  )}
-                </Link>
-              );
-            })}
+      {liveEvents.length + liveGames.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-xs font-bold text-red-600">● {t("nowLive")}</h2>
+          {liveEvents.map(eventCard)}
+          {liveGames.length > 0 && (
+            <div className="card flex flex-col divide-y divide-slate-100 p-0">{liveGames.map(selRow)}</div>
+          )}
         </section>
-      ))}
-
-      {groups.filter(showGroup).map((group) => (
-        <section key={group} className="flex flex-col gap-2">
-          <h2 className="text-xs font-bold text-slate-500">{t("selection", { group })}</h2>
-          <div className="card flex flex-col divide-y divide-slate-100 p-0">
-            {games
-              .filter((g) => g.group_name === group)
-              .map((g) => (
-                <Link key={g.game_id} href={`/live/${g.event_id}`} className="flex items-center justify-between gap-3 px-4 py-3">
-                  <div className="min-w-0">
-                    <div className="font-bold">{g.player_name}</div>
-                    <div className="truncate text-xs text-slate-500">
-                      {[dayLabel(g.day, locale), g.club_name, g.event_name].filter(Boolean).join(" · ")}
-                      {g.opponent_name ? ` · ${t("vs", { name: g.opponent_name })}` : ""}
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <div className="text-xl font-black">{g.sets_us} – {g.sets_them}</div>
-                    {g.status === "live" ? (
-                      <div className="text-xs font-bold text-red-600">{t("inSet", { us: g.cur_us, them: g.cur_them, set: g.sets.length + 1 })}</div>
-                    ) : (
-                      <div className="text-xs text-slate-500">{g.sets_us > g.sets_them ? t("won") : t("lost")}</div>
-                    )}
-                  </div>
-                </Link>
-              ))}
-          </div>
-        </section>
-      ))}
+      )}
 
       {next.length > 0 && (
         <section className="flex flex-col gap-2">
@@ -183,6 +181,28 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
           </div>
         </section>
       )}
+
+      {clubs.filter(showClub).map((club) => {
+        const rest = events.filter((e) => e.club_name === club && e.games_live === 0 && !nextIds.has(e.event_id));
+        if (rest.length === 0) return null;
+        return (
+          <section key={club} className="flex flex-col gap-2">
+            <h2 className="text-xs font-bold text-slate-500">{t("myClub", { club })}</h2>
+            {rest.map(eventCard)}
+          </section>
+        );
+      })}
+
+      {groups.filter(showGroup).map((group) => {
+        const rest = games.filter((g) => g.group_name === group && g.status !== "live");
+        if (rest.length === 0) return null;
+        return (
+          <section key={group} className="flex flex-col gap-2">
+            <h2 className="text-xs font-bold text-slate-500">{t("selection", { group })}</h2>
+            <div className="card flex flex-col divide-y divide-slate-100 p-0">{rest.map(selRow)}</div>
+          </section>
+        );
+      })}
     </div>
   );
 }
