@@ -35,6 +35,7 @@ export async function signInWithPassword(_prev: LoginState, formData: FormData):
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { status: "error", message: error.message };
+  await supabase.rpc("log_login", { p_method: "password" });
   const store = await cookies();
   const join = store.get(JOIN_COOKIE)?.value;
   if (join) store.delete(JOIN_COOKIE);

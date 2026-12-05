@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (!error) {
+    await supabase.rpc("log_login", { p_method: "link" });
     // Came in through a group invitation link: go back to it.
     const join = request.cookies.get(JOIN_COOKIE)?.value;
     target.pathname = join && JOIN_TOKEN_RE.test(join) ? `/join/${join}` : "/";
