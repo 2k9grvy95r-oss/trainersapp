@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Swipe } from "@/components/swipe";
 import { seasonStart } from "@/lib/period";
 import { scoreRows, winPct, type MatchStats, type WL } from "@/lib/match-stats";
+import { rankingGroupLabel } from "@/lib/countries";
 
 // Personal dashboard on the home screen: a dark card with the key numbers and an
 // evolution line, small counters, then the latest match or the groups.
@@ -129,7 +130,7 @@ function MatchStatsCard({ s, playerId, t }: { s: MatchStats; playerId: string; t
       {s.per_ranking.length ? (
         <ul className="flex flex-col gap-1.5">
           {s.per_ranking.slice(0, 8).map((r) => (
-            <WinLoss key={r.ranking} label={r.ranking} x={r} max={max} />
+            <WinLoss key={r.ranking} label={rankingGroupLabel(r.ranking)} x={r} max={max} />
           ))}
         </ul>
       ) : (

@@ -2,8 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { flag } from "@/lib/countries";
 
-type Opponent = { member: string; name: string | null; ranking: string | null; played: number; won: number; last_date: string };
+type Opponent = { member: string; name: string | null; ranking: string | null; played: number; won: number; last_date: string; country: string | null };
 
 // Every opponent of a player (interclub and tournaments, this and earlier seasons) with the balance.
 export default async function OpponentsPage({ params, searchParams }: PageProps<"/players/[id]/h2h">) {
@@ -41,6 +42,7 @@ export default async function OpponentsPage({ params, searchParams }: PageProps<
               <Link href={`/players/${id}/h2h/${encodeURIComponent(o.member)}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
                 <span className="min-w-0">
                   <span className="block truncate font-medium">
+                    {o.country ? `${flag(o.country)} ` : ""}
                     {o.name ?? t("unknown")} {o.ranking && <span className="font-mono text-xs text-slate-500">{o.ranking}</span>}
                   </span>
                   <span className="text-xs text-slate-500">
