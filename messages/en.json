@@ -1756,9 +1756,10 @@
     "openMatch": "Open the full match (ratings, notes)",
     "nextPerTeam": "Next match per team",
     "nowLive": "Live now",
-    "teams": "Teams: previous and next match",
-    "next": "next",
-    "noNext": "No next match known yet"
+    "noNext": "No next match known yet",
+    "matchDay": "Match day {n}",
+    "previous": "previous:",
+    "nextShort": "next"
   },
   "usage": {
     "title": "App usage",

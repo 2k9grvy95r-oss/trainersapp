@@ -786,13 +786,20 @@ def run(args) -> Report:
             if args.matches != "none":
                 codes = [str(get(c, "UniqueIndex") or "").strip().upper() for c in tabt_clubs]
                 # Clubs that use the app: someone has a role there, or one of its players
-                # (or a parent of one) is logged in to the app.
+                # (or a parent of one) is logged in to the app, or a player is in a selection.
                 cur.execute(
                     "select c.tabt_code, c.id from public.club c where c.tabt_code = any(%s) and ("
                     " exists (select 1 from public.role_assignment ra where ra.club_id = c.id)"
                     " or exists (select 1 from public.player p where p.club_id = c.id and p.user_id is not null)"
                     " or exists (select 1 from public.player p join public.parent_child pc on pc.player_id = p.id"
-                    "            where p.club_id = c.id))",
+                    "            where p.club_id = c.id)"
+                    # clubs of players in a provincial or wing selection, so their trainers
+                    # can follow those players' matches on the LIVE screen
+                    " or exists (select 1 from public.player p join public.group_member gm on gm.player_id = p.id"
+                    "            join public.training_group tg on tg.id = gm.group_id"
+                    "            join public.season s on s.id = tg.season_id and s.is_current"
+                    "            where p.club_id = c.id and (tg.province_id is not null or tg.wing_id is not null)"
+                    "              and public.in_range(gm.valid_from, gm.valid_to)))",
                     (list(dict.fromkeys(codes)),),
                 )
                 match_clubs = cur.fetchall()

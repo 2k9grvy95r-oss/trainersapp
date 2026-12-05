@@ -35,6 +35,21 @@ type Team = {
   next_date: string | null;
   next_time: string | null;
   next_opponent: string | null;
+  next_week: string | null;
+};
+
+type SelMatch = {
+  group_name: string;
+  player_id: string;
+  player_name: string;
+  club_name: string;
+  kind: "played" | "next";
+  event_id: string;
+  date: string;
+  start_time: string | null;
+  title: string | null;
+  won: number | null;
+  lost: number | null;
 };
 
 function LiveDot({ label }: { label: string }) {
@@ -49,23 +64,25 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
   const t = await getTranslations("live");
   const locale = await getLocale();
   const { supabase } = await requireUser();
-  const [{ data: ev }, { data: sel }, { data: nx }] = await Promise.all([
+  const [{ data: ev }, { data: sel }, { data: nx }, { data: sm }] = await Promise.all([
     supabase.rpc("live_club_events"),
     supabase.rpc("live_selection_games"),
     supabase.rpc("live_teams"),
+    supabase.rpc("live_selection_matches"),
   ]);
+  const selMatches = (sm ?? []) as SelMatch[];
   const teams = ((nx ?? []) as Team[]).filter((n) => filter === "all" || filter === `c:${n.club_name}`);
-  const shortDate = (d: string) =>
-    new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+  const longDate = (d: string) =>
+    new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
   const events = (ev ?? []) as LiveEvent[];
   const games = (sel ?? []) as SelGame[];
 
   const clubs = [...new Set(events.map((e) => e.club_name))];
-  const groups = [...new Set(games.map((g) => g.group_name))];
+  const groups = [...new Set([...games.map((g) => g.group_name), ...selMatches.map((m) => m.group_name)])];
   const chips = [
-    { key: "all", label: t("all"), n: events.length + games.length },
+    { key: "all", label: t("all"), n: events.length + games.length + selMatches.length },
     ...clubs.map((c) => ({ key: `c:${c}`, label: c, n: events.filter((e) => e.club_name === c).length })),
-    ...groups.map((g) => ({ key: `g:${g}`, label: g, n: games.filter((x) => x.group_name === g).length })),
+    ...groups.map((g) => ({ key: `g:${g}`, label: g, n: games.filter((x) => x.group_name === g).length + selMatches.filter((x) => x.group_name === g).length })),
   ];
   const showClub = (c: string) => filter === "all" || filter === `c:${c}`;
   const showGroup = (g: string) => filter === "all" || filter === `g:${g}`;
@@ -74,7 +91,16 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
   const liveEvents = events.filter((e) => e.games_live > 0 && showClub(e.club_name));
   const liveGames = games.filter((g) => g.status === "live" && showGroup(g.group_name));
   // Matches shown in the team overview are not repeated below.
-  const nextIds = new Set(teams.flatMap((n) => [n.next_event_id, n.last_event_id]).filter(Boolean) as string[]);
+  const nextIds = new Set(teams.map((n) => n.next_event_id).filter(Boolean) as string[]);
+  // Teams grouped by match day of their next match (Nico: "ordenen op speeldag"); the RPC
+  // already sorts by date. Teams without a next match come last.
+  const days: { key: string; week: string | null; date: string | null; teams: Team[] }[] = [];
+  for (const n of teams) {
+    const key = n.next_date ? `${n.next_week ?? ""}|${n.next_date}` : "none";
+    let d = days.find((x) => x.key === key);
+    if (!d) days.push((d = { key, week: n.next_week, date: n.next_date, teams: [] }));
+    d.teams.push(n);
+  }
 
   const eventCard = (e: LiveEvent) => {
     const started = e.games_live + e.games_won + e.games_lost > 0;
@@ -126,6 +152,27 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
     </Link>
   );
 
+  // Official results (TabT/coach) of the last 3 days and the next match of a selection player.
+  const selMatchRow = (m: SelMatch) => (
+    <Link key={`${m.player_id}-${m.event_id}`} href={`/live/${m.event_id}`} className="flex items-center justify-between gap-3 px-4 py-3">
+      <div className="min-w-0">
+        <div className="font-bold">{m.player_name}</div>
+        <div className="truncate text-xs text-slate-500">{[m.club_name, m.title].filter(Boolean).join(" · ")}</div>
+      </div>
+      {m.kind === "played" ? (
+        <div className="shrink-0 text-right">
+          <div className={`text-xl font-black ${(m.won ?? 0) > (m.lost ?? 0) ? "text-brand" : ""}`}>{m.won}/{(m.won ?? 0) + (m.lost ?? 0)}</div>
+          <div className="text-xs text-slate-500">{dayLabel(m.date, locale)}</div>
+        </div>
+      ) : (
+        <div className="shrink-0 text-right">
+          <div className="text-sm font-bold text-brand">{longDate(m.date)}</div>
+          <div className="text-xs text-slate-500">{m.start_time ? hhmm(m.start_time) : t("nextShort")}</div>
+        </div>
+      )}
+    </Link>
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <LiveRefresh url={url} anonKey={key} />
@@ -149,7 +196,7 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
         </div>
       )}
 
-      {events.length === 0 && games.length === 0 && teams.length === 0 && (
+      {events.length === 0 && games.length === 0 && teams.length === 0 && selMatches.length === 0 && (
         <p className="card text-sm text-slate-600">{t("empty")}</p>
       )}
 
@@ -163,36 +210,39 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
         </section>
       )}
 
-      {teams.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-xs font-bold text-slate-500">{t("teams")}</h2>
-          <div className="card flex flex-col divide-y divide-slate-100 p-0">
-            {teams.map((n) => (
-              <div key={`${n.club_name}-${n.team}`} className="flex flex-col gap-0.5 px-3 py-2 text-sm">
-                <div className="font-bold">{n.team}</div>
-                {n.last_event_id && n.last_date ? (
-                  <Link href={`/live/${n.last_event_id}`} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-2">
-                    <span className="text-xs text-slate-500">{shortDate(n.last_date)}</span>
-                    <span className="truncate text-slate-600">{n.last_opponent}</span>
-                    <span className={`font-extrabold tabular-nums ${n.last_won ? "text-brand" : n.last_won === false ? "text-red-700" : "text-slate-600"}`}>
-                      {n.last_score}
-                    </span>
-                  </Link>
+      {days.map((d) => (
+        <section key={d.key} className="flex flex-col gap-2">
+          <h2 className="text-xs font-bold text-slate-500">
+            {d.date
+              ? `${d.week ? `${/^\d+$/.test(d.week) ? t("matchDay", { n: d.week }) : d.week} · ` : ""}${longDate(d.date)}`
+              : t("noNext")}
+          </h2>
+          <div className="grid grid-cols-2 gap-2">
+            {d.teams.map((n) => (
+              <Link
+                key={`${n.club_name}-${n.team}`}
+                href={`/live/${n.next_event_id ?? n.last_event_id ?? ""}`}
+                className="card flex min-w-0 flex-col gap-1 p-3"
+              >
+                <div className="truncate font-extrabold">{n.team}</div>
+                {n.next_event_id ? (
+                  <>
+                    <div className="truncate text-xs text-slate-600">{t("vs", { name: n.next_opponent ?? "" })}</div>
+                    {n.next_time && <div className="text-xs font-semibold text-brand">{hhmm(n.next_time)}</div>}
+                  </>
                 ) : null}
-                {n.next_event_id && n.next_date ? (
-                  <Link href={`/live/${n.next_event_id}`} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-2">
-                    <span className="text-xs font-semibold text-brand">{shortDate(n.next_date)}</span>
-                    <span className="truncate">{n.next_opponent}</span>
-                    <span className="text-xs text-slate-500">{n.next_time ? hhmm(n.next_time) : t("next")}</span>
-                  </Link>
-                ) : (
-                  <span className="text-xs text-slate-400">{t("noNext")}</span>
+                {n.last_score && (
+                  <div className="truncate border-t border-slate-100 pt-1 text-[11px] text-slate-500">
+                    {t("previous")}{" "}
+                    <span className={`font-bold ${n.last_won ? "text-brand" : n.last_won === false ? "text-red-700" : ""}`}>{n.last_score}</span>{" "}
+                    {n.last_opponent}
+                  </div>
                 )}
-              </div>
+              </Link>
             ))}
           </div>
         </section>
-      )}
+      ))}
 
       {clubs.filter(showClub).map((club) => {
         const rest = events.filter((e) => e.club_name === club && e.games_live === 0 && !nextIds.has(e.event_id));
@@ -207,11 +257,15 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
 
       {groups.filter(showGroup).map((group) => {
         const rest = games.filter((g) => g.group_name === group && g.status !== "live");
-        if (rest.length === 0) return null;
+        const official = selMatches.filter((m) => m.group_name === group);
+        if (rest.length === 0 && official.length === 0) return null;
         return (
           <section key={group} className="flex flex-col gap-2">
             <h2 className="text-xs font-bold text-slate-500">{t("selection", { group })}</h2>
-            <div className="card flex flex-col divide-y divide-slate-100 p-0">{rest.map(selRow)}</div>
+            <div className="card flex flex-col divide-y divide-slate-100 p-0">
+              {rest.map(selRow)}
+              {official.map(selMatchRow)}
+            </div>
           </section>
         );
       })}
