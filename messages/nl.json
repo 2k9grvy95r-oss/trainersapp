@@ -1758,7 +1758,8 @@
     "nowLive": "Nu live",
     "noNext": "Nog geen volgende wedstrijd bekend",
     "matchDay": "Speeldag {n}",
-    "previous": "vorige:"
+    "previous": "vorige:",
+    "nextShort": "volgende"
   },
   "usage": {
     "title": "Gebruik van de app",

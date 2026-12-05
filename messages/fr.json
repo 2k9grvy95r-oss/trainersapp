@@ -1758,7 +1758,8 @@
     "nowLive": "En direct",
     "noNext": "Pas encore de prochain match",
     "matchDay": "Journée {n}",
-    "previous": "précédent :"
+    "previous": "précédent :",
+    "nextShort": "suivant"
   },
   "usage": {
     "title": "Utilisation de l'app",

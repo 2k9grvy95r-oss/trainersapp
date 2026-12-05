@@ -1758,7 +1758,8 @@
     "nowLive": "Live now",
     "noNext": "No next match known yet",
     "matchDay": "Match day {n}",
-    "previous": "previous:"
+    "previous": "previous:",
+    "nextShort": "next"
   },
   "usage": {
     "title": "App usage",
