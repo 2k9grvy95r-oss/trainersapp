@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
+import { ClosedDays } from "@/components/closed-days";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import {
@@ -34,7 +35,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
   const { id } = await params;
   const sp = await searchParams;
   const msg = sp.msg;
-  const tab = await pickTab(sp, `/clubs/${id}`, ["groups", "staff", "players", "erasures"]);
+  const tab = await pickTab(sp, `/clubs/${id}`, ["groups", "staff", "players", "erasures", "closed"]);
   const t = await getTranslations("club");
   const tr = await getTranslations("roles");
   const tk = await getTranslations("groupKind");
@@ -49,6 +50,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
   if (!club) notFound();
 
   const { data: canReport } = await supabase.rpc("can_view_club_report", { p_club: id });
+  const { data: canClose } = await supabase.rpc("can_edit_closed_days", { p_group: null, p_club: id, p_province: null });
   const { data: canManage } = await supabase.rpc("can_assign_role", {
     p_role: "trainer",
     p_federation: null,
@@ -106,11 +108,14 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
             { href: `/clubs/${id}?tab=players`, title: t("playersTile"), sub: t("playerCount", { count: players?.length ?? 0 }), icon: "list", tone: "teal" },
             { href: `/trainings`, title: t("trainingsTile"), icon: "trainings", tone: "teal" },
             { href: `/clubs/${id}/stats`, title: t("stats"), icon: "chart", tone: "slate" },
+            { href: `/clubs/${id}?tab=closed`, title: t("closedDays"), icon: "trainings", tone: "amber" },
             canReport && { href: `/clubs/${id}/report`, title: t("report"), icon: "print", tone: "slate" },
             erasures.length > 0 && { href: `/clubs/${id}?tab=erasures`, title: t("erasures"), icon: "lock", tone: "rose", badge: erasures.length },
           ]}
         />
       )}
+
+      {tab === "closed" && <ClosedDays scope="club" scopeId={id} back={`/clubs/${id}?tab=closed`} canEdit={!!canClose} />}
 
       {tab === "erasures" && erasures.length > 0 && (
         <section className="card flex flex-col gap-2 border-red-200">

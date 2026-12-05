@@ -440,7 +440,8 @@
     "tabtSet": "Connexion réglée",
     "tabtNotSet": "Pas encore de connexion",
     "smtpSet": "Réglé",
-    "smtpNotSet": "Pas encore réglé"
+    "smtpNotSet": "Pas encore réglé",
+    "holidays": "Vacances et jours fériés"
   },
   "club": {
     "groups": "Groupes de la saison",
@@ -485,7 +486,8 @@
     "groupCount": "{count, plural, one {# groupe} other {# groupes}}",
     "peopleCount": "{count, plural, one {# personne} other {# personnes}}",
     "playersTile": "Tous les joueurs",
-    "trainingsTile": "Entraînements"
+    "trainingsTile": "Entraînements",
+    "closedDays": "Jours de fermeture"
   },
   "group": {
     "back": "Groupes",
@@ -546,7 +548,8 @@
     "playerCount": "{count, plural, one {# joueur} other {# joueurs}}",
     "trainingsTile": "Entraînements",
     "inviteSub": "Lien ou code QR",
-    "requestsTile": "Demandes"
+    "requestsTile": "Demandes",
+    "closedDays": "Jours de fermeture"
   },
   "flash": {
     "saved": "Enregistré.",
@@ -590,7 +593,10 @@
     "clubRequestSent": "Votre demande est envoyée. Vous recevrez une notification dès qu’elle sera traitée.",
     "already_manager": "Vous êtes déjà responsable de ce club.",
     "already_requested": "Votre demande pour ce club attend encore une approbation.",
-    "goalAdded": "Le point de travail est ajouté aux objectifs personnels."
+    "goalAdded": "Le point de travail est ajouté aux objectifs personnels.",
+    "noDates": "Aucune date n'est cochée.",
+    "holidaysFetched": "Les vacances et jours fériés ont été récupérés.",
+    "holidaysFetchFailed": "La récupération a échoué. Réessayez plus tard."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -1957,5 +1963,59 @@
     "noMatches": "Aucun match prévu.",
     "calendarHint": "Tout aussi dans ton agenda ?",
     "calendarLink": "Lier l’agenda"
+  },
+  "recurrence": {
+    "repeat": "Répéter",
+    "once": "Une seule fois",
+    "weekly": "Chaque semaine",
+    "biweekly": "Toutes les 2 semaines",
+    "until": "Jusqu'au",
+    "skipTitle": "Ne pas planifier pendant",
+    "skipPublic": "Jours fériés",
+    "skipSchool": "Vacances scolaires",
+    "skipClosed": "Jours de fermeture (club, province ou groupe)",
+    "closedCount": "({count} définis)",
+    "community": "Vacances scolaires de la",
+    "community_nl": "Communauté flamande",
+    "community_fr": "Fédération Wallonie-Bruxelles",
+    "community_de": "Communauté germanophone",
+    "preview": "{count} entraînements",
+    "previewHelp": "Décochez une date pour la sauter, ou recochez une date sautée.",
+    "noHolidays": "Les vacances et jours fériés ne sont pas encore chargés. Demandez à l'administrateur de les récupérer.",
+    "tooMany": "60 entraînements maximum par série."
+  },
+  "closedDays": {
+    "title": "Jours de fermeture",
+    "help_group": "Jours sans entraînement pour ce groupe. En planifiant une série, l'entraîneur peut les sauter.",
+    "help_club": "Jours où le club est fermé (salle occupée, fête du club…). Valable pour tous les groupes du club si l'entraîneur les saute.",
+    "help_province": "Jours sans entraînement provincial. Valable pour les groupes de cette province si l'entraîneur les saute.",
+    "none": "Aucun jour de fermeture.",
+    "from": "Du",
+    "to": "Au (vide = 1 jour)",
+    "reason": "Raison",
+    "reasonPlaceholder": "p. ex. salle occupée",
+    "add": "Ajouter",
+    "remove": "Supprimer"
+  },
+  "holidays": {
+    "back": "Administration",
+    "title": "Vacances et jours fériés",
+    "help": "Jours fériés belges et vacances scolaires par communauté. Les entraîneurs peuvent les sauter en planifiant une série.",
+    "source": "Récupérés automatiquement chaque mois sur openholidaysapi.org.",
+    "fetchNow": "Récupérer maintenant",
+    "list": "{count} vacances et jours fériés",
+    "none": "Rien de chargé. Cliquez sur « Récupérer maintenant ».",
+    "public": "Jour férié",
+    "school": "Vacances scolaires",
+    "allBelgium": "Toute la Belgique",
+    "manual": "ajouté à la main",
+    "remove": "Supprimer",
+    "addTitle": "Ajouter soi-même (si une période manque)",
+    "from": "Du",
+    "to": "Au (vide = 1 jour)",
+    "name": "Nom",
+    "kind": "Type",
+    "community": "Pour",
+    "add": "Ajouter"
   }
 }

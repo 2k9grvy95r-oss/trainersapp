@@ -440,7 +440,8 @@
     "tabtSet": "Login ingesteld",
     "tabtNotSet": "Nog geen login",
     "smtpSet": "Ingesteld",
-    "smtpNotSet": "Nog niet ingesteld"
+    "smtpNotSet": "Nog niet ingesteld",
+    "holidays": "Vakanties en feestdagen"
   },
   "club": {
     "groups": "Groepen dit seizoen",
@@ -485,7 +486,8 @@
     "groupCount": "{count, plural, one {# groep} other {# groepen}}",
     "peopleCount": "{count, plural, one {# persoon} other {# personen}}",
     "playersTile": "Alle spelers",
-    "trainingsTile": "Trainingen"
+    "trainingsTile": "Trainingen",
+    "closedDays": "Sluitingsdagen"
   },
   "group": {
     "back": "Groepen",
@@ -546,7 +548,8 @@
     "playerCount": "{count, plural, one {# speler} other {# spelers}}",
     "trainingsTile": "Trainingen",
     "inviteSub": "Link of QR-code",
-    "requestsTile": "Aanvragen"
+    "requestsTile": "Aanvragen",
+    "closedDays": "Sluitingsdagen"
   },
   "flash": {
     "saved": "Bewaard.",
@@ -590,7 +593,10 @@
     "clubRequestSent": "Je aanvraag is verstuurd. Je krijgt een melding zodra ze bekeken is.",
     "already_manager": "Je bent al clubverantwoordelijke van deze club.",
     "already_requested": "Je aanvraag voor deze club wacht nog op goedkeuring.",
-    "goalAdded": "Het werkpunt staat bij de persoonlijke doelen."
+    "goalAdded": "Het werkpunt staat bij de persoonlijke doelen.",
+    "noDates": "Er is geen enkele datum aangevinkt.",
+    "holidaysFetched": "De vakanties en feestdagen zijn opgehaald.",
+    "holidaysFetchFailed": "Ophalen lukte niet. Probeer later opnieuw."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -1957,5 +1963,59 @@
     "noMatches": "Geen wedstrijden gepland.",
     "calendarHint": "Alles ook in je eigen agenda?",
     "calendarLink": "Agenda koppelen"
+  },
+  "recurrence": {
+    "repeat": "Herhalen",
+    "once": "Eenmalig",
+    "weekly": "Elke week",
+    "biweekly": "Om de 2 weken",
+    "until": "Tot en met",
+    "skipTitle": "Niet plannen op",
+    "skipPublic": "Feestdagen",
+    "skipSchool": "Schoolvakanties",
+    "skipClosed": "Sluitingsdagen (club, provincie of groep)",
+    "closedCount": "({count} ingesteld)",
+    "community": "Schoolvakanties van de",
+    "community_nl": "Vlaamse Gemeenschap",
+    "community_fr": "Franse Gemeenschap",
+    "community_de": "Duitstalige Gemeenschap",
+    "preview": "{count} trainingen",
+    "previewHelp": "Vink een datum uit om die over te slaan, of vink een overgeslagen datum terug aan.",
+    "noHolidays": "Er zijn nog geen vakanties en feestdagen ingeladen. Vraag de beheerder om ze op te halen.",
+    "tooMany": "Maximaal 60 trainingen per reeks."
+  },
+  "closedDays": {
+    "title": "Sluitingsdagen",
+    "help_group": "Dagen zonder training voor deze groep. Bij het plannen van een reeks kan de trainer ze overslaan.",
+    "help_club": "Dagen waarop de club gesloten is (bv. zaal bezet, clubfeest). Geldt voor alle groepen van de club als de trainer ze overslaat.",
+    "help_province": "Dagen zonder provinciale training. Geldt voor de groepen in deze provincie als de trainer ze overslaat.",
+    "none": "Nog geen sluitingsdagen.",
+    "from": "Van",
+    "to": "Tot en met (leeg = 1 dag)",
+    "reason": "Reden",
+    "reasonPlaceholder": "bv. zaal bezet",
+    "add": "Toevoegen",
+    "remove": "Verwijderen"
+  },
+  "holidays": {
+    "back": "Beheer",
+    "title": "Vakanties en feestdagen",
+    "help": "Belgische feestdagen en schoolvakanties per gemeenschap. Trainers kunnen ze overslaan bij het plannen van een reeks trainingen.",
+    "source": "Wordt elke maand automatisch opgehaald van openholidaysapi.org.",
+    "fetchNow": "Nu ophalen",
+    "list": "{count} vakanties en feestdagen",
+    "none": "Nog niets ingeladen. Klik op \"Nu ophalen\".",
+    "public": "Feestdag",
+    "school": "Schoolvakantie",
+    "allBelgium": "Heel België",
+    "manual": "met de hand",
+    "remove": "Verwijderen",
+    "addTitle": "Zelf toevoegen (als er een ontbreekt)",
+    "from": "Van",
+    "to": "Tot en met (leeg = 1 dag)",
+    "name": "Naam",
+    "kind": "Soort",
+    "community": "Voor",
+    "add": "Toevoegen"
   }
 }

@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TrainingParams } from "@/components/training-params";
 import { TrainingTrainers } from "@/components/training-trainers";
+import { RecurrencePicker } from "@/components/recurrence-picker";
+import { recurrenceLabels } from "@/components/recurrence-labels";
+import { loadHolidays, seriesDefaultUntil } from "@/lib/holidays";
 import { createTraining } from "../actions";
 
 type Group = { id: string; name: string; owner_name: string; player_count: number };
@@ -12,12 +15,18 @@ type Template = { id: string; name: string; duration_min: number; owner_id: stri
 export default async function NewTrainingPage({ searchParams }: PageProps<"/trainings/new">) {
   const sp = await searchParams;
   const t = await getTranslations("trainings");
+  const locale = await getLocale();
   const { supabase, user } = await requireUser();
   const [{ data: groups }, { data: templates }, { data: themes }, { data: me }] = await Promise.all([
     supabase.rpc("my_plannable_groups"),
     supabase.from("template").select("id, name, duration_min, owner_id, code").order("name"),
     supabase.from("theme").select("id, name_nl, name_fr, name_en").order("name_nl"),
     supabase.from("profile").select("full_name, email").eq("id", user!.id).maybeSingle(),
+  ]);
+  const [holidays, defaultUntil, recLabels] = await Promise.all([
+    loadHolidays(supabase, locale),
+    seriesDefaultUntil(supabase),
+    recurrenceLabels(),
   ]);
   const groupList = (groups ?? []) as Group[];
   const all = (templates ?? []) as Template[];
@@ -58,6 +67,13 @@ export default async function NewTrainingPage({ searchParams }: PageProps<"/trai
             {t("startTime")}
             <input name="start_time" type="time" className="input" />
           </label>
+          <RecurrencePicker
+            groupId={preGroup || groupList[0]?.id || ""}
+            holidays={holidays}
+            defaultUntil={defaultUntil}
+            labels={recLabels}
+            locale={locale}
+          />
           <label className={label}>
             {t("template")}
             <select name="template_id" defaultValue={defaultTemplate} className="input">

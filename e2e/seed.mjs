@@ -45,6 +45,12 @@ for (const [first, last, birth] of names) {
   if (!p) p = must(await db.from("player").insert({ first_name: first, last_name: last, birth_date: birth, club_id: club.id, ranking: "E2" }).select("id").single());
   await db.from("group_member").upsert([{ group_id: group.id, player_id: p.id }], { ignoreDuplicates: true });
 }
+// A school holiday two weeks from now, for the series test.
+{
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  await db.from("holiday").delete().eq("name_nl", "E2E vakantie");
+  must(await db.from("holiday").insert({ kind: "school", community: "all", starts_on: day(14), ends_on: day(20), name_nl: "E2E vakantie", manual: true }).select());
+}
 // One planned training, so tests that open a training do not depend on test order.
 const hasTraining = (await db.from("training").select("id").eq("group_id", group.id).limit(1)).data?.length;
 if (!hasTraining) {

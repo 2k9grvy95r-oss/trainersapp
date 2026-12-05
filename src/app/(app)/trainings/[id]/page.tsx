@@ -10,6 +10,9 @@ import { CardBadge } from "@/components/card-badge";
 import { TrainingParams } from "@/components/training-params";
 import { TrainingTrainers } from "@/components/training-trainers";
 import { OfflineReady } from "@/components/offline-ready";
+import { RecurrencePicker } from "@/components/recurrence-picker";
+import { recurrenceLabels } from "@/components/recurrence-labels";
+import { loadHolidays, seriesDefaultUntil } from "@/lib/holidays";
 import { focusName } from "@/components/player-analysis";
 import { CARD_TYPES, exerciseLabel, withTranslations, type ExerciseRow } from "@/lib/exercises";
 import { EXECUTION_FORMS, guideTips, periodMix, type Period } from "@/lib/guide";
@@ -574,17 +577,20 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         <section className="card flex flex-col gap-3">
           <h2 className="font-semibold">{t("copy")}</h2>
           <p className="text-sm text-slate-600">{t("copyHelp")}</p>
-          <form action={copyTraining} className="flex flex-wrap items-end gap-2">
+          <form action={copyTraining} className="grid gap-3 sm:grid-cols-2">
             {hidden}
             <label className={label}>
               {t("firstDate")}
               <input name="date" type="date" required className="input" />
             </label>
-            <label className={label}>
-              {t("weeks")}
-              <input name="weeks" type="number" min={1} max={20} defaultValue={1} className="input w-24" />
-            </label>
-            <button className="btn-secondary">{t("copyButton")}</button>
+            <RecurrencePicker
+              groupId={training.group_id}
+              holidays={await loadHolidays(supabase, locale)}
+              defaultUntil={await seriesDefaultUntil(supabase)}
+              labels={await recurrenceLabels()}
+              locale={locale}
+            />
+            <button className="btn-secondary self-start sm:col-span-2 sm:justify-self-start">{t("copyButton")}</button>
           </form>
           <form action={saveAsTemplate} className="flex flex-wrap items-end gap-2">
             {hidden}
