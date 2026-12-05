@@ -2385,7 +2385,7 @@
     "weekSub": "Kies wie speelt",
     "teams": "Ploegen",
     "teamCount": "{count, plural, =0 {Nog geen ploegen} one {# ploeg} other {# ploegen}}",
-    "weekHelp": "De wedstrijden komen uit TabT. Kies per plaats een speler; ⚠ = afwezig, kan niet op die weekdag of meldde zich af. Na publiceren krijgen spelers (en ouders) een melding en bevestigen ze.",
+    "weekHelp": "De wedstrijden komen uit TabT. Per plaats zie je enkel spelers die aangesloten zijn en kunnen spelen (niet afwezig, niet op een weekdag waarop ze nooit kunnen, niet afgemeld), sterkste klassement eerst. Na publiceren krijgen spelers (en ouders) een melding en bevestigen ze.",
     "noMatches": "Geen interclubwedstrijden deze week.",
     "published": "Gepubliceerd",
     "draft": "Ontwerp",
@@ -2427,7 +2427,9 @@
     "weekdaysTitle": "Vaste afwezigheid: {player}",
     "weekdaysHelp": "Vink de dagen aan waarop je nooit interclub kan spelen (bv. vrijdag niet, zaterdag wel). De interclubleider ziet dit bij het opstellen.",
     "weekdaysNote": "Reden (mag leeg)",
-    "absenceHint": "Afwezig voor een periode (vakantie, blessure)? Meld het bij je spelersprofiel onder Afwezigheden."
+    "absenceHint": "Afwezig voor een periode (vakantie, blessure)? Meld het bij je spelersprofiel onder Afwezigheden.",
+    "showAll": "Ook spelers tonen die niet kunnen",
+    "onlyEligible": "Enkel wie kan spelen"
   },
   "finance": {
     "myFeesHelp": "Betaal met een overschrijving met de gestructureerde mededeling; de penningmeester duidt aan wanneer het betaald is.",

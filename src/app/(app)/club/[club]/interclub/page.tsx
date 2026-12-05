@@ -6,7 +6,7 @@ import { Flash } from "@/components/flash";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { addDaysIso, dayDate, todayBrussels } from "@/lib/volunteer";
-import { lineupWarnings, playerProblem, type InterclubBoard } from "@/lib/club";
+import { byRanking, canLineUp, lineupWarnings, playerProblem, type InterclubBoard } from "@/lib/club";
 import { deleteTeam, importTabtTeams, saveLineup, saveTeam, setTeamPlayers } from "../../actions";
 
 const TABS = ["week", "teams"] as const;
@@ -36,6 +36,7 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
   const today = todayBrussels();
   const from = monday(typeof sp.from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : today);
   const to = addDaysIso(from, 6);
+  const showAll = sp.all === "1";
 
   const [{ data: clubRow }, { data: manage }] = await Promise.all([
     supabase.from("club").select("id, name").eq("id", club).maybeSingle(),
@@ -96,7 +97,7 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
   const board = boardData as InterclubBoard | null;
   const { data: allPlayers } =
     tab === "teams" ? await supabase.rpc("interclub_board", { p_club: club, p_from: today, p_to: today }) : { data: null };
-  const players = (board ?? (allPlayers as InterclubBoard | null))?.players ?? [];
+  const players = [...((board ?? (allPlayers as InterclubBoard | null))?.players ?? [])].sort(byRanking);
   const tp = (teamPlayers ?? []) as { team_id: string; player_id: string; sort: number }[];
   const teamName = new Map(teams.map((x) => [x.id, x.name]));
   const back = (name: string) => <input type="hidden" name="back" value={`${path}?tab=${name}${name === "week" ? `&from=${from}` : ""}`} />;
@@ -123,12 +124,18 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
       {tab === "week" && board && (
         <>
           {weekNav("week")}
-          <p className="text-xs text-slate-500">{t("weekHelp")}</p>
+          <p className="text-xs text-slate-500">
+            {t("weekHelp")}{" "}
+            <Link href={`${path}?tab=week&from=${from}${showAll ? "" : "&all=1"}`} className="text-brand">{showAll ? t("onlyEligible") : t("showAll")}</Link>
+          </p>
           {board.matches.length === 0 && <p className="card text-sm text-slate-600">{t("noMatches")}</p>}
           {board.matches.map((m) => {
             const warnings = lineupWarnings(board, m);
             const inTeam = new Set(tp.filter((x) => x.team_id === m.team_id).map((x) => x.player_id));
-            const ordered = [...players].sort((a, b) => Number(inTeam.has(b.id)) - Number(inTeam.has(a.id)) || a.name.localeCompare(b.name));
+            const chosen = new Set(m.lineup.map((l) => l.player));
+            const ordered = [...players]
+              .filter((p) => showAll || chosen.has(p.id) || canLineUp(p, m))
+              .sort((a, b) => Number(inTeam.has(b.id)) - Number(inTeam.has(a.id)) || byRanking(a, b));
             const slots = Math.max(m.size, m.lineup.length);
             return (
               <form key={m.id} action={saveLineup} className="card flex flex-col gap-2 text-sm">

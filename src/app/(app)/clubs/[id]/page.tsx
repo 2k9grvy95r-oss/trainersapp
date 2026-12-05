@@ -1,3 +1,4 @@
+import { rankingStrength } from "@/lib/club";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -296,7 +297,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
         <h2 className="font-semibold">{t("players", { count: players?.length ?? 0 })}</h2>
         {players?.length ? (
           <ul className="flex flex-col divide-y divide-slate-100">
-            {(players as Player[]).map((p) => (
+            {[...(players as Player[])].sort((a, b) => rankingStrength(a.ranking) - rankingStrength(b.ranking) || a.last_name.localeCompare(b.last_name)).map((p) => (
               <li key={p.id} className={`flex items-center justify-between gap-2 py-2 ${p.active ? "" : "opacity-50"}`}>
                 <div>
                   <Link href={`/players/${p.id}`} className="font-medium hover:text-brand">
