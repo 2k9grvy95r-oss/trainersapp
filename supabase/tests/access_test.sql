@@ -1778,6 +1778,13 @@ select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
 select pg_temp.expect('other club trainer sees no selection matches', (select count(*) from public.live_selection_matches()), 0);
 reset role;
 delete from public.match where opponent_name = 'Official opponent';
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
+select pg_temp.expect('province profile shows its selection groups on LIVE', (
+   (select count(*) from public.my_contexts() c, public.live_context(c.role, c.scope_type, c.scope_id) x
+   where c.scope_type = 'province' and x.kind = 'group') > 0)::int, 1);
+select pg_temp.expect('player profile shows no selection groups on LIVE',
+  (select count(*) from public.live_context('player', 'club', '10000000-0000-0000-0000-000000000001') where kind = 'group'), 0);
+reset role;
 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
 select pg_temp.expect('parent of a club player sees the club events', (select count(*) from public.live_club_events() where event_id::text like '4e000000-0000-0000-0000-00000000001_'), 2);
