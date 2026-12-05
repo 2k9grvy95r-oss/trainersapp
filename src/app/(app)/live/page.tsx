@@ -23,6 +23,17 @@ type SelGame = {
   status: "live" | "done";
 };
 
+type NextMatch = {
+  event_id: string;
+  date: string;
+  start_time: string | null;
+  club_name: string;
+  team: string;
+  home_team: string;
+  away_team: string;
+  division: string | null;
+};
+
 function LiveDot({ label }: { label: string }) {
   return <span className="text-[11px] font-extrabold text-red-600">● {label}</span>;
 }
@@ -35,10 +46,14 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
   const t = await getTranslations("live");
   const locale = await getLocale();
   const { supabase } = await requireUser();
-  const [{ data: ev }, { data: sel }] = await Promise.all([
+  const [{ data: ev }, { data: sel }, { data: nx }] = await Promise.all([
     supabase.rpc("live_club_events"),
     supabase.rpc("live_selection_games"),
+    supabase.rpc("live_next_matches"),
   ]);
+  const next = ((nx ?? []) as NextMatch[]).filter((n) => filter === "all" || filter === `c:${n.club_name}`);
+  const longDate = (d: string) =>
+    new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
   const events = (ev ?? []) as LiveEvent[];
   const games = (sel ?? []) as SelGame[];
 
@@ -76,7 +91,7 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
         </div>
       )}
 
-      {events.length === 0 && games.length === 0 && (
+      {events.length === 0 && games.length === 0 && next.length === 0 && (
         <p className="card text-sm text-slate-600">{t("empty")}</p>
       )}
 
@@ -145,6 +160,29 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
           </div>
         </section>
       ))}
+
+      {next.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-xs font-bold text-slate-500">{t("nextPerTeam")}</h2>
+          <div className="card flex flex-col divide-y divide-slate-100 p-0">
+            {next.map((n) => (
+              <Link key={n.event_id} href={`/live/${n.event_id}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <div className="font-bold">{n.team}</div>
+                  <div className="truncate text-xs text-slate-500">
+                    {t("vs", { name: n.team === n.home_team ? n.away_team : n.home_team })}
+                    {n.division ? ` · ${n.division}` : ""}
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="text-sm font-bold">{longDate(n.date)}</div>
+                  {n.start_time && <div className="text-xs text-slate-500">{hhmm(n.start_time)}</div>}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
