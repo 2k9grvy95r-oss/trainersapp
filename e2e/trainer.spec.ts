@@ -205,6 +205,8 @@ test("live: partij starten, punten tikken en meldingen aanzetten", async ({ page
   await expect(page.getByRole("heading", { name: "Live" })).toBeVisible();
   // The tournament of yesterday is still listed (finished matches stay 3 days).
   await page.getByRole("link", { name: /E2E Tornooi/ }).first().click();
+  // The start form is closed by default (Nico): open it first.
+  await page.getByText("Ik ben ter plaatse: partij starten").click();
   await page.getByLabel("Speler").selectOption({ index: 1 });
   await page.getByLabel("Tegenstander").fill("Live Tegenstander");
   await submitWith(page, "Start de partij");

@@ -1667,7 +1667,8 @@
     "earlier": "Plus tôt",
     "gamesPlayed": "{n, plural, one {# match joué} other {# matchs joués}}",
     "openMatch": "Ouvrir la rencontre complète (évaluer, notes)",
-    "nextPerTeam": "Prochain match par équipe"
+    "nextPerTeam": "Prochain match par équipe",
+    "nowLive": "En direct"
   },
   "usage": {
     "title": "Utilisation de l'app",

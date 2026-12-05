@@ -1803,6 +1803,15 @@ select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
 select pg_temp.expect('next match per team: tomorrow''s match of TTC Test A',
   (select count(*) from public.live_next_matches() where team = 'TTC Test A' and event_id = '4e000000-0000-0000-0000-000000000002'), 1);
 reset role;
+insert into public.event (id, club_id, kind, name, date, home_team, away_team, is_home) values
+  ('4e000000-0000-0000-0000-000000000012', '10000000-0000-0000-0000-000000000001', 'interclub', 'TTC Test B – Vandaag',
+   (now() at time zone 'Europe/Brussels')::date, 'TTC Test B', 'Vandaag C', true);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('next match per team includes today''s match not yet started',
+  (select count(*) from public.live_next_matches() where event_id = '4e000000-0000-0000-0000-000000000012'), 1);
+select pg_temp.expect('a match that started live is no longer the next one',
+  (select count(*) from public.live_next_matches() where event_id = '4e000000-0000-0000-0000-000000000010'), 0);
+reset role;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
 select pg_temp.expect('other club sees no next matches of TTC Test', (select count(*) from public.live_next_matches() where club_name = 'TTC Test'), 0);
 select pg_temp.expect('other club sees no games', (select count(*) from (select public.live_event_info('4e000000-0000-0000-0000-000000000011') i) x where i is not null), 0);

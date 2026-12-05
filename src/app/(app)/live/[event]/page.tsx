@@ -72,6 +72,12 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
   const official = info.matches.filter((m) => m.won !== null || (m.sets?.length ?? 0) > 0 || m.set_score);
   const won = official.length > 0 ? official.filter((m) => m.won).length : done.filter((g) => g.sets_us > g.sets_them).length;
   const lost = official.length > 0 ? official.length - won : done.length - won;
+  // Set scores of an official game; when TabT has none, those of the live game of that player.
+  const setsOf = (m: Info["matches"][number]) => {
+    if ((m.sets?.length ?? 0) > 0) return m.sets!;
+    const g = done.find((x) => x.player_name === m.player_name && (!m.opponent_name || !x.opponent_name || m.opponent_name.startsWith(x.opponent_name.split(" (")[0])));
+    return g?.sets ?? [];
+  };
   const gameScore = (m: Info["matches"][number]) => {
     if (m.set_score) return m.set_score;
     const sets = m.sets ?? [];
@@ -144,7 +150,7 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
       ))}
 
       {info.can_enter && (
-        <details className="card" open={info.games.length === 0}>
+        <details className="card">
           <summary className="cursor-pointer font-bold">{t("start")}</summary>
           <p className="mt-1 text-sm text-slate-600">{t("startHelp")}</p>
           <form action={startLiveGame} className="mt-3 flex flex-col gap-3">
@@ -192,23 +198,14 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
       {official.length > 0 && (
         <div className="card flex flex-col divide-y divide-slate-100 p-0">
           {official.map((m) => (
-            <div key={m.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold">
-                  {m.player_name}
-                  {m.ranking ? <span className="font-normal text-slate-500"> {m.ranking}</span> : null}
-                </div>
-                {m.opponent_name && (
-                  <div className="truncate text-xs text-slate-500">
-                    {t("vs", { name: m.opponent_ranking ? `${m.opponent_name} (${m.opponent_ranking})` : m.opponent_name })}
-                  </div>
-                )}
-                {(m.sets?.length ?? 0) > 0 && <div className="text-xs text-slate-500">{m.sets!.join(" · ")}</div>}
-              </div>
-              <span className={`shrink-0 font-extrabold ${m.won ? "text-brand" : m.won === false ? "text-red-700" : "text-slate-600"}`}>
-                {gameScore(m)}
-              </span>
-            </div>
+            <GameRow
+              key={m.id}
+              player={m.player_name}
+              opponent={m.opponent_name}
+              sets={setsOf(m)}
+              score={gameScore(m)}
+              won={m.won}
+            />
           ))}
         </div>
       )}
@@ -216,14 +213,14 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
       {official.length === 0 && done.length > 0 && (
         <div className="card flex flex-col divide-y divide-slate-100 p-0">
           {done.map((g) => (
-            <Link key={g.id} href={`/live/game/${g.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5">
-              <span className="min-w-0 truncate text-sm">
-                {g.player_name}
-                {g.opponent_name ? <span className="text-slate-500"> – {g.opponent_name}</span> : null}
-              </span>
-              <span className={`shrink-0 font-extrabold ${g.sets_us > g.sets_them ? "text-brand" : "text-red-700"}`}>
-                {g.sets_us}-{g.sets_them}
-              </span>
+            <Link key={g.id} href={`/live/game/${g.id}`} className="block">
+              <GameRow
+                player={g.player_name}
+                opponent={g.opponent_name}
+                sets={g.sets}
+                score={`${g.sets_us}-${g.sets_them}`}
+                won={g.sets_us > g.sets_them}
+              />
             </Link>
           ))}
         </div>
@@ -236,6 +233,29 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
           {t("openMatch")}
         </Link>
       )}
+    </div>
+  );
+}
+
+// One compact line per game (Nico: "compacter"): player – opponent, set scores, result.
+function GameRow({ player, opponent, sets, score, won }: {
+  player: string;
+  opponent: string | null;
+  sets: string[];
+  score: string;
+  won: boolean | null;
+}) {
+  const short = (name: string) => name.split(" (")[0];
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_2.25rem] items-center gap-2 px-3 py-1.5 text-sm">
+      <span className="truncate">
+        <span className="font-semibold">{player}</span>
+        {opponent ? <span className="text-slate-500"> – {short(opponent)}</span> : null}
+      </span>
+      <span className="text-[11px] whitespace-nowrap text-slate-500 tabular-nums">{sets.join(" ")}</span>
+      <span className={`text-right font-extrabold tabular-nums ${won ? "text-brand" : won === false ? "text-red-700" : "text-slate-600"}`}>
+        {score}
+      </span>
     </div>
   );
 }

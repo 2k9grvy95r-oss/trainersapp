@@ -1667,7 +1667,8 @@
     "earlier": "Earlier",
     "gamesPlayed": "{n, plural, one {# game played} other {# games played}}",
     "openMatch": "Open the full match (ratings, notes)",
-    "nextPerTeam": "Next match per team"
+    "nextPerTeam": "Next match per team",
+    "nowLive": "Live now"
   },
   "usage": {
     "title": "App usage",
