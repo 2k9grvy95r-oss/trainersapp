@@ -444,7 +444,8 @@
     "tabtNotSet": "Nog geen login",
     "smtpSet": "Ingesteld",
     "smtpNotSet": "Nog niet ingesteld",
-    "holidays": "Vakanties en feestdagen"
+    "holidays": "Vakanties en feestdagen",
+    "visibility": "Zichtbaarheid per profiel"
   },
   "club": {
     "groups": "Groepen dit seizoen",
@@ -2020,5 +2021,28 @@
     "kind": "Soort",
     "community": "Voor",
     "add": "Toevoegen"
+  },
+  "profileVisibility": {
+    "title": "Zichtbaarheid per profiel",
+    "back": "Beheer",
+    "help": "Stel per profiel in wat het in de app ziet. Een profiel ziet nooit meer dan zijn eigen club, provincie of vleugel.",
+    "profile": "Profiel",
+    "area_players": "Spelers",
+    "area_groups": "Groepen en trainingen",
+    "area_matches": "Wedstrijden en Live",
+    "area_reports": "Rapporten",
+    "level_none": "Niets",
+    "level_own": "Eigen",
+    "level_scope": "Alles",
+    "level_none_help": "dit deel is verborgen.",
+    "level_own_help": "alleen jezelf of je kind, de groepen die je traint, de wedstrijden die je coacht of van spelers die je traint.",
+    "level_scope_help": "alles van de club, provincie of vleugel van dat profiel (nationaal: alles).",
+    "adminAll": "Admin ziet altijd alles.",
+    "note": "Spelers en ouders zien altijd enkel hun eigen gegevens. Wijzigingen gelden meteen voor iedereen.",
+    "save": "Opslaan",
+    "tile": "Zichtbaarheid per profiel",
+    "notFoundTitle": "Niet gevonden",
+    "notFoundText": "Deze pagina bestaat niet, of hoort bij een ander profiel. Kies bovenaan een ander profiel en probeer opnieuw.",
+    "home": "Naar start"
   }
 }

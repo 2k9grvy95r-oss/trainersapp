@@ -444,7 +444,8 @@
     "tabtNotSet": "Pas encore de connexion",
     "smtpSet": "Réglé",
     "smtpNotSet": "Pas encore réglé",
-    "holidays": "Vacances et jours fériés"
+    "holidays": "Vacances et jours fériés",
+    "visibility": "Visibilité par profil"
   },
   "club": {
     "groups": "Groupes de la saison",
@@ -2020,5 +2021,28 @@
     "kind": "Type",
     "community": "Pour",
     "add": "Ajouter"
+  },
+  "profileVisibility": {
+    "title": "Visibilité par profil",
+    "back": "Gestion",
+    "help": "Réglez par profil ce qu'il voit dans l'app. Un profil ne voit jamais plus que son club, sa province ou son aile.",
+    "profile": "Profil",
+    "area_players": "Joueurs",
+    "area_groups": "Groupes et entraînements",
+    "area_matches": "Matchs et Live",
+    "area_reports": "Rapports",
+    "level_none": "Rien",
+    "level_own": "Propre",
+    "level_scope": "Tout",
+    "level_none_help": "cette partie est cachée.",
+    "level_own_help": "uniquement vous-même ou votre enfant, les groupes que vous entraînez, les matchs que vous coachez ou des joueurs que vous entraînez.",
+    "level_scope_help": "tout le club, la province ou l'aile de ce profil (national : tout).",
+    "adminAll": "L'admin voit toujours tout.",
+    "note": "Les joueurs et parents ne voient toujours que leurs propres données. Les changements s'appliquent immédiatement à tous.",
+    "save": "Enregistrer",
+    "tile": "Visibilité par profil",
+    "notFoundTitle": "Introuvable",
+    "notFoundText": "Cette page n'existe pas ou appartient à un autre profil. Choisissez un autre profil en haut et réessayez.",
+    "home": "Vers l'accueil"
   }
 }
