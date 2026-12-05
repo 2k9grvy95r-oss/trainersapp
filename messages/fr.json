@@ -1756,9 +1756,9 @@
     "openMatch": "Ouvrir la rencontre complète (évaluer, notes)",
     "nextPerTeam": "Prochain match par équipe",
     "nowLive": "En direct",
-    "teams": "Équipes : match précédent et suivant",
-    "next": "suivant",
-    "noNext": "Pas encore de prochain match"
+    "noNext": "Pas encore de prochain match",
+    "matchDay": "Journée {n}",
+    "previous": "précédent :"
   },
   "usage": {
     "title": "Utilisation de l'app",
