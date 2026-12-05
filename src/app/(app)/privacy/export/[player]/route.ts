@@ -13,7 +13,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const { data, error } = await supabase.rpc("personal_data_export", { p_player: player });
   if (error || !data) return NextResponse.json({ error: "not allowed" }, { status: 403 });
 
-  const parts = data as Record<string, unknown>;
+  const { data: usage } = await supabase.rpc("usage_export", { p_player: player });
+  const parts: Record<string, unknown> = { ...(data as Record<string, unknown>), gebruik: usage ?? null };
   const profile = (parts.profiel ?? {}) as { first_name?: string; last_name?: string };
   const files: Record<string, Uint8Array> = {
     "LEESMIJ.txt": strToU8(
@@ -22,8 +23,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         `Gemaakt op ${new Date().toISOString()}.`,
         "",
         "Elk bestand bevat één onderdeel in JSON: profiel, club, klassement, ouders en voogden, groepen,",
-        "aanwezigheden, afmeldingen, evaluaties, blessures, toestemmingen en het audit-overzicht",
-        "(wie wanneer gegevens bekeek, wijzigde of exporteerde).",
+        "aanwezigheden, afmeldingen, evaluaties, blessures, toestemmingen, het audit-overzicht",
+        "(wie wanneer gegevens bekeek, wijzigde of exporteerde) en het gebruik van de app",
+        "(logins en geopende schermen, enkel als de speler zelf een login heeft).",
       ].join("\n"),
     ),
   };
