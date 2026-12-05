@@ -39,6 +39,7 @@ import html
 import os
 import re
 import sys
+import threading
 import time
 from dataclasses import dataclass, field
 
@@ -197,6 +198,11 @@ def get(obj, name, default=None):
     if isinstance(obj, dict):
         return obj.get(name, default)
     return getattr(obj, name, default)
+
+
+def log(msg: str) -> None:
+    """Progress in the Actions log (the report only comes at the end)."""
+    print(time.strftime("%H:%M:%S"), msg, flush=True)
 
 
 class TabT:
@@ -603,6 +609,91 @@ def sync_opponents(cur, api, season, club_ids: list, report: Report):
         report.opponent_events += 1
 
 
+def fetch_members(wsdl, account, password, pause, codes, workers):
+    """GetMembers of many clubs, a few clubs at a time (one TabT client per thread).
+    Yields (club code, members, error) in the order the clubs finish."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    local = threading.local()
+
+    def one(code):
+        api = getattr(local, "api", None)
+        if api is None:
+            api = local.api = TabT(wsdl, account, password, pause)
+        last = None
+        for attempt in range(3):  # TabT sometimes times out on a busy night
+            try:
+                return code, api.members(code, extended=bool(account)), None
+            except Exception as e:  # noqa: BLE001
+                last = e
+                time.sleep(2 * (attempt + 1))
+        return code, None, last
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        futures = [pool.submit(one, c) for c in codes]
+        for f in as_completed(futures):
+            yield f.result()
+
+
+def save_club_players(cur, club_id, members: dict, season, report: Report):
+    """Upsert all players of one club in one statement (one round trip instead of one per player).
+    Rows that did not change are not rewritten."""
+    idx, firsts, lasts, rankings, births = [], [], [], [], []
+    for member_no, entry in members.items():
+        m = entry["member"]
+        idx.append(str(member_no))
+        firsts.append((get(m, "FirstName") or "").strip().title() or "?")
+        lasts.append((get(m, "LastName") or "").strip().title() or "?")
+        rankings.append(entry["ranking"] or entry["ranking_women"])
+        birth = get(m, "BirthDate")
+        births.append(birth or None)
+        if birth:
+            report.players_with_birth += 1
+    report.player_clubs += 1
+    report.players_seen += len(idx)
+    if idx:
+        cur.execute(
+            """
+            insert into public.player (club_id, first_name, last_name, member_number, ranking, birth_date)
+            select %s, t.f, t.l, t.m, t.r, t.b
+            from unnest(%s::text[], %s::text[], %s::text[], %s::text[], %s::date[]) as t(f, l, m, r, b)
+            on conflict (member_number) do update set
+              club_id = excluded.club_id,
+              first_name = excluded.first_name,
+              last_name = excluded.last_name,
+              ranking = excluded.ranking,
+              birth_date = coalesce(excluded.birth_date, public.player.birth_date),
+              active = true
+            where (public.player.club_id, public.player.first_name, public.player.last_name,
+                   public.player.ranking, public.player.birth_date, public.player.active)
+              is distinct from
+                  (excluded.club_id, excluded.first_name, excluded.last_name,
+                   excluded.ranking, coalesce(excluded.birth_date, public.player.birth_date), true)
+            returning (xmax = 0)
+            """,
+            (club_id, firsts, lasts, idx, rankings, births),
+        )
+        for (inserted,) in cur.fetchall():
+            if inserted:
+                report.players_new += 1
+            else:
+                report.players_updated += 1
+        if season is not None:
+            cur.execute(
+                "insert into public.player_ranking (player_id, season, ranking) "
+                "select id, %s, ranking from public.player where member_number = any(%s) and ranking is not null "
+                "on conflict do nothing",
+                (int(season), idx),
+            )
+            report.rankings_new += cur.rowcount
+    cur.execute(
+        "select count(*) from public.player where club_id = %s and member_number is not null "
+        "and active and not (member_number = any(%s))",
+        (club_id, idx),
+    )
+    report.players_not_listed += cur.fetchone()[0]
+
+
 def stored_credentials(conn):
     """TabT login set by an admin in the app: account in app_setting, password in Supabase Vault."""
     try:
@@ -630,6 +721,13 @@ def run(args) -> Report:
 
     with psycopg.connect(args.database_url, autocommit=False) as conn:
         cur = conn.cursor()
+
+        def checkpoint():
+            """Save what is done so far, so a run that is stopped halfway still keeps it.
+            A dry run keeps everything in one transaction and rolls it back at the end."""
+            if not args.dry_run:
+                conn.commit()
+
         if not (account and password):
             account, password = stored_credentials(conn)
         report.with_credentials = bool(account and password)
@@ -671,10 +769,19 @@ def run(args) -> Report:
                                     (name, prov_id, club_id))
                         report.clubs_updated += 1
                 else:
-                    cur.execute("insert into public.club (province_id, tabt_code, name) values (%s, %s, %s) returning id",
+                    # The VTTL and AFTT jobs run at the same time and can both meet a new club.
+                    cur.execute("insert into public.club (province_id, tabt_code, name) values (%s, %s, %s) "
+                                "on conflict (tabt_code) do nothing returning id",
                                 (prov_id, code, name))
-                    clubs[code] = (cur.fetchone()[0], name, prov_id)
-                    report.clubs_new += 1
+                    row = cur.fetchone()
+                    if row is None:
+                        cur.execute("select id from public.club where tabt_code = %s", (code,))
+                        row = cur.fetchone()
+                    else:
+                        report.clubs_new += 1
+                    clubs[code] = (row[0], name, prov_id)
+            checkpoint()
+            log(f"{fed}: {len(tabt_clubs)} clubs bijgewerkt")
 
             if args.matches != "none":
                 codes = [str(get(c, "UniqueIndex") or "").strip().upper() for c in tabt_clubs]
@@ -693,6 +800,7 @@ def run(args) -> Report:
                     wanted = {c.strip().upper() for c in args.clubs.split(",")}
                     match_clubs = [m for m in match_clubs if m[0] in wanted]
                 season = api.current_season()
+                log(f"{fed}: wedstrijden van {len(match_clubs)} clubs ophalen")
                 for code, club_id in match_clubs:
                     try:
                         cur.execute("savepoint club_matches")
@@ -715,6 +823,8 @@ def run(args) -> Report:
                     except Exception as e:  # noqa: BLE001 - report and try again next night
                         cur.execute("rollback to savepoint club_history")
                         report.errors.append(f"{code}: vorige seizoenen ophalen mislukt: {e}")
+                    checkpoint()
+                    log(f"{fed}: {code} klaar ({report.team_matches} wedstrijden, {report.tournament_games} tornooipartijen)")
                 try:
                     cur.execute("savepoint opponents")
                     sync_opponents(cur, api, season, [c for _, c in match_clubs], report)
@@ -722,6 +832,7 @@ def run(args) -> Report:
                 except Exception as e:  # noqa: BLE001
                     cur.execute("rollback to savepoint opponents")
                     report.errors.append(f"tegenploegen ophalen mislukt: {e}")
+                checkpoint()
 
             if args.players == "none":
                 continue
@@ -740,57 +851,25 @@ def run(args) -> Report:
                 fed_codes = [c for c in fed_codes if c in wanted]
 
             player_season = api.current_season()
-            for code in fed_codes:
-                club_id = clubs[code][0]
-                try:
-                    members = api.members(code, extended=bool(account))
-                except Exception as e:  # noqa: BLE001
-                    report.errors.append(f"{code}: spelers ophalen mislukt: {e}")
-                    continue
-                done_player_clubs.add(code)
-                report.player_clubs += 1
-                report.players_seen += len(members)
-                for idx, entry in members.items():
-                    m = entry["member"]
-                    first = (get(m, "FirstName") or "").strip().title() or "?"
-                    last = (get(m, "LastName") or "").strip().title() or "?"
-                    ranking = entry["ranking"] or entry["ranking_women"]
-                    birth = get(m, "BirthDate")
-                    if birth:
-                        report.players_with_birth += 1
-                    cur.execute(
-                        """
-                        insert into public.player (club_id, first_name, last_name, member_number, ranking, birth_date)
-                        values (%s, %s, %s, %s, %s, %s)
-                        on conflict (member_number) do update set
-                          club_id = excluded.club_id,
-                          first_name = excluded.first_name,
-                          last_name = excluded.last_name,
-                          ranking = excluded.ranking,
-                          birth_date = coalesce(excluded.birth_date, public.player.birth_date),
-                          active = true
-                        returning id, (xmax = 0)
-                        """,
-                        (club_id, first, last, idx, ranking, birth),
-                    )
-                    player_id, inserted = cur.fetchone()
-                    if ranking and player_season is not None:
-                        cur.execute(
-                            "insert into public.player_ranking (player_id, season, ranking) values (%s, %s, %s) "
-                            "on conflict do nothing",
-                            (player_id, int(player_season), ranking),
-                        )
-                        report.rankings_new += cur.rowcount
-                    if inserted:
-                        report.players_new += 1
-                    else:
-                        report.players_updated += 1
-                cur.execute(
-                    "select count(*) from public.player where club_id = %s and member_number is not null "
-                    "and active and not (member_number = any(%s))",
-                    (club_id, list(members.keys())),
-                )
-                report.players_not_listed += cur.fetchone()[0]
+            log(f"{fed}: spelers van {len(fed_codes)} clubs ophalen ({args.workers} tegelijk)")
+            started = time.monotonic()
+            for n, (code, members, error) in enumerate(
+                    fetch_members(wsdl, account, password, args.pause, fed_codes, args.workers), 1):
+                if error is not None:
+                    report.errors.append(f"{code}: spelers ophalen mislukt: {error}")
+                else:
+                    try:
+                        cur.execute("savepoint club_players")
+                        save_club_players(cur, clubs[code][0], members, player_season, report)
+                        cur.execute("release savepoint club_players")
+                        done_player_clubs.add(code)
+                    except Exception as e:  # noqa: BLE001 - report and continue with the next club
+                        cur.execute("rollback to savepoint club_players")
+                        report.errors.append(f"{code}: spelers bewaren mislukt: {e}")
+                    checkpoint()
+                if n % 25 == 0 or n == len(fed_codes):
+                    log(f"{fed}: {n}/{len(fed_codes)} clubs, {report.players_seen} spelers, "
+                        f"{time.monotonic() - started:.0f} s")
 
         if args.dry_run:
             conn.rollback()
@@ -813,6 +892,8 @@ def main(argv=None) -> int:
     p.add_argument("--vttl-wsdl", help=f"Default {ENDPOINTS['VTTL']}")
     p.add_argument("--aftt-wsdl", help=f"Default {ENDPOINTS['AFTT']}")
     p.add_argument("--pause", type=float, default=0.3, help="Seconds between API calls (be gentle)")
+    p.add_argument("--workers", type=int, default=4,
+                   help="Clubs whose players are fetched at the same time (default 4)")
     p.add_argument("--dry-run", action="store_true", help="Fetch and compare, but save nothing")
     p.add_argument("--report", help="Write the Markdown report to this file")
     args = p.parse_args(argv)
