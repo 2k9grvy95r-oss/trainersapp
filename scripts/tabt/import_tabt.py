@@ -504,6 +504,7 @@ def sync_club_history(cur, api, club_code: str, club_id, season, seasons_back: i
         idx = [str(get(m, "UniqueIndex")) for m in members if get(m, "UniqueIndex") is not None]
         cur.execute("select member_number, id from public.player where member_number = any(%s)", (idx,))
         players = dict(cur.fetchall())
+        rows = []
         for m in members:
             pid = players.get(str(get(m, "UniqueIndex")))
             if not pid:
@@ -527,18 +528,21 @@ def sync_club_history(cur, api, club_code: str, club_id, season, seasons_back: i
                 n = seen[base] = seen.get(base, 0) + 1
                 result = str(get(r, "Result") or "")
                 label = (get(r, "TournamentName") or get(r, "TeamName") or "").strip() or None
-                cur.execute(
-                    """
-                    insert into public.tabt_result (player_id, season, date, competition, label, opponent_member,
-                                                    opponent_name, opponent_ranking, won, set_for, set_against, tabt_key)
-                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    on conflict (tabt_key) do nothing
-                    """,
-                    (pid, s, date, kind, label, opp, player_name(r), get(r, "Ranking"),
-                     True if result == "V" else False if result == "D" else None,
-                     get(r, "SetFor"), get(r, "SetAgainst"), f"{base}|{n}"),
-                )
-                report.history_results += cur.rowcount
+                rows.append((pid, s, date, kind, label, opp, player_name(r), get(r, "Ranking"),
+                             True if result == "V" else False if result == "D" else None,
+                             get(r, "SetFor"), get(r, "SetAgainst"), f"{base}|{n}"))
+        if rows:
+            # One batch per season instead of one round trip per result.
+            cur.executemany(
+                """
+                insert into public.tabt_result (player_id, season, date, competition, label, opponent_member,
+                                                opponent_name, opponent_ranking, won, set_for, set_against, tabt_key)
+                values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                on conflict (tabt_key) do nothing
+                """,
+                rows,
+            )
+            report.history_results += max(cur.rowcount, 0)
     cur.execute("update public.club set tabt_history_at = now() where id = %s", (club_id,))
     report.history_clubs += 1
 
@@ -808,6 +812,9 @@ def run(args) -> Report:
                     match_clubs = [m for m in match_clubs if m[0] in wanted]
                 season = api.current_season()
                 log(f"{fed}: wedstrijden van {len(match_clubs)} clubs ophalen")
+                # First the interclub matches of every club (what LIVE and the calendar need),
+                # then the opponents of the coming weeks, then the slower tournament results
+                # and earlier seasons. Every club is saved as soon as it is done.
                 for code, club_id in match_clubs:
                     try:
                         cur.execute("savepoint club_matches")
@@ -816,22 +823,8 @@ def run(args) -> Report:
                     except Exception as e:  # noqa: BLE001 - report and continue with the next club
                         cur.execute("rollback to savepoint club_matches")
                         report.errors.append(f"{code}: wedstrijden ophalen mislukt: {e}")
-                    try:
-                        cur.execute("savepoint club_tournaments")
-                        sync_club_tournaments(cur, api, code, club_id, season, report)
-                        cur.execute("release savepoint club_tournaments")
-                    except Exception as e:  # noqa: BLE001 - report and continue with the next club
-                        cur.execute("rollback to savepoint club_tournaments")
-                        report.errors.append(f"{code}: tornooien ophalen mislukt: {e}")
-                    try:
-                        cur.execute("savepoint club_history")
-                        sync_club_history(cur, api, code, club_id, season, args.history_seasons, report)
-                        cur.execute("release savepoint club_history")
-                    except Exception as e:  # noqa: BLE001 - report and try again next night
-                        cur.execute("rollback to savepoint club_history")
-                        report.errors.append(f"{code}: vorige seizoenen ophalen mislukt: {e}")
                     checkpoint()
-                    log(f"{fed}: {code} klaar ({report.team_matches} wedstrijden, {report.tournament_games} tornooipartijen)")
+                    log(f"{fed}: {code} wedstrijden klaar ({report.team_matches} in totaal)")
                 try:
                     cur.execute("savepoint opponents")
                     sync_opponents(cur, api, season, [c for _, c in match_clubs], report)
@@ -840,6 +833,25 @@ def run(args) -> Report:
                     cur.execute("rollback to savepoint opponents")
                     report.errors.append(f"tegenploegen ophalen mislukt: {e}")
                 checkpoint()
+                log(f"{fed}: tegenploegen klaar")
+                for code, club_id in match_clubs:
+                    try:
+                        cur.execute("savepoint club_tournaments")
+                        sync_club_tournaments(cur, api, code, club_id, season, report)
+                        cur.execute("release savepoint club_tournaments")
+                    except Exception as e:  # noqa: BLE001 - report and continue with the next club
+                        cur.execute("rollback to savepoint club_tournaments")
+                        report.errors.append(f"{code}: tornooien ophalen mislukt: {e}")
+                    checkpoint()
+                    try:
+                        cur.execute("savepoint club_history")
+                        sync_club_history(cur, api, code, club_id, season, args.history_seasons, report)
+                        cur.execute("release savepoint club_history")
+                    except Exception as e:  # noqa: BLE001 - report and try again next night
+                        cur.execute("rollback to savepoint club_history")
+                        report.errors.append(f"{code}: vorige seizoenen ophalen mislukt: {e}")
+                    checkpoint()
+                    log(f"{fed}: {code} tornooien en vorige seizoenen klaar ({report.tournament_games} tornooipartijen)")
 
             if args.players == "none":
                 continue
