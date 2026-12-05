@@ -1768,6 +1768,16 @@ select pg_temp.expect('provincial trainer: no club section', (select count(*) fr
 select pg_temp.expect('provincial trainer sees the game', (select count(*) from public.live_game), 1);
 select pg_temp.expect('provincial trainer sees the event info', (select jsonb_array_length(public.live_event_info('4e000000-0000-0000-0000-000000000010') -> 'games')), 1);
 reset role;
+insert into public.match (event_id, player_id, opponent_name, won)
+select '4e000000-0000-0000-0000-000000000010', g.player_id, 'Official opponent', true from public.live_game g limit 1;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
+select pg_temp.expect('provincial trainer sees the official result of his selection player',
+  (select count(*) from public.live_selection_matches() where kind = 'played' and event_id = '4e000000-0000-0000-0000-000000000010' and won = 1), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
+select pg_temp.expect('other club trainer sees no selection matches', (select count(*) from public.live_selection_matches()), 0);
+reset role;
+delete from public.match where opponent_name = 'Official opponent';
 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
 select pg_temp.expect('parent of a club player sees the club events', (select count(*) from public.live_club_events() where event_id::text like '4e000000-0000-0000-0000-00000000001_'), 2);
