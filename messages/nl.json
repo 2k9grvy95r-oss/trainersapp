@@ -1755,7 +1755,10 @@
     "gamesPlayed": "{n, plural, one {# partij gespeeld} other {# partijen gespeeld}}",
     "openMatch": "Volledige wedstrijd openen (beoordelen, nota's)",
     "nextPerTeam": "Volgende wedstrijd per ploeg",
-    "nowLive": "Nu live"
+    "nowLive": "Nu live",
+    "teams": "Ploegen: vorige en volgende wedstrijd",
+    "next": "volgende",
+    "noNext": "Nog geen volgende wedstrijd bekend"
   },
   "usage": {
     "title": "Gebruik van de app",

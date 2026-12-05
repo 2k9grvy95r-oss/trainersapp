@@ -1812,7 +1812,15 @@ select pg_temp.expect('next match per team includes today''s match not yet start
 select pg_temp.expect('a match that started live is no longer the next one',
   (select count(*) from public.live_next_matches() where event_id = '4e000000-0000-0000-0000-000000000010'), 0);
 reset role;
+update public.event set score = '10-6' where id = '4e000000-0000-0000-0000-000000000000';
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('teams: last result of TTC Test A seen from our side',
+  (select count(*) from public.live_teams() where team = 'TTC Test A' and last_score = '10-6' and last_won), 1);
+select pg_temp.expect('teams: TTC Test A has a next match',
+  (select count(*) from public.live_teams() where team = 'TTC Test A' and next_event_id = '4e000000-0000-0000-0000-000000000002'), 1);
+reset role;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
+select pg_temp.expect('other club sees no teams of TTC Test', (select count(*) from public.live_teams() where club_name = 'TTC Test'), 0);
 select pg_temp.expect('other club sees no next matches of TTC Test', (select count(*) from public.live_next_matches() where club_name = 'TTC Test'), 0);
 select pg_temp.expect('other club sees no games', (select count(*) from (select public.live_event_info('4e000000-0000-0000-0000-000000000011') i) x where i is not null), 0);
 reset role;
