@@ -6,6 +6,7 @@ import { contextKey, getCurrentContext } from "@/lib/context";
 import { ContextSwitcher } from "@/components/context-switcher";
 import { BottomNav } from "@/components/bottom-nav";
 import { Icon } from "@/components/icons";
+import { UsageTracker } from "@/components/usage-tracker";
 
 function Badge({ n }: { n: number }) {
   if (n <= 0) return null;
@@ -71,6 +72,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <BottomNav />
+      <UsageTracker />
     </>
   );
 }

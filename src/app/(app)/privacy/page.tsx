@@ -144,6 +144,14 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/privacy"
           </section>
         );
       })}
+
+      <section className="card flex flex-col gap-2">
+        <h2 className="font-semibold">{t("usageTitle")}</h2>
+        <p className="text-sm text-slate-600">{t("usageText")}</p>
+        <a href="/privacy/usage" className="btn-secondary self-start">
+          {t("usageExport")}
+        </a>
+      </section>
     </div>
   );
 }

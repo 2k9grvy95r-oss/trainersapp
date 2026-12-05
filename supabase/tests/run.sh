@@ -16,3 +16,4 @@ done
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/access_test.sql
 "$PYTHON" -I scripts/translations/sync_translations.py --database-url "$DATABASE_URL"
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/translations_test.sql
+psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/usage_test.sql

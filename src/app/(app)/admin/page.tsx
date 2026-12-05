@@ -20,6 +20,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const provinceFilter = one(sp.province);
   const page = Math.max(1, Number(one(sp.page)) || 1);
   const t = await getTranslations("admin");
+  const tu = await getTranslations("usage");
   const { supabase } = await requireUser();
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) notFound();
@@ -231,6 +232,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       <Link href="/admin/report" className="card block">
         <h2 className="font-semibold">📊 {t("report")}</h2>
         <p className="text-sm text-slate-600">{t("reportText")}</p>
+      </Link>
+
+      <Link href="/admin/usage" className="card block">
+        <h2 className="font-semibold">👀 {tu("admin")}</h2>
+        <p className="text-sm text-slate-600">{tu("adminText")}</p>
       </Link>
 
       <Link href="/admin/labels" className="card block">
