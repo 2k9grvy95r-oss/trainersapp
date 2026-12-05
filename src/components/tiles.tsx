@@ -30,7 +30,7 @@ function Body({ t }: { t: Tile }) {
       <span className={`grid h-9 w-9 place-items-center rounded-xl ${TONES[t.tone ?? "teal"]}`}>
         <Icon name={t.icon} className="h-5 w-5" />
       </span>
-      <span className="text-[15px] font-bold leading-tight">{t.title}</span>
+      <span className="max-w-full text-[15px] font-bold leading-tight hyphens-auto [overflow-wrap:anywhere]">{t.title}</span>
       {t.sub && <span className="text-xs leading-snug text-slate-500">{t.sub}</span>}
       {!!t.badge && t.badge > 0 && (
         <span className="absolute top-2.5 right-2.5 rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">
