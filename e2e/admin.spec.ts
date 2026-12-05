@@ -35,3 +35,20 @@ test("gebruik- en privacyrapport", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Per provincie" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Privacy", exact: true })).toBeVisible();
 });
+
+test("zichtbaarheid per profiel instellen", async ({ page }) => {
+  await login(page, "admin@e2e.test");
+  await page.goto("/admin");
+  await page.getByRole("link", { name: /Zichtbaarheid per profiel/ }).click();
+  await expect(page.getByRole("heading", { name: "Zichtbaarheid per profiel" })).toBeVisible();
+  const cell = page.getByLabel("Provinciaal trainer – Spelers");
+  await expect(cell).toHaveValue("own");
+  await page.screenshot({ path: "test-results/profiel-zichtbaarheid.png", fullPage: true });
+  await cell.selectOption("scope");
+  await page.getByRole("button", { name: "Opslaan" }).click();
+  await expect(page.getByText("Bewaard.")).toBeVisible();
+  await expect(page.getByLabel("Provinciaal trainer – Spelers")).toHaveValue("scope");
+  await page.getByLabel("Provinciaal trainer – Spelers").selectOption("own");
+  await page.getByRole("button", { name: "Opslaan" }).click();
+  await expect(page.getByText("Bewaard.")).toBeVisible();
+});

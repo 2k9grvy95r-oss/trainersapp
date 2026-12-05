@@ -82,6 +82,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             { href: "/admin?tab=newClub", title: t("newClub"), icon: "plus", tone: "teal" },
             { href: "/club-requests", title: t("clubRequestsTile"), icon: "groups", tone: "amber" },
             { href: "/admin/usage", title: tu("admin"), icon: "eye", tone: "violet" },
+            { href: "/admin/visibility", title: t("visibility"), icon: "eye", tone: "teal" },
             { href: "/admin/report", title: t("report"), icon: "chart", tone: "slate" },
             { href: "/admin/translations", title: t("translations"), icon: "globe", tone: "blue" },
             { href: "/admin/labels", title: t("labels"), icon: "tag", tone: "teal" },

@@ -3,13 +3,18 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { supabaseEnv } from "@/lib/env";
+import { CONTEXT_COOKIE } from "@/lib/context";
 
 // Supabase client for server components, server actions and route handlers.
 // All data access runs as the logged-in user, so row level security applies.
+// The profile chosen in the switcher goes along as "x-profile": the database then
+// shows only what belongs to that profile ("-" = the default profile).
 export async function createClient() {
   const cookieStore = await cookies();
   const { url, key } = supabaseEnv();
+  const profile = cookieStore.get(CONTEXT_COOKIE)?.value;
   return createServerClient(url, key, {
+    global: { headers: { "x-profile": profile && /^[a-z_]+:[0-9a-f-]*:[0-9a-f-]*$/.test(profile) ? profile : "-" } },
     cookies: {
       getAll() {
         return cookieStore.getAll();

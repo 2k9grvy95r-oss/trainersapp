@@ -444,7 +444,8 @@
     "tabtNotSet": "No login yet",
     "smtpSet": "Set",
     "smtpNotSet": "Not set yet",
-    "holidays": "Holidays"
+    "holidays": "Holidays",
+    "visibility": "Visibility per profile"
   },
   "club": {
     "groups": "Groups this season",
@@ -2020,5 +2021,28 @@
     "kind": "Type",
     "community": "For",
     "add": "Add"
+  },
+  "profileVisibility": {
+    "title": "Visibility per profile",
+    "back": "Admin",
+    "help": "Set per profile what it sees in the app. A profile never sees more than its own club, province or wing.",
+    "profile": "Profile",
+    "area_players": "Players",
+    "area_groups": "Groups and trainings",
+    "area_matches": "Matches and Live",
+    "area_reports": "Reports",
+    "level_none": "Nothing",
+    "level_own": "Own",
+    "level_scope": "All",
+    "level_none_help": "this part is hidden.",
+    "level_own_help": "only yourself or your child, the groups you train, the matches you coach or of players you train.",
+    "level_scope_help": "everything of that profile's club, province or wing (national: everything).",
+    "adminAll": "Admin always sees everything.",
+    "note": "Players and parents always see only their own data. Changes apply to everyone at once.",
+    "save": "Save",
+    "tile": "Visibility per profile",
+    "notFoundTitle": "Not found",
+    "notFoundText": "This page does not exist or belongs to another profile. Pick another profile at the top and try again.",
+    "home": "Go to home"
   }
 }

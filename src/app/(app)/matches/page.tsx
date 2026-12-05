@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
-import { getContexts } from "@/lib/context";
+import { getCurrentContext } from "@/lib/context";
 import { flag } from "@/lib/countries";
 
 type EventRow = {
@@ -30,10 +30,12 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
   const { msg } = await searchParams;
   const t = await getTranslations("matches");
   const format = await getFormatter();
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
   const [{ data: events }, { data: clubs }] = await Promise.all([supabase.rpc("my_events"), supabase.rpc("my_event_clubs")]);
   const list = (events ?? []) as EventRow[];
-  const contexts = await getContexts(supabase);
+  // Only the profile chosen in the switcher counts.
+  const { current } = await getCurrentContext(supabase, user!.id);
+  const contexts = current ? [current] : [];
   const reportClub = contexts.find((c) => c.scope_type === "club" && c.scope_id && ["club_manager", "head_trainer", "coach", "trainer"].includes(c.role));
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = list.filter((e) => e.date >= today).reverse();
