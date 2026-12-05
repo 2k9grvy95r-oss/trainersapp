@@ -114,16 +114,6 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
       </div>
 
       <div className="grid gap-3 md:grid-cols-2 md:items-start">
-        {drawing && (
-          <ZoomImage
-            src={drawing}
-            alt={t("drawingAlt", { label: exerciseLabel(exercise) })}
-            className="card w-full p-2"
-            closeLabel={t("closeDrawing")}
-            hint={t("enlargeDrawing")}
-          />
-        )}
-
         {familyList.length > 1 && (
           <section className="card flex flex-col gap-1 p-3">
             <div className="flex items-baseline justify-between gap-2 px-1">
@@ -145,6 +135,16 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
               ))}
             </ul>
           </section>
+        )}
+
+        {drawing && (
+          <ZoomImage
+            src={drawing}
+            alt={t("drawingAlt", { label: exerciseLabel(exercise) })}
+            className="card w-full p-2"
+            closeLabel={t("closeDrawing")}
+            hint={t("enlargeDrawing")}
+          />
         )}
       </div>
 
