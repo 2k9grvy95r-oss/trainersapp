@@ -13,6 +13,7 @@ import { saveNotificationPrefs, sendTestNotification } from "./notification-acti
 export default async function MorePage({ searchParams }: PageProps<"/more">) {
   const { msg } = await searchParams;
   const t = await getTranslations("more");
+  const tu = await getTranslations("usage");
   const tr = await getTranslations("roles");
   const tnav = await getTranslations("nav");
   const { supabase, user } = await requireUser();
@@ -46,6 +47,13 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
               <li>
                 <Link href="/admin" className="text-brand hover:underline">
                   {t("allClubs")}
+                </Link>
+              </li>
+            )}
+            {isAdmin && (
+              <li>
+                <Link href="/admin/usage" className="text-brand hover:underline">
+                  {tu("title")}
                 </Link>
               </li>
             )}

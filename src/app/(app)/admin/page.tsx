@@ -68,6 +68,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     <div className="flex flex-col gap-4">
       <h1 className="page-title">{t("title")}</h1>
       <Flash msg={msg} />
+      <Link href="/admin/usage" className="card block">
+        <h2 className="font-semibold">👀 {tu("admin")}</h2>
+        <p className="text-sm text-slate-600">{tu("adminText")}</p>
+      </Link>
 
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("newClub")}</h2>
@@ -232,11 +236,6 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       <Link href="/admin/report" className="card block">
         <h2 className="font-semibold">📊 {t("report")}</h2>
         <p className="text-sm text-slate-600">{t("reportText")}</p>
-      </Link>
-
-      <Link href="/admin/usage" className="card block">
-        <h2 className="font-semibold">👀 {tu("admin")}</h2>
-        <p className="text-sm text-slate-600">{tu("adminText")}</p>
       </Link>
 
       <Link href="/admin/labels" className="card block">
