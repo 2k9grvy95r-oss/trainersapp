@@ -166,7 +166,7 @@ async function homeTiles(supabase: SupabaseClient, ctx: AppContext | null): Prom
       { href: `/players/${p}/h2h`, title: t("tileH2h"), sub: t("tileH2hSub"), icon: "groups", tone: "violet" },
       { href: `/players/${p}/report`, title: t("tileReport"), icon: "print", tone: "slate" },
     );
-    tiles.push({ href: "/volunteer", title: t("tileVolunteer"), sub: t("tileVolunteerSub"), icon: "star", tone: "rose" });
+    tiles.push({ href: "/club", title: t("tileClub"), sub: t("tileClubSub"), icon: "club", tone: "rose" });
     if (ctx.role === "parent") tiles.push({ href: "/privacy", title: t("tilePrivacy"), sub: t("tilePrivacySub"), icon: "shield", tone: "rose" });
     return tiles.filter(Boolean) as HomeTile[];
   }
@@ -177,7 +177,7 @@ async function homeTiles(supabase: SupabaseClient, ctx: AppContext | null): Prom
   if (club) tiles.push({ href: `/clubs/${club}/stats`, title: t("tileClubStats"), icon: "chart", tone: "blue" });
   if (club && ctx.role === "club_manager") tiles.push({ href: `/clubs/${club}/report`, title: t("tileClubReport"), icon: "print", tone: "slate" });
   if (club && ctx.role === "coach") tiles.push({ href: `/matches/report?club=${club}`, title: t("tileSeason"), icon: "trophy", tone: "amber" });
-  tiles.push({ href: "/volunteer", title: t("tileVolunteer"), sub: t("tileVolunteerSub"), icon: "star", tone: "rose" });
+  tiles.push({ href: "/club", title: t("tileClub"), sub: t("tileClubSub"), icon: "club", tone: "rose" });
   if (ctx.role === "admin") {
     tiles.push({ href: "/admin/usage", title: t("tileUsage"), icon: "eye", tone: "violet" });
     tiles.push({ href: "/admin/translations", title: t("tileTranslations"), icon: "globe", tone: "blue" });

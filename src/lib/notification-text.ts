@@ -32,6 +32,10 @@ export const NOTE_KINDS = [
   "live_set",
   "volunteer_call",
   "volunteer_reminder",
+  "lineup_published",
+  "lineup_declined",
+  "expense_claim",
+  "board_meeting",
 ] as const;
 
 // Kinds someone can switch on or off on the Meer page (others always follow the default).
@@ -50,6 +54,10 @@ export const PREF_KINDS = [
   "live_set",
   "volunteer_call",
   "volunteer_reminder",
+  "lineup_published",
+  "lineup_declined",
+  "expense_claim",
+  "board_meeting",
 ] as const;
 
 // Same rule as public.default_email in the database.
@@ -69,6 +77,9 @@ export const DEFAULT_EMAIL = new Set([
   "monthly_report",
   "volunteer_call",
   "volunteer_reminder",
+  "lineup_published",
+  "board_meeting",
+  "expense_claim",
 ]);
 
 export function noteTarget(n: Pick<Note, "kind" | "payload">) {
@@ -110,6 +121,14 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
     case "volunteer_call":
     case "volunteer_reminder":
       return `/volunteer/${p.event_id}`;
+    case "lineup_published":
+      return "/club/lineups";
+    case "lineup_declined":
+      return `/club/${p.club_id}/interclub?tab=week&from=${p.date}`;
+    case "expense_claim":
+      return `/org/${p.org_type}/${p.org_id}/finance?tab=claims`;
+    case "board_meeting":
+      return `/org/${p.org_type}/${p.org_id}/board/${p.meeting_id}`;
     default:
       return "/privacy";
   }
@@ -138,6 +157,7 @@ export function noteText(t: T, date: (v: unknown) => string, n: Pick<Note, "kind
     message: String(p.message ?? ""),
     call: String(p.call ?? "call"),
     task: String(p.note ?? ""),
+    status: String(p.status ?? ""),
     scope: String(p.scope ?? ""),
     region: String(p.region ?? ""),
     attended: Number(p.attended ?? 0),

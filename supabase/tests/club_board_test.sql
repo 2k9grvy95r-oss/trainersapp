@@ -1,0 +1,191 @@
+-- Club section phases 2-4: interclub lineups, fees and bookkeeping, board (club and wing).
+-- Runs after volunteers_test.sql. Fixtures from access_test.sql: club 1 with manager ...01,
+-- trainer ...02, adult player ...99 (player ...99), parent ...06 (child player ...01), treasurer ...09;
+-- club 2 with trainer ...03; admin ...0a; TD VTTL ...04.
+\set ON_ERROR_STOP on
+
+create function pg_temp.act_as(p uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', coalesce(p::text, ''), false);
+  if p is null then execute 'set role anon'; else execute 'set role authenticated'; end if;
+end $$;
+create function pg_temp.expect(label text, actual text, expected text) returns void language plpgsql as $$
+begin
+  if actual is distinct from expected then
+    raise exception 'FAILED: % (got %, expected %)', label, actual, expected;
+  end if;
+  raise notice 'ok: %', label;
+end $$;
+
+-- ===== Phase 2: interclub =====================================================================
+insert into public.event (id, club_id, kind, name, date, is_home, home_team, away_team, start_time)
+values ('c0000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'interclub', 'TTC Test A - Ander B',
+        current_date + 5, true, 'TTC Test A', 'TTC Ander B', '19:45');
+
+-- A plain trainer is no interclubleider.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  insert into public.interclub_team (club_id, name) values ('10000000-0000-0000-0000-000000000001', 'TTC Test A');
+  raise exception 'FAILED: trainer made a team';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot make a team';
+end $$;
+do $$ begin
+  perform public.set_interclub_lineup('c0000000-0000-0000-0000-000000000001', array['20000000-0000-0000-0000-000000000099']::uuid[], null);
+  raise exception 'FAILED: trainer made a lineup';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot make a lineup';
+end $$;
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select public.assign_club_function('10000000-0000-0000-0000-000000000001', 'trainer@test', 'interclub_manager');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+insert into public.interclub_team (id, club_id, name, size)
+values ('c1000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'TTC Test A', 3);
+insert into public.interclub_team_player (team_id, player_id) values
+  ('c1000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000099'),
+  ('c1000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001');
+select public.set_interclub_lineup('c0000000-0000-0000-0000-000000000001',
+  array['20000000-0000-0000-0000-000000000099', '20000000-0000-0000-0000-000000000001']::uuid[], 'Samenkomst 19u15');
+select pg_temp.expect('board shows the match and team',
+  (select m ->> 'team_id' from jsonb_array_elements(public.interclub_board('10000000-0000-0000-0000-000000000001', current_date, current_date + 7) -> 'matches') m
+   where m ->> 'id' = 'c0000000-0000-0000-0000-000000000001'),
+  'c1000000-0000-0000-0000-000000000001');
+do $$ begin
+  perform public.set_interclub_lineup('c0000000-0000-0000-0000-000000000001',
+    array['20000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001']::uuid[], null);
+  raise exception 'FAILED: same player twice';
+exception when unique_violation then raise notice 'ok: same player twice refused';
+end $$;
+reset role;
+
+-- Not published yet: the parent does not see it.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('draft lineup hidden', (select count(*)::text from public.interclub_lineup), '0');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('published to player and parents', public.publish_interclub_lineup('c0000000-0000-0000-0000-000000000001')::text, '3');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent sees published lineup', (select count(*)::text from public.interclub_lineup), '2');
+select pg_temp.expect('parent sees own child', (select count(*)::text from public.my_interclub_lineups()), '1');
+do $$ begin
+  perform public.answer_interclub_lineup('c0000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000099', 'no');
+  raise exception 'FAILED: parent answered for another player';
+exception when insufficient_privilege then raise notice 'ok: parent cannot answer for another player';
+end $$;
+select public.answer_interclub_lineup('c0000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'yes');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
+select public.answer_interclub_lineup('c0000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000099', 'no');
+insert into public.player_weekday_rule (player_id, weekday, note) values ('20000000-0000-0000-0000-000000000099', 5, 'werk');
+reset role;
+select pg_temp.expect('interclubleider warned', (select count(*)::text from public.notification
+  where kind = 'lineup_declined' and user_id = '00000000-0000-0000-0000-000000000002'), '1');
+
+-- New lineup: the child stays (keeps "yes"), the adult player is swapped for another child.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select public.set_interclub_lineup('c0000000-0000-0000-0000-000000000001',
+  array['20000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003']::uuid[], null);
+select pg_temp.expect('answers kept on change',
+  (select string_agg(position || ':' || status, ',' order by position) from public.interclub_lineup), '1:yes,2:pending');
+select pg_temp.expect('interclubleider sees weekday rule',
+  (select (p -> 'weekdays')::text from jsonb_array_elements(public.interclub_board('10000000-0000-0000-0000-000000000001', current_date, current_date + 7) -> 'players') p
+   where p ->> 'id' = '20000000-0000-0000-0000-000000000099'), '[5]');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.expect('other club: no weekday rules', (select count(*)::text from public.player_weekday_rule), '0');
+select pg_temp.expect('other club: no board', (public.interclub_board('10000000-0000-0000-0000-000000000001', current_date, current_date + 7) is null)::text, 'true');
+reset role;
+
+-- ===== Phase 3: fees and bookkeeping ==========================================================
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select public.assign_club_function('10000000-0000-0000-0000-000000000001', 'nieuw@test.be', 'treasurer');
+reset role;
+
+-- The interclubleider is not on the board: no books.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  insert into public.fin_entry (org_type, org_id, entry_date, description, kind, amount_cents)
+  values ('club', '10000000-0000-0000-0000-000000000001', current_date, 'x', 'income', 100);
+  raise exception 'FAILED: non-treasurer booked';
+exception when insufficient_privilege then raise notice 'ok: only the treasurer books';
+end $$;
+select pg_temp.expect('no overview for non-board', (public.fin_overview('club', '10000000-0000-0000-0000-000000000001', 2026) is null)::text, 'true');
+-- But anybody of the club hands in an expense note.
+insert into public.expense_claim (org_type, org_id, claim_date, description, amount_cents, iban)
+values ('club', '10000000-0000-0000-0000-000000000001', current_date, 'Ballen', 4500, 'BE00');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+select pg_temp.expect('default categories', (public.fin_default_categories('club', '10000000-0000-0000-0000-000000000001') > 5)::text, 'true');
+insert into public.fin_entry (org_type, org_id, entry_date, description, kind, amount_cents, category_id)
+select 'club', '10000000-0000-0000-0000-000000000001', make_date(2026, 9, 1), 'Lidgeld', 'income', 12000, id
+from public.fin_category where org_id = '10000000-0000-0000-0000-000000000001' and name = 'Lidgelden';
+insert into public.fin_budget (category_id, year, amount_cents)
+select id, 2026, 500000 from public.fin_category where org_id = '10000000-0000-0000-0000-000000000001' and name = 'Lidgelden';
+select pg_temp.expect('budget vs actual',
+  (select c ->> 'budget' || '/' || (c ->> 'actual') from jsonb_array_elements(public.fin_overview('club', '10000000-0000-0000-0000-000000000001', 2026) -> 'categories') c
+   where c ->> 'name' = 'Lidgelden'), '500000/12000');
+select public.decide_expense_claim(id, 'paid', null) from public.expense_claim where description = 'Ballen';
+select pg_temp.expect('paid note booked', public.fin_overview('club', '10000000-0000-0000-0000-000000000001', 2026) -> 'balance' ->> 'bank', '7500');
+insert into public.fee_plan (id, club_id, season, name, amount_cents, due_date)
+values ('c2000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '2026-2027', 'Jeugd', 9000, current_date + 30);
+select pg_temp.expect('fees added', public.add_member_fees('c2000000-0000-0000-0000-000000000001',
+  array['20000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000099']::uuid[])::text, '2');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent sees own fee only', (select count(*)::text from public.my_fees()), '1');
+select pg_temp.expect('fee has structured message', (select (reference ~ '^\+\+\+\d{3}/\d{4}/\d{5}\+\+\+$')::text from public.my_fees()), 'true');
+select pg_temp.expect('parent sees no journal', (select count(*)::text from public.fin_entry), '0');
+reset role;
+select pg_temp.expect('note payer notified', (select count(*)::text from public.notification
+  where kind = 'expense_claim' and user_id = '00000000-0000-0000-0000-000000000002'), '1');
+
+-- ===== Phase 4: board ==========================================================================
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.board_meeting (id, org_type, org_id, title, meeting_date)
+values ('c3000000-0000-0000-0000-000000000001', 'club', '10000000-0000-0000-0000-000000000001', 'Bestuur december', current_date + 3);
+insert into public.board_agenda_item (meeting_id, sort, title) values ('c3000000-0000-0000-0000-000000000001', 1, 'Spaghettidag evaluatie');
+select pg_temp.expect('invited board members', public.invite_board_meeting('c3000000-0000-0000-0000-000000000001')::text, '1');
+insert into public.board_document (org_type, org_id, title, url, visibility)
+values ('club', '10000000-0000-0000-0000-000000000001', 'Statuten', 'https://cloud.example/statuten', 'members');
+reset role;
+
+-- The treasurer sits on the board, ticks actions, but cannot change the meeting.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+select pg_temp.expect('treasurer reads meeting', (select count(*)::text from public.board_meeting), '1');
+insert into public.board_action (org_type, org_id, title, owner) values ('club', '10000000-0000-0000-0000-000000000001', 'Offerte zaal', 'Jan');
+update public.board_meeting set title = 'x';
+select pg_temp.expect('treasurer cannot change the meeting', (select title from public.board_meeting), 'Bestuur december');
+reset role;
+
+-- A parent is a member: sees member documents, not the meetings.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('member sees no meetings', (select count(*)::text from public.board_meeting), '0');
+select pg_temp.expect('member sees member documents', (select count(*)::text from public.board_document), '1');
+reset role;
+
+-- Wing board: the admin gives the TD a secretary function; regulations for everybody.
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.assign_org_function('wing', (select id from public.wing where code = 'VTTL'), 'td-vttl@test', 'secretary');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect('TD sees wing in my orgs', (select string_agg(org_type || ':' || admin, ',') from public.my_orgs() where org_type = 'wing'), 'wing:true');
+insert into public.board_document (org_type, org_id, title, url, category, visibility)
+select 'wing', id, 'Sportreglement', 'https://example.org/reglement.pdf', 'regulation', 'everyone' from public.wing where code = 'VTTL';
+insert into public.board_meeting (org_type, org_id, title, meeting_date)
+select 'wing', id, 'Raad van bestuur', current_date + 10 from public.wing where code = 'VTTL';
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.expect('regulations for everybody', (select count(*)::text from public.public_documents()), '1');
+select pg_temp.expect('wing meeting hidden', (select count(*)::text from public.board_meeting), '0');
+reset role;
+
+\echo 'Club board tests passed.'

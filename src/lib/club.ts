@@ -1,0 +1,101 @@
+// Shared helpers for the club section: organisations (club, wing, federation) and the
+// interclub lineup warnings ("only obvious errors", as Nico asked).
+
+export const ORG_TYPES = ["club", "wing", "federation"] as const;
+export type OrgType = (typeof ORG_TYPES)[number];
+export function isOrgType(v: string): v is OrgType {
+  return (ORG_TYPES as readonly string[]).includes(v);
+}
+
+export type MyOrg = {
+  org_type: OrgType;
+  org_id: string;
+  name: string;
+  functions: string[];
+  board: boolean;
+  money: boolean;
+  admin: boolean;
+  volunteers: boolean;
+  interclub: boolean;
+};
+
+export const BOARD_FUNCTIONS = ["chair", "secretary", "treasurer", "board_member"] as const;
+
+export type BoardMatch = {
+  id: string;
+  date: string;
+  time: string | null;
+  week: string | null;
+  team: string | null;
+  opponent: string | null;
+  is_home: boolean | null;
+  division: string | null;
+  score: string | null;
+  team_id: string | null;
+  size: number;
+  published: string | null;
+  note: string | null;
+  lineup: { player: string; position: number; status: "pending" | "yes" | "no" }[];
+};
+export type BoardPlayer = {
+  id: string;
+  name: string;
+  ranking: string | null;
+  teams: string[];
+  weekdays: number[];
+  absences: { from: string; to: string }[];
+  availability: Record<string, "yes" | "maybe" | "no">;
+};
+export type InterclubBoard = { matches: BoardMatch[]; players: BoardPlayer[] };
+
+// ISO weekday (1 = Monday) of a plain date.
+export function isoWeekday(d: string) {
+  const day = new Date(`${d}T12:00:00Z`).getUTCDay();
+  return day === 0 ? 7 : day;
+}
+
+export type Warning =
+  | { kind: "short"; have: number; need: number }
+  | { kind: "absent"; player: string }
+  | { kind: "weekday"; player: string }
+  | { kind: "unavailable"; player: string }
+  | { kind: "declined"; player: string }
+  | { kind: "double"; player: string; other: string };
+
+// Why a player cannot (or should not) play this match; null when fine.
+export function playerProblem(p: BoardPlayer | undefined, m: BoardMatch): "absent" | "weekday" | "unavailable" | null {
+  if (!p) return null;
+  if (p.absences.some((a) => a.from <= m.date && a.to >= m.date)) return "absent";
+  if (p.weekdays.includes(isoWeekday(m.date))) return "weekday";
+  if (p.availability[m.id] === "no") return "unavailable";
+  return null;
+}
+
+// Obvious errors in one match's lineup, looking at the other matches of the same day or week.
+export function lineupWarnings(board: InterclubBoard, m: BoardMatch): Warning[] {
+  const out: Warning[] = [];
+  const byId = new Map(board.players.map((p) => [p.id, p]));
+  if (m.lineup.length < m.size) out.push({ kind: "short", have: m.lineup.length, need: m.size });
+  for (const l of m.lineup) {
+    const p = byId.get(l.player);
+    const name = p?.name ?? "?";
+    const problem = playerProblem(p, m);
+    if (problem) out.push({ kind: problem, player: name });
+    if (l.status === "no") out.push({ kind: "declined", player: name });
+    for (const o of board.matches) {
+      if (o.id === m.id) continue;
+      const sameWeek = (o.week && m.week && o.week === m.week) || o.date === m.date;
+      if (sameWeek && o.lineup.some((x) => x.player === l.player)) {
+        out.push({ kind: "double", player: name, other: o.team ?? "" });
+      }
+    }
+  }
+  return out;
+}
+
+// Book year label of a date: "2026-2027" when the year starts in July.
+export function bookYear(today: string, startMonth = 7) {
+  const y = Number(today.slice(0, 4));
+  const m = Number(today.slice(5, 7));
+  return m >= startMonth ? y : y - 1;
+}
