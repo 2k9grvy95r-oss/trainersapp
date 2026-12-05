@@ -1795,6 +1795,17 @@ select public.live_point(g.id, 'set', 9, 11) from public.live_game g where g.eve
 select public.live_point(g.id, 'set', 12, 10) from public.live_game g where g.event_id = '4e000000-0000-0000-0000-000000000011';
 select pg_temp.expect('tournament game result stored as match',
   (select count(*) from public.match where event_id = '4e000000-0000-0000-0000-000000000011' and won and sets = array['11-3', '9-11', '12-10']), 1);
+select pg_temp.expect('live page now lists that game with its result',
+  (select count(*) from jsonb_array_elements(public.live_event_info('4e000000-0000-0000-0000-000000000011') -> 'matches') x
+   where (x ->> 'won')::boolean and x ->> 'opponent_name' = 'X. Buiten'), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select pg_temp.expect('next match per team: tomorrow''s match of TTC Test A',
+  (select count(*) from public.live_next_matches() where team = 'TTC Test A' and event_id = '4e000000-0000-0000-0000-000000000002'), 1);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
+select pg_temp.expect('other club sees no next matches of TTC Test', (select count(*) from public.live_next_matches() where club_name = 'TTC Test'), 0);
+select pg_temp.expect('other club sees no games', (select count(*) from (select public.live_event_info('4e000000-0000-0000-0000-000000000011') i) x where i is not null), 0);
 reset role;
 
 -- ---------------------------------------------------------------------------

@@ -1664,7 +1664,10 @@
     "deleteGame": "Started by mistake?",
     "deleteConfirm": "Delete game",
     "followHelp": "You get a notification after every set and every game.",
-    "earlier": "Earlier"
+    "earlier": "Earlier",
+    "gamesPlayed": "{n, plural, one {# game played} other {# games played}}",
+    "openMatch": "Open the full match (ratings, notes)",
+    "nextPerTeam": "Next match per team"
   },
   "usage": {
     "title": "App usage",

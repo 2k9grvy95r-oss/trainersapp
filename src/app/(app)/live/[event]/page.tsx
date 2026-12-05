@@ -39,6 +39,17 @@ type Info = {
   club_name: string;
   following: boolean;
   can_enter: boolean;
+  can_view: boolean;
+  matches: {
+    id: string;
+    player_name: string;
+    ranking: string | null;
+    opponent_name: string | null;
+    opponent_ranking: string | null;
+    sets: string[] | null;
+    set_score: string | null;
+    won: boolean | null;
+  }[];
   games: Game[];
   players: { id: string; name: string; ranking: string | null; in_event: boolean }[];
   opponents: { name: string; ranking: string | null }[];
@@ -57,8 +68,16 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
   if (!info) notFound();
   const live = info.games.filter((g) => g.status === "live");
   const done = info.games.filter((g) => g.status === "done");
-  const won = done.filter((g) => g.sets_us > g.sets_them).length;
-  const lost = done.length - won;
+  // Official games (TabT or typed by the coach) win over the live ones once they are there.
+  const official = info.matches.filter((m) => m.won !== null || (m.sets?.length ?? 0) > 0 || m.set_score);
+  const won = official.length > 0 ? official.filter((m) => m.won).length : done.filter((g) => g.sets_us > g.sets_them).length;
+  const lost = official.length > 0 ? official.length - won : done.length - won;
+  const gameScore = (m: Info["matches"][number]) => {
+    if (m.set_score) return m.set_score;
+    const sets = m.sets ?? [];
+    const us = sets.filter((x) => Number(x.split("-")[0]) > Number(x.split("-")[1])).length;
+    return sets.length ? `${us}-${sets.length - us}` : "–";
+  };
   const last = info.games.reduce<string | null>((m, g) => (!m || g.updated_at > m ? g.updated_at : m), null);
   const time = (iso: string) =>
     new Intl.DateTimeFormat("nl-BE", { timeZone: "Europe/Brussels", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -91,7 +110,9 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
           </div>
         )}
         <div className="text-xs opacity-90">
-          {info.games.length === 0
+          {official.length > 0
+            ? t("gamesPlayed", { n: official.length })
+            : info.games.length === 0
             ? info.start_time
               ? t("startsAt", { time: hhmm(info.start_time)! })
               : t("noGames")
@@ -167,8 +188,32 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
         </details>
       )}
 
-      {done.length > 0 && <h2 className="section-title">{t("played")}</h2>}
-      {done.length > 0 && (
+      {official.length > 0 && <h2 className="section-title">{t("played")}</h2>}
+      {official.length > 0 && (
+        <div className="card flex flex-col divide-y divide-slate-100 p-0">
+          {official.map((m) => (
+            <div key={m.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold">
+                  {m.player_name}
+                  {m.ranking ? <span className="font-normal text-slate-500"> {m.ranking}</span> : null}
+                </div>
+                {m.opponent_name && (
+                  <div className="truncate text-xs text-slate-500">
+                    {t("vs", { name: m.opponent_ranking ? `${m.opponent_name} (${m.opponent_ranking})` : m.opponent_name })}
+                  </div>
+                )}
+                {(m.sets?.length ?? 0) > 0 && <div className="text-xs text-slate-500">{m.sets!.join(" · ")}</div>}
+              </div>
+              <span className={`shrink-0 font-extrabold ${m.won ? "text-brand" : m.won === false ? "text-red-700" : "text-slate-600"}`}>
+                {gameScore(m)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      {official.length === 0 && done.length > 0 && <h2 className="section-title">{t("played")}</h2>}
+      {official.length === 0 && done.length > 0 && (
         <div className="card flex flex-col divide-y divide-slate-100 p-0">
           {done.map((g) => (
             <Link key={g.id} href={`/live/game/${g.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5">
@@ -185,6 +230,11 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
       )}
       {info.score === null && info.kind === "interclub" && info.games.length > 0 && (
         <p className="text-xs text-slate-500">{t("tabtNote")}</p>
+      )}
+      {info.can_view && (
+        <Link href={`/matches/${id}`} className="btn-secondary text-center">
+          {t("openMatch")}
+        </Link>
       )}
     </div>
   );

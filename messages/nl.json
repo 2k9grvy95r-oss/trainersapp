@@ -1664,7 +1664,10 @@
     "deleteGame": "Per vergissing gestart?",
     "deleteConfirm": "Partij verwijderen",
     "followHelp": "Je krijgt een melding na elke set en na elke partij.",
-    "earlier": "Eerder"
+    "earlier": "Eerder",
+    "gamesPlayed": "{n, plural, one {# partij gespeeld} other {# partijen gespeeld}}",
+    "openMatch": "Volledige wedstrijd openen (beoordelen, nota's)",
+    "nextPerTeam": "Volgende wedstrijd per ploeg"
   },
   "usage": {
     "title": "Gebruik van de app",
