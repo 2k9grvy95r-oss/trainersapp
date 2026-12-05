@@ -1,3 +1,4 @@
+import { rankingStrength } from "@/lib/club";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -76,7 +77,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const memberList = ((members ?? []) as unknown as Member[])
     .map((m) => m.player)
     .filter((p): p is NonNullable<Member["player"]> => !!p)
-    .sort((a, b) => a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name));
+    .sort((a, b) => rankingStrength(a.ranking) - rankingStrength(b.ranking) || a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name));
   const trainerList = (trainers ?? []) as unknown as Trainer[];
 
   // Choices for the add forms: active club players not yet in the group, club staff who train.

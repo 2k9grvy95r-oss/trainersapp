@@ -41,6 +41,7 @@ export type BoardPlayer = {
   id: string;
   name: string;
   ranking: string | null;
+  affiliated?: boolean;
   teams: string[];
   weekdays: number[];
   absences: { from: string; to: string }[];
@@ -98,4 +99,23 @@ export function bookYear(today: string, startMonth = 7) {
   const y = Number(today.slice(0, 4));
   const m = Number(today.slice(5, 7));
   return m >= startMonth ? y : y - 1;
+}
+
+// Strength of a Belgian ranking: A (strongest), B0, B2, ... E6, then NG / unknown.
+// Lower = stronger. Women's rankings (A1..A20, B0..) follow the same letter-then-number rule.
+export function rankingStrength(r: string | null | undefined) {
+  const m = (r ?? "").trim().toUpperCase().match(/^([A-F])\s*(\d*)$/);
+  if (!m) return 10000;
+  return (m[1].charCodeAt(0) - 65) * 100 + (m[2] ? Number(m[2]) : 0);
+}
+
+// Players by ranking (strongest first), then by name.
+export function byRanking<T extends { ranking: string | null; name: string }>(a: T, b: T) {
+  return rankingStrength(a.ranking) - rankingStrength(b.ranking) || a.name.localeCompare(b.name);
+}
+
+// Can this player be lined up for this match: affiliated (TabT member) and not absent,
+// not on a weekday they never play, not marked unavailable.
+export function canLineUp(p: BoardPlayer, m: BoardMatch) {
+  return p.affiliated !== false && !playerProblem(p, m);
 }

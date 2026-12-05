@@ -2385,7 +2385,7 @@
     "weekSub": "Choisir qui joue",
     "teams": "Équipes",
     "teamCount": "{count, plural, =0 {Aucune équipe} one {# équipe} other {# équipes}}",
-    "weekHelp": "Les matchs viennent de TabT. Choisissez un joueur par place ; ⚠ = absent, indisponible ce jour-là ou désisté. Après publication, joueurs (et parents) reçoivent une notification et confirment.",
+    "weekHelp": "Les matchs viennent de TabT. Par place, seuls les joueurs affiliés et disponibles sont proposés (pas absents, pas un jour où ils ne jouent jamais, pas désistés), meilleur classement d'abord. Après publication, joueurs (et parents) reçoivent une notification et confirment.",
     "noMatches": "Pas de match d'interclubs cette semaine.",
     "published": "Publiée",
     "draft": "Brouillon",
@@ -2427,7 +2427,9 @@
     "weekdaysTitle": "Absence fixe : {player}",
     "weekdaysHelp": "Cochez les jours où vous ne pouvez jamais jouer (p. ex. pas le vendredi, samedi oui). Le responsable le voit en faisant la sélection.",
     "weekdaysNote": "Raison (facultatif)",
-    "absenceHint": "Absent pour une période (vacances, blessure) ? Signalez-le dans votre profil sous Absences."
+    "absenceHint": "Absent pour une période (vacances, blessure) ? Signalez-le dans votre profil sous Absences.",
+    "showAll": "Afficher aussi les joueurs indisponibles",
+    "onlyEligible": "Seulement les joueurs disponibles"
   },
   "finance": {
     "myFeesHelp": "Payez par virement avec la communication structurée ; le trésorier indique quand c'est payé.",

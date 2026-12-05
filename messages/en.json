@@ -2385,7 +2385,7 @@
     "weekSub": "Pick who plays",
     "teams": "Teams",
     "teamCount": "{count, plural, =0 {No teams yet} one {# team} other {# teams}}",
-    "weekHelp": "Matches come from TabT. Pick a player per place; ⚠ = absent, can't play that weekday or said no. After publishing, players (and parents) get a notification and confirm.",
+    "weekHelp": "Matches come from TabT. Each place only lists affiliated players who can play (not absent, not on a weekday they never play, not marked unavailable), strongest ranking first. After publishing, players (and parents) get a notification and confirm.",
     "noMatches": "No interclub matches this week.",
     "published": "Published",
     "draft": "Draft",
@@ -2427,7 +2427,9 @@
     "weekdaysTitle": "Fixed absence: {player}",
     "weekdaysHelp": "Tick the days you can never play interclub (e.g. not Friday, Saturday is fine). The interclub manager sees this when making lineups.",
     "weekdaysNote": "Reason (optional)",
-    "absenceHint": "Away for a period (holiday, injury)? Report it on your player profile under Absences."
+    "absenceHint": "Away for a period (holiday, injury)? Report it on your player profile under Absences.",
+    "showAll": "Also show players who can't play",
+    "onlyEligible": "Only players who can play"
   },
   "finance": {
     "myFeesHelp": "Pay by bank transfer with the structured reference; the treasurer marks it as paid.",
