@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { writeXlsx } from "@/lib/xlsx";
+import { brusselsToday } from "@/lib/live";
 
 type Row = { desc_id: string; lang: string; text: string | null };
 
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
     rows.push(row);
   }
   const file = writeXlsx(rows, [34, ...codes.map(() => 60)], "Vertalingen");
-  const day = new Date().toISOString().slice(0, 10);
+  const day = brusselsToday();
   return new Response(file as BodyInit, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

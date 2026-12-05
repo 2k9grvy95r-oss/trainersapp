@@ -189,7 +189,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
             <p className="text-sm text-slate-600">{t("noGuardians")}</p>
           )}
           {canManage && (
-            <form action={addGuardian} className="grid gap-2 sm:grid-cols-2">
+            <form action={addGuardian} className="grid gap-2 grid-cols-1 sm:grid-cols-2">
               <input type="hidden" name="player_id" value={id} />
               <input name="first_name" required placeholder={t("firstName")} aria-label={t("firstName")} className="input" />
               <input name="last_name" required placeholder={t("lastName")} aria-label={t("lastName")} className="input" />

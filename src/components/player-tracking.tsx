@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MATCH_ASPECTS } from "@/lib/matches";
 import { addInjury, deleteAbsence, reportAbsence, setInjuryRecovered } from "@/app/(app)/players/actions";
+import { brusselsToday } from "@/lib/live";
 
 const REASONS = ["illness", "injury", "school", "other"] as const;
 const ASPECTS = ["physical", "mental", "behaviour"] as const;
@@ -22,7 +23,7 @@ export async function PlayerTracking({
   const tm = await getTranslations("matches");
   const te = await getTranslations("evaluate");
   const format = await getFormatter();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = brusselsToday();
   const since = new Date();
   since.setUTCDate(since.getUTCDate() - 90);
   const sinceDate = since.toISOString().slice(0, 10);
@@ -103,7 +104,7 @@ export async function PlayerTracking({
         ) : (
           <p className="text-sm text-slate-600">{t("noAbsences")}</p>
         )}
-        <form action={reportAbsence} className="grid gap-2 sm:grid-cols-4">
+        <form action={reportAbsence} className="grid gap-2 grid-cols-1 sm:grid-cols-4">
           {pid}
           <label className="flex flex-col text-xs text-slate-600">
             {t("fromDate")}
@@ -153,7 +154,7 @@ export async function PlayerTracking({
           ) : (
             <p className="text-sm text-slate-600">{t("noInjuries")}</p>
           )}
-          <form action={addInjury} className="grid gap-2 sm:grid-cols-3">
+          <form action={addInjury} className="grid gap-2 grid-cols-1 sm:grid-cols-3">
             {pid}
             <input name="kind" required placeholder={t("kind")} aria-label={t("kind")} className="input sm:col-span-3" />
             <label className="flex flex-col text-xs text-slate-600">

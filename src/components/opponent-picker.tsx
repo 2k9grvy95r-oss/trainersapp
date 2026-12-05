@@ -77,7 +77,7 @@ export function OpponentPicker({
 
   if (creating)
     return (
-      <fieldset className="grid gap-2 rounded-2xl border border-slate-200 p-3 sm:col-span-2 sm:grid-cols-2">
+      <fieldset className="grid gap-2 rounded-2xl border border-slate-200 p-3 sm:col-span-2 grid-cols-1 sm:grid-cols-2">
         <legend className="px-1 text-sm font-semibold">{texts.newForeign}</legend>
         <input type="hidden" name="new_opponent" value="1" />
         <label className={label}>

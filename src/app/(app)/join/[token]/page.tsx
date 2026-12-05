@@ -47,7 +47,7 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
       {result === "error" && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{t("error")}</p>
       )}
-      <form action={requestJoin} className="card grid gap-3 sm:grid-cols-2">
+      <form action={requestJoin} className="card grid gap-3 grid-cols-1 sm:grid-cols-2">
         <input type="hidden" name="token" value={token} />
         <p className="text-sm text-slate-600 sm:col-span-2">{t("help")}</p>
         <label className={`${label} sm:col-span-2`}>

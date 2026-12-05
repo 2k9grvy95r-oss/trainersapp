@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isOrgType } from "@/lib/club";
+import { brusselsToday } from "@/lib/live";
 
 // Club section, phases 2-4: interclub, fees and bookkeeping, board.
 // Every write runs as the logged-in user; the database decides who may do what.
@@ -185,7 +186,7 @@ export async function setFeePaid(fd: FormData) {
   const paid = str(fd, "paid") === "1";
   const { data: fee, error } = await supabase
     .from("member_fee")
-    .update({ paid_at: paid ? new Date().toISOString().slice(0, 10) : null })
+    .update({ paid_at: paid ? brusselsToday() : null })
     .eq("id", str(fd, "id"))
     .select("club_id, amount_cents, reference")
     .maybeSingle();
@@ -203,7 +204,7 @@ export async function setFeePaid(fd: FormData) {
     await supabase.from("fin_entry").insert({
       org_type: "club",
       org_id: fee.club_id,
-      entry_date: new Date().toISOString().slice(0, 10),
+      entry_date: brusselsToday(),
       description: `Lidgeld ${str(fd, "player")} ${fee.reference}`.slice(0, 300),
       kind: "income",
       amount_cents: fee.amount_cents,
@@ -333,7 +334,7 @@ export async function submitClaim(fd: FormData) {
   const { error } = await supabase.from("expense_claim").insert({
     ...o,
     user_id: userId,
-    claim_date: str(fd, "claim_date") || new Date().toISOString().slice(0, 10),
+    claim_date: str(fd, "claim_date") || brusselsToday(),
     description,
     amount_cents: amount,
     iban: str(fd, "iban").toUpperCase() || null,

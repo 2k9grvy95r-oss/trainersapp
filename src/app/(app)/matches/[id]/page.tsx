@@ -218,7 +218,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
           })}
         </ul>
         {canEdit && chosen.length > 0 && (
-          <form action={addMatch} className="grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2">
+          <form action={addMatch} className="grid gap-2 border-t border-slate-100 pt-3 grid-cols-1 sm:grid-cols-2">
             {hidden}
             <h3 className="text-sm font-semibold sm:col-span-2">{t("addMatch")}</h3>
             <label className={label}>
@@ -323,7 +323,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
           <p className="text-xs text-slate-500">{t("selectionHelp")}</p>
           <form action={setEventPlayers} className="flex flex-col gap-2">
             {hidden}
-            <ul className="grid gap-1 text-sm sm:grid-cols-2">
+            <ul className="grid gap-1 text-sm grid-cols-1 sm:grid-cols-2">
               {(clubPlayers ?? []).map((p) => (
                 <li key={p.id}>
                   <label className="flex items-center gap-2">
@@ -342,7 +342,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
       {tab === "edit" && canEdit && (
         <details className="card" open>
           <summary className="cursor-pointer font-semibold">{t("editEvent")}</summary>
-          <form action={updateEvent} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <form action={updateEvent} className="mt-3 grid gap-3 grid-cols-1 sm:grid-cols-2">
             {hidden}
             <label className={label}>
               {t("kindLabel")}

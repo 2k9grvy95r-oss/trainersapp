@@ -5,6 +5,7 @@ import { Flash } from "@/components/flash";
 import { EVENT_KINDS } from "@/lib/matches";
 import { createEvent } from "../actions";
 import { EventExtraFields } from "@/components/event-extra-fields";
+import { brusselsToday } from "@/lib/live";
 
 export default async function NewEventPage({ searchParams }: PageProps<"/matches/new">) {
   const { msg } = await searchParams;
@@ -26,7 +27,7 @@ export default async function NewEventPage({ searchParams }: PageProps<"/matches
       {!clubs.length ? (
         <p className="card text-slate-600">{t("noClubs")}</p>
       ) : (
-        <form action={createEvent} className="card grid gap-3 sm:grid-cols-2">
+        <form action={createEvent} className="card grid gap-3 grid-cols-1 sm:grid-cols-2">
           <label className={label}>
             {t("kindLabel")}
             <select name="kind" defaultValue="interclub" className="input">
@@ -53,7 +54,7 @@ export default async function NewEventPage({ searchParams }: PageProps<"/matches
           </label>
           <label className={label}>
             {t("date")}
-            <input name="date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} className="input" />
+            <input name="date" type="date" required defaultValue={brusselsToday()} className="input" />
           </label>
           <label className={label}>
             {t("location")}

@@ -75,7 +75,7 @@ export default async function HolidaysPage({ searchParams }: PageProps<"/admin/h
         )}
       </section>
 
-      <form action={addHoliday} className="card grid gap-3 sm:grid-cols-2">
+      <form action={addHoliday} className="card grid gap-3 grid-cols-1 sm:grid-cols-2">
         <h2 className="font-semibold sm:col-span-2">{t("addTitle")}</h2>
         <label className={label}>
           {t("from")}

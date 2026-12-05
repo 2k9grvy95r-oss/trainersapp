@@ -67,7 +67,7 @@ export function TrainingTrainers({
   const hasSecond = !!second && second !== first;
 
   return (
-    <div ref={ref} className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+    <div ref={ref} className="grid gap-3 sm:col-span-2 grid-cols-1 sm:grid-cols-2">
       <label className={label}>
         {labels.trainer1}
         <select

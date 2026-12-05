@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { addClosedDay, removeClosedDay } from "@/app/(app)/trainings/recurrence-actions";
 import { addDays } from "@/lib/recurrence";
+import { brusselsToday } from "@/lib/live";
 
 // Days without training for a group (trainer), club (club manager, head trainer) or
 // province (provincial manager). The trainer can skip them when planning a series.
@@ -19,7 +20,7 @@ export async function ClosedDays({
   const t = await getTranslations("closedDays");
   const format = await getFormatter();
   const supabase = await createClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = brusselsToday();
   const { data } = await supabase
     .from("closed_day")
     .select("id, starts_on, ends_on, reason")
@@ -61,7 +62,7 @@ export async function ClosedDays({
         <p className="text-sm text-slate-600">{t("none")}</p>
       )}
       {canEdit && (
-        <form action={addClosedDay} className="grid gap-2 sm:grid-cols-[auto_auto_1fr_auto] sm:items-end">
+        <form action={addClosedDay} className="grid gap-2 grid-cols-1 sm:grid-cols-[auto_auto_1fr_auto] sm:items-end">
           {hidden}
           <label className="flex flex-col gap-1 text-sm font-medium">
             {t("from")}

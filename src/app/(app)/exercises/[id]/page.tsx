@@ -165,7 +165,7 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
           ))}
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2 md:items-start">
+      <div className="grid gap-3 grid-cols-1 md:grid-cols-2 md:items-start">
         {familyList.length > 1 && (
           <section className="card flex flex-col gap-1 p-3">
             <div className="flex items-baseline justify-between gap-2 px-1">

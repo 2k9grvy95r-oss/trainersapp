@@ -376,7 +376,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
               <form action={addGroupMember} className="mt-2 flex flex-col gap-2">
                 {hidden}
                 <p className="text-xs text-slate-500">{t("tickPlayersHelp")}</p>
-                <ul className="grid max-h-96 gap-1 overflow-y-auto sm:grid-cols-2">
+                <ul className="grid max-h-96 gap-1 overflow-y-auto grid-cols-1 sm:grid-cols-2">
                   {playerChoices.map((p) => (
                     <li key={p.id}>
                       <label className="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-slate-50">
