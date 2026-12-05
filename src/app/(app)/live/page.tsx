@@ -1,0 +1,150 @@
+import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import { requireUser } from "@/lib/supabase/server";
+import { supabaseEnv } from "@/lib/env";
+import { LiveRefresh } from "@/components/live-refresh";
+import { dayLabel, hhmm, teamScore, type LiveEvent } from "@/lib/live";
+
+type SelGame = {
+  game_id: string;
+  day: string;
+  event_id: string;
+  event_name: string;
+  player_id: string;
+  player_name: string;
+  club_name: string;
+  group_name: string;
+  opponent_name: string | null;
+  sets: string[];
+  sets_us: number;
+  sets_them: number;
+  cur_us: number;
+  cur_them: number;
+  status: "live" | "done";
+};
+
+function LiveDot({ label }: { label: string }) {
+  return <span className="text-[11px] font-extrabold text-red-600">● {label}</span>;
+}
+
+// Today's matches to follow live: the own club(s) and the players of one's selections,
+// all in one list when someone has several roles, with filter buttons on top.
+export default async function LivePage({ searchParams }: PageProps<"/live">) {
+  const { f } = await searchParams;
+  const filter = typeof f === "string" ? f : "all";
+  const t = await getTranslations("live");
+  const locale = await getLocale();
+  const { supabase } = await requireUser();
+  const [{ data: ev }, { data: sel }] = await Promise.all([
+    supabase.rpc("live_club_events"),
+    supabase.rpc("live_selection_games"),
+  ]);
+  const events = (ev ?? []) as LiveEvent[];
+  const games = (sel ?? []) as SelGame[];
+
+  const clubs = [...new Set(events.map((e) => e.club_name))];
+  const groups = [...new Set(games.map((g) => g.group_name))];
+  const chips = [
+    { key: "all", label: t("all"), n: events.length + games.length },
+    ...clubs.map((c) => ({ key: `c:${c}`, label: c, n: events.filter((e) => e.club_name === c).length })),
+    ...groups.map((g) => ({ key: `g:${g}`, label: g, n: games.filter((x) => x.group_name === g).length })),
+  ];
+  const showClub = (c: string) => filter === "all" || filter === `c:${c}`;
+  const showGroup = (g: string) => filter === "all" || filter === `g:${g}`;
+  const { url, key } = supabaseEnv();
+
+  return (
+    <div className="flex flex-col gap-4">
+      <LiveRefresh url={url} anonKey={key} />
+      <div>
+        <h1 className="page-title">{t("title")}</h1>
+        <p className="text-sm text-slate-600">{t("intro")}</p>
+      </div>
+      {chips.length > 2 && (
+        <div className="flex flex-wrap gap-1.5">
+          {chips.map((c) => (
+            <Link
+              key={c.key}
+              href={c.key === "all" ? "/live" : `/live?f=${encodeURIComponent(c.key)}`}
+              className={`rounded-full px-3.5 py-2 text-sm ${
+                filter === c.key ? "bg-brand font-bold text-white" : "bg-white text-slate-700 ring-1 ring-slate-900/5"
+              }`}
+            >
+              {c.label} ({c.n})
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {events.length === 0 && games.length === 0 && (
+        <p className="card text-sm text-slate-600">{t("empty")}</p>
+      )}
+
+      {clubs.filter(showClub).map((club) => (
+        <section key={club} className="flex flex-col gap-2">
+          <h2 className="text-xs font-bold text-slate-500">{t("myClub", { club })}</h2>
+          {events
+            .filter((e) => e.club_name === club)
+            .map((e) => {
+              const started = e.games_live + e.games_won + e.games_lost > 0;
+              return (
+                <Link key={e.event_id} href={`/live/${e.event_id}`} className="card flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
+                    <span>{[dayLabel(e.date, locale), e.kind === "interclub" ? t("interclub") : t("tournament")].filter(Boolean).join(" · ")}</span>
+                    {e.games_live > 0 ? (
+                      <LiveDot label={t("liveNow", { n: e.games_live })} />
+                    ) : e.tabt_score ? (
+                      <span>{t("official")}</span>
+                    ) : !started && e.start_time ? (
+                      <span>{t("startsAt", { time: hhmm(e.start_time)! })}</span>
+                    ) : null}
+                  </div>
+                  {e.home_team && e.away_team ? (
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+                      <span className="font-bold">{e.home_team}</span>
+                      <span className="text-2xl font-black text-brand">{e.tabt_score ?? (started ? teamScore(e) : "–")}</span>
+                      <span className="text-right font-bold">{e.away_team}</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold">{e.name}</span>
+                      {started && <span className="text-lg font-black text-brand">{t("wonLost", { won: e.games_won, lost: e.games_lost })}</span>}
+                    </div>
+                  )}
+                </Link>
+              );
+            })}
+        </section>
+      ))}
+
+      {groups.filter(showGroup).map((group) => (
+        <section key={group} className="flex flex-col gap-2">
+          <h2 className="text-xs font-bold text-slate-500">{t("selection", { group })}</h2>
+          <div className="card flex flex-col divide-y divide-slate-100 p-0">
+            {games
+              .filter((g) => g.group_name === group)
+              .map((g) => (
+                <Link key={g.game_id} href={`/live/${g.event_id}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <div className="font-bold">{g.player_name}</div>
+                    <div className="truncate text-xs text-slate-500">
+                      {[dayLabel(g.day, locale), g.club_name, g.event_name].filter(Boolean).join(" · ")}
+                      {g.opponent_name ? ` · ${t("vs", { name: g.opponent_name })}` : ""}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-xl font-black">{g.sets_us} – {g.sets_them}</div>
+                    {g.status === "live" ? (
+                      <div className="text-xs font-bold text-red-600">{t("inSet", { us: g.cur_us, them: g.cur_them, set: g.sets.length + 1 })}</div>
+                    ) : (
+                      <div className="text-xs text-slate-500">{g.sets_us > g.sets_them ? t("won") : t("lost")}</div>
+                    )}
+                  </div>
+                </Link>
+              ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
