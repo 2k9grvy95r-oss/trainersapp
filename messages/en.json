@@ -440,7 +440,8 @@
     "tabtSet": "Login set",
     "tabtNotSet": "No login yet",
     "smtpSet": "Set",
-    "smtpNotSet": "Not set yet"
+    "smtpNotSet": "Not set yet",
+    "holidays": "Holidays"
   },
   "club": {
     "groups": "Groups this season",
@@ -485,7 +486,8 @@
     "groupCount": "{count, plural, one {# group} other {# groups}}",
     "peopleCount": "{count, plural, one {# person} other {# people}}",
     "playersTile": "All players",
-    "trainingsTile": "Trainings"
+    "trainingsTile": "Trainings",
+    "closedDays": "Closed days"
   },
   "group": {
     "back": "Groups",
@@ -546,7 +548,8 @@
     "playerCount": "{count, plural, one {# player} other {# players}}",
     "trainingsTile": "Trainings",
     "inviteSub": "Link or QR code",
-    "requestsTile": "Requests"
+    "requestsTile": "Requests",
+    "closedDays": "Closed days"
   },
   "flash": {
     "saved": "Saved.",
@@ -590,7 +593,10 @@
     "clubRequestSent": "Your request was sent. You will be notified once it is reviewed.",
     "already_manager": "You are already club manager of this club.",
     "already_requested": "Your request for this club is still waiting for approval.",
-    "goalAdded": "The work point was added to the personal goals."
+    "goalAdded": "The work point was added to the personal goals.",
+    "noDates": "No date is ticked.",
+    "holidaysFetched": "Holidays have been fetched.",
+    "holidaysFetchFailed": "Fetching failed. Try again later."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -1956,5 +1962,59 @@
     "noMatches": "No matches planned.",
     "calendarHint": "Everything in your own calendar too?",
     "calendarLink": "Link your calendar"
+  },
+  "recurrence": {
+    "repeat": "Repeat",
+    "once": "Once",
+    "weekly": "Every week",
+    "biweekly": "Every 2 weeks",
+    "until": "Until",
+    "skipTitle": "Do not plan on",
+    "skipPublic": "Public holidays",
+    "skipSchool": "School holidays",
+    "skipClosed": "Closed days (club, province or group)",
+    "closedCount": "({count} set)",
+    "community": "School holidays of the",
+    "community_nl": "Flemish Community",
+    "community_fr": "French Community",
+    "community_de": "German-speaking Community",
+    "preview": "{count} trainings",
+    "previewHelp": "Untick a date to skip it, or tick a skipped date again.",
+    "noHolidays": "Holidays have not been loaded yet. Ask the admin to fetch them.",
+    "tooMany": "At most 60 trainings per series."
+  },
+  "closedDays": {
+    "title": "Closed days",
+    "help_group": "Days without training for this group. When planning a series the trainer can skip them.",
+    "help_club": "Days the club is closed (hall in use, club party…). Applies to all groups of the club when the trainer skips them.",
+    "help_province": "Days without provincial training. Applies to groups in this province when the trainer skips them.",
+    "none": "No closed days yet.",
+    "from": "From",
+    "to": "Until (empty = 1 day)",
+    "reason": "Reason",
+    "reasonPlaceholder": "e.g. hall in use",
+    "add": "Add",
+    "remove": "Remove"
+  },
+  "holidays": {
+    "back": "Admin",
+    "title": "Holidays",
+    "help": "Belgian public holidays and school holidays per community. Trainers can skip them when planning a series.",
+    "source": "Fetched automatically every month from openholidaysapi.org.",
+    "fetchNow": "Fetch now",
+    "list": "{count} holidays",
+    "none": "Nothing loaded yet. Click \"Fetch now\".",
+    "public": "Public holiday",
+    "school": "School holiday",
+    "allBelgium": "All of Belgium",
+    "manual": "added by hand",
+    "remove": "Remove",
+    "addTitle": "Add one yourself (if one is missing)",
+    "from": "From",
+    "to": "Until (empty = 1 day)",
+    "name": "Name",
+    "kind": "Type",
+    "community": "For",
+    "add": "Add"
   }
 }

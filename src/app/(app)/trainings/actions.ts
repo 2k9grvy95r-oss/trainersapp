@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AGE_CATEGORIES, BLOCK_GOALS, EQUIPMENT, scaleBlocks, TRAINING_STATUS } from "@/lib/trainings";
 import { EXECUTION_FORMS, PERIODS } from "@/lib/guide";
+import { cleanDates } from "@/lib/recurrence";
 
 // Building trainings. Everything runs as the logged-in user; the database rules decide
 // who may plan for which group (trainer of the group, head trainer, club manager, ...).
@@ -76,8 +77,11 @@ export async function trainerOptions(groupId: string) {
 export async function createTraining(formData: FormData) {
   const { supabase, userId } = await client();
   const groupId = str(formData, "group_id");
-  const date = str(formData, "date");
   const templateId = str(formData, "template_id");
+  // A series: the dates ticked in the preview (the first one becomes this training).
+  const series = Number(str(formData, "repeat")) > 0 ? cleanDates(formData.getAll("dates")) : [];
+  if (Number(str(formData, "repeat")) > 0 && !series.length) redirect("/trainings/new?msg=noDates");
+  const date = series[0] ?? str(formData, "date");
   if (!groupId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) redirect("/trainings/new?msg=missing");
 
   const { data: template } = templateId
@@ -131,6 +135,15 @@ export async function createTraining(formData: FormData) {
       goal: b.goal,
     })),
   );
+  if (series.length > 1) {
+    const rest = series.slice(1);
+    const { data: copies, error: copyError } = await supabase.rpc("copy_training", { p_training: training.id, p_dates: rest });
+    if (copyError || !copies?.length) redirect(`/trainings/${training.id}?tab=blocks&msg=error`);
+    await keepTrainer2(supabase, training.id, copies as string[]);
+    await supabase.rpc("link_series", { p_training: training.id, p_copies: copies as string[] });
+    revalidatePath("/trainings");
+    redirect(`/trainings/${training.id}?tab=blocks&msg=seriesCreated`);
+  }
   revalidatePath("/trainings");
   redirect(`/trainings/${training.id}?tab=blocks`);
 }
@@ -274,29 +287,29 @@ export async function removeExercise(formData: FormData) {
 
 // --- Reuse ----------------------------------------------------------------------------
 
-export async function copyTraining(formData: FormData) {
-  const { supabase } = await client();
-  const id = str(formData, "training_id");
-  const first = str(formData, "date");
-  const weeks = int(formData, "weeks", 1, 20) ?? 1;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(first)) back(id, "missing");
-  const dates = Array.from({ length: weeks }, (_, i) => {
-    const d = new Date(`${first}T12:00:00Z`);
-    d.setUTCDate(d.getUTCDate() + 7 * i);
-    return d.toISOString().slice(0, 10);
-  });
-  const { data, error } = await supabase.rpc("copy_training", { p_training: id, p_dates: dates });
-  if (error || !data?.length) back(id, "error");
-  // The copies keep trainer 2 and who enters the scores.
+// The copies keep trainer 2 and who enters the scores.
+async function keepTrainer2(supabase: Awaited<ReturnType<typeof createClient>>, id: string, copies: string[]) {
   const { data: src } = await supabase.from("training").select("co_trainer_id, co_trainer_rates").eq("id", id).single();
   if (src?.co_trainer_id) {
     await supabase
       .from("training")
       .update({ co_trainer_id: src.co_trainer_id, co_trainer_rates: src.co_trainer_rates })
-      .in("id", data as string[]);
+      .in("id", copies);
   }
+}
+
+// Copy to one date, or (repeat > 0) to every date ticked in the series preview.
+export async function copyTraining(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const repeat = Number(str(formData, "repeat")) > 0;
+  const dates = repeat ? cleanDates(formData.getAll("dates")) : cleanDates([str(formData, "date")]);
+  if (!dates.length) back(id, repeat ? "noDates" : "missing");
+  const { data, error } = await supabase.rpc("copy_training", { p_training: id, p_dates: dates });
+  if (error || !data?.length) back(id, "error");
+  await keepTrainer2(supabase, id, data as string[]);
   revalidatePath("/trainings");
-  redirect(`/trainings/${data[0]}?msg=${weeks > 1 ? "seriesCreated" : "copied"}`);
+  redirect(`/trainings/${data[0]}?msg=${dates.length > 1 ? "seriesCreated" : "copied"}`);
 }
 
 export async function saveAsTemplate(formData: FormData) {

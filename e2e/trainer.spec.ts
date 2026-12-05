@@ -240,3 +240,19 @@ test("live: partij starten, punten tikken en meldingen aanzetten", async ({ page
   await page.getByRole("button", { name: "Meldingen aan voor deze wedstrijd" }).click();
   await expect(page.getByText("Je krijgt een melding na elke set en na elke partij.")).toBeVisible();
 });
+
+test("reeks plannen: elke week, schoolvakantie overslaan", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.goto("/trainings/new");
+  const day = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  await page.getByLabel("Datum", { exact: true }).fill(day(7));
+  await page.getByLabel("Herhalen").selectOption({ label: "Elke week" });
+  await page.getByLabel("Tot en met").fill(day(28));
+  await expect(page.getByText("4 trainingen")).toBeVisible();
+  // Nothing is skipped until the trainer ticks it.
+  await page.getByLabel("Schoolvakanties").check();
+  await expect(page.getByText("E2E vakantie")).toBeVisible();
+  await expect(page.getByText("3 trainingen")).toBeVisible();
+  await page.getByRole("button", { name: "Training aanmaken" }).click();
+  await expect(page.getByText("De reeks is aangemaakt.")).toBeVisible();
+});

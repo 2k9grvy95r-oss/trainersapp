@@ -1,0 +1,23 @@
+# Belgian public holidays and school holidays (Flemish, French and German-speaking community)
+# from openholidaysapi.org, for planning a series of trainings that skips them.
+# By hand: Actions > "Vakanties ophalen" > Run workflow. Also runs on the 1st of every month.
+name: Vakanties ophalen
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 1 * *"
+
+jobs:
+  holidays:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "psycopg[binary]>=3.2"
+      - name: Fetch and store
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python -I scripts/holidays/fetch_holidays.py | tee -a "$GITHUB_STEP_SUMMARY"

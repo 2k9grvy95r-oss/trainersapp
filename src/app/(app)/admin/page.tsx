@@ -85,6 +85,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             { href: "/admin/report", title: t("report"), icon: "chart", tone: "slate" },
             { href: "/admin/translations", title: t("translations"), icon: "globe", tone: "blue" },
             { href: "/admin/labels", title: t("labels"), icon: "tag", tone: "teal" },
+            { href: "/admin/holidays", title: t("holidays"), icon: "trainings", tone: "amber" },
             { href: "/admin?tab=seasons", title: t("seasons"), sub: seasons?.find((x) => x.is_current)?.name ?? null, icon: "sync", tone: "teal" },
             { href: "/admin?tab=tabt", title: t("tabt"), sub: tabtAccount ? t("tabtSet") : t("tabtNotSet"), icon: "sync", tone: "slate" },
             { href: "/admin?tab=mail", title: t("smtp"), sub: smtpPasswordSet ? t("smtpSet") : t("smtpNotSet"), icon: "mail", tone: "slate" },

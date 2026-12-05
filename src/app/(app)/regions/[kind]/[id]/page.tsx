@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
+import { ClosedDays } from "@/components/closed-days";
 import {
   assignRegionalRole,
   createRegionalGroup,
@@ -193,6 +194,7 @@ export default async function RegionPage({ params, searchParams }: PageProps<"/r
           </form>
         )}
       </section>
+      {kind === "province" && <ClosedDays scope="province" scopeId={id} back={`/regions/province/${id}`} canEdit={!!canManage} />}
     </div>
   );
 }

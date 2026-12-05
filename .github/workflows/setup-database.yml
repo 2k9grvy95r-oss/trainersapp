@@ -45,6 +45,11 @@ jobs:
           python -I scripts/translations/sync_translations.py >> "$GITHUB_STEP_SUMMARY"
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - name: Holidays (public and school holidays, for training series)
+        continue-on-error: true
+        run: python -I scripts/holidays/fetch_holidays.py >> "$GITHUB_STEP_SUMMARY"
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       - name: Import exercises and drawings
         if: ${{ inputs.import_exercises }}
         run: |

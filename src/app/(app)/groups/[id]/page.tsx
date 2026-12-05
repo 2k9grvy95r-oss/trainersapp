@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
+import { ClosedDays } from "@/components/closed-days";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import {
@@ -49,7 +50,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const sp = await searchParams;
   const msg = sp.msg;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
-  const tab = await pickTab(sp, `/groups/${id}`, ["players", "trainers", "invite", "requests", "settings"]);
+  const tab = await pickTab(sp, `/groups/${id}`, ["players", "trainers", "invite", "requests", "settings", "closed"]);
   const t = await getTranslations("group");
   const tk = await getTranslations("groupKind");
   const tr = await getTranslations("roles");
@@ -231,10 +232,13 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
             canPlan && requests.length > 0 && { href: `/groups/${id}?tab=requests`, title: t("requestsTile"), sub: t("pendingShort", { count: requests.length }), icon: "groups", tone: "amber", badge: requests.length },
             { title: t("chat"), icon: "chat", tone: "blue", form: { action: openGroupChat, fields: { group_id: id } } },
             canPlan && { href: `/groups/${id}/report`, title: t("report"), icon: "chart", tone: "slate" },
+            { href: `/groups/${id}?tab=closed`, title: t("closedDays"), icon: "trainings", tone: "amber" },
             canManage && { href: `/groups/${id}?tab=settings`, title: t("settings"), icon: "gear", tone: "slate" },
           ]}
         />
       )}
+
+      {tab === "closed" && <ClosedDays scope="group" scopeId={id} back={`/groups/${id}?tab=closed`} canEdit={!!canPlan} />}
 
       {tab === "trainers" && (
       <section className="card flex flex-col gap-3">
