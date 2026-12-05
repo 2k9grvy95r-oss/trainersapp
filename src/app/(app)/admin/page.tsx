@@ -98,7 +98,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       {tab === "newClub" && (
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("newClub")}</h2>
-        <form action={createClub} className="grid gap-2 sm:grid-cols-2">
+        <form action={createClub} className="grid gap-2 grid-cols-1 sm:grid-cols-2">
           <input name="name" required placeholder={t("clubName")} aria-label={t("clubName")} className="input" />
           <select name="province_id" required aria-label={t("province")} className="input" defaultValue="">
             <option value="" disabled>
@@ -126,7 +126,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             ? t("tabtStatus", { account: tabtAccount, password: tabtPasswordSet ? t("tabtPasswordSet") : t("tabtPasswordMissing") })
             : t("tabtNone")}
         </p>
-        <form action={saveTabtCredentials} className="grid gap-2 sm:grid-cols-2">
+        <form action={saveTabtCredentials} className="grid gap-2 grid-cols-1 sm:grid-cols-2">
           <input
             name="account"
             required
@@ -159,7 +159,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         <h2 className="font-semibold">{t("smtp")}</h2>
         <p className="text-sm text-slate-600">{t("smtpHelp")}</p>
         <p className="text-sm">{setting("smtp_host") && smtpPasswordSet ? t("smtpReady", { from: setting("smtp_from") ?? setting("smtp_user") ?? "" }) : t("smtpNone")}</p>
-        <form action={saveSmtpSettings} className="grid gap-2 sm:grid-cols-2">
+        <form action={saveSmtpSettings} className="grid gap-2 grid-cols-1 sm:grid-cols-2">
           <input name="host" required defaultValue={setting("smtp_host") ?? ""} placeholder={t("smtpHost")} aria-label={t("smtpHost")} autoComplete="off" className="input" />
           <input name="port" type="number" required defaultValue={setting("smtp_port") ?? "465"} placeholder={t("smtpPort")} aria-label={t("smtpPort")} className="input" />
           <input name="user" required defaultValue={setting("smtp_user") ?? ""} placeholder={t("smtpUser")} aria-label={t("smtpUser")} autoComplete="off" className="input" />
@@ -200,7 +200,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             </li>
           ))}
         </ul>
-        <form action={createSeason} className="grid gap-2 sm:grid-cols-4">
+        <form action={createSeason} className="grid gap-2 grid-cols-1 sm:grid-cols-4">
           <input name="name" required placeholder="2027-2028" aria-label={t("seasonName")} className="input" />
           <input name="starts_on" type="date" required aria-label={t("seasonStart")} className="input" />
           <input name="ends_on" type="date" required aria-label={t("seasonEnd")} className="input" />
@@ -212,7 +212,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       {tab === "clubs" && (
       <section className="flex flex-col gap-3">
         <h2 className="section-title">{t("clubs", { count: count ?? 0 })}</h2>
-        <form action="/admin" className="card grid gap-2 sm:grid-cols-4">
+        <form action="/admin" className="card grid gap-2 grid-cols-1 sm:grid-cols-4">
           <input type="hidden" name="tab" value="clubs" />
           <input
             name="q"

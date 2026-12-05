@@ -247,7 +247,7 @@ export default async function PlayerReportPage({ params, searchParams }: PagePro
       </section>
 
       {(r.exercises.length > 0 || r.themes.length > 0) && (
-        <section className="card grid gap-4 break-inside-avoid sm:grid-cols-2">
+        <section className="card grid gap-4 break-inside-avoid grid-cols-1 sm:grid-cols-2">
           <div>
             <h2 className="font-semibold">{t("bestExercises")}</h2>
             <ul className="text-sm">

@@ -325,7 +325,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
         )}
 
         {canManage && (
-          <form action={addPlayer} className="grid gap-2 sm:grid-cols-3">
+          <form action={addPlayer} className="grid gap-2 grid-cols-1 sm:grid-cols-3">
             {hidden}
             <input name="first_name" required placeholder={t("firstName")} aria-label={t("firstName")} className="input" />
             <input name="last_name" required placeholder={t("lastName")} aria-label={t("lastName")} className="input" />

@@ -122,6 +122,7 @@
     "equipment": "Equipment",
     "lessonGoal": "Lesson goal",
     "subGoal": "Secondary goal",
+    "moreDetails": "More details (sub goal, period, level, theme, equipment)",
     "create": "Create training",
     "details": "Training details",
     "save": "Save",

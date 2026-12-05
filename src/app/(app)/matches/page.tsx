@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { getCurrentContext } from "@/lib/context";
 import { flag } from "@/lib/countries";
+import { brusselsToday } from "@/lib/live";
 
 type EventRow = {
   id: string;
@@ -38,7 +39,7 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
   const tt = await getTranslations("tactics");
   const contexts = current ? [current] : [];
   const reportClub = contexts.find((c) => c.scope_type === "club" && c.scope_id && ["club_manager", "head_trainer", "coach", "trainer"].includes(c.role));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = brusselsToday();
   const upcoming = list.filter((e) => e.date >= today).reverse();
   const past = list.filter((e) => e.date < today);
 

@@ -100,7 +100,7 @@ export function RecurrencePicker({
 
   return (
     <div ref={ref} className="flex flex-col gap-3 sm:col-span-2">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
         <label className={label}>
           {labels.repeat}
           <select name="repeat" value={every} onChange={(e) => setEvery(Number(e.target.value))} className="input">
@@ -150,7 +150,7 @@ export function RecurrencePicker({
           <div className="flex flex-col gap-1">
             <p className="text-sm font-medium">{labels.preview.replace("{count}", String(count))}</p>
             <p className="text-xs text-slate-500">{labels.previewHelp}</p>
-            <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+            <ul className="grid gap-x-4 gap-y-1 grid-cols-1 sm:grid-cols-2">
               {dates.map((d) => (
                 <li key={d.date}>
                   <label className={`${check} ${isOn(d) ? "" : "text-slate-400"}`}>

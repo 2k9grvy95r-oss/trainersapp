@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { requireUser } from "@/lib/supabase/server";
+import { getHeaderInfo, requireUser } from "@/lib/supabase/server";
 import { getCurrentContext, TRAINING_ROLES, type AppContext } from "@/lib/context";
 import { Tiles, type Tile } from "@/components/tiles";
 
@@ -178,11 +178,8 @@ async function homeTiles(supabase: SupabaseClient, ctx: AppContext | null): Prom
   if (club && ctx.role === "club_manager") tiles.push({ href: `/clubs/${club}/report`, title: t("tileClubReport"), icon: "print", tone: "slate" });
   if (club && ctx.role === "coach") tiles.push({ href: `/matches/report?club=${club}`, title: t("tileSeason"), icon: "trophy", tone: "amber" });
   tiles.push({ href: "/club", title: t("tileClub"), sub: t("tileClubSub"), icon: "club", tone: "rose" });
-  if (ctx.role === "admin") {
-    tiles.push({ href: "/admin/usage", title: t("tileUsage"), icon: "eye", tone: "violet" });
-    tiles.push({ href: "/admin/translations", title: t("tileTranslations"), icon: "globe", tone: "blue" });
-  }
-  if (["admin", "national_technical_director", "technical_director"].includes(ctx.role)) {
+  // Admin: usage, translations and club manager requests are under the Beheer tab of the bottom bar.
+  if (["national_technical_director", "technical_director"].includes(ctx.role)) {
     const { data: approver } = await supabase.rpc("is_club_manager_approver");
     if (approver) tiles.push({ href: "/club-requests", title: t("tileClubRequests"), icon: "groups", tone: "amber" });
   }
@@ -193,8 +190,7 @@ async function homeTiles(supabase: SupabaseClient, ctx: AppContext | null): Prom
 export default async function HomePage() {
   const t = await getTranslations("home");
   const { supabase, user } = await requireUser();
-  const { current } = await getCurrentContext(supabase, user!.id);
-  const { data: profile } = await supabase.from("profile").select("full_name").eq("id", user!.id).single();
+  const [{ current }, profile] = await Promise.all([getCurrentContext(supabase, user!.id), getHeaderInfo()]);
   const tiles = await homeTiles(supabase, current);
 
   return (

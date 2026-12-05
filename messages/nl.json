@@ -122,6 +122,7 @@
     "equipment": "Materiaal",
     "lessonGoal": "Lesdoel",
     "subGoal": "Bijdoel",
+    "moreDetails": "Meer details (bijdoel, periode, niveau, thema, materiaal)",
     "create": "Training aanmaken",
     "details": "Gegevens van de training",
     "save": "Bewaren",

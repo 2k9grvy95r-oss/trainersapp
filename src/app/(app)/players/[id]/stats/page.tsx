@@ -131,7 +131,7 @@ export default async function PlayerStatsPage({ params, searchParams }: PageProp
         </section>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
         {s.home_away && s.home_away.home.played + s.home_away.away.played > 0 && (
           <section className="card flex flex-col gap-2">
             <h2 className="font-semibold">{t("homeAway")}</h2>

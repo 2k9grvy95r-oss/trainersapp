@@ -8,6 +8,7 @@ import { RecurrencePicker } from "@/components/recurrence-picker";
 import { recurrenceLabels } from "@/components/recurrence-labels";
 import { loadHolidays, seriesDefaultUntil } from "@/lib/holidays";
 import { createTraining } from "../actions";
+import { brusselsToday } from "@/lib/live";
 
 type Group = { id: string; name: string; owner_name: string; player_count: number };
 type Template = { id: string; name: string; duration_min: number; owner_id: string | null; code: string | null };
@@ -48,7 +49,7 @@ export default async function NewTrainingPage({ searchParams }: PageProps<"/trai
       {!groupList.length ? (
         <p className="card text-slate-600">{t("noGroups")}</p>
       ) : (
-        <form action={createTraining} className="card grid gap-3 sm:grid-cols-2">
+        <form action={createTraining} className="card grid gap-3 grid-cols-1 sm:grid-cols-2">
           <label className={`${label} sm:col-span-2`}>
             {t("group")}
             <select name="group_id" required defaultValue={preGroup || groupList[0].id} className="input">
@@ -61,7 +62,7 @@ export default async function NewTrainingPage({ searchParams }: PageProps<"/trai
           </label>
           <label className={label}>
             {t("date")}
-            <input name="date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} className="input" />
+            <input name="date" type="date" required defaultValue={brusselsToday()} className="input" />
           </label>
           <label className={label}>
             {t("startTime")}
@@ -115,7 +116,7 @@ export default async function NewTrainingPage({ searchParams }: PageProps<"/trai
               scorerHelp: t("scorerHelp"),
             }}
           />
-          <TrainingParams themes={themes ?? []} />
+          <TrainingParams themes={themes ?? []} fold />
           <button className="btn-primary sm:col-span-2">{t("create")}</button>
         </form>
       )}

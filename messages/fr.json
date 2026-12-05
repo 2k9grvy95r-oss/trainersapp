@@ -122,6 +122,7 @@
     "equipment": "Matériel",
     "lessonGoal": "Objectif",
     "subGoal": "Objectif secondaire",
+    "moreDetails": "Plus de détails (objectif secondaire, période, niveau, thème, matériel)",
     "create": "Créer l'entraînement",
     "details": "Données de l'entraînement",
     "save": "Enregistrer",

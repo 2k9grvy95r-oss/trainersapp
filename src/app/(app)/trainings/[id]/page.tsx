@@ -267,7 +267,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
       {tab === "settings" && canEdit && (
         <details className="card" open>
           <summary className="cursor-pointer font-semibold">{t("details")}</summary>
-          <form action={updateTraining} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <form action={updateTraining} className="mt-3 grid gap-3 grid-cols-1 sm:grid-cols-2">
             {hidden}
             <label className={label}>
               {t("date")}
@@ -512,7 +512,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
                 </form>
                 <details className="text-sm">
                   <summary className="cursor-pointer text-slate-600">{t("details")}</summary>
-                  <form action={updateBlock} className="mt-2 grid gap-2 sm:grid-cols-3">
+                  <form action={updateBlock} className="mt-2 grid gap-2 grid-cols-1 sm:grid-cols-3">
                     {hidden}
                     <input type="hidden" name="block_id" value={b.id} />
                     <label className={label}>
@@ -552,7 +552,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         ))}
 
         {canEdit && (
-          <form action={addBlock} className="card grid gap-2 sm:grid-cols-4">
+          <form action={addBlock} className="card grid gap-2 grid-cols-1 sm:grid-cols-4">
             {hidden}
             <input name="name" required placeholder={t("blockName")} aria-label={t("blockName")} className="input sm:col-span-2" />
             <input name="minutes" type="number" min={1} max={180} defaultValue={10} aria-label={t("minutes")} className="input" />
@@ -577,7 +577,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         <section className="card flex flex-col gap-3">
           <h2 className="font-semibold">{t("copy")}</h2>
           <p className="text-sm text-slate-600">{t("copyHelp")}</p>
-          <form action={copyTraining} className="grid gap-3 sm:grid-cols-2">
+          <form action={copyTraining} className="grid gap-3 grid-cols-1 sm:grid-cols-2">
             {hidden}
             <label className={label}>
               {t("firstDate")}

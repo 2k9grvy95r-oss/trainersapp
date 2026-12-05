@@ -138,7 +138,7 @@ export default async function ClubStatsPage({ params, searchParams }: PageProps<
             [t("leftHanded"), String(m.left_handed), m.no_birth_date ? t("noBirthDate", { n: m.no_birth_date }) : ""],
           ]}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Sub>{t("ages")}</Sub>
             <Bars rows={m.ages.map((a) => ({ label: a.group, value: a.count, max: maxAge }))} />

@@ -314,7 +314,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
           );
         })}
         {canRate && (
-          <form action={addMatchNote} className="grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2">
+          <form action={addMatchNote} className="grid gap-2 border-t border-slate-100 pt-3 grid-cols-1 sm:grid-cols-2">
             {hidden}
             <label className={label}>
               {t("noteKindLabel")}
@@ -350,7 +350,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
       {canChange && (
         <details className="card">
           <summary className="cursor-pointer font-semibold">{t("editMatch")}</summary>
-          <form action={updateMatch} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <form action={updateMatch} className="mt-3 grid gap-3 grid-cols-1 sm:grid-cols-2">
             {hidden}
             <OpponentPicker
               texts={pickerTexts(t, tp)}

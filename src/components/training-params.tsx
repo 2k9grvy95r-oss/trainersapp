@@ -15,19 +15,16 @@ type Values = {
   sub_goal?: string | null;
 };
 
-// The parameters of a training, shared by "new" and the editor.
-export async function TrainingParams({ themes, values = {} }: { themes: Theme[]; values?: Values }) {
+// The parameters of a training, shared by "new" and the editor. With fold, everything after the
+// lesson goal sits behind one "More details" line, so "new training" fits on a phone screen.
+export async function TrainingParams({ themes, values = {}, fold = false }: { themes: Theme[]; values?: Values; fold?: boolean }) {
   const t = await getTranslations("trainings");
   const te = await getTranslations("trainingEnums");
   const locale = await getLocale();
   const themeName = (th: Theme) => (locale === "fr" ? th.name_fr : locale === "en" ? th.name_en : null) ?? th.name_nl;
   const label = "flex flex-col gap-1 text-sm font-medium";
-  return (
+  const more = (
     <>
-      <label className={`${label} sm:col-span-2`}>
-        {t("lessonGoal")}
-        <input name="lesson_goal" defaultValue={values.lesson_goal ?? ""} className="input" />
-      </label>
       <label className={`${label} sm:col-span-2`}>
         {t("subGoal")}
         <input name="sub_goal" defaultValue={values.sub_goal ?? ""} className="input" />
@@ -94,6 +91,22 @@ export async function TrainingParams({ themes, values = {} }: { themes: Theme[];
           </label>
         ))}
       </fieldset>
+    </>
+  );
+  return (
+    <>
+      <label className={`${label} sm:col-span-2`}>
+        {t("lessonGoal")}
+        <input name="lesson_goal" defaultValue={values.lesson_goal ?? ""} className="input" />
+      </label>
+      {fold ? (
+        <details className="group rounded-2xl border border-slate-200 px-3 py-2 sm:col-span-2">
+          <summary className="cursor-pointer text-sm font-semibold text-brand">{t("moreDetails")}</summary>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">{more}</div>
+        </details>
+      ) : (
+        more
+      )}
     </>
   );
 }

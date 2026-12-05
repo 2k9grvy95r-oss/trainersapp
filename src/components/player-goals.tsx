@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addGoal, deleteGoal, updateGoal } from "@/app/(app)/players/goal-actions";
+import { brusselsToday } from "@/lib/live";
 
 type Goal = {
   id: string;
@@ -29,7 +30,7 @@ export async function PlayerGoals({ supabase, playerId, staff }: { supabase: Sup
   const open = goals.filter((g) => g.status === "open");
   const closed = goals.filter((g) => g.status !== "open");
   if (!goals.length && !staff) return null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = brusselsToday();
   const hidden = (g: Goal) => (
     <>
       <input type="hidden" name="player_id" value={playerId} />

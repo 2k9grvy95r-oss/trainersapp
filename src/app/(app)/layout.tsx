@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { requireUser } from "@/lib/supabase/server";
+import { getHeaderInfo, requireUser } from "@/lib/supabase/server";
 import { contextKey, getCurrentContext } from "@/lib/context";
 import { ContextSwitcher } from "@/components/context-switcher";
 import { BottomNav } from "@/components/bottom-nav";
@@ -21,21 +21,15 @@ function Badge({ n }: { n: number }) {
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { supabase, user } = await requireUser();
   if (!user) redirect("/login");
-  const [{ contexts, current }, { data: unread }, { data: channels }, { data: liveNow }, { data: me }] = await Promise.all([
-    getCurrentContext(supabase, user.id),
-    supabase.rpc("unread_notifications"),
-    supabase.rpc("my_channels"),
-    supabase.rpc("live_count"),
-    supabase.from("profile").select("full_name, email").eq("id", user.id).maybeSingle(),
-  ]);
+  const [{ contexts, current }, me] = await Promise.all([getCurrentContext(supabase, user.id), getHeaderInfo()]);
   // Initials for the round button that opens "Ik" (account and settings).
   const name = (me?.full_name || me?.email || "?").trim();
   const initials = name.includes("@")
     ? name.slice(0, 2).toUpperCase()
     : name.split(/\s+/).filter(Boolean).slice(0, 2).map((w: string) => w[0]).join("").toUpperCase();
-  const live = Number(liveNow ?? 0);
-  const count = Number(unread ?? 0);
-  const chat = ((channels ?? []) as { unread: number | null }[]).reduce((s, c) => s + Number(c.unread ?? 0), 0);
+  const live = Number(me?.live ?? 0);
+  const count = Number(me?.notifications ?? 0);
+  const chat = Number(me?.chat ?? 0);
   const t = await getTranslations("notifications");
   const tn = await getTranslations("nav");
 

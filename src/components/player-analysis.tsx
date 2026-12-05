@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { CardBadge } from "@/components/card-badge";
 import { exerciseLabel } from "@/lib/exercises";
 import { addSuggestedExercise } from "@/app/(app)/trainings/actions";
+import { brusselsToday } from "@/lib/live";
 
 type Analysis = {
   aspects: { aspect: string; avg: number; before: number | null; count: number }[];
@@ -55,7 +56,7 @@ export async function PlayerAnalysis({ supabase, playerId, staff }: { supabase: 
   // Upcoming trainings of the player's groups that this user can change.
   let trainings: { id: string; date: string; name: string }[] = [];
   if (staff && list.length) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = brusselsToday();
     const { data: groups } = await supabase.from("group_member").select("group_id").eq("player_id", playerId);
     const ids = (groups ?? []).map((g) => g.group_id as string);
     if (ids.length) {
@@ -140,7 +141,7 @@ export async function PlayerAnalysis({ supabase, playerId, staff }: { supabase: 
           )}
 
           {(a.hard_exercises.length > 0 || a.strong_exercises.length > 0) && (
-            <div className="grid gap-2 text-sm sm:grid-cols-2">
+            <div className="grid gap-2 text-sm grid-cols-1 sm:grid-cols-2">
               {a.hard_exercises.length > 0 && (
                 <div>
                   <h3 className="font-semibold">{t("hard")}</h3>

@@ -82,7 +82,7 @@ export default async function TranslationsPage({ searchParams }: PageProps<"/adm
         </form>
       </section>
 
-      <form className="grid gap-2 sm:grid-cols-4">
+      <form className="grid gap-2 grid-cols-1 sm:grid-cols-4">
         <input name="q" defaultValue={q} placeholder={t("search")} className="input sm:col-span-2" />
         <select name="f" defaultValue={filter} className="input">
           <option value="all">{t("filterAll")}</option>
