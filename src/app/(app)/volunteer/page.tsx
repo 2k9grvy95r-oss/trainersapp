@@ -17,6 +17,7 @@ export default async function VolunteerPage({ searchParams }: PageProps<"/volunt
   const tab = await pickTab(sp, "/volunteer", ["shifts", "profile"]);
   const t = await getTranslations("volunteer");
   const tf = await getTranslations("clubFunctions");
+  const tc = await getTranslations("clubHub");
   const format = await getFormatter();
   const { supabase, user } = await requireUser();
   const today = todayBrussels();
@@ -55,7 +56,7 @@ export default async function VolunteerPage({ searchParams }: PageProps<"/volunt
         <h1 className="page-title">{t("title")}</h1>
         <p className="page-sub">{t("sub")}</p>
       </div>
-      {tab && <TabBack href="/volunteer" label={t("title")} tab={tab} />}
+      <TabBack href={tab ? "/volunteer" : "/club"} label={tab ? t("title") : tc("title")} tab={tab} />
       <Flash msg={sp.msg} />
 
       {!tab && (
