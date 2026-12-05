@@ -14,6 +14,8 @@ import { PlayerAnalysis } from "@/components/player-analysis";
 import { PlayerDashboard } from "@/components/dashboard";
 import { PlayerGoals } from "@/components/player-goals";
 import { RankingHistory } from "@/components/ranking-history";
+import { TabBack, Tiles } from "@/components/tiles";
+import { pickTab } from "@/lib/tabs";
 
 type Guardian = {
   id: string;
@@ -30,6 +32,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
   const sp = await searchParams;
   const invite = typeof sp.invite === "string" ? sp.invite : null;
   const inviteGuardian = typeof sp.guardian === "string" ? sp.guardian : null;
+  const tab = invite ? "details" : await pickTab(sp, `/players/${id}`, ["numbers", "tracking", "analysis", "goals", "details", "privacy"]);
   const t = await getTranslations("player");
   const tc = await getTranslations("consentTypes");
   const trel = await getTranslations("relationship");
@@ -71,49 +74,34 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
             .join(" · ")}
         </p>
       </div>
+      {tab && <TabBack href={`/players/${id}`} label={t("overview")} tab={tab} />}
       <Flash msg={sp.msg} />
-      {details && <PlayerDashboard supabase={supabase} playerId={id} />}
-      {(details || access === "staff") && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {details && (
-            <Link href={`/players/${id}/report`} className="card flex flex-col items-center gap-1 py-3 text-center text-sm font-semibold">
-              <span aria-hidden>📊</span>
-              {t("report")}
-            </Link>
-          )}
-          {details && (
-            <Link href={`/players/${id}/stats`} className="card flex flex-col items-center gap-1 py-3 text-center text-sm font-semibold">
-              <span aria-hidden>🏓</span>
-              {t("stats")}
-            </Link>
-          )}
-          {details && (
-            <Link href={`/players/${id}/h2h`} className="card flex flex-col items-center gap-1 py-3 text-center text-sm font-semibold">
-              <span aria-hidden>🤝</span>
-              {t("h2h")}
-            </Link>
-          )}
-          {access === "staff" && (
-            <form action={openDirectChat} className="contents">
-              <input type="hidden" name="player_id" value={id} />
-              <button className="card flex flex-col items-center gap-1 py-3 text-center text-sm font-semibold">
-                <span aria-hidden>💬</span>
-                {t("chat")}
-              </button>
-            </form>
-          )}
-        </div>
+
+      {!tab && (
+        <Tiles
+          items={[
+            details && { href: `/players/${id}?tab=numbers`, title: t("numbersTile"), sub: t("numbersSub"), icon: "chart", tone: "slate" },
+            details && { href: `/players/${id}?tab=tracking`, title: t("trackingTile"), sub: t("trackingSub"), icon: "star", tone: "amber" },
+            details && { href: `/players/${id}?tab=analysis`, title: t("analysisTile"), sub: t("analysisSub"), icon: "target", tone: "teal" },
+            details && { href: `/players/${id}?tab=goals`, title: t("goalsTile"), icon: "target", tone: "violet" },
+            details && { href: `/players/${id}/stats`, title: t("stats"), icon: "trophy", tone: "amber" },
+            details && { href: `/players/${id}/h2h`, title: t("h2h"), icon: "groups", tone: "violet" },
+            details && { href: `/players/${id}/report`, title: t("report"), icon: "print", tone: "slate" },
+            access === "staff" && { title: t("chat"), icon: "chat", tone: "blue", form: { action: openDirectChat, fields: { player_id: id } } },
+            (access === "staff" || canManage || (guardians?.length ?? 0) > 0) && { href: `/players/${id}?tab=details`, title: t("detailsTile"), sub: t("detailsSub"), icon: "user", tone: "blue" },
+            details && { href: `/players/${id}?tab=privacy`, title: t("privacyTile"), sub: t("privacySub"), icon: "shield", tone: "rose" },
+          ]}
+        />
       )}
+      {!tab && !details && <RankingHistory supabase={supabase} playerId={id} />}
 
-      {details && <PlayerAnalysis supabase={supabase} playerId={id} staff={access === "staff"} />}
+      {tab === "numbers" && details && <PlayerDashboard supabase={supabase} playerId={id} />}
+      {tab === "numbers" && <RankingHistory supabase={supabase} playerId={id} />}
+      {tab === "analysis" && details && <PlayerAnalysis supabase={supabase} playerId={id} staff={access === "staff"} />}
+      {tab === "goals" && details && <PlayerGoals supabase={supabase} playerId={id} staff={access === "staff"} />}
+      {tab === "tracking" && details && <PlayerTracking supabase={supabase} playerId={id} access={access as string | null} />}
 
-      {details && <PlayerGoals supabase={supabase} playerId={id} staff={access === "staff"} />}
-
-      <RankingHistory supabase={supabase} playerId={id} />
-
-      {details && <PlayerTracking supabase={supabase} playerId={id} access={access as string | null} />}
-
-      {access === "staff" && (
+      {tab === "details" && access === "staff" && (
         <section className="card flex flex-col gap-2">
           <h2 className="font-semibold">{t("detailsTitle")}</h2>
           <p className="text-sm text-slate-600">{t("detailsHelp")}</p>
@@ -131,7 +119,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
         </section>
       )}
 
-      {canManage && (
+      {tab === "details" && canManage && (
         <section className="card flex flex-col gap-2">
           <h2 className="font-semibold">{t("ownLogin")}</h2>
           <p className="text-sm text-slate-600">{player.user_id ? t("loginLinked") : t("loginHelp")}</p>
@@ -150,7 +138,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
         </section>
       )}
 
-      {(canManage || (guardians?.length ?? 0) > 0) && (
+      {tab === "details" && (canManage || (guardians?.length ?? 0) > 0) && (
         <section id="guardians" className="card flex flex-col gap-3">
           <h2 className="font-semibold">{t("guardians")}</h2>
           {inviteUrl && inviteFor && (
@@ -222,7 +210,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
         </section>
       )}
 
-      {details && (
+      {tab === "privacy" && details && (
         <section className="card flex flex-col gap-2">
           <h2 className="font-semibold">{t("consents")}</h2>
           <ul className="flex flex-col divide-y divide-slate-100 text-sm">
@@ -245,7 +233,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
       )}
 
 
-      {canManage && (
+      {tab === "privacy" && canManage && (
         <section className="card flex flex-col gap-2">
           <h2 className="font-semibold">{t("personalData")}</h2>
           <a href={`/privacy/export/${id}`} className="btn-secondary self-start">

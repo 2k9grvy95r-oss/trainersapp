@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
+import { TabBack, Tiles } from "@/components/tiles";
+import { pickTab } from "@/lib/tabs";
 import {
   addPlayer,
   copyGroupsToSeason,
@@ -30,7 +32,9 @@ type Player = {
 
 export default async function ClubPage({ params, searchParams }: PageProps<"/clubs/[id]">) {
   const { id } = await params;
-  const { msg } = await searchParams;
+  const sp = await searchParams;
+  const msg = sp.msg;
+  const tab = await pickTab(sp, `/clubs/${id}`, ["groups", "staff", "players", "erasures"]);
   const t = await getTranslations("club");
   const tr = await getTranslations("roles");
   const tk = await getTranslations("groupKind");
@@ -90,20 +94,25 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
             {[province?.name, club.city, club.tabt_code].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={`/clubs/${id}/stats`} className="btn-secondary">
-            📈 {t("stats")}
-          </Link>
-          {canReport && (
-            <Link href={`/clubs/${id}/report`} className="btn-secondary">
-              📊 {t("report")}
-            </Link>
-          )}
-        </div>
       </div>
+      {tab && <TabBack href={`/clubs/${id}`} label={t("overview")} tab={tab} />}
       <Flash msg={msg} />
 
-      {erasures.length > 0 && (
+      {!tab && (
+        <Tiles
+          items={[
+            { href: `/clubs/${id}?tab=groups`, title: t("groups"), sub: t("groupCount", { count: groups?.length ?? 0 }), icon: "groups", tone: "violet" },
+            { href: `/clubs/${id}?tab=staff`, title: t("staff"), sub: t("peopleCount", { count: staff?.length ?? 0 }), icon: "user", tone: "blue" },
+            { href: `/clubs/${id}?tab=players`, title: t("playersTile"), sub: t("playerCount", { count: players?.length ?? 0 }), icon: "list", tone: "teal" },
+            { href: `/trainings`, title: t("trainingsTile"), icon: "trainings", tone: "teal" },
+            { href: `/clubs/${id}/stats`, title: t("stats"), icon: "chart", tone: "slate" },
+            canReport && { href: `/clubs/${id}/report`, title: t("report"), icon: "print", tone: "slate" },
+            erasures.length > 0 && { href: `/clubs/${id}?tab=erasures`, title: t("erasures"), icon: "lock", tone: "rose", badge: erasures.length },
+          ]}
+        />
+      )}
+
+      {tab === "erasures" && erasures.length > 0 && (
         <section className="card flex flex-col gap-2 border-red-200">
           <h2 className="font-semibold text-red-800">{t("erasures")}</h2>
           <p className="text-xs text-slate-600">{t("erasuresHelp")}</p>
@@ -140,6 +149,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
       )}
 
       {/* Groups */}
+      {tab === "groups" && (
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("groups")}</h2>
         {groups?.length ? (
@@ -196,8 +206,10 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
           </form>
         )}
       </section>
+      )}
 
       {/* People with a role */}
+      {tab === "staff" && (
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("staff")}</h2>
         {staff?.length ? (
@@ -271,8 +283,10 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
           </form>
         )}
       </section>
+      )}
 
       {/* Players */}
+      {tab === "players" && (
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("players", { count: players?.length ?? 0 })}</h2>
         {players?.length ? (
@@ -322,6 +336,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
           </form>
         )}
       </section>
+      )}
     </div>
   );
 }

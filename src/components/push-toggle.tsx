@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { removePushSubscription, savePushSubscription } from "@/app/(app)/more/notification-actions";
+import { removePushSubscription, savePushSubscription } from "@/app/(app)/me/notification-actions";
 
 type State = "loading" | "unsupported" | "ios" | "denied" | "off" | "on" | "busy";
 

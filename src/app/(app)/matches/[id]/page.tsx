@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
+import { TabBack, Tiles } from "@/components/tiles";
+import { pickTab } from "@/lib/tabs";
 import { InternalNoteField } from "@/components/visibility-ticks";
 import { MatchQuickScore } from "@/components/match-quick-score";
 import { AvailabilityList } from "@/components/availability-card";
@@ -38,7 +40,9 @@ function Stars({ name, value }: { name: string; value?: number | null }) {
 // One interclub or tournament day: selection, matches and links to the coach rating.
 export default async function EventPage({ params, searchParams }: PageProps<"/matches/[id]">) {
   const { id } = await params;
-  const { msg } = await searchParams;
+  const sp = await searchParams;
+  const msg = sp.msg;
+  const tab = await pickTab(sp, `/matches/${id}`, ["games", "reviews", "players", "availability", "edit"]);
   const t = await getTranslations("matches");
   const tt = await getTranslations("trainings");
   const format = await getFormatter();
@@ -70,7 +74,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
           .eq("event_id", id),
   ]);
   const { data: mayPrepare } = event.kind === "interclub" ? await supabase.rpc("can_prepare_event", { p_event: id }) : { data: false };
-  const upcoming = event.date >= new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Brussels" }).format(new Date());
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Brussels" }).format(new Date());
+  const upcoming = event.date >= today;
   const canEdit = !!mayEdit && !fromTabt;
   const canReview = !!mayReview;
   const reviews = (reviewRows ?? []) as unknown as Review[];
@@ -145,10 +150,27 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
         )}
         {fromTabt && <p className="mt-1 text-xs text-slate-500">{t("tabtHelp")}</p>}
       </div>
+      {tab && <TabBack href={`/matches/${id}`} label={t("overview")} tab={tab} />}
       <Flash msg={msg} />
 
-      {mayPrepare && upcoming && <AvailabilityList supabase={supabase} eventId={id} />}
+      {!tab && (
+        <Tiles
+          items={[
+            { href: `/matches/${id}?tab=games`, title: t("gamesTile"), sub: t("gamesSub", { count: matches?.length ?? 0 }), icon: "list", tone: "teal" },
+            event.date === today && { href: `/live/${id}`, title: t("liveTile"), sub: t("liveSub"), icon: "eye", tone: "rose" },
+            mayPrepare && upcoming && { href: `/matches/${id}?tab=availability`, title: t("availabilityTile"), icon: "groups", tone: "amber" },
+            mayPrepare && { href: `/matches/${id}/prepare`, title: t("prepare"), sub: t("prepareSub"), icon: "target", tone: "teal" },
+            reviewable && canReview && chosen.length > 0 && { href: `/matches/${id}?tab=reviews`, title: t("reviewsTile"), sub: t("reviewsSub", { done: reviews.filter((r) => r.coach_id === user!.id).length, total: chosen.length }), icon: "star", tone: "amber" },
+            canEdit && { href: `/matches/${id}?tab=players`, title: t("selection"), sub: t("playersCount", { count: chosen.length }), icon: "groups", tone: "violet" },
+            { href: `/matches/${id}/report`, title: t("reportTile"), icon: "print", tone: "slate" },
+            canEdit && { href: `/matches/${id}?tab=edit`, title: t("editEvent"), icon: "gear", tone: "slate" },
+          ]}
+        />
+      )}
 
+      {tab === "availability" && mayPrepare && upcoming && <AvailabilityList supabase={supabase} eventId={id} />}
+
+      {tab === "games" && (
       <section id="matches" className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("matchesTitle")}</h2>
         {!chosen.length && <p className="text-sm text-slate-600">{fromTabt ? t("noTabtDetails") : t("noPlayers")}</p>}
@@ -230,8 +252,9 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
           </form>
         )}
       </section>
+      )}
 
-      {reviewable && chosen.length > 0 && (
+      {tab === "reviews" && reviewable && chosen.length > 0 && (
         <section id="reviews" className="card flex flex-col gap-3">
           <h2 className="font-semibold">{t("reviewTitle")}</h2>
           <p className="text-xs text-slate-500">{t("reviewHelp")}</p>
@@ -294,7 +317,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
         </section>
       )}
 
-      {canEdit && (
+      {tab === "players" && canEdit && (
         <section id="players" className="card flex flex-col gap-3">
           <h2 className="font-semibold">{t("selection")}</h2>
           <p className="text-xs text-slate-500">{t("selectionHelp")}</p>
@@ -316,8 +339,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
         </section>
       )}
 
-      {canEdit && (
-        <details className="card">
+      {tab === "edit" && canEdit && (
+        <details className="card" open>
           <summary className="cursor-pointer font-semibold">{t("editEvent")}</summary>
           <form action={updateEvent} className="mt-3 grid gap-3 sm:grid-cols-2">
             {hidden}

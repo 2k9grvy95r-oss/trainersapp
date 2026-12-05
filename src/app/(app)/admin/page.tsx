@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
+import { TabBack, Tiles } from "@/components/tiles";
+import { pickTab } from "@/lib/tabs";
 import { createClub } from "../clubs/actions";
 import { clearTabtCredentials, createSeason, saveSmtpSettings, saveTabtCredentials, setCurrentSeason } from "./actions";
 
@@ -19,6 +21,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const wing = one(sp.wing);
   const provinceFilter = one(sp.province);
   const page = Math.max(1, Number(one(sp.page)) || 1);
+  const tab = q || wing || provinceFilter || one(sp.page)
+    ? "clubs"
+    : await pickTab(sp, "/admin", ["clubs", "newClub", "tabt", "mail", "seasons", "errors"]);
   const t = await getTranslations("admin");
   const tu = await getTranslations("usage");
   const { supabase } = await requireUser();
@@ -57,6 +62,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     if (wing) params.set("wing", wing);
     if (provinceFilter) params.set("province", provinceFilter);
     params.set("page", String(p));
+    params.set("tab", "clubs");
     return `/admin?${params}`;
   };
   const byProvince = new Map<string, Club[]>();
@@ -66,13 +72,28 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="page-title">{t("title")}</h1>
+      <h1 className="page-title">{tab === "clubs" ? t("title") : t("hubTitle")}</h1>
+      {tab && <TabBack href="/admin" label={t("hubTitle")} tab={tab} />}
       <Flash msg={msg} />
-      <Link href="/admin/usage" className="card block">
-        <h2 className="font-semibold">👀 {tu("admin")}</h2>
-        <p className="text-sm text-slate-600">{tu("adminText")}</p>
-      </Link>
+      {!tab && (
+        <Tiles
+          items={[
+            { href: "/admin?tab=clubs", title: t("clubsTile"), sub: t("clubsSub", { count: count ?? 0 }), icon: "club", tone: "teal" },
+            { href: "/admin?tab=newClub", title: t("newClub"), icon: "plus", tone: "teal" },
+            { href: "/club-requests", title: t("clubRequestsTile"), icon: "groups", tone: "amber" },
+            { href: "/admin/usage", title: tu("admin"), icon: "eye", tone: "violet" },
+            { href: "/admin/report", title: t("report"), icon: "chart", tone: "slate" },
+            { href: "/admin/translations", title: t("translations"), icon: "globe", tone: "blue" },
+            { href: "/admin/labels", title: t("labels"), icon: "tag", tone: "teal" },
+            { href: "/admin?tab=seasons", title: t("seasons"), sub: seasons?.find((x) => x.is_current)?.name ?? null, icon: "sync", tone: "teal" },
+            { href: "/admin?tab=tabt", title: t("tabt"), sub: tabtAccount ? t("tabtSet") : t("tabtNotSet"), icon: "sync", tone: "slate" },
+            { href: "/admin?tab=mail", title: t("smtp"), sub: smtpPasswordSet ? t("smtpSet") : t("smtpNotSet"), icon: "mail", tone: "slate" },
+            { href: "/admin?tab=errors", title: t("errors"), sub: (errors ?? []).length ? null : `✓ ${t("noErrors")}`, icon: "alert", tone: "rose", badge: (errors ?? []).length || null },
+          ]}
+        />
+      )}
 
+      {tab === "newClub" && (
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("newClub")}</h2>
         <form action={createClub} className="grid gap-2 sm:grid-cols-2">
@@ -92,7 +113,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           <button className="btn-primary sm:col-span-2">{t("create")}</button>
         </form>
       </section>
+      )}
 
+      {tab === "tabt" && (
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("tabt")}</h2>
         <p className="text-sm text-slate-600">{t("tabtHelp")}</p>
@@ -127,7 +150,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           </form>
         )}
       </section>
+      )}
 
+      {tab === "mail" && (
       <section id="mail" className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("smtp")}</h2>
         <p className="text-sm text-slate-600">{t("smtpHelp")}</p>
@@ -150,7 +175,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         </form>
         <p className="text-xs text-slate-500">{t("smtpTest")}</p>
       </section>
+      )}
 
+      {tab === "seasons" && (
       <section id="seasons" className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("seasons")}</h2>
         <p className="text-sm text-slate-600">{t("seasonsHelp")}</p>
@@ -178,10 +205,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           <button className="btn-secondary">{t("seasonAdd")}</button>
         </form>
       </section>
+      )}
 
+      {tab === "clubs" && (
       <section className="flex flex-col gap-3">
         <h2 className="section-title">{t("clubs", { count: count ?? 0 })}</h2>
         <form action="/admin" className="card grid gap-2 sm:grid-cols-4">
+          <input type="hidden" name="tab" value="clubs" />
           <input
             name="q"
             type="search"
@@ -233,21 +263,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         )}
         {!clubs?.length && <p className="card text-slate-600">{t("noClubs")}</p>}
       </section>
-      <Link href="/admin/report" className="card block">
-        <h2 className="font-semibold">📊 {t("report")}</h2>
-        <p className="text-sm text-slate-600">{t("reportText")}</p>
-      </Link>
+      )}
 
-      <Link href="/admin/labels" className="card block">
-        <h2 className="font-semibold">{t("labels")}</h2>
-        <p className="text-sm text-slate-600">{t("labelsText")}</p>
-      </Link>
-
-      <Link href="/admin/translations" className="card block">
-        <h2 className="font-semibold">🌐 {t("translations")}</h2>
-        <p className="text-sm text-slate-600">{t("translationsText")}</p>
-      </Link>
-
+      {tab === "errors" && (
       <section id="errors" className="card flex flex-col gap-2">
         <h2 className="font-semibold">{t("errors")}</h2>
         <p className="text-xs text-slate-500">{t("errorsHelp")}</p>
@@ -266,6 +284,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           </ul>
         )}
       </section>
+      )}
     </div>
   );
 }

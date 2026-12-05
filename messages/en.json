@@ -11,7 +11,7 @@
     "linkSent": "Check your inbox: we sent you a sign-in link.",
     "error": "Sign-in failed. Check your details and try again.",
     "linkError": "The sign-in link did not work (or has expired). Request a new link and open it in the same browser, or try again in a few minutes.",
-    "forgot": "Forgot your password, or don't have one yet? Request a login link, then set a (new) password under More > Password."
+    "forgot": "Forgot your password, or don't have one yet? Request a login link, then set a (new) password under Me (your initials at the top right) > Name, password and language."
   },
   "context": {
     "label": "Choose profile",
@@ -24,7 +24,16 @@
     "more": "More",
     "chat": "Chat",
     "home": "Home",
-    "live": "Live"
+    "live": "Live",
+    "matches": "Matches",
+    "players": "Players",
+    "agenda": "Schedule",
+    "myProfile": "My profile",
+    "myChild": "My child",
+    "club": "Club",
+    "region": "Region",
+    "admin": "Admin",
+    "me": "Me: account and settings"
   },
   "home": {
     "welcome": "Welcome {name}",
@@ -57,7 +66,34 @@
     "injuredShort": "injured",
     "startTraining": "Start training",
     "open": "Open",
-    "shortcuts": "Go to"
+    "shortcuts": "Go to",
+    "tileClubRequest": "I manage a club",
+    "tileAgenda": "Schedule and absence",
+    "tileAgendaSub": "Trainings and matches",
+    "tileMyNumbers": "My numbers",
+    "tileMyNumbersSub": "Attendance, stars, results",
+    "tileStats": "Match statistics",
+    "tileStatsSub": "Per ranking",
+    "tileH2h": "Head-to-head",
+    "tileH2hSub": "Who do you beat?",
+    "tileReport": "Report",
+    "tilePrivacy": "Privacy and consent",
+    "tilePrivacySub": "What may the club keep?",
+    "tileNewEvent": "New tournament",
+    "tileNewEventSub": "Tournament or abroad",
+    "tileNewTraining": "New training",
+    "tileNewTrainingSub": "From a template",
+    "tileNumbers": "Numbers",
+    "tileNumbersSub": "Attendance and stars",
+    "tileClubStats": "Club statistics",
+    "tileClubReport": "Club report",
+    "tileSeason": "Season overview",
+    "tileUsage": "App usage",
+    "tileTranslations": "Translations",
+    "tileClubRequests": "Club manager requests",
+    "tileGuide": "Guide",
+    "tileGuideSub": "How to build a training",
+    "noNumbers": "No numbers for this profile yet."
   },
   "trainings": {
     "title": "Trainings",
@@ -160,7 +196,16 @@
     "scorer2": "Trainer 2",
     "scorerHelp": "Only that trainer gives the scores. Both trainers can prepare the training and fill in attendance and the evaluation.",
     "scores": "enters the scores",
-    "trainersLocked": "Trainer 1 chooses the trainers and who enters the scores."
+    "trainersLocked": "Trainer 1 chooses the trainers and who enters the scores.",
+    "overview": "Training overview",
+    "liveSub": "Timer per block and attendance",
+    "blocksTile": "Blocks and exercises",
+    "blocksSub": "{count, plural, one {# block} other {# blocks}} · {min} min",
+    "evaluateSub": "After the training",
+    "printSub": "A4 for the hall",
+    "settingsSub": "Date, trainers, theme",
+    "guideTips": "{count, plural, one {# tip} other {# tips}}",
+    "copySub": "Copy, series, template"
   },
   "groups": {
     "title": "Groups",
@@ -385,9 +430,17 @@
     "smtpFrom": "Sender (e-mail address)",
     "smtpSite": "App address (e.g. https://trainersapp-eight.vercel.app)",
     "smtpSave": "Save e-mail settings",
-    "smtpTest": "Test: go to More > Notifications and tap \"Send me a test notification\".",
+    "smtpTest": "Test: go to Me (your initials at the top right) > Notifications and tap \"Send me a test notification\".",
     "report": "Usage and privacy",
-    "reportText": "How many clubs and trainers use the app, growth per month, and who looked at personal data."
+    "reportText": "How many clubs and trainers use the app, growth per month, and who looked at personal data.",
+    "hubTitle": "Administration",
+    "clubsTile": "Clubs",
+    "clubsSub": "{count, plural, one {# club} other {# clubs}}",
+    "clubRequestsTile": "Club manager requests",
+    "tabtSet": "Login set",
+    "tabtNotSet": "No login yet",
+    "smtpSet": "Set",
+    "smtpNotSet": "Not set yet"
   },
   "club": {
     "groups": "Groups this season",
@@ -427,7 +480,12 @@
     "copyMembers": "Bring the players too",
     "copyGroupsButton": "Carry over",
     "report": "Club report",
-    "stats": "Club statistics"
+    "stats": "Club statistics",
+    "overview": "Club overview",
+    "groupCount": "{count, plural, one {# group} other {# groups}}",
+    "peopleCount": "{count, plural, one {# person} other {# people}}",
+    "playersTile": "All players",
+    "trainingsTile": "Trainings"
   },
   "group": {
     "back": "Groups",
@@ -482,7 +540,13 @@
     "invite": "Invite",
     "colHeads": "attendance · ★",
     "pendingShort": "{count, plural, one {# request waits} other {# requests wait}} for approval",
-    "view": "View"
+    "view": "View",
+    "overview": "Group overview",
+    "playersTile": "Players",
+    "playerCount": "{count, plural, one {# player} other {# players}}",
+    "trainingsTile": "Trainings",
+    "inviteSub": "Link or QR code",
+    "requestsTile": "Requests"
   },
   "flash": {
     "saved": "Saved.",
@@ -590,7 +654,19 @@
     "birthDate": "Birth date",
     "leftHanded": "Left-handed",
     "stats": "Match statistics",
-    "h2h": "Head-to-head"
+    "h2h": "Head-to-head",
+    "overview": "Player overview",
+    "numbersTile": "Numbers",
+    "numbersSub": "Stars, attendance, ranking",
+    "trackingTile": "Follow-up",
+    "trackingSub": "Absence, injuries, progress",
+    "analysisTile": "Analysis and exercises",
+    "analysisSub": "Work points with exercises",
+    "goalsTile": "Goals",
+    "detailsTile": "Details and parents",
+    "detailsSub": "Birth date, login, parents",
+    "privacyTile": "Consents",
+    "privacySub": "Privacy and export"
   },
   "privacy": {
     "title": "Privacy & GDPR",
@@ -623,7 +699,7 @@
     "footer": "Privacy text version {version}. This link works once, until {date}. You can always change or withdraw your choices later.",
     "confirm": "Confirm",
     "invalid": "This link is invalid, already used or expired. Ask the club for a new link.",
-    "thanks": "Thank you, your choices have been saved. You can change them later in the app (More → Privacy & GDPR) or with a new link from the club."
+    "thanks": "Thank you, your choices have been saved. You can change them later in the app (Me (your initials at the top right) → Privacy & GDPR) or with a new link from the club."
   },
   "regions": {
     "title": "Provinces and wings",
@@ -891,7 +967,18 @@
     "ageCategory": "Age category",
     "ageCategoryPlaceholder": "e.g. U13, U15, seniors",
     "finalResult": "Final result",
-    "finalResultPlaceholder": "e.g. quarter-final, 3rd place"
+    "finalResultPlaceholder": "e.g. quarter-final, 3rd place",
+    "overview": "Match overview",
+    "gamesTile": "Games",
+    "gamesSub": "{count, plural, one {# game} other {# games}}",
+    "liveTile": "Follow live",
+    "liveSub": "Point by point",
+    "availabilityTile": "Who can play?",
+    "prepareSub": "Look at the opponents",
+    "reviewsTile": "Review",
+    "reviewsSub": "{done} of {total} done",
+    "playersCount": "{count, plural, one {# player} other {# players}}",
+    "reportTile": "Match report"
   },
   "notifications": {
     "title": "Notifications",
@@ -1239,7 +1326,7 @@
     "setScores": "Score in sets"
   },
   "clubRequest": {
-    "back": "More",
+    "back": "Me",
     "title": "I am a club manager",
     "intro": "Find your club and ask for the club manager role. An admin or the technical director of the federation reviews your request. Then you can manage the trainers, groups and players of your club.",
     "search": "Club name, town or TabT code",
@@ -1845,5 +1932,26 @@
     "rated": "With stars",
     "liveGames": "Games followed live",
     "followers": "Followers"
+  },
+  "me": {
+    "title": "Me",
+    "profilesSub": "{count, plural, one {# profile} other {# profiles}}",
+    "notificationsSub": "Phone and e-mail per kind",
+    "calendarSub": "In your phone, Google or Outlook",
+    "account": "Name, password and language",
+    "privacySub": "Consents and data",
+    "guideSub": "How to build a training",
+    "clubRequestSub": "Request the role",
+    "admin": "Administration"
+  },
+  "agenda": {
+    "title": "Schedule",
+    "trainings": "Trainings",
+    "matches": "Matches",
+    "cancelled": "Cancelled",
+    "noTrainings": "No planned trainings.",
+    "noMatches": "No matches planned.",
+    "calendarHint": "Everything in your own calendar too?",
+    "calendarLink": "Link your calendar"
   }
 }
