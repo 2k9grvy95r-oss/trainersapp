@@ -1649,4 +1649,88 @@ select public.notify_match_focus();
 select pg_temp.expect('player gets work points the day before, once',
   (select count(*) from public.notification where kind = 'match_focus' and user_id = '00000000-0000-0000-0000-000000000007'
    and payload ->> 'strokes' = 'return'), 1);
+-- ---------------------------------------------------------------------------
+-- Live matches: own club follows and enters, selection staff follow their players
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000e1', 'provtrainer-ant@test');
+insert into public.role_assignment (user_id, role, province_id)
+select '00000000-0000-0000-0000-0000000000e1', 'provincial_trainer', id from public.province where code = 'ANT';
+insert into public.training_group (id, season_id, province_id, name, kind)
+select '3e000000-0000-0000-0000-000000000001', s.id, pr.id, 'Selectie Antwerpen', 'other'
+from public.season s, public.province pr where s.is_current and pr.code = 'ANT';
+insert into public.group_member (group_id, player_id) values
+  ('3e000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002');
+insert into public.event (id, club_id, kind, name, date, home_team, away_team, is_home) values
+  ('4e000000-0000-0000-0000-000000000010', '10000000-0000-0000-0000-000000000001', 'interclub', 'TTC Test A – Live',
+   (now() at time zone 'Europe/Brussels')::date, 'TTC Test A', 'Live B', true);
+insert into public.event (id, club_id, kind, name, date) values
+  ('4e000000-0000-0000-0000-000000000011', '10000000-0000-0000-0000-000000000001', 'tournament', 'Tornooi live',
+   (now() at time zone 'Europe/Brussels')::date);
+
+select pg_temp.expect('score rule 11-9', (select sets_us from public.live_score(public.live_set_points(11, 9))), 1);
+select pg_temp.expect('score rule 13-11 then 2 points', (select cur_us from public.live_score(public.live_set_points(11, 13) || 'ww'))
+  , 2);
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.live_follow (event_id) values ('4e000000-0000-0000-0000-000000000010');
+select pg_temp.expect('club manager sees today''s club events', (select count(*) from public.live_club_events() where event_id::text like '4e000000-0000-0000-0000-00000000001_'), 2);
+reset role;
+
+-- The adult player of the club starts and scores his own game.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select public.live_start('4e000000-0000-0000-0000-000000000010', '20000000-0000-0000-0000-000000000002', 'J. Tegen', 1::smallint);
+select pg_temp.expect('player started a live game', (select count(*) from public.live_game), 1);
+select public.live_point(id, 'w') from public.live_game, generate_series(1, 11);
+select public.live_point(id, 'set', 11, 7) from public.live_game;
+select public.live_point(id, 'l') from public.live_game;
+select public.live_point(id, 'undo') from public.live_game;
+select pg_temp.expect('two sets won, nothing in set 3', (select sets_us * 10 + cur_them from public.live_game), 20);
+select pg_temp.expect('live badge counts the game', public.live_count(), 1);
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
+select pg_temp.expect('other club trainer does not see the live game', (select count(*) from public.live_game), 0);
+select pg_temp.expect('other club trainer gets no event info', (select count(*) from (select public.live_event_info('4e000000-0000-0000-0000-000000000010') i) x where i is not null), 0);
+do $$ begin
+  perform public.live_point(id, 'w') from public.live_game;
+  perform public.live_start('4e000000-0000-0000-0000-000000000010', '20000000-0000-0000-0000-000000000002');
+  raise exception 'FAILED: other club trainer started a live game';
+exception when insufficient_privilege then raise notice 'ok: other club trainer cannot enter live scores';
+end $$;
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
+select pg_temp.expect('provincial trainer follows selection player', (select count(*) from public.live_selection_games()), 1);
+select pg_temp.expect('provincial trainer: no club section', (select count(*) from public.live_club_events()), 0);
+select pg_temp.expect('provincial trainer sees the game', (select count(*) from public.live_game), 1);
+select pg_temp.expect('provincial trainer sees the event info', (select jsonb_array_length(public.live_event_info('4e000000-0000-0000-0000-000000000010') -> 'games')), 1);
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent of a club player sees the club events', (select count(*) from public.live_club_events() where event_id::text like '4e000000-0000-0000-0000-00000000001_'), 2);
+reset role;
+
+-- Finishing: followers get the result; a hand-made tournament gets the match result.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+select public.live_point(id, 'set', 11, 5) from public.live_game;
+select pg_temp.expect('game done after 3 sets', (select count(*) from public.live_game where status = 'done'), 1);
+reset role;
+select pg_temp.expect('follower notified of the result',
+  (select count(*) from public.notification where kind = 'live_result' and user_id = '00000000-0000-0000-0000-000000000001'
+   and payload ->> 'score' = '3-0'), 1);
+select pg_temp.expect('follower notified after each set',
+  (select count(*) from public.notification where kind = 'live_set' and user_id = '00000000-0000-0000-0000-000000000001'), 2);
+select pg_temp.expect('the one who taps gets no notification',
+  (select count(*) from public.notification where kind like 'live_%' and user_id = '00000000-0000-0000-0000-000000000007'), 0);
+select pg_temp.expect('interclub gets no hand-made match',
+  (select count(*) from public.match where event_id = '4e000000-0000-0000-0000-000000000010'), 0);
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select public.live_start('4e000000-0000-0000-0000-000000000011', '20000000-0000-0000-0000-000000000002', 'X. Buiten', null, 3::smallint);
+select public.live_point(g.id, 'set', 11, 3) from public.live_game g where g.event_id = '4e000000-0000-0000-0000-000000000011';
+select public.live_point(g.id, 'set', 9, 11) from public.live_game g where g.event_id = '4e000000-0000-0000-0000-000000000011';
+select public.live_point(g.id, 'set', 12, 10) from public.live_game g where g.event_id = '4e000000-0000-0000-0000-000000000011';
+select pg_temp.expect('tournament game result stored as match',
+  (select count(*) from public.match where event_id = '4e000000-0000-0000-0000-000000000011' and won and sets = array['11-3', '9-11', '12-10']), 1);
+reset role;
 \echo 'All access tests passed.'
