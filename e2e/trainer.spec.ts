@@ -168,6 +168,15 @@ test("leidraad en oefenkaart openen", async ({ page }) => {
   await page.goto("/exercises?q=34");
   await page.getByRole("link", { name: /^34/ }).first().click();
   await expect(page.getByRole("heading", { name: "Balwegen" })).toBeVisible();
+  await page.screenshot({ path: "test-results/screens/oefenkaart.png", fullPage: true });
+  // Tapping the drawing opens it full screen; the cross closes it again.
+  await page.getByRole("button", { name: "Tik om de tekening groot te zien" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "test-results/screens/oefenkaart-tekening-groot.png" });
+  await dialog.getByRole("button", { name: "Sluiten" }).click();
+  await expect(dialog).toBeHidden();
 });
 
 test("buitenlandse tegenstander toevoegen telt mee in head-to-head", async ({ page }) => {

@@ -8,6 +8,7 @@ import { exerciseLabel, withTranslations, type ExerciseRow } from "@/lib/exercis
 import { addVideo, rateDifficulty, removeVideo, reviewTranslation, toggleFavorite } from "./actions";
 import { Flash } from "@/components/flash";
 import { embedUrl } from "@/lib/video";
+import { ZoomImage } from "@/components/zoom-image";
 
 type BallPath = {
   position: number;
@@ -74,17 +75,17 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
   const showParsed = locale === "nl" || exercise.untranslated;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <Link href="/exercises" className="text-sm text-slate-600">← {t("back")}</Link>
 
       <div className="flex items-center gap-3">
         <CardBadge type={exercise.card_type} label={exerciseLabel(exercise)} />
-        <h1 className="text-xl font-bold">
+        <h1 className="min-w-0 text-lg leading-tight font-bold">
           {exercise.title ?? te(`cardType.${exercise.card_type}`)}
         </h1>
         <form action={toggleFavorite} className="ml-auto">
           <input type="hidden" name="exercise_id" value={exercise.id} />
-          <button className="text-2xl" aria-label={t("favorite")} title={t("favorite")}>
+          <button className="flex h-10 w-10 items-center justify-center text-2xl" aria-label={t("favorite")} title={t("favorite")}>
             {fav ? "★" : "☆"}
           </button>
         </form>
@@ -97,7 +98,7 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         <p className="w-fit rounded bg-sky-100 px-2 py-0.5 text-xs text-sky-900">{t("machineTranslated")}</p>
       )}
 
-      <div className="flex flex-wrap gap-2 text-sm">
+      <div className="flex flex-wrap gap-1.5 text-xs">
         {[
           exercise.attack_defense && te(`attackDefense.${exercise.attack_defense}`),
           exercise.form && te(`form.${exercise.form}`),
@@ -108,125 +109,135 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         ]
           .filter(Boolean)
           .map((label) => (
-            <span key={String(label)} className="rounded-full bg-slate-200 px-2 py-0.5">{label}</span>
+            <span key={String(label)} className="rounded-full bg-slate-200 px-2 py-0.5 font-medium text-slate-700">{label}</span>
           ))}
       </div>
 
-      {drawing && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={drawing} alt={t("drawingAlt", { label: exerciseLabel(exercise) })} className="card w-full max-w-xl p-2" />
-      )}
+      <div className="grid gap-3 md:grid-cols-2 md:items-start">
+        {drawing && (
+          <ZoomImage
+            src={drawing}
+            alt={t("drawingAlt", { label: exerciseLabel(exercise) })}
+            className="card w-full p-2"
+            closeLabel={t("closeDrawing")}
+            hint={t("enlargeDrawing")}
+          />
+        )}
 
-      {familyList.length > 1 && (
-        <section className="card flex max-w-xl flex-col gap-1">
-          <h2 className="font-semibold">{t("variations")}</h2>
-          <ul className="flex flex-col divide-y divide-slate-100">
-            {familyList.map((f) => (
-              <li key={f.id}>
-                <Link
-                  href={`/exercises/${f.id}`}
-                  aria-current={f.id === exercise.id ? "page" : undefined}
-                  className={`flex items-baseline gap-2 rounded-lg px-2 py-2 text-sm ${f.id === exercise.id ? "bg-teal-50 font-semibold text-brand" : "hover:bg-slate-50"}`}
-                >
-                  <span className="w-12 shrink-0 font-mono font-bold">{exerciseLabel(f)}</span>
-                  <span>{f.variant ? f.variation_text || "—" : t("baseCard")}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+        {familyList.length > 1 && (
+          <section className="card flex flex-col gap-1 p-3">
+            <div className="flex items-baseline justify-between gap-2 px-1">
+              <h2 className="text-sm">{t("variations")}</h2>
+              <Link href="/guide#variations" className="text-xs text-brand underline">{t("whichVariantShort")}</Link>
+            </div>
+            <ul className="flex flex-col">
+              {familyList.map((f) => (
+                <li key={f.id}>
+                  <Link
+                    href={`/exercises/${f.id}`}
+                    aria-current={f.id === exercise.id ? "page" : undefined}
+                    className={`grid grid-cols-[2.25rem_1fr] items-baseline gap-2 rounded-md px-1.5 py-1 text-sm leading-snug ${f.id === exercise.id ? "bg-teal-50 font-semibold text-brand" : "hover:bg-slate-50"}`}
+                  >
+                    <span className="font-mono font-bold">{exerciseLabel(f)}</span>
+                    <span>{f.variant ? f.variation_text || "—" : t("baseCard")}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      {videoList.length > 0 && (
+        <section id="videos" className="card flex flex-col gap-2 p-3">
+          <h2 className="px-1 text-sm">{t("videos")}</h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {videoList.map((v) => {
+              const src = embedUrl(v.provider, v.provider_video_id);
+              return src ? (
+                <div key={v.id} className="flex flex-col gap-1">
+                  <iframe
+                    src={src}
+                    title={t("videoTitle", { label: exerciseLabel(exercise) })}
+                    className="aspect-video w-full rounded-lg"
+                    allow="fullscreen; picture-in-picture"
+                    allowFullScreen
+                    loading="lazy"
+                  />
+                  {canEdit && (
+                    <form action={removeVideo} className="self-end">
+                      <input type="hidden" name="exercise_id" value={exercise.id} />
+                      <input type="hidden" name="id" value={v.id} />
+                      <button className="text-xs text-red-700 hover:underline">{t("removeVideo")}</button>
+                    </form>
+                  )}
+                </div>
+              ) : null;
+            })}
+          </div>
         </section>
       )}
 
-      {(videoList.length > 0 || canEdit) && (
-        <section id="videos" className="card flex flex-col gap-3">
-          <h2 className="font-semibold">{t("videos")}</h2>
-          {videoList.map((v) => {
-            const src = embedUrl(v.provider, v.provider_video_id);
-            return src ? (
-              <div key={v.id} className="flex flex-col gap-1">
-                <iframe
-                  src={src}
-                  title={t("videoTitle", { label: exerciseLabel(exercise) })}
-                  className="aspect-video w-full max-w-xl rounded-lg"
-                  allow="fullscreen; picture-in-picture"
-                  allowFullScreen
-                  loading="lazy"
-                />
-                {canEdit && (
-                  <form action={removeVideo}>
-                    <input type="hidden" name="exercise_id" value={exercise.id} />
-                    <input type="hidden" name="id" value={v.id} />
-                    <button className="text-sm text-red-700 hover:underline">{t("removeVideo")}</button>
-                  </form>
-                )}
-              </div>
-            ) : null;
-          })}
-          {canEdit && (
-            <form action={addVideo} className="flex flex-wrap gap-2">
-              <input type="hidden" name="exercise_id" value={exercise.id} />
-              <input name="url" type="url" required placeholder="https://youtu.be/…" aria-label={t("videoLink")} className="input flex-1" />
-              <button className="btn-secondary">{t("addVideo")}</button>
-            </form>
-          )}
-          {canEdit && <p className="text-xs text-slate-500">{t("videoHelp")}</p>}
-        </section>
-      )}
-
-      {exercise.variation_text && (
-        <section className="card">
-          <h2 className="font-semibold">{t("variation")}</h2>
-          <p>{exercise.variation_text}</p>
+      {exercise.variation_text && familyList.length <= 1 && (
+        <section className="card p-3">
+          <h2 className="text-sm">{t("variation")}</h2>
+          <p className="text-sm">{exercise.variation_text}</p>
           <Link href="/guide#variations" className="text-sm text-brand underline">
             {t("whichVariant")}
           </Link>
         </section>
       )}
 
-      <section className="card">
-        <h2 className="mb-2 font-semibold">{exercise.card_type === "warmup" ? t("program") : t("ballPaths")}</h2>
+      <section className="card p-3">
+        <h2 className="mb-1.5 px-1 text-sm">{exercise.card_type === "warmup" ? t("program") : t("ballPaths")}</h2>
         {showParsed && ballPaths.length > 0 ? (
-          <ol className="flex flex-col gap-1">
+          <ol className="grid grid-cols-[1.25rem_1.25rem_auto_1fr] items-baseline gap-x-2 gap-y-1 px-1 text-sm">
             {ballPaths.map((p, i) => (
-              <li key={p.position}>
+              <li key={p.position} className="col-span-4 grid grid-cols-subgrid items-baseline">
                 {p.section && p.section !== ballPaths[i - 1]?.section && (
-                  <div className="mt-2 text-sm font-semibold">{t("alternative", { section: p.section })}</div>
+                  <div className="col-span-4 mt-1.5 text-xs font-semibold text-slate-600 uppercase">{t("alternative", { section: p.section })}</div>
                 )}
                 {p.parsed ? (
-                  <div className="flex items-baseline gap-2">
-                    <span className="w-6 text-right font-mono text-sm">{p.step}.</span>
-                    {p.player && (
-                      <span className={`rounded px-1.5 text-xs font-bold text-white ${p.player === "A" ? "bg-red-600" : "bg-blue-600"}`}>
-                        {p.player}
-                      </span>
-                    )}
+                  <>
+                    <span className="text-right font-mono text-xs text-slate-500">{p.step}.</span>
+                    <span>
+                      {p.player && (
+                        <span className={`inline-block w-5 rounded text-center text-xs font-bold text-white ${p.player === "A" ? "bg-red-600" : "bg-blue-600"}`}>
+                          {p.player}
+                        </span>
+                      )}
+                    </span>
                     <span className="font-medium">{p.stroke}</span>
-                    {p.direction && <span className="text-slate-600">→ {p.direction}</span>}
-                  </div>
+                    <span className="text-slate-600">{p.direction && <>→ {p.direction}</>}</span>
+                  </>
                 ) : (
-                  <div className="text-slate-700">{p.raw}</div>
+                  <div className="col-span-4 text-slate-700">{p.raw}</div>
                 )}
               </li>
             ))}
           </ol>
         ) : (
-          <p className="whitespace-pre-line">{exercise.ball_paths_text}</p>
+          <p className="px-1 text-sm whitespace-pre-line">{exercise.ball_paths_text}</p>
         )}
         {exercise.repeat_from && (
-          <p className="mt-2 text-sm text-slate-600">{t("repeatFrom", { from: exercise.repeat_from })}</p>
+          <p className="mt-1.5 px-1 text-xs text-slate-600">{t("repeatFrom", { from: exercise.repeat_from })}</p>
         )}
       </section>
 
-      {exercise.instruction && (
-        <section className="card">
-          <h2 className="font-semibold">{t("instruction")}</h2>
-          <p className="whitespace-pre-line">{exercise.instruction}</p>
-        </section>
-      )}
-      {exercise.remarks && (
-        <section className="card">
-          <h2 className="font-semibold">{t("remarks")}</h2>
-          <p className="whitespace-pre-line">{exercise.remarks}</p>
+      {(exercise.instruction || exercise.remarks) && (
+        <section className="card flex flex-col gap-2 p-3 text-sm">
+          {exercise.instruction && (
+            <div>
+              <h2 className="px-1 text-sm">{t("instruction")}</h2>
+              <p className="px-1 whitespace-pre-line">{exercise.instruction}</p>
+            </div>
+          )}
+          {exercise.remarks && (
+            <div>
+              <h2 className="px-1 text-sm">{t("remarks")}</h2>
+              <p className="px-1 whitespace-pre-line">{exercise.remarks}</p>
+            </div>
+          )}
         </section>
       )}
 
@@ -253,26 +264,38 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         </details>
       )}
 
-      <section className="card flex flex-col gap-2">
-        <h2 className="font-semibold">{t("difficulty")}</h2>
-        <form action={rateDifficulty} className="flex items-center gap-1">
+      <section className="card flex flex-wrap items-center justify-between gap-x-3 gap-y-1 p-3">
+        <h2 className="px-1 text-sm">{t("difficulty")}</h2>
+        <form action={rateDifficulty} className="flex items-center">
           <input type="hidden" name="exercise_id" value={exercise.id} />
           {[1, 2, 3, 4, 5].map((n) => (
             <button
               key={n}
               name="stars"
               value={n}
-              className={`text-2xl ${mine && n <= mine.stars ? "text-amber-500" : "text-slate-300"}`}
+              className={`px-0.5 text-2xl leading-none ${mine && n <= mine.stars ? "text-amber-500" : "text-slate-300"}`}
               aria-label={t("stars", { n })}
             >
               ★
             </button>
           ))}
         </form>
-        <p className="text-sm text-slate-600">
+        <p className="w-full px-1 text-xs text-slate-600">
           {stats ? t("average", { avg: stats.avg_stars, count: stats.ratings }) : t("noRatings")}
         </p>
       </section>
+
+      {canEdit && (
+        <details id={videoList.length ? undefined : "videos"} className="card p-3">
+          <summary className="cursor-pointer px-1 text-sm font-semibold text-brand">＋ {t("addVideo")}</summary>
+          <form action={addVideo} className="mt-2 flex flex-wrap gap-2">
+            <input type="hidden" name="exercise_id" value={exercise.id} />
+            <input name="url" type="url" required placeholder="https://youtu.be/…" aria-label={t("videoLink")} className="input min-w-0 flex-1" />
+            <button className="btn-secondary">{t("addVideo")}</button>
+          </form>
+          <p className="mt-1 px-1 text-xs text-slate-500">{t("videoHelp")}</p>
+        </details>
+      )}
     </div>
   );
 }
