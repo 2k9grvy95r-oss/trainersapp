@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { StarInput } from "@/components/star-input";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { OpponentPicker } from "@/components/opponent-picker";
+import { countryOptions, flag } from "@/lib/countries";
+import { pickerTexts } from "@/lib/opponent-texts";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { InternalNoteField, NoteKindChoice } from "@/components/visibility-ticks";
@@ -43,7 +46,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   const { supabase, user } = await requireUser();
   const { data: match } = await supabase
     .from("match")
-    .select("id, event_id, player_id, opponent_name, opponent_ranking, sets, set_score, serie, won, tabt_position, tabt_key, player(first_name, last_name), event(name)")
+    .select("id, event_id, player_id, opponent_name, opponent_ranking, opponent_member, opponent_id, opponent(country, club, ranking_be), sets, set_score, serie, won, tabt_position, tabt_key, player(first_name, last_name), event(name)")
     .eq("id", matchId)
     .eq("event_id", id)
     .maybeSingle();
@@ -88,6 +91,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
     </>
   );
   const label = "flex flex-col gap-1 text-sm font-medium";
+  const opp = match.opponent as unknown as { country: string; club: string | null; ranking_be: string | null } | null;
+  const locale = await getLocale();
+  const tp = await getTranslations("opponents");
 
   return (
     <div className="flex flex-col gap-4">
@@ -96,13 +102,21 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
           ← {event?.name}
         </Link>
         <h1 className="page-title">
-          {player?.first_name} {player?.last_name} {t("vs")} {match.opponent_name || t("unknownOpponent")}
+          {player?.first_name} {player?.last_name} {t("vs")} {opp ? `${flag(opp.country)} ` : ""}
+          {match.opponent_name || t("unknownOpponent")}
         </h1>
         <p className="text-slate-600">
           {match.won == null ? "" : match.won ? `✅ ${t("won")}` : `❌ ${t("lost")}`}
           {match.sets?.length ? ` · ${match.sets.join("  ")}` : match.set_score ? ` · ${match.set_score}` : ""}{match.serie ? ` · ${match.serie}` : ""}
           {match.opponent_ranking ? ` · ${t("opponentRanking")}: ${match.opponent_ranking}` : ""}
+          {opp?.ranking_be ? ` (≈ ${opp.ranking_be})` : ""}
+          {opp?.club ? ` · ${opp.club}` : ""}
         </p>
+        {match.opponent_member && (
+          <Link href={`/players/${match.player_id}/h2h/${encodeURIComponent(match.opponent_member)}`} className="text-sm font-semibold text-brand hover:underline">
+            {tp("h2hLink")} →
+          </Link>
+        )}
       </div>
       <Flash msg={msg} />
 
@@ -300,10 +314,15 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
           <summary className="cursor-pointer font-semibold">{t("editMatch")}</summary>
           <form action={updateMatch} className="mt-3 grid gap-3 sm:grid-cols-2">
             {hidden}
-            <label className={label}>
-              {t("opponent")}
-              <input name="opponent_name" defaultValue={match.opponent_name ?? ""} className="input" />
-            </label>
+            <OpponentPicker
+              texts={pickerTexts(t, tp)}
+              countries={countryOptions(locale)}
+              initial={{
+                key: match.opponent_id ? `X${match.opponent_id}` : match.opponent_member,
+                name: match.opponent_name,
+                country: opp?.country ?? null,
+              }}
+            />
             <label className={label}>
               {t("opponentRanking")}
               <input name="opponent_ranking" defaultValue={match.opponent_ranking ?? ""} className="input" />

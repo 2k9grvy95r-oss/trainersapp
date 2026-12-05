@@ -871,7 +871,20 @@
     "overallScore": "Totaalscore",
     "details": "Details en nota's",
     "open": "Bekijken",
-    "prepare": "Voorbereiden"
+    "prepare": "Voorbereiden",
+    "country": "Land",
+    "belgium": "België",
+    "levelLabel": "Niveau",
+    "level": {
+      "regional": "Regionaal / club",
+      "national": "Nationaal",
+      "international": "Internationaal",
+      "ittf_wtt": "ITTF / WTT"
+    },
+    "ageCategory": "Leeftijdscategorie",
+    "ageCategoryPlaceholder": "bv. U13, U15, senioren",
+    "finalResult": "Eindresultaat",
+    "finalResultPlaceholder": "bv. kwartfinale, 3de plaats"
   },
   "notifications": {
     "title": "Meldingen",
@@ -1571,5 +1584,19 @@
       "defense": "Verdediging",
       "other": "Andere"
     }
+  },
+  "opponents": {
+    "search": "Typ een naam (Belgisch of buitenlands)",
+    "change": "Wijzigen",
+    "newForeign": "Nieuwe buitenlandse tegenstander",
+    "name": "Naam",
+    "club": "Club",
+    "ranking": "Klassement in zijn land",
+    "rankingHelp": "bv. 1250 punten, N12, B-licentie",
+    "rankingBe": "Vergelijkbaar Belgisch klassement (schatting)",
+    "rankingBeHelp": "Niet verplicht. Daarmee telt de partij mee bij sterker/even sterk/zwakker in de statistieken.",
+    "freeText": "Of typ enkel een naam: dan telt de partij niet mee in head-to-head.",
+    "noHits": "Niemand gevonden.",
+    "h2hLink": "Alle partijen tegen deze tegenstander"
   }
 }

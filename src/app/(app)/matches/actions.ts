@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { readVisibility } from "@/lib/visibility";
 import { saveStaffNote } from "@/lib/evaluate";
 import { EVENT_KINDS as KINDS, MATCH_ASPECTS, MATCH_RATING_ASPECTS } from "@/lib/matches";
+import { EVENT_LEVELS } from "@/lib/countries";
+import type { OpponentHit } from "@/components/opponent-picker";
 import { OUTCOMES, STROKES, type TagPoint } from "@/lib/tags";
 
 // Interclub and tournament days, the selected players, their matches and the coach's
@@ -36,6 +38,63 @@ function parseSets(raw: string) {
   return { sets, wonSets: won, lostSets: sets.length - won };
 }
 
+
+// Country, level and age category of a tournament (all optional).
+function eventExtras(formData: FormData) {
+  const country = str(formData, "country").toUpperCase();
+  const level = str(formData, "level");
+  return {
+    country: /^[A-Z]{2}$/.test(country) && country !== "BE" ? country : null,
+    level: (EVENT_LEVELS as readonly string[]).includes(level) ? level : null,
+    age_category: str(formData, "age_category").slice(0, 40) || null,
+  };
+}
+
+type Supa = Awaited<ReturnType<typeof client>>["supabase"];
+
+// The opponent of a game typed by hand: picked (TabT member number or 'X<id>' of a foreign
+// opponent), a new foreign opponent, or only a typed name. Returns the match columns.
+async function opponentColumns(supabase: Supa, formData: FormData): Promise<Record<string, string | null> | { error: true }> {
+  const ranking = str(formData, "opponent_ranking") || null;
+  if (formData.get("new_opponent")) {
+    const rankingBe = str(formData, "new_ranking_be").toUpperCase();
+    const { data, error } = await supabase
+      .from("opponent")
+      .insert({
+        name: str(formData, "new_name"),
+        country: str(formData, "new_country").toUpperCase(),
+        club: str(formData, "new_club") || null,
+        ranking: str(formData, "new_ranking") || null,
+        ranking_be: /^(A[0-9]*|[B-E][0-9]|NG|NC)$/.test(rankingBe) ? rankingBe : null,
+      })
+      .select("id")
+      .single();
+    if (error || !data) return { error: true };
+    return { opponent_id: data.id, opponent_member: null, opponent_name: null, opponent_ranking: ranking };
+  }
+  const key = str(formData, "opponent_key");
+  if (/^X[0-9a-f-]{36}$/.test(key))
+    return { opponent_id: key.slice(1), opponent_member: null, opponent_name: null, opponent_ranking: ranking };
+  if (/^[0-9]{1,12}$/.test(key)) return { opponent_id: null, opponent_member: key, opponent_name: null, opponent_ranking: ranking };
+  return { opponent_id: null, opponent_member: null, opponent_name: str(formData, "opponent_name") || null, opponent_ranking: ranking };
+}
+
+// Typing an opponent's name: foreign opponents and Belgian TabT players.
+export async function findOpponents(query: string): Promise<OpponentHit[]> {
+  const { supabase } = await client();
+  const { data } = await supabase.rpc("search_opponents", { p_query: String(query).slice(0, 80) });
+  return (data ?? []) as OpponentHit[];
+}
+
+// Final result of a player in a tournament ("kwartfinale", "3de"), by the coach.
+export async function saveFinalResult(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "event_id");
+  const playerId = str(formData, "player_id");
+  const { error } = await supabase.rpc("set_event_placing", { p_event: id, p_player: playerId, p_placing: str(formData, "final_result") });
+  to(`/matches/${id}`, error ? "error" : "saved", `#review-${playerId}`);
+}
+
 export async function createEvent(formData: FormData) {
   const { supabase, userId } = await client();
   const kind = str(formData, "kind");
@@ -45,7 +104,7 @@ export async function createEvent(formData: FormData) {
   if (!name || !date || !clubId || !(KINDS as readonly string[]).includes(kind)) to("/matches/new", "missing");
   const { data, error } = await supabase
     .from("event")
-    .insert({ club_id: clubId, kind, name, date, location: str(formData, "location") || null, created_by: userId })
+    .insert({ club_id: clubId, kind, name, date, location: str(formData, "location") || null, created_by: userId, ...eventExtras(formData) })
     .select("id")
     .single();
   if (error || !data) to("/matches/new", error?.code === "42501" ? "notAllowed" : "error");
@@ -59,7 +118,7 @@ export async function updateEvent(formData: FormData) {
   if (!str(formData, "name") || !str(formData, "date") || !(KINDS as readonly string[]).includes(kind)) to(`/matches/${id}`, "missing");
   const { error } = await supabase
     .from("event")
-    .update({ kind, name: str(formData, "name"), date: str(formData, "date"), location: str(formData, "location") || null })
+    .update({ kind, name: str(formData, "name"), date: str(formData, "date"), location: str(formData, "location") || null, ...eventExtras(formData) })
     .eq("id", id);
   to(`/matches/${id}`, error ? "error" : "saved");
 }
@@ -94,13 +153,14 @@ export async function addMatch(formData: FormData) {
   const { sets, wonSets, lostSets } = parseSets(str(formData, "sets"));
   const result = str(formData, "result");
   const won = result === "won" ? true : result === "lost" ? false : sets.length ? wonSets > lostSets : null;
+  const opponent = await opponentColumns(supabase, formData);
+  if ("error" in opponent) to(`/matches/${id}`, "error", "#matches");
   const { data, error } = await supabase
     .from("match")
     .insert({
       event_id: id,
       player_id: playerId,
-      opponent_name: str(formData, "opponent_name") || null,
-      opponent_ranking: str(formData, "opponent_ranking") || null,
+      ...opponent,
       sets,
       won,
     })
@@ -117,11 +177,12 @@ export async function updateMatch(formData: FormData) {
   const { sets, wonSets, lostSets } = parseSets(str(formData, "sets"));
   const result = str(formData, "result");
   const won = result === "won" ? true : result === "lost" ? false : sets.length ? wonSets > lostSets : null;
+  const opponent = await opponentColumns(supabase, formData);
+  if ("error" in opponent) to(`/matches/${id}/m/${matchId}`, "error");
   const { error } = await supabase
     .from("match")
     .update({
-      opponent_name: str(formData, "opponent_name") || null,
-      opponent_ranking: str(formData, "opponent_ranking") || null,
+      ...opponent,
       sets,
       won,
     })
