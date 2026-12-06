@@ -42,6 +42,14 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
   const today = brusselsToday();
   const upcoming = list.filter((e) => e.date >= today).reverse();
   const past = list.filter((e) => e.date < today);
+  // Seasons run from 1 July to 30 June: the past list is split per season, so the same
+  // day of two seasons (5 Dec 2025 and 5 Dec 2026) is never mixed up.
+  const seasonOf = (d: string) => {
+    const y = Number(d.slice(0, 4));
+    return Number(d.slice(5, 7)) >= 7 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+  };
+  const pastSeasons = [...new Set(past.map((e) => seasonOf(e.date)))];
+  const currentSeason = seasonOf(today);
 
   const row = (e: EventRow) => (
     <li key={e.id}>
@@ -49,6 +57,9 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
         <span className={`date-tile ${e.date >= today ? "bg-teal-50 text-brand" : ""}`}>
           <span className="font-mono text-[10px] uppercase opacity-70">{format.dateTime(new Date(`${e.date}T12:00:00Z`), { month: "short" })}</span>
           <span className="text-xl font-black">{Number(e.date.slice(8, 10))}</span>
+          {e.date.slice(0, 4) !== today.slice(0, 4) ? (
+            <span className="font-mono text-[10px] opacity-70">{e.date.slice(0, 4)}</span>
+          ) : null}
         </span>
         <span className="min-w-0 flex-1">
           <span className="font-bold">
@@ -105,12 +116,14 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
           <ul className="flex flex-col gap-2">{upcoming.map(row)}</ul>
         </section>
       )}
-      {past.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="section-title">{t("past")}</h2>
-          <ul className="flex flex-col gap-2">{past.map(row)}</ul>
+      {pastSeasons.map((season, i) => (
+        <section key={season} className="flex flex-col gap-2">
+          <h2 className="section-title">
+            {i === 0 && season === currentSeason ? t("past") : `${t("past")} · ${t("season", { name: season })}`}
+          </h2>
+          <ul className="flex flex-col gap-2">{past.filter((e) => seasonOf(e.date) === season).map(row)}</ul>
         </section>
-      )}
+      ))}
     </div>
   );
 }

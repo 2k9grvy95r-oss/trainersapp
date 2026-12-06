@@ -211,7 +211,9 @@
     "printSub": "A4 pour la salle",
     "settingsSub": "Date, entraîneurs, thème",
     "guideTips": "{count, plural, one {# conseil} other {# conseils}}",
-    "copySub": "Copier, série, modèle"
+    "copySub": "Copier, série, modèle",
+    "statusSeries": "Aussi pour les entraînements suivants de cette série",
+    "toClose": "À clôturer"
   },
   "groups": {
     "title": "Groupes",
@@ -565,7 +567,8 @@
     "trainingsTile": "Entraînements",
     "inviteSub": "Lien ou code QR",
     "requestsTile": "Demandes",
-    "closedDays": "Jours de fermeture"
+    "closedDays": "Jours de fermeture",
+    "noComparisonSeason": "pas de comparaison : aucun entraînement la saison dernière"
   },
   "flash": {
     "saved": "Enregistré.",
@@ -914,7 +917,7 @@
     "none": "Pas encore de matchs. Les interclubs apparaissent après l’import TabT de la nuit ; un coach peut ajouter un tournoi ou un match à l’étranger.",
     "upcoming": "À venir",
     "past": "Passés",
-    "counts": "{players} joueurs · {matches} matchs",
+    "counts": "{players, plural, one {# joueur} other {# joueurs}} · {matches, plural, one {# match} other {# matchs}}",
     "kind": {
       "interclub": "Interclub",
       "tournament": "Tournoi",
@@ -1012,7 +1015,8 @@
     "reviewsTile": "Évaluer",
     "reviewsSub": "{done} sur {total} faits",
     "playersCount": "{count, plural, one {# joueur} other {# joueurs}}",
-    "reportTile": "Rapport de match"
+    "reportTile": "Rapport de match",
+    "season": "saison {name}"
   },
   "notifications": {
     "title": "Notifications",
@@ -1369,7 +1373,8 @@
     "vsWeaker": "vs moins fort",
     "allStats": "Statistiques complètes",
     "noMatches": "Pas encore de matchs cette saison.",
-    "setScores": "Score en sets"
+    "setScores": "Score en sets",
+    "noComparison": "pas de comparaison : aucun entraînement le mois dernier"
   },
   "clubRequest": {
     "back": "Moi",
@@ -1809,7 +1814,8 @@
     "tacticBoard": "Tableau tactique",
     "thisMatchDay": "Cette journée",
     "previousMatchDay": "Journée précédente",
-    "nextMatchDay": "Journée suivante"
+    "nextMatchDay": "Journée suivante",
+    "cancelled": "annulé"
   },
   "usage": {
     "title": "Utilisation de l'app",

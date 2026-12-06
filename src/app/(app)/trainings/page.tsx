@@ -85,6 +85,7 @@ export default async function TrainingsPage({ searchParams }: PageProps<"/traini
               <span className={`date-tile ${isToday ? "bg-brand text-white" : ""} ${r.status === "cancelled" ? "opacity-50" : ""}`}>
                 <span className="font-mono text-[10px] uppercase opacity-70">{format.dateTime(day, { weekday: "short" })}</span>
                 <span className="text-xl font-black">{day.getUTCDate()}</span>
+                <span className="font-mono text-[10px] uppercase opacity-70">{format.dateTime(day, { month: "short", timeZone: "UTC" })}</span>
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className={`font-bold ${r.status === "cancelled" ? "text-slate-400 line-through" : ""}`}>
@@ -103,6 +104,8 @@ export default async function TrainingsPage({ searchParams }: PageProps<"/traini
               </span>
               {isToday ? (
                 <span className="chip bg-teal-50 text-brand ring-0">{t("today")}</span>
+              ) : r.date < today && (r.status === "draft" || r.status === "planned") ? (
+                <span className="text-xs font-semibold text-amber-600">{t("toClose")}</span>
               ) : (
                 <span className={`text-xs font-semibold ${r.status === "given" ? "text-emerald-600" : r.status === "cancelled" ? "text-red-500" : "text-slate-400"}`}>
                   {ts(r.status)}

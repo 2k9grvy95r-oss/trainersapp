@@ -152,7 +152,7 @@ export async function updateTraining(formData: FormData) {
   const { supabase, userId } = await client();
   const id = str(formData, "training_id");
   const date = str(formData, "date");
-  const { data: current } = await supabase.from("training").select("group_id, trainer_id, co_trainer_id").eq("id", id).maybeSingle();
+  const { data: current } = await supabase.from("training").select("group_id, trainer_id, co_trainer_id, series_id, date").eq("id", id).maybeSingle();
   const trainers = current
     ? await trainerFields(supabase, formData, current.group_id, current.trainer_id ?? userId, [current.co_trainer_id])
     : null;
@@ -166,6 +166,18 @@ export async function updateTraining(formData: FormData) {
       ...trainers,
     })
     .eq("id", id);
+  // "Ook voor de volgende trainingen van deze reeks": the same status for the later trainings
+  // of the series that are not given or cancelled yet (a whole series from Klad to Gepland).
+  const status = oneOf(str(formData, "status"), TRAINING_STATUS) ?? "draft";
+  if (!error && formData.get("status_series") === "on" && current?.series_id && ["draft", "planned"].includes(status)) {
+    const { error: seriesError } = await supabase
+      .from("training")
+      .update({ status })
+      .eq("series_id", current.series_id)
+      .gt("date", date || current.date)
+      .in("status", ["draft", "planned"]);
+    if (seriesError) back(id, "error");
+  }
   back(id, error ? "error" : "saved");
 }
 

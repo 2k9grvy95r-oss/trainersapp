@@ -287,7 +287,14 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
                 ))}
               </select>
             </label>
-            <div />
+            {training.series_id ? (
+              <label className="flex items-center gap-2 self-end pb-2 text-sm">
+                <input type="checkbox" name="status_series" />
+                {t("statusSeries")}
+              </label>
+            ) : (
+              <div />
+            )}
             {canChooseTrainers ? (
               <TrainingTrainers
                 groupId={training.group_id}
