@@ -357,7 +357,11 @@
     "enlargeDrawing": "Tap to enlarge the drawing",
     "closeDrawing": "Close",
     "whichVariantShort": "Which one fits?",
-    "edit": "Edit exercise"
+    "edit": "Edit exercise",
+    "animation": "Animation",
+    "animationTitle": "Animation card {label}",
+    "animationAlt": "Animation of the ball paths of card {label}",
+    "animationStep": "Ball path {step} ({player})"
   },
   "enums": {
     "cardType": {
@@ -2595,5 +2599,14 @@
     "notes": "General minutes",
     "minutesApproved": "Minutes approved",
     "deleteMeeting": "Delete meeting"
+  },
+  "animation": {
+    "play": "Play",
+    "pause": "Pause",
+    "slow": "Slow",
+    "normal": "Normal",
+    "fast": "Fast",
+    "section": "Alternative {section}",
+    "legend": "Both players are right-handed. Red bat = forehand, black bat = backhand. After the last ball path, play continues as the card says."
   }
 }
