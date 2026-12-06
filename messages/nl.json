@@ -357,7 +357,11 @@
     "enlargeDrawing": "Tik om de tekening groot te zien",
     "closeDrawing": "Sluiten",
     "whichVariantShort": "Welke past?",
-    "edit": "Oefening aanpassen"
+    "edit": "Oefening aanpassen",
+    "animation": "Animatie",
+    "animationTitle": "Animatie kaart {label}",
+    "animationAlt": "Animatie van de balwegen van kaart {label}",
+    "animationStep": "Balweg {step} ({player})"
   },
   "enums": {
     "cardType": {
@@ -2595,5 +2599,14 @@
     "notes": "Algemeen verslag",
     "minutesApproved": "Verslag goedgekeurd",
     "deleteMeeting": "Vergadering verwijderen"
+  },
+  "animation": {
+    "play": "Afspelen",
+    "pause": "Pauze",
+    "slow": "Traag",
+    "normal": "Normaal",
+    "fast": "Snel",
+    "section": "Alternatief {section}",
+    "legend": "Beide spelers rechtshandig. Rood batje = voorhand, zwart batje = rughand. Na de laatste balweg gaat het verder zoals op de kaart staat."
   }
 }

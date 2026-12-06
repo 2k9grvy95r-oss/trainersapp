@@ -357,7 +357,11 @@
     "enlargeDrawing": "Touchez pour agrandir le dessin",
     "closeDrawing": "Fermer",
     "whichVariantShort": "Laquelle choisir ?",
-    "edit": "Modifier l'exercice"
+    "edit": "Modifier l'exercice",
+    "animation": "Animation",
+    "animationTitle": "Animation fiche {label}",
+    "animationAlt": "Animation des trajectoires de la fiche {label}",
+    "animationStep": "Trajectoire {step} ({player})"
   },
   "enums": {
     "cardType": {
@@ -2595,5 +2599,14 @@
     "notes": "Procès-verbal général",
     "minutesApproved": "PV approuvé",
     "deleteMeeting": "Supprimer la réunion"
+  },
+  "animation": {
+    "play": "Lecture",
+    "pause": "Pause",
+    "slow": "Lent",
+    "normal": "Normal",
+    "fast": "Rapide",
+    "section": "Alternative {section}",
+    "legend": "Les deux joueurs sont droitiers. Raquette rouge = coup droit, noire = revers. Après la dernière trajectoire, on continue comme indiqué sur la fiche."
   }
 }

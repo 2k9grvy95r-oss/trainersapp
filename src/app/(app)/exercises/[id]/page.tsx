@@ -12,6 +12,8 @@ import { Flash } from "@/components/flash";
 import { embedUrl } from "@/lib/video";
 import { ZoomImage } from "@/components/zoom-image";
 import { PopupButton } from "@/components/popup-button";
+import { ExerciseAnimation } from "@/components/exercise-animation";
+import { animatableSections } from "@/lib/exercise-animation";
 
 type BallPath = {
   position: number;
@@ -80,6 +82,12 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
   const editable = !!canEdit && own.source !== "import";
   // When translated, show the translated text instead of the Dutch parsed steps.
   const showParsed = locale === "nl" || exercise.untranslated;
+  // Animation of the ball paths (seen from above), for cards whose paths can be placed on the table.
+  const repeatFromStep = (data as { repeat_from_step: number | null }).repeat_from_step ?? null;
+  const animSections = exercise.card_type === "warmup" ? [] : animatableSections(ballPaths, repeatFromStep);
+  const stepText = Object.fromEntries(
+    ballPaths.map((p) => [`${p.section ?? ""}|${p.step}`, showParsed ? `${p.step}. ${p.player}: ${p.stroke} → ${p.direction}` : t("animationStep", { step: p.step ?? 0, player: p.player ?? "" })]),
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -192,14 +200,34 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         {!drawing && !isEmptyBoard(board) && (
           <BoardView data={board!} className="card w-full p-2" label={t("drawingAlt", { label: exerciseLabel(exercise) })} />
         )}
-        {drawing && (
-          <ZoomImage
-            src={drawing}
-            alt={t("drawingAlt", { label: exerciseLabel(exercise) })}
-            className="card w-full p-2"
-            closeLabel={t("closeDrawing")}
-            hint={t("enlargeDrawing")}
-          />
+        {(drawing || animSections.length > 0) && (
+          <div className="flex flex-col gap-2">
+            {drawing && (
+              <ZoomImage
+                src={drawing}
+                alt={t("drawingAlt", { label: exerciseLabel(exercise) })}
+                className="card w-full p-2"
+                closeLabel={t("closeDrawing")}
+                hint={t("enlargeDrawing")}
+              />
+            )}
+            {animSections.length > 0 && (
+              <PopupButton
+                title={t("animationTitle", { label: exerciseLabel(exercise) })}
+                closeLabel={t("closeDrawing")}
+                className="btn-secondary self-start text-sm"
+                label={<>▶ {t("animation")}</>}
+              >
+                <ExerciseAnimation
+                  paths={ballPaths}
+                  repeatFromStep={repeatFromStep}
+                  sections={animSections}
+                  stepText={stepText}
+                  label={t("animationAlt", { label: exerciseLabel(exercise) })}
+                />
+              </PopupButton>
+            )}
+          </div>
         )}
       </div>
 
