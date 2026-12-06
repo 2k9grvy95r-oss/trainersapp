@@ -169,8 +169,10 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
     .slice(0, 12)
     .reverse()
     .map((x) => Number(x.avg));
-  const rated = (report?.players ?? []).filter((p) => p.avg != null);
-  const groupAvg = rated.length ? rated.reduce((sum, p) => sum + Number(p.avg), 0) / rated.length : null;
+  // Average stars = the scores per exercise in the trainings, the same figure as the club
+  // statistics and the club report (match and quick scores are not mixed in).
+  const ratedTrainings = (report?.trainings ?? []).filter((x) => x.avg != null);
+  const groupAvg = ratedTrainings.length ? ratedTrainings.reduce((sum, x) => sum + Number(x.avg), 0) / ratedTrainings.length : null;
 
   const owner = (group.club ?? group.province ?? group.wing) as unknown as { name: string } | null;
   const season = group.season as unknown as { name: string } | null;
@@ -208,7 +210,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
                 <span className="text-5xl font-extrabold tracking-tight">{report.attendance.now == null ? "–" : `${report.attendance.now}%`}</span>
                 <Delta now={report.attendance.now} before={report.attendance.before} unit="%" />
               </span>
-              <span className="text-xs text-slate-400">{t("vsPrevSeason")}</span>
+              <span className="text-xs text-slate-400">{report.attendance.before == null ? t("noComparisonSeason") : t("vsPrevSeason")}</span>
             </div>
             <div className="flex flex-col gap-1">
               <span className="label">{t("avgStars")}</span>

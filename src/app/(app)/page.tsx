@@ -92,6 +92,7 @@ async function Today({ supabase, userId, ctx }: { supabase: SupabaseClient; user
             <span className={`date-tile ${next.date === day ? "bg-ink text-white" : ""}`}>
               <span className="font-mono text-[10px] uppercase opacity-70">{format.dateTime(d, { weekday: "short" })}</span>
               <span className="text-xl font-black">{d.getUTCDate()}</span>
+              <span className="font-mono text-[10px] uppercase opacity-70">{format.dateTime(d, { month: "short", timeZone: "UTC" })}</span>
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="text-lg font-bold">{next.training_group?.name}</span>

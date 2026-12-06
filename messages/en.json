@@ -211,7 +211,9 @@
     "printSub": "A4 for the hall",
     "settingsSub": "Date, trainers, theme",
     "guideTips": "{count, plural, one {# tip} other {# tips}}",
-    "copySub": "Copy, series, template"
+    "copySub": "Copy, series, template",
+    "statusSeries": "Also for the next trainings of this series",
+    "toClose": "To close"
   },
   "groups": {
     "title": "Groups",
@@ -565,7 +567,8 @@
     "trainingsTile": "Trainings",
     "inviteSub": "Link or QR code",
     "requestsTile": "Requests",
-    "closedDays": "Closed days"
+    "closedDays": "Closed days",
+    "noComparisonSeason": "no comparison: no trainings last season"
   },
   "flash": {
     "saved": "Saved.",
@@ -914,7 +917,7 @@
     "none": "No matches yet. Interclub appears after the nightly TabT import; a coach can add a tournament or a match abroad.",
     "upcoming": "Upcoming",
     "past": "Past",
-    "counts": "{players} players · {matches} matches",
+    "counts": "{players, plural, one {# player} other {# players}} · {matches, plural, one {# match} other {# matches}}",
     "kind": {
       "interclub": "Interclub",
       "tournament": "Tournament",
@@ -1012,7 +1015,8 @@
     "reviewsTile": "Review",
     "reviewsSub": "{done} of {total} done",
     "playersCount": "{count, plural, one {# player} other {# players}}",
-    "reportTile": "Match report"
+    "reportTile": "Match report",
+    "season": "season {name}"
   },
   "notifications": {
     "title": "Notifications",
@@ -1369,7 +1373,8 @@
     "vsWeaker": "vs weaker",
     "allStats": "Full statistics",
     "noMatches": "No matches this season yet.",
-    "setScores": "Score in sets"
+    "setScores": "Score in sets",
+    "noComparison": "no comparison: no trainings last month"
   },
   "clubRequest": {
     "back": "Me",
@@ -1809,7 +1814,8 @@
     "tacticBoard": "Tactic board",
     "thisMatchDay": "This match day",
     "previousMatchDay": "Previous match day",
-    "nextMatchDay": "Next match day"
+    "nextMatchDay": "Next match day",
+    "cancelled": "cancelled"
   },
   "usage": {
     "title": "App usage",

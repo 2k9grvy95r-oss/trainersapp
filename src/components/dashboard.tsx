@@ -324,7 +324,7 @@ export async function StaffDashboard({ supabase, clubId, title }: { supabase: Su
               <span className="text-5xl font-extrabold tracking-tight">{d.attendance.now == null ? "–" : `${d.attendance.now}%`}</span>
               <Delta now={d.attendance.now} before={d.attendance.before} unit="%" />
             </div>
-            <span className="text-xs text-slate-400">{t("vsLastMonth")}</span>
+            <span className="text-xs text-slate-400">{d.attendance.before == null ? t("noComparison") : t("vsLastMonth")}</span>
           </div>
           <div className="flex flex-col gap-1">
             <Label>{t("perWeek")}</Label>

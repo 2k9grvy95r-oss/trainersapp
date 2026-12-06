@@ -211,7 +211,9 @@
     "printSub": "A4 voor in de zaal",
     "settingsSub": "Datum, trainers, thema",
     "guideTips": "{count, plural, one {# tip} other {# tips}}",
-    "copySub": "Kopiëren, reeks, sjabloon"
+    "copySub": "Kopiëren, reeks, sjabloon",
+    "statusSeries": "Ook voor de volgende trainingen van deze reeks",
+    "toClose": "Nog afsluiten"
   },
   "groups": {
     "title": "Groepen",
@@ -565,7 +567,8 @@
     "trainingsTile": "Trainingen",
     "inviteSub": "Link of QR-code",
     "requestsTile": "Aanvragen",
-    "closedDays": "Sluitingsdagen"
+    "closedDays": "Sluitingsdagen",
+    "noComparisonSeason": "geen vergelijking: vorig seizoen geen trainingen"
   },
   "flash": {
     "saved": "Bewaard.",
@@ -914,7 +917,7 @@
     "none": "Nog geen wedstrijden. Interclub verschijnt na de nachtelijke TabT-import; een coach kan een tornooi of buitenlandse wedstrijd toevoegen.",
     "upcoming": "Komend",
     "past": "Voorbij",
-    "counts": "{players} spelers · {matches} wedstrijden",
+    "counts": "{players, plural, one {# speler} other {# spelers}} · {matches, plural, one {# wedstrijd} other {# wedstrijden}}",
     "kind": {
       "interclub": "Interclub",
       "tournament": "Tornooi",
@@ -1012,7 +1015,8 @@
     "reviewsTile": "Beoordelen",
     "reviewsSub": "{done} van {total} klaar",
     "playersCount": "{count, plural, one {# speler} other {# spelers}}",
-    "reportTile": "Matchrapport"
+    "reportTile": "Matchrapport",
+    "season": "seizoen {name}"
   },
   "notifications": {
     "title": "Meldingen",
@@ -1369,7 +1373,8 @@
     "vsWeaker": "vs zwakker",
     "allStats": "Volledige statistiek",
     "noMatches": "Nog geen matchen dit seizoen.",
-    "setScores": "Uitslag in sets"
+    "setScores": "Uitslag in sets",
+    "noComparison": "geen vergelijking: vorige maand geen trainingen"
   },
   "clubRequest": {
     "back": "Ik",
@@ -1809,7 +1814,8 @@
     "tacticBoard": "Tactiekbord",
     "thisMatchDay": "Deze speeldag",
     "previousMatchDay": "Vorige speeldag",
-    "nextMatchDay": "Volgende speeldag"
+    "nextMatchDay": "Volgende speeldag",
+    "cancelled": "afgelast"
   },
   "usage": {
     "title": "Gebruik van de app",

@@ -130,7 +130,7 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
           <span className="font-bold">{m.our_team}</span>
           <span className={`text-2xl font-black ${m.won === false ? "text-red-700" : "text-brand"}`}>
-            {m.score ?? (started ? `${m.games_won} – ${m.games_lost}` : "–")}
+            {m.score === "af" ? t("cancelled") : m.score ?? (started ? `${m.games_won} – ${m.games_lost}` : "–")}
           </span>
           <span className="text-right font-bold">{m.their_team}</span>
         </div>
@@ -142,7 +142,7 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
       <div className="flex items-baseline justify-between gap-2">
         <span className="truncate font-extrabold">{m.our_team}</span>
         {m.score ? (
-          <span className={`shrink-0 font-black tabular-nums ${m.won ? "text-brand" : m.won === false ? "text-red-700" : "text-slate-600"}`}>{m.score}</span>
+          <span className={`shrink-0 font-black tabular-nums ${m.won ? "text-brand" : m.won === false ? "text-red-700" : "text-slate-600"}`}>{m.score === "af" ? t("cancelled") : m.score}</span>
         ) : null}
       </div>
       <div className="truncate text-xs text-slate-600">{t("vs", { name: m.their_team })}</div>

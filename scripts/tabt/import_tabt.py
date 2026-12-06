@@ -116,6 +116,7 @@ class Report:
     events_updated: int = 0
     games: int = 0
     games_without_player: int = 0
+    games_not_played: int = 0
     details_missing: int = 0
     tournaments: int = 0
     tournament_games: int = 0
@@ -163,6 +164,7 @@ class Report:
             f"| Komende wedstrijden met spelers van de tegenploeg | {self.opponent_events} |",
             f"| Spelers van tegenploegen | {self.opponent_players} |",
             f"| Partijen van spelers die (nog) niet in de app staan | {self.games_without_player} |",
+            f"| Verwijderde partijen van afgelaste wedstrijden en forfaits | {self.games_not_played} |",
             f"| Gespeelde wedstrijden zonder details (TabT-login nodig of nog niet ingevuld) | {self.details_missing} |",
             f"| Tornooien met spelers van onze clubs | {self.tournaments} |",
             f"| Tornooipartijen van onze spelers | {self.tournament_games} |",
@@ -327,6 +329,23 @@ def parse_scores(raw, home_sets, away_sets, home_view: bool) -> tuple[list[str],
     return sets, (int(mine) if mine is not None else None), (int(theirs) if theirs is not None else None)
 
 
+# A cancelled match ("0-0 (af)") or a forfeit ("16-0 ff", "fg") was never played: its games
+# are not real games and must not count in any statistic (review 2026-12-06).
+NOT_PLAYED = re.compile(r"\b(af|ff|fg)\b", re.IGNORECASE)
+
+# Imported games of an event that nobody worked on yet (no score, note, tagged point or
+# tactic board): those may be removed when TabT says they were never played.
+DELETE_BARE_GAMES = """
+    delete from public.match m
+    where m.event_id = %s and m.tabt_position is not null {extra}
+      and not exists (select 1 from public.match_rating x where x.match_id = m.id)
+      and not exists (select 1 from public.match_note x where x.match_id = m.id)
+      and not exists (select 1 from public.staff_note x where x.match_id = m.id)
+      and not exists (select 1 from public.match_point x where x.match_id = m.id)
+      and not exists (select 1 from public.tactic_board x where x.match_id = m.id)
+"""
+
+
 def first(value):
     items = as_list(value)
     return items[0] if items else None
@@ -392,6 +411,10 @@ def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: b
         else:
             report.events_updated += 1
 
+        if score and NOT_PLAYED.search(str(score)):
+            cur.execute(DELETE_BARE_GAMES.format(extra=""), (event_id,))
+            report.games_not_played += cur.rowcount
+            continue
         details = first(get(e, "MatchDetails"))
         if not details or not get(details, "DetailsCreated"):
             if score:
@@ -430,8 +453,13 @@ def sync_club_matches(cur, api, club_code: str, club_id, season, with_details: b
             forfeit_mine = bool(get(g, "IsHomeForfeited" if we_are_home else "IsAwayForfeited"))
             forfeit_opp = bool(get(g, "IsAwayForfeited" if we_are_home else "IsHomeForfeited"))
             if forfeit_mine or forfeit_opp:
-                won = forfeit_opp and not forfeit_mine
-            elif mine_sets is not None and opp_sets is not None and mine_sets != opp_sets:
+                # A game won or lost by forfeit was not played: not stored, and removed if an
+                # earlier import stored it.
+                cur.execute(DELETE_BARE_GAMES.format(extra="and m.tabt_position = %s"),
+                            (event_id, int(get(g, "Position") or 0)))
+                report.games_not_played += cur.rowcount
+                continue
+            if mine_sets is not None and opp_sets is not None and mine_sets != opp_sets:
                 won = mine_sets > opp_sets
             else:
                 won = None

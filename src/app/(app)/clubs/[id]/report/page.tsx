@@ -43,7 +43,10 @@ export default async function ClubReportPage({ params, searchParams }: PageProps
     supabase.rpc("club_report", { p_club: id, p_from: period.from, p_to: period.to }),
     supabase.from("profile").select("full_name, email").eq("id", user!.id).maybeSingle(),
   ]);
-  if (error || !data) notFound();
+  // Not allowed (other profile) is "not found"; anything else is a real error, so it is
+  // logged and shown instead of hiding behind "not found".
+  if (error?.code === "42501" || (!error && !data)) notFound();
+  if (error) throw new Error(`club_report: ${error.code} ${error.message}`);
   const r = data as ClubReport;
   const date = (d: string) => format.dateTime(new Date(d), { dateStyle: "medium" });
   const q = `p=${period.key}&from=${period.from}&to=${period.to}`;
