@@ -1806,7 +1806,10 @@
     "matchDay": "Match day {n}",
     "previous": "previous:",
     "nextShort": "next",
-    "tacticBoard": "Tactic board"
+    "tacticBoard": "Tactic board",
+    "thisMatchDay": "This match day",
+    "previousMatchDay": "Previous match day",
+    "nextMatchDay": "Next match day"
   },
   "usage": {
     "title": "App usage",

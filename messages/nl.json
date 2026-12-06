@@ -1806,7 +1806,10 @@
     "matchDay": "Speeldag {n}",
     "previous": "vorige:",
     "nextShort": "volgende",
-    "tacticBoard": "Tactiekbord"
+    "tacticBoard": "Tactiekbord",
+    "thisMatchDay": "Deze speeldag",
+    "previousMatchDay": "Vorige speeldag",
+    "nextMatchDay": "Volgende speeldag"
   },
   "usage": {
     "title": "Gebruik van de app",

@@ -24,19 +24,21 @@ type SelGame = {
   status: "live" | "done";
 };
 
-type Team = {
+type MatchDay = {
+  slot: "current" | "previous" | "next";
   club_name: string;
-  team: string;
-  last_event_id: string | null;
-  last_date: string | null;
-  last_opponent: string | null;
-  last_score: string | null;
-  last_won: boolean | null;
-  next_event_id: string | null;
-  next_date: string | null;
-  next_time: string | null;
-  next_opponent: string | null;
-  next_week: string | null;
+  event_id: string;
+  week_name: string | null;
+  date: string;
+  start_time: string | null;
+  our_team: string;
+  their_team: string;
+  is_home: boolean;
+  score: string | null;
+  won: boolean | null;
+  games_live: number;
+  games_won: number;
+  games_lost: number;
 };
 
 type SelMatch = {
@@ -69,7 +71,7 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
   const [{ data: ev }, { data: sel }, { data: nx }, { data: sm }, { data: cx }] = await Promise.all([
     supabase.rpc("live_club_events"),
     supabase.rpc("live_selection_games"),
-    supabase.rpc("live_teams"),
+    supabase.rpc("live_matchdays"),
     supabase.rpc("live_selection_matches"),
     current && current.scope_type !== "platform"
       ? supabase.rpc("live_context", { p_role: current.role, p_scope_type: current.scope_type, p_scope_id: current.scope_id })
@@ -81,36 +83,76 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
   const inClub = (c: string) => !scope || scope.some((x) => x.kind === "club" && x.name === c);
   const inGroup = (g: string) => !scope || scope.some((x) => x.kind === "group" && x.name === g);
   const selMatches = ((sm ?? []) as SelMatch[]).filter((m) => inGroup(m.group_name));
-  const teams = ((nx ?? []) as Team[]).filter((n) => inClub(n.club_name) && (filter === "all" || filter === `c:${n.club_name}`));
+  const matchdays = ((nx ?? []) as MatchDay[]).filter((n) => inClub(n.club_name) && (filter === "all" || filter === `c:${n.club_name}`));
   const longDate = (d: string) =>
     new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
   const events = ((ev ?? []) as LiveEvent[]).filter((e) => inClub(e.club_name));
   const games = ((sel ?? []) as SelGame[]).filter((g) => inGroup(g.group_name));
 
-  const clubs = [...new Set(events.map((e) => e.club_name))];
+  const clubs = [...new Set([...events.map((e) => e.club_name), ...matchdays.map((m) => m.club_name)])];
   const groups = [...new Set([...games.map((g) => g.group_name), ...selMatches.map((m) => m.group_name)])];
   const chips = [
-    { key: "all", label: t("all"), n: events.length + games.length + selMatches.length },
-    ...clubs.map((c) => ({ key: `c:${c}`, label: c, n: events.filter((e) => e.club_name === c).length })),
+    { key: "all", label: t("all"), n: matchdays.filter((m) => m.slot === "current").length + games.length + selMatches.length },
+    ...clubs.map((c) => ({ key: `c:${c}`, label: c, n: matchdays.filter((m) => m.club_name === c && m.slot === "current").length + events.filter((e) => e.club_name === c && e.kind !== "interclub").length })),
     ...groups.map((g) => ({ key: `g:${g}`, label: g, n: games.filter((x) => x.group_name === g).length + selMatches.filter((x) => x.group_name === g).length })),
   ];
   const showClub = (c: string) => filter === "all" || filter === `c:${c}`;
   const showGroup = (g: string) => filter === "all" || filter === `g:${g}`;
   const { url, key } = supabaseEnv();
   // Matches being played right now come first (Nico), then the next match per team.
-  const liveEvents = events.filter((e) => e.games_live > 0 && showClub(e.club_name));
+  const liveEvents = events.filter((e) => e.kind !== "interclub" && e.games_live > 0 && showClub(e.club_name));
   const liveGames = games.filter((g) => g.status === "live" && showGroup(g.group_name));
-  // Matches shown in the team overview are not repeated below.
-  const nextIds = new Set(teams.map((n) => n.next_event_id).filter(Boolean) as string[]);
-  // Teams grouped by match day of their next match (Nico: "ordenen op speeldag"); the RPC
-  // already sorts by date. Teams without a next match come last.
-  const days: { key: string; week: string | null; date: string | null; teams: Team[] }[] = [];
-  for (const n of teams) {
-    const key = n.next_date ? `${n.next_week ?? ""}|${n.next_date}` : "none";
-    let d = days.find((x) => x.key === key);
-    if (!d) days.push((d = { key, week: n.next_week, date: n.next_date, teams: [] }));
-    d.teams.push(n);
-  }
+  // Interclub matches come per match day (Nico): this week live on top, then the previous
+  // match day with results and the next one. Tournaments stay in their own list.
+  const cur = matchdays.filter((m) => m.slot === "current");
+  const prev = matchdays.filter((m) => m.slot === "previous");
+  const next = matchdays.filter((m) => m.slot === "next");
+  const others = events.filter((e) => e.kind !== "interclub");
+  const dayTitle = (label: string, list: MatchDay[]) => {
+    const weeks = [...new Set(list.map((m) => m.week_name).filter(Boolean))] as string[];
+    const w = weeks.length === 1 ? (/^\d+$/.test(weeks[0]) ? t("matchDay", { n: weeks[0] }) : weeks[0]) : null;
+    return [label, w].filter(Boolean).join(" · ");
+  };
+  const curCard = (m: MatchDay) => {
+    const started = m.games_live + m.games_won + m.games_lost > 0;
+    return (
+      <Link key={m.event_id} href={`/live/${m.event_id}`} className="card flex flex-col gap-1.5">
+        <div className="flex items-center justify-between text-xs text-slate-500">
+          <span>{dayLabel(m.date, locale)}</span>
+          {m.games_live > 0 ? (
+            <LiveDot label={t("liveNow", { n: m.games_live })} />
+          ) : m.score ? (
+            <span>{t("official")}</span>
+          ) : m.start_time ? (
+            <span>{t("startsAt", { time: hhmm(m.start_time)! })}</span>
+          ) : null}
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+          <span className="font-bold">{m.our_team}</span>
+          <span className={`text-2xl font-black ${m.won === false ? "text-red-700" : "text-brand"}`}>
+            {m.score ?? (started ? `${m.games_won} – ${m.games_lost}` : "–")}
+          </span>
+          <span className="text-right font-bold">{m.their_team}</span>
+        </div>
+      </Link>
+    );
+  };
+  const tile = (m: MatchDay) => (
+    <Link key={m.event_id} href={`/live/${m.event_id}`} className="card flex min-w-0 flex-col gap-1 p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="truncate font-extrabold">{m.our_team}</span>
+        {m.score ? (
+          <span className={`shrink-0 font-black tabular-nums ${m.won ? "text-brand" : m.won === false ? "text-red-700" : "text-slate-600"}`}>{m.score}</span>
+        ) : null}
+      </div>
+      <div className="truncate text-xs text-slate-600">{t("vs", { name: m.their_team })}</div>
+      {!m.score && (
+        <div className="text-xs font-semibold text-brand">
+          {longDate(m.date)}{m.start_time ? ` · ${hhmm(m.start_time)}` : ""}
+        </div>
+      )}
+    </Link>
+  );
 
   const eventCard = (e: LiveEvent) => {
     const started = e.games_live + e.games_won + e.games_lost > 0;
@@ -206,8 +248,15 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
         </div>
       )}
 
-      {events.length === 0 && games.length === 0 && teams.length === 0 && selMatches.length === 0 && (
+      {matchdays.length === 0 && others.length === 0 && games.length === 0 && selMatches.length === 0 && (
         <p className="card text-sm text-slate-600">{t("empty")}</p>
+      )}
+
+      {cur.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-xs font-bold text-red-600">● {dayTitle(t("thisMatchDay"), cur)}</h2>
+          {cur.map(curCard)}
+        </section>
       )}
 
       {liveEvents.length + liveGames.length > 0 && (
@@ -220,42 +269,22 @@ export default async function LivePage({ searchParams }: PageProps<"/live">) {
         </section>
       )}
 
-      {days.map((d) => (
-        <section key={d.key} className="flex flex-col gap-2">
-          <h2 className="text-xs font-bold text-slate-500">
-            {d.date
-              ? `${d.week ? `${/^\d+$/.test(d.week) ? t("matchDay", { n: d.week }) : d.week} · ` : ""}${longDate(d.date)}`
-              : t("noNext")}
-          </h2>
-          <div className="grid grid-cols-2 gap-2">
-            {d.teams.map((n) => (
-              <Link
-                key={`${n.club_name}-${n.team}`}
-                href={`/live/${n.next_event_id ?? n.last_event_id ?? ""}`}
-                className="card flex min-w-0 flex-col gap-1 p-3"
-              >
-                <div className="truncate font-extrabold">{n.team}</div>
-                {n.next_event_id ? (
-                  <>
-                    <div className="truncate text-xs text-slate-600">{t("vs", { name: n.next_opponent ?? "" })}</div>
-                    {n.next_time && <div className="text-xs font-semibold text-brand">{hhmm(n.next_time)}</div>}
-                  </>
-                ) : null}
-                {n.last_score && (
-                  <div className="truncate border-t border-slate-100 pt-1 text-[11px] text-slate-500">
-                    {t("previous")}{" "}
-                    <span className={`font-bold ${n.last_won ? "text-brand" : n.last_won === false ? "text-red-700" : ""}`}>{n.last_score}</span>{" "}
-                    {n.last_opponent}
-                  </div>
-                )}
-              </Link>
-            ))}
-          </div>
+      {prev.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-xs font-bold text-slate-500">{dayTitle(t("previousMatchDay"), prev)}</h2>
+          <div className="grid grid-cols-2 gap-2">{prev.map(tile)}</div>
         </section>
-      ))}
+      )}
+
+      {next.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-xs font-bold text-slate-500">{dayTitle(t("nextMatchDay"), next)}</h2>
+          <div className="grid grid-cols-2 gap-2">{next.map(tile)}</div>
+        </section>
+      )}
 
       {clubs.filter(showClub).map((club) => {
-        const rest = events.filter((e) => e.club_name === club && e.games_live === 0 && !nextIds.has(e.event_id));
+        const rest = others.filter((e) => e.club_name === club && e.games_live === 0);
         if (rest.length === 0) return null;
         return (
           <section key={club} className="flex flex-col gap-2">

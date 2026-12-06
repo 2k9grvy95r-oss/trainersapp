@@ -1840,9 +1840,14 @@ select pg_temp.expect('teams: last result of TTC Test A seen from our side',
   (select count(*) from public.live_teams() where team = 'TTC Test A' and last_score = '10-6' and last_won), 1);
 select pg_temp.expect('teams: TTC Test A has a next match',
   (select count(*) from public.live_teams() where team = 'TTC Test A' and next_event_id = '4e000000-0000-0000-0000-000000000002'), 1);
+select pg_temp.expect('match days: today''s match is on the current match day',
+  (select count(*) from public.live_matchdays() where slot = 'current' and event_id = '4e000000-0000-0000-0000-000000000012'), 1);
+select pg_temp.expect('match days: every row has a slot and our team',
+  (select count(*) from public.live_matchdays() where slot is null or our_team is null), 0);
 reset role;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
 select pg_temp.expect('other club sees no teams of TTC Test', (select count(*) from public.live_teams() where club_name = 'TTC Test'), 0);
+select pg_temp.expect('other club sees no match days of TTC Test', (select count(*) from public.live_matchdays() where club_name = 'TTC Test'), 0);
 select pg_temp.expect('other club sees no next matches of TTC Test', (select count(*) from public.live_next_matches() where club_name = 'TTC Test'), 0);
 select pg_temp.expect('other club sees no games', (select count(*) from (select public.live_event_info('4e000000-0000-0000-0000-000000000011') i) x where i is not null), 0);
 reset role;
