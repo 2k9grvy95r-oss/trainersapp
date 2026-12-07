@@ -1,0 +1,103 @@
+import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { requireUser } from "@/lib/supabase/server";
+import { Flash } from "@/components/flash";
+import { TabBack } from "@/components/tiles";
+import { saveSignupSettings, setApplicationStatus } from "../../actions";
+
+type Application = {
+  id: string; first_name: string; last_name: string; birth_year: number | null; email: string; phone: string | null;
+  wish: string | null; status: string; staff_note: string | null; created_at: string;
+};
+const STATUSES = ["new", "waitlist", "invited", "accepted", "rejected"] as const;
+
+// Aanmeldingen (as in Ledenbeheer): the public sign-up link for the club's website and the
+// list of people who want to join, with a waiting list in order of arrival.
+export default async function ApplicationsPage({ params, searchParams }: PageProps<"/club/[club]/applications">) {
+  const { club } = await params;
+  const sp = await searchParams;
+  const path = `/club/${club}/applications`;
+  const t = await getTranslations("members");
+  const format = await getFormatter();
+  const { supabase } = await requireUser();
+
+  const [{ data: clubRow }, { data: admin }, { data: signup }, { data: appsData }] = await Promise.all([
+    supabase.from("club").select("id, name").eq("id", club).maybeSingle(),
+    supabase.rpc("club_admin", { p_club: club }),
+    supabase.from("club_signup").select("token, open, intro").eq("club_id", club).maybeSingle(),
+    supabase
+      .from("member_application")
+      .select("id, first_name, last_name, birth_year, email, phone, wish, status, staff_note, created_at")
+      .eq("club_id", club)
+      .order("created_at"),
+  ]);
+  if (!clubRow || !admin) notFound();
+  const apps = (appsData ?? []) as Application[];
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+  const back = <input type="hidden" name="back" value={path} />;
+  let waitPos = 0;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <h1 className="page-title">{t("applications")}</h1>
+        <p className="page-sub">{clubRow.name}</p>
+      </div>
+      <TabBack href="/club" label={t("club")} tab={null} />
+      <Flash msg={sp.msg} />
+
+      <form action={saveSignupSettings} className="card flex flex-col gap-2 text-sm">
+        <input type="hidden" name="club_id" value={club} />
+        {back}
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="open" defaultChecked={signup?.open ?? false} />
+          {t("signupOpen")}
+        </label>
+        <textarea name="intro" rows={3} maxLength={2000} className="input" defaultValue={signup?.intro ?? ""} placeholder={t("signupIntro")} aria-label={t("signupIntro")} />
+        {signup?.token && (
+          <p className="break-all text-xs text-slate-600">
+            {t("signupLink")} <span className="font-mono">{origin}/signup/{signup.token}</span>
+          </p>
+        )}
+        <button className="btn-primary self-start">{t("save")}</button>
+      </form>
+
+      {STATUSES.map((s) => {
+        const rows = apps.filter((a) => a.status === s);
+        if (!rows.length) return null;
+        return (
+          <section key={s} className="flex flex-col gap-2">
+            <h2 className="section-title">{t(`status_${s}`)} ({rows.length})</h2>
+            {rows.map((a) => (
+              <form key={a.id} action={setApplicationStatus} className="card flex flex-col gap-1 text-sm">
+                <input type="hidden" name="id" value={a.id} />
+                {back}
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-semibold">
+                    {s === "waitlist" ? `${++waitPos}. ` : ""}{a.first_name} {a.last_name}{a.birth_year ? ` (${a.birth_year})` : ""}
+                  </span>
+                  <span className="text-xs text-slate-500">{format.dateTime(new Date(a.created_at), { day: "numeric", month: "short", year: "numeric" })}</span>
+                </div>
+                <div className="text-xs text-slate-600">
+                  <a href={`mailto:${a.email}`} className="text-brand">{a.email}</a>{a.phone ? ` · ${a.phone}` : ""}
+                </div>
+                {a.wish && <p className="whitespace-pre-line text-xs text-slate-600">{a.wish}</p>}
+                <input name="staff_note" className="input" defaultValue={a.staff_note ?? ""} placeholder={t("staffNote")} aria-label={t("staffNote")} />
+                <div className="flex flex-wrap gap-1">
+                  {STATUSES.filter((x) => x !== s).map((x) => (
+                    <button key={x} name="status" value={x} className="chip">{t(`to_${x}`)}</button>
+                  ))}
+                  <button name="status" value="delete" className="chip text-red-700">{t("delete")}</button>
+                </div>
+              </form>
+            ))}
+          </section>
+        );
+      })}
+      {apps.length === 0 && <p className="card text-sm text-slate-600">{t("noApplications")}</p>}
+      <p className="text-xs text-slate-500">{t("applicationsHelp")}</p>
+    </div>
+  );
+}

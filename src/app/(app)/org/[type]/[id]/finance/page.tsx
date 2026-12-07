@@ -12,6 +12,7 @@ import {
   addEntry,
   addFeePlan,
   addFees,
+  addFeesByTag,
   decideClaim,
   defaultCategories,
   deleteCategory,
@@ -48,6 +49,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
   const path = `/org/${type}/${id}/finance`;
   const tab = await pickTab(sp, path, TABS);
   const t = await getTranslations("finance");
+  const tm = await getTranslations("members");
   const tc = await getTranslations("clubHub");
   const format = await getFormatter();
   const locale = await getLocale();
@@ -118,6 +120,9 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
     board && type === "club" && tab === "fees"
       ? await supabase.from("player").select("id, first_name, last_name, birth_date").eq("club_id", id).eq("active", true).is("deleted_at", null).order("last_name")
       : { data: null };
+  // Tags (Leden > Tags) to charge a fee to a whole group at once.
+  const { data: feeTags } =
+    board && type === "club" && tab === "fees" ? await supabase.from("club_tag").select("id, name").eq("club_id", id).order("name") : { data: null };
 
   return (
     <div className="flex flex-col gap-4">
@@ -413,6 +418,16 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                       </div>
                       <button className="btn-primary self-start">{t("add")}</button>
                     </form>
+                    {(feeTags ?? []).length > 0 && (
+                      <form action={addFeesByTag} className="mt-2 flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="plan_id" value={plan.id} />
+                        {back("fees")}
+                        <select name="tag_id" className="input flex-1 py-1" aria-label={tm("byTag")}>
+                          {(feeTags ?? []).map((tag) => <option key={tag.id} value={tag.id}>{tm("byTagOption", { tag: tag.name })}</option>)}
+                        </select>
+                        <button className="btn-secondary">{t("add")}</button>
+                      </form>
+                    )}
                   </details>
                 )}
               </section>

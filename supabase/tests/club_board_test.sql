@@ -244,4 +244,64 @@ select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
 select pg_temp.expect('interclubleider sees wishes', (select count(*)::text from public.interclub_preference), '1');
 reset role;
 
+-- ===== Package 2 "Leden": playtimes, sign-up, tags, mailings ===================================
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.club_playtime (id, club_id, name, weekday, start_time, end_time, capacity)
+values ('c5000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Vrij spelen',
+        extract(isodow from current_date + 1)::smallint, '19:00', '21:00', 1);
+insert into public.club_signup (club_id, token, open) values ('10000000-0000-0000-0000-000000000001', 'aaaaaaaaaaaaaaaaaaaaaaaa', true);
+insert into public.club_tag (id, club_id, name) values ('c6000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Jeugd');
+insert into public.player_tag (tag_id, player_id) values ('c6000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  insert into public.club_tag (club_id, name) values ('10000000-0000-0000-0000-000000000001', 'x');
+  raise exception 'FAILED: trainer made a tag';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot make tags';
+end $$;
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
+select public.playtime_sign_up('c5000000-0000-0000-0000-000000000001', current_date + 1, '20000000-0000-0000-0000-000000000099', true);
+select pg_temp.expect('member signed up', (select count(*)::text from public.playtime_attendance where signed_up), '1');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+do $$ begin
+  perform public.playtime_sign_up('c5000000-0000-0000-0000-000000000001', current_date + 1, '20000000-0000-0000-0000-000000000001', true);
+  raise exception 'FAILED: over capacity';
+exception when exclusion_violation then raise notice 'ok: playtime full';
+end $$;
+reset role;
+
+-- Anyone with the link can apply; the club manager is notified.
+select pg_temp.act_as(null);
+select public.submit_member_application('aaaaaaaaaaaaaaaaaaaaaaaa', 'Nieuw', 'Lid', 2012, 'Nieuw@Voorbeeld.be', null, 'jeugdtraining');
+do $$ begin
+  perform public.submit_member_application('bbbbbbbbbbbbbbbbbbbbbbbb', 'X', 'Y', null, 'x@y.be', null, null);
+  raise exception 'FAILED: unknown link accepted';
+exception when no_data_found then raise notice 'ok: unknown sign-up link refused';
+end $$;
+reset role;
+select pg_temp.expect('manager notified of application',
+  (select count(*)::text from public.notification where kind = 'member_application' and user_id = '00000000-0000-0000-0000-000000000001'), '1');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer cannot read applications', (select count(*)::text from public.member_application), '0');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('manager reads application', (select email from public.member_application), 'nieuw@voorbeeld.be');
+insert into public.club_mailing (id, club_id, subject, body, tag_ids, with_parents)
+values ('c7000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Jeugdkamp', 'Inschrijven kan nu.',
+        array['c6000000-0000-0000-0000-000000000001']::uuid[], true);
+select pg_temp.expect('mailing to tag Jeugd with parents', public.send_club_mailing('c7000000-0000-0000-0000-000000000001')::text,
+  (select count(distinct u)::text from (select user_id u from public.player where id = '20000000-0000-0000-0000-000000000001' and user_id is not null
+                                        union select parent_id from public.parent_child where player_id = '20000000-0000-0000-0000-000000000001') x));
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent reads the mailing', (select subject from public.club_mailing), 'Jeugdkamp');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
+select pg_temp.expect('player without tag does not get it', (select count(*)::text from public.club_mailing), '0');
+reset role;
+
 \echo 'Club board tests passed.'
