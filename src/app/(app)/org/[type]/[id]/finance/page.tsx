@@ -50,6 +50,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
   const tab = await pickTab(sp, path, TABS);
   const t = await getTranslations("finance");
   const tm = await getTranslations("members");
+  const tg = await getTranslations("money");
   const tc = await getTranslations("clubHub");
   const format = await getFormatter();
   const locale = await getLocale();
@@ -154,6 +155,9 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
               type === "club" && { href: `${path}?tab=fees`, title: t("fees"), sub: t("feesSub"), icon: "tag", tone: "amber" },
               { href: `${path}?tab=claims`, title: t("claims"), sub: openClaims ? t("openClaims", { count: openClaims }) : t("claimsSub"), icon: "copy", tone: openClaims ? "rose" : "slate", badge: openClaims },
               type === "club" && { href: `${path}?tab=settlement`, title: t("settlement"), sub: t("settlementSub"), icon: "trophy", tone: "slate" },
+              money && { href: `/org/${type}/${id}/bank`, title: tg("bank"), sub: tg("bankSub"), icon: "sync", tone: "teal" },
+              { href: `/org/${type}/${id}/sponsors`, title: tg("sponsors"), sub: tg("sponsorsSub"), icon: "star", tone: "amber" },
+              { href: `/org/${type}/${id}/material`, title: tg("material"), sub: tg("materialSub"), icon: "list", tone: "slate" },
             ]}
           />
         </>

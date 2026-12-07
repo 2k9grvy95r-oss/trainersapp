@@ -304,4 +304,38 @@ select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
 select pg_temp.expect('player without tag does not get it', (select count(*)::text from public.club_mailing), '0');
 reset role;
 
+-- ===== Package 3 "Geld": bank lines, sponsors, equipment =======================================
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+select pg_temp.expect('bank import matches the structured message',
+  public.import_bank_lines('club', '10000000-0000-0000-0000-000000000001', jsonb_build_array(
+    jsonb_build_object('date', current_date, 'amount_cents', 9000, 'counterparty', 'Ouder',
+                       'message', (select reference from public.member_fee where paid_at is null order by reference limit 1)),
+    jsonb_build_object('date', current_date, 'amount_cents', -4500, 'counterparty', 'Sporthal', 'message', 'huur december')))::text,
+  '{"new": 2, "matched": 1}');
+select pg_temp.expect('same lines skipped next time',
+  (public.import_bank_lines('club', '10000000-0000-0000-0000-000000000001', jsonb_build_array(
+    jsonb_build_object('date', current_date, 'amount_cents', -4500, 'counterparty', 'Sporthal', 'message', 'huur december'))) ->> 'new'), '0');
+select public.book_bank_line(id, null, null, false) from public.bank_line where status = 'open';
+select pg_temp.expect('open line booked as expense', (select kind || ':' || amount_cents from public.fin_entry where description like 'Sporthal%'), 'expense:4500');
+insert into public.sponsor (id, org_type, org_id, name) values ('c8000000-0000-0000-0000-000000000001', 'club', '10000000-0000-0000-0000-000000000001', 'Bakkerij');
+insert into public.sponsor_deal (sponsor_id, season, amount_cents, status) values ('c8000000-0000-0000-0000-000000000001', '2026-2027', 25000, 'agreed');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer sees no bank lines', (select count(*)::text from public.bank_line), '0');
+select pg_temp.expect('trainer sees no sponsors', (select count(*)::text from public.sponsor), '0');
+do $$ begin
+  insert into public.material (org_type, org_id, name) values ('club', '10000000-0000-0000-0000-000000000001', 'Tafel');
+  raise exception 'FAILED: trainer added material';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot keep the equipment list';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select public.assign_club_function('10000000-0000-0000-0000-000000000001', 'trainer@test', 'materials');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+insert into public.material (org_type, org_id, name, quantity) values ('club', '10000000-0000-0000-0000-000000000001', 'Tafel', 8);
+select pg_temp.expect('materials function keeps the list', (select quantity::text from public.material), '8');
+reset role;
+
 \echo 'Club board tests passed.'
