@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { normalizeSupabaseUrl } from "@/lib/env";
 import { JOIN_COOKIE } from "@/lib/join";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/consent", "/cal/", "/api/error", "/api/notify", "/v/", "/order/", "/signup/"];
+const PUBLIC_PATHS = ["/login", "/auth", "/consent", "/cal/", "/api/error", "/api/notify", "/v/", "/order/", "/signup/", "/teams/"];
 
 // Refreshes the Supabase session cookie on every request and sends
 // visitors without a session to the login page.

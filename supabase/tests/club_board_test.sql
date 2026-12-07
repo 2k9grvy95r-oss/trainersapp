@@ -437,4 +437,39 @@ exception when insufficient_privilege then raise notice 'ok: parent cannot order
 end $$;
 reset role;
 
+
+-- ===== Package 4b: recurring activities, birthdays, public team page ==========================
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.club_activity (club_id, title, starts_on, every_weeks, start_time, skip_dates, public)
+values ('10000000-0000-0000-0000-000000000001', 'Clubavond', current_date, 2, '20:00', array[current_date + 14], true);
+insert into public.club_activity (club_id, title, starts_on) values ('10000000-0000-0000-0000-000000000001', 'Etentje', current_date + 3);
+select pg_temp.expect('every 2 weeks minus a skipped day',
+  (select string_agg((day - current_date)::text, ',' order by day) from public.club_activity_dates('10000000-0000-0000-0000-000000000001', current_date, current_date + 42) where title = 'Clubavond'),
+  '0,28,42');
+select pg_temp.expect('one-off activity once',
+  (select count(*)::text from public.club_activity_dates('10000000-0000-0000-0000-000000000001', current_date, current_date + 42) where title = 'Etentje'), '1');
+update public.player set birth_date = (current_date + 3) - interval '12 years' where id = '20000000-0000-0000-0000-000000000001';
+reset role;
+update public.player set birth_date = (current_date + 3) - interval '12 years' where id = '20000000-0000-0000-0000-000000000001';
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('birthday in 3 days, turns 12',
+  (select age::text from public.club_birthdays('10000000-0000-0000-0000-000000000001', 7) where player_id = '20000000-0000-0000-0000-000000000001'), '12');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
+select pg_temp.expect('player sees no birthdays', (select count(*)::text from public.club_birthdays('10000000-0000-0000-0000-000000000001', 7)), '0');
+select pg_temp.expect('member sees the club evening',
+  (select count(*)::text from public.club_activity_dates('10000000-0000-0000-0000-000000000001', current_date, current_date + 42) where title = 'Clubavond'), '3');
+reset role;
+select pg_temp.act_as(null);
+select pg_temp.expect('public page off by default', (public.public_club_page('10000000-0000-0000-0000-000000000001'))::text, null);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.club_public (club_id, enabled) values ('10000000-0000-0000-0000-000000000001', true);
+reset role;
+select pg_temp.act_as(null);
+select pg_temp.expect('public page lists the public activity',
+  (select string_agg(x ->> 'title', ',') from jsonb_array_elements(public.public_club_page('10000000-0000-0000-0000-000000000001') -> 'activities') x), 'Clubavond,Clubavond');
+select pg_temp.expect('public page has no player names', (public.public_club_page('10000000-0000-0000-0000-000000000001')::text like '%first_name%')::text, 'false');
+reset role;
+
 \echo 'Club board tests passed.'
