@@ -10,6 +10,7 @@ export default async function ClubHubPage({ searchParams }: PageProps<"/club">) 
   const sp = await searchParams;
   const t = await getTranslations("clubHub");
   const tf = await getTranslations("clubFunctions");
+  const tm = await getTranslations("members");
   const { supabase } = await requireUser();
 
   const [{ data: orgsData }, { data: lineups }, { data: fees }, { data: shifts }] = await Promise.all([
@@ -74,6 +75,10 @@ export default async function ClubHubPage({ searchParams }: PageProps<"/club">) 
                 tone: "teal",
               },
               o.board && { href: `/org/${o.org_type}/${o.org_id}/board`, title: t("board"), sub: t("boardSub"), icon: "groups", tone: "violet" },
+              o.org_type === "club" && { href: `/club/${o.org_id}/playtimes`, title: tm("playtimes"), sub: tm("playtimesSub"), icon: "play", tone: "blue" },
+              o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/applications`, title: tm("applications"), sub: tm("applicationsSub"), icon: "plus", tone: "slate" },
+              o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/tags`, title: tm("tags"), sub: tm("tagsSub"), icon: "tag", tone: "slate" },
+              o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/mailings`, title: tm("mailings"), sub: tm("mailingsSub"), icon: "mail", tone: "slate" },
             ]}
           />
         </section>

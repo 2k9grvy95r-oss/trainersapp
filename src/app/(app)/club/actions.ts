@@ -667,3 +667,171 @@ export async function savePreference(fd: FormData) {
   });
   done(back, errMsg(error) ?? "saved");
 }
+
+// --- Members package: playtimes, sign-up and waiting list, tags, mail campaigns -----------
+
+function time(fd: FormData, name: string) {
+  const v = str(fd, name);
+  return /^\d{2}:\d{2}$/.test(v) ? v : null;
+}
+
+export async function savePlaytime(fd: FormData) {
+  const { supabase } = await client();
+  const club = uuid(fd, "club_id");
+  const back = backTo(fd, `/club/${club}/playtimes`);
+  const weekday = Number(str(fd, "weekday"));
+  const start = time(fd, "start_time");
+  const end = time(fd, "end_time");
+  if (!str(fd, "name") || !start || !end || !(weekday >= 1 && weekday <= 7)) done(back, "missing");
+  const row = {
+    club_id: club,
+    name: str(fd, "name"),
+    weekday,
+    start_time: start,
+    end_time: end,
+    location: str(fd, "location") || null,
+    capacity: Number(str(fd, "capacity")) || null,
+    responsible_id: uuid(fd, "responsible_id"),
+    active: fd.get("active") !== "off",
+  };
+  const id = uuid(fd, "id");
+  const { error } = id ? await supabase.from("club_playtime").update(row).eq("id", id) : await supabase.from("club_playtime").insert(row);
+  done(back, errMsg(error) ?? "saved");
+}
+
+export async function deletePlaytime(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const { error } = await supabase.from("club_playtime").delete().eq("id", uuid(fd, "id"));
+  done(back, errMsg(error) ?? "saved");
+}
+
+export async function playtimeSignUp(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const { error } = await supabase.rpc("playtime_sign_up", {
+    p_playtime: uuid(fd, "playtime_id"),
+    p_date: str(fd, "date"),
+    p_player: uuid(fd, "player_id"),
+    p_on: str(fd, "on") === "1",
+  });
+  done(back, error?.code === "23P01" ? "volunteerFull" : (errMsg(error) ?? "saved"));
+}
+
+export async function playtimePresent(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const players = fd.getAll("present").map(String).filter((p) => /^[0-9a-f-]{36}$/.test(p));
+  const { error } = await supabase.rpc("playtime_mark_present", { p_playtime: uuid(fd, "playtime_id"), p_date: str(fd, "date"), p_players: players });
+  done(back, errMsg(error) ?? "saved");
+}
+
+export async function saveSignupSettings(fd: FormData) {
+  const { supabase } = await client();
+  const club = uuid(fd, "club_id");
+  const back = backTo(fd, `/club/${club}/applications`);
+  const { error } = await supabase
+    .from("club_signup")
+    .upsert({ club_id: club, open: fd.get("open") === "on", intro: str(fd, "intro") || null }, { onConflict: "club_id" });
+  done(back, errMsg(error) ?? "saved");
+}
+
+export async function setApplicationStatus(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const status = str(fd, "status");
+  if (status === "delete") {
+    const { error } = await supabase.from("member_application").delete().eq("id", uuid(fd, "id"));
+    done(back, errMsg(error) ?? "saved");
+  }
+  if (!["new", "waitlist", "invited", "accepted", "rejected"].includes(status)) done(back, "missing");
+  const { error } = await supabase
+    .from("member_application")
+    .update({ status, staff_note: str(fd, "staff_note") || null, updated_at: new Date().toISOString() })
+    .eq("id", uuid(fd, "id"));
+  done(back, errMsg(error) ?? "saved");
+}
+
+export async function saveTag(fd: FormData) {
+  const { supabase } = await client();
+  const club = uuid(fd, "club_id");
+  const back = backTo(fd, `/club/${club}/tags`);
+  const name = str(fd, "name");
+  if (!name) done(back, "missing");
+  const { error } = await supabase.from("club_tag").insert({ club_id: club, name });
+  done(back, errMsg(error) ?? "saved");
+}
+
+export async function deleteTag(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const { error } = await supabase.from("club_tag").delete().eq("id", uuid(fd, "id"));
+  done(back, errMsg(error) ?? "saved");
+}
+
+// Replace the players of one tag with the ticked ones.
+export async function setTagPlayers(fd: FormData) {
+  const { supabase } = await client();
+  const tag = uuid(fd, "tag_id");
+  const back = backTo(fd, "/club");
+  const players = fd.getAll("player").map(String).filter((p) => /^[0-9a-f-]{36}$/.test(p));
+  const { error: delError } = await supabase.from("player_tag").delete().eq("tag_id", tag);
+  if (delError) done(back, errMsg(delError) ?? "error");
+  if (players.length) {
+    const { error } = await supabase.from("player_tag").insert(players.map((p) => ({ tag_id: tag, player_id: p })));
+    if (error) done(back, errMsg(error) ?? "error");
+  }
+  done(back, "saved");
+}
+
+export async function saveMailing(fd: FormData) {
+  const { supabase } = await client();
+  const club = uuid(fd, "club_id");
+  const back = backTo(fd, `/club/${club}/mailings`);
+  const subject = str(fd, "subject");
+  const body = str(fd, "body");
+  if (!subject || !body) done(back, "missing");
+  const { data, error } = await supabase
+    .from("club_mailing")
+    .insert({
+      club_id: club,
+      subject,
+      body,
+      tag_ids: fd.getAll("tag").map(String).filter((p) => /^[0-9a-f-]{36}$/.test(p)),
+      with_parents: fd.get("with_parents") === "on",
+    })
+    .select("id")
+    .single();
+  if (error || !data) done(back, errMsg(error) ?? "error");
+  if (str(fd, "send") === "1") {
+    const { error: sendError } = await supabase.rpc("send_club_mailing", { p_mailing: data.id });
+    done(back, errMsg(sendError) ?? "mailingSent");
+  }
+  done(back, "saved");
+}
+
+export async function sendMailing(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const { error } = await supabase.rpc("send_club_mailing", { p_mailing: uuid(fd, "id") });
+  done(back, errMsg(error) ?? "mailingSent");
+}
+
+export async function deleteMailing(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const { error } = await supabase.from("club_mailing").delete().eq("id", uuid(fd, "id"));
+  done(back, errMsg(error) ?? "saved");
+}
+
+// Charge a fee plan to every active player with a tag.
+export async function addFeesByTag(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const { data: links, error: tagError } = await supabase.from("player_tag").select("player_id").eq("tag_id", uuid(fd, "tag_id"));
+  if (tagError) done(back, errMsg(tagError) ?? "error");
+  const players = (links ?? []).map((l) => l.player_id as string);
+  if (!players.length) done(back, "missing");
+  const { error } = await supabase.rpc("add_member_fees", { p_plan: str(fd, "plan_id"), p_players: players });
+  done(back, errMsg(error) ?? "saved");
+}
