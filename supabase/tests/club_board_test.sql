@@ -198,4 +198,50 @@ select pg_temp.expect('regulations for everybody', (select count(*)::text from p
 select pg_temp.expect('wing meeting hidden', (select count(*)::text from public.board_meeting), '0');
 reset role;
 
+-- ===== Package 1 "Competitie": drives, digest, wishes =========================================
+select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
+select public.add_interclub_drive('c0000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000099', null, 42, null);
+select pg_temp.expect('player registers own drive with own name',
+  (select driver_name || ':' || km from public.interclub_drive), (select first_name || ' ' || last_name || ':42.0' from public.player where id = '20000000-0000-0000-0000-000000000099'));
+do $$ begin
+  perform public.add_interclub_drive('c0000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000001', null, 10, null);
+  raise exception 'FAILED: drive for another player';
+exception when insufficient_privilege then raise notice 'ok: no drive for another player';
+end $$;
+do $$ begin
+  perform public.decide_interclub_drive((select id from public.interclub_drive limit 1), 'confirm');
+  raise exception 'FAILED: player confirmed own drive';
+exception when insufficient_privilege then raise notice 'ok: player cannot confirm';
+end $$;
+select pg_temp.expect('member reads the digest',
+  (select m -> 'players' -> 0 ->> 'won' || '/' || (m -> 'players' -> 0 ->> 'played')
+   from jsonb_array_elements(public.interclub_digest('10000000-0000-0000-0000-000000000001', current_date - 7, current_date)) m
+   where m ->> 'id' = 'c0000000-0000-0000-0000-000000000009'), '1/2');
+do $$ begin
+  perform public.save_interclub_preference('20000000-0000-0000-0000-000000000099', 'yes', null, 2, false, null);
+  raise exception 'FAILED: wishes while closed';
+exception when invalid_parameter_value then raise notice 'ok: wishes closed by default';
+end $$;
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000005');
+select pg_temp.expect('other club: no digest', (public.interclub_digest('10000000-0000-0000-0000-000000000001', current_date - 7, current_date) is null)::text, 'true');
+select pg_temp.expect('other club: no drives', (select count(*)::text from public.interclub_drive), '0');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select public.decide_interclub_drive((select id from public.interclub_drive limit 1), 'confirm');
+select pg_temp.expect('interclubleider confirms', (select (confirmed_at is not null)::text from public.interclub_drive), 'true');
+insert into public.interclub_setting (club_id, prefs_open, prefs_season) values ('10000000-0000-0000-0000-000000000001', true, '2027-2028');
+select pg_temp.expect('digest sent to members', (public.send_interclub_digest('10000000-0000-0000-0000-000000000001', current_date - 7, current_date) > 0)::text, 'true');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
+select public.save_interclub_preference('20000000-0000-0000-0000-000000000099', 'maybe', 'B', 2, true, 'liefst zaterdag');
+select pg_temp.expect('wish saved', (select wants || ':' || season from public.interclub_preference), 'maybe:2027-2028');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('interclubleider sees wishes', (select count(*)::text from public.interclub_preference), '1');
+reset role;
+
 \echo 'Club board tests passed.'

@@ -595,3 +595,75 @@ export async function removeOrgFunction(fd: FormData) {
   const { error } = await supabase.from("org_function").delete().eq("id", str(fd, "id"));
   done(back, errMsg(error) ?? "removed");
 }
+
+// --- Competition package: drives, weekly digest, wishes for next season --------------------
+
+function uuid(fd: FormData, name: string) {
+  const v = str(fd, name);
+  return /^[0-9a-f-]{36}$/.test(v) ? v : null;
+}
+
+export async function addDrive(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club/lineups");
+  const km = Number(str(fd, "km").replace(",", "."));
+  if (!uuid(fd, "event_id") || !Number.isFinite(km) || km < 0) done(back, "missing");
+  const { error } = await supabase.rpc("add_interclub_drive", {
+    p_event: uuid(fd, "event_id"),
+    p_player: uuid(fd, "player_id"),
+    p_driver: str(fd, "driver") || null,
+    p_km: km,
+    p_note: str(fd, "note") || null,
+  });
+  done(back, errMsg(error) ?? "saved");
+}
+
+export async function decideDrive(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const decision = str(fd, "decision");
+  if (!["confirm", "reject", "reopen", "delete"].includes(decision)) done(back, "missing");
+  const { error } = await supabase.rpc("decide_interclub_drive", { p_drive: uuid(fd, "id"), p_decision: decision });
+  done(back, errMsg(error) ?? "saved");
+}
+
+export async function sendDigest(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const { error } = await supabase.rpc("send_interclub_digest", {
+    p_club: uuid(fd, "club_id"),
+    p_from: str(fd, "from"),
+    p_to: str(fd, "to"),
+  });
+  done(back, errMsg(error) ?? "digestSent");
+}
+
+export async function saveInterclubSetting(fd: FormData) {
+  const { supabase } = await client();
+  const club = uuid(fd, "club_id");
+  const back = backTo(fd, "/club");
+  const rate = Math.round(Number(str(fd, "km_rate").replace(",", ".")) * 100);
+  const { error } = await supabase.from("interclub_setting").upsert({
+    club_id: club,
+    km_rate_cents: Number.isFinite(rate) ? Math.max(0, Math.min(500, rate)) : 25,
+    prefs_open: fd.get("prefs_open") === "on",
+    prefs_season: str(fd, "prefs_season") || null,
+  });
+  done(back, errMsg(error) ?? "saved");
+}
+
+export async function savePreference(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club/lineups");
+  const wants = str(fd, "wants");
+  const perMonth = str(fd, "per_month");
+  const { error } = await supabase.rpc("save_interclub_preference", {
+    p_player: uuid(fd, "player_id"),
+    p_wants: ["yes", "maybe", "no"].includes(wants) ? wants : "yes",
+    p_team: str(fd, "team_wish") || null,
+    p_per_month: perMonth ? Math.max(0, Math.min(8, Number(perMonth) || 0)) : null,
+    p_veterans: fd.get("veterans") === "on",
+    p_note: str(fd, "note") || null,
+  });
+  done(back, errMsg(error) ?? "saved");
+}

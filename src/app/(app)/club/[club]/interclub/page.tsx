@@ -47,6 +47,7 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
   const path = `/club/${club}/interclub`;
   const tab = await pickTab(sp, path, TABS);
   const t = await getTranslations("interclub");
+  const tc = await getTranslations("competition");
   const format = await getFormatter();
   const { supabase } = await requireUser();
   const today = todayBrussels();
@@ -97,7 +98,10 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
         ) : (
           <p className="card text-sm text-slate-600">{t("noPublished")}</p>
         )}
-        <Link href="/club/lineups" className="btn-secondary self-start">{t("myLineups")}</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/club/lineups" className="btn-secondary">{t("myLineups")}</Link>
+          <Link href={`/club/${club}/digest`} className="btn-secondary">{tc("digestTitle")}</Link>
+        </div>
       </div>
     );
   }
@@ -210,6 +214,9 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
           items={[
             { href: `${path}?tab=week`, title: t("week"), sub: t("weekSub"), icon: "trophy", tone: "amber" },
             { href: `${path}?tab=teams`, title: t("teams"), sub: t("teamCount", { count: teams.length }), icon: "groups", tone: "blue" },
+            { href: `/club/${club}/drives`, title: tc("drivesTitle"), sub: tc("drivesSub"), icon: "map", tone: "teal" },
+            { href: `/club/${club}/digest`, title: tc("digestTitle"), sub: tc("digestSub"), icon: "mail", tone: "violet" },
+            { href: `/club/${club}/prefs`, title: tc("prefsTitle"), sub: tc("prefsSub"), icon: "list", tone: "rose" },
             { href: "/club/lineups", title: t("myLineups"), icon: "user", tone: "slate" },
           ]}
         />
