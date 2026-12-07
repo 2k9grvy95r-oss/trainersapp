@@ -2443,7 +2443,22 @@
     "weekdaysNote": "Reden (mag leeg)",
     "absenceHint": "Afwezig voor een periode (vakantie, blessure)? Meld het bij je spelersprofiel onder Afwezigheden.",
     "showAll": "Ook spelers tonen die niet kunnen",
-    "onlyEligible": "Enkel wie kan spelen"
+    "onlyEligible": "Enkel wie kan spelen",
+    "weekOverview": "Weekoverzicht",
+    "progressLineup": "Opstelling: {done} van {total} ploegen volledig",
+    "progressConfirm": "Bevestiging: {done} van {total} spelers{no, plural, =0 {} other {, # kunnen niet}}",
+    "publishWeek": "{count, plural, one {Volledige opstelling publiceren} other {# volledige opstellingen publiceren}}",
+    "statusOk": "Correct",
+    "statusWarn": "Waarschuwing",
+    "weekNr": "Week {week}",
+    "noLineupYet": "Nog geen opstelling.",
+    "reserves": "Kunnen nog spelen",
+    "reservesHelp": "Meldden \"Ik kan deelnemen\" en staan deze week nog nergens:",
+    "editLineup": "Opstelling aanpassen",
+    "makeLineup": "Opstellen",
+    "canPlay": "kan deelnemen",
+    "playedShort": "{team}/{total} gespeeld",
+    "playedLegend": "x/y gespeeld = wedstrijden dit seizoen in deze ploeg / in totaal (uit TabT)."
   },
   "finance": {
     "myFeesHelp": "Betaal met een overschrijving met de gestructureerde mededeling; de penningmeester duidt aan wanneer het betaald is.",

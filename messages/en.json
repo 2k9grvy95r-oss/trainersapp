@@ -2443,7 +2443,22 @@
     "weekdaysNote": "Reason (optional)",
     "absenceHint": "Away for a period (holiday, injury)? Report it on your player profile under Absences.",
     "showAll": "Also show players who can't play",
-    "onlyEligible": "Only players who can play"
+    "onlyEligible": "Only players who can play",
+    "weekOverview": "Week overview",
+    "progressLineup": "Lineup: {done} of {total} teams complete",
+    "progressConfirm": "Confirmed: {done} of {total} players{no, plural, =0 {} other {, # cannot}}",
+    "publishWeek": "{count, plural, one {Publish the complete lineup} other {Publish # complete lineups}}",
+    "statusOk": "Correct",
+    "statusWarn": "Warning",
+    "weekNr": "Week {week}",
+    "noLineupYet": "No lineup yet.",
+    "reserves": "Still available",
+    "reservesHelp": "Said \"I can play\" and are not lined up anywhere this week:",
+    "editLineup": "Edit lineup",
+    "makeLineup": "Make lineup",
+    "canPlay": "can play",
+    "playedShort": "{team}/{total} played",
+    "playedLegend": "x/y played = matches this season in this team / in total (from TabT)."
   },
   "finance": {
     "myFeesHelp": "Pay by bank transfer with the structured reference; the treasurer marks it as paid.",
