@@ -2443,7 +2443,22 @@
     "weekdaysNote": "Raison (facultatif)",
     "absenceHint": "Absent pour une période (vacances, blessure) ? Signalez-le dans votre profil sous Absences.",
     "showAll": "Afficher aussi les joueurs indisponibles",
-    "onlyEligible": "Seulement les joueurs disponibles"
+    "onlyEligible": "Seulement les joueurs disponibles",
+    "weekOverview": "Aperçu de la semaine",
+    "progressLineup": "Composition : {done} sur {total} équipes complètes",
+    "progressConfirm": "Confirmation : {done} sur {total} joueurs{no, plural, =0 {} other {, # ne peuvent pas}}",
+    "publishWeek": "{count, plural, one {Publier la composition complète} other {Publier # compositions complètes}}",
+    "statusOk": "Correct",
+    "statusWarn": "Avertissement",
+    "weekNr": "Semaine {week}",
+    "noLineupYet": "Pas encore de composition.",
+    "reserves": "Encore disponibles",
+    "reservesHelp": "Ont indiqué « Je peux participer » et ne jouent nulle part cette semaine :",
+    "editLineup": "Modifier la composition",
+    "makeLineup": "Composer",
+    "canPlay": "peut participer",
+    "playedShort": "{team}/{total} joués",
+    "playedLegend": "x/y joués = matchs cette saison dans cette équipe / au total (de TabT)."
   },
   "finance": {
     "myFeesHelp": "Payez par virement avec la communication structurée ; le trésorier indique quand c'est payé.",

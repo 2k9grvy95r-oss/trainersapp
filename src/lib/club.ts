@@ -46,6 +46,8 @@ export type BoardPlayer = {
   weekdays: number[];
   absences: { from: string; to: string }[];
   availability: Record<string, "yes" | "maybe" | "no">;
+  // Official interclub matches already played this season, per team name ("" = unknown team).
+  played?: Record<string, number>;
 };
 export type InterclubBoard = { matches: BoardMatch[]; players: BoardPlayer[] };
 
@@ -118,4 +120,38 @@ export function byRanking<T extends { ranking: string | null; name: string }>(a:
 // not on a weekday they never play, not marked unavailable.
 export function canLineUp(p: BoardPlayer, m: BoardMatch) {
   return p.affiliated !== false && !playerProblem(p, m);
+}
+
+// Matches played this season: for one team, and in total.
+export function playedCount(p: BoardPlayer, team?: string | null) {
+  const all = Object.values(p.played ?? {}).reduce((a, b) => a + b, 0);
+  const inTeam = team ? Object.entries(p.played ?? {}).reduce((a, [k, n]) => (k.toLowerCase() === team.toLowerCase() ? a + n : a), 0) : 0;
+  return { team: inTeam, total: all };
+}
+
+// Week overview like MyXNet: how many matches have a full lineup, and how many lined-up
+// players confirmed (or declined).
+export function weekProgress(board: InterclubBoard) {
+  let full = 0;
+  let slots = 0;
+  let yes = 0;
+  let no = 0;
+  for (const m of board.matches) {
+    if (m.lineup.length >= m.size) full++;
+    slots += m.lineup.length;
+    yes += m.lineup.filter((l) => l.status === "yes").length;
+    no += m.lineup.filter((l) => l.status === "no").length;
+  }
+  return { matches: board.matches.length, full, slots, yes, no };
+}
+
+// Players who said "I can play" for this match and are not lined up anywhere this week:
+// the reserves the interclubleider can still use.
+export function reserves(board: InterclubBoard, m: BoardMatch) {
+  const used = new Set(
+    board.matches
+      .filter((o) => (o.week && m.week && o.week === m.week) || o.date === m.date || o.id === m.id)
+      .flatMap((o) => o.lineup.map((l) => l.player)),
+  );
+  return board.players.filter((p) => p.availability[m.id] === "yes" && !used.has(p.id) && canLineUp(p, m)).sort(byRanking);
 }

@@ -21,6 +21,13 @@ end $$;
 insert into public.event (id, club_id, kind, name, date, is_home, home_team, away_team, start_time)
 values ('c0000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'interclub', 'TTC Test A - Ander B',
         current_date + 5, true, 'TTC Test A', 'TTC Ander B', '19:45');
+-- A match already played (official TabT games) counts in the week overview.
+insert into public.event (id, club_id, kind, name, date, is_home, home_team, away_team, start_time)
+values ('c0000000-0000-0000-0000-000000000009', '10000000-0000-0000-0000-000000000001', 'interclub', 'TTC Test A - Derde C',
+        current_date - 2, true, 'TTC Test A', 'TTC Derde C', '19:45');
+insert into public.match (event_id, player_id, opponent_name, won) values
+  ('c0000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000099', 'X', true),
+  ('c0000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000099', 'Y', false);
 
 -- A plain trainer is no interclubleider.
 select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
@@ -96,6 +103,9 @@ select pg_temp.expect('answers kept on change',
 select pg_temp.expect('interclubleider sees weekday rule',
   (select (p -> 'weekdays')::text from jsonb_array_elements(public.interclub_board('10000000-0000-0000-0000-000000000001', current_date, current_date + 7) -> 'players') p
    where p ->> 'id' = '20000000-0000-0000-0000-000000000099'), '[5]');
+select pg_temp.expect('played this season per team (one match, two games)',
+  (select (p -> 'played')::text from jsonb_array_elements(public.interclub_board('10000000-0000-0000-0000-000000000001', current_date, current_date + 7) -> 'players') p
+   where p ->> 'id' = '20000000-0000-0000-0000-000000000099'), '{"TTC Test A": 1}');
 reset role;
 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000003');

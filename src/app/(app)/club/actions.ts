@@ -125,6 +125,21 @@ export async function saveLineup(fd: FormData) {
   done(back, "saved");
 }
 
+// Publish every full, unpublished lineup of the week at once (MyXNet "mail all").
+export async function publishWeek(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const events = fd
+    .getAll("event_id")
+    .map(String)
+    .filter((e) => /^[0-9a-f-]{36}$/.test(e));
+  for (const event of events) {
+    const { error } = await supabase.rpc("publish_interclub_lineup", { p_event: event });
+    if (error) done(back, errMsg(error) ?? "error");
+  }
+  done(back, "lineupPublished");
+}
+
 export async function answerLineup(fd: FormData) {
   const { supabase } = await client();
   const back = backTo(fd, "/club/lineups");
