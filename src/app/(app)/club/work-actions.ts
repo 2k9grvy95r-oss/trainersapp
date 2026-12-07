@@ -300,3 +300,65 @@ export async function setApparelOrder(fd: FormData) {
   const { error } = await supabase.from("apparel_order").update(patch).eq("id", uuid(fd, "id"));
   done(back, errMsg(error) ?? "saved");
 }
+
+// --- Recurring club activities and the public club page ---------------------------------------
+
+function time(fd: FormData, name: string) {
+  const v = str(fd, name);
+  return /^\d{2}:\d{2}$/.test(v) ? v : null;
+}
+
+export async function saveActivity(fd: FormData) {
+  const supabase = await client();
+  const club = uuid(fd, "club_id");
+  const back = backTo(fd, `/club/${club}/activities`);
+  const every = Number(str(fd, "every_weeks"));
+  const row = {
+    club_id: club,
+    title: str(fd, "title"),
+    details: str(fd, "details") || null,
+    location: str(fd, "location") || null,
+    starts_on: date(fd, "starts_on"),
+    ends_on: date(fd, "ends_on"),
+    every_weeks: every >= 1 && every <= 8 ? every : null,
+    start_time: time(fd, "start_time"),
+    end_time: time(fd, "end_time"),
+    tag_ids: uuids(fd, "tag"),
+    public: str(fd, "public") === "1",
+  };
+  if (!row.title || !row.starts_on) done(back, "missing");
+  const { error } = await supabase.from("club_activity").insert(row);
+  done(back, errMsg(error) ?? "saved");
+}
+
+export async function deleteActivity(fd: FormData) {
+  const supabase = await client();
+  const back = backTo(fd, "/club");
+  const { error } = await supabase.from("club_activity").delete().eq("id", uuid(fd, "id"));
+  done(back, errMsg(error) ?? "saved");
+}
+
+// Skip one date of a recurring activity (e.g. a holiday).
+export async function skipActivityDate(fd: FormData) {
+  const supabase = await client();
+  const back = backTo(fd, "/club");
+  const id = uuid(fd, "id");
+  const day = date(fd, "day");
+  const { data } = await supabase.from("club_activity").select("skip_dates").eq("id", id).maybeSingle();
+  if (!data || !day) done(back, "notAllowed");
+  const { error } = await supabase
+    .from("club_activity")
+    .update({ skip_dates: [...new Set([...(data.skip_dates ?? []), day])] })
+    .eq("id", id);
+  done(back, errMsg(error) ?? "saved");
+}
+
+export async function savePublicPage(fd: FormData) {
+  const supabase = await client();
+  const club = uuid(fd, "club_id");
+  const back = backTo(fd, `/club/${club}/activities`);
+  const { error } = await supabase
+    .from("club_public")
+    .upsert({ club_id: club, enabled: str(fd, "enabled") === "1", intro: str(fd, "intro").slice(0, 1000) || null, updated_at: new Date().toISOString() });
+  done(back, errMsg(error) ?? "saved");
+}

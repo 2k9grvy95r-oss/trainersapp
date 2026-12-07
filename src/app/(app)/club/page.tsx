@@ -82,6 +82,7 @@ export default async function ClubHubPage({ searchParams }: PageProps<"/club">) 
               o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/applications`, title: tm("applications"), sub: tm("applicationsSub"), icon: "plus", tone: "slate" },
               o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/tags`, title: tm("tags"), sub: tm("tagsSub"), icon: "tag", tone: "slate" },
               o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/mailings`, title: tm("mailings"), sub: tm("mailingsSub"), icon: "mail", tone: "slate" },
+              o.org_type === "club" && { href: `/club/${o.org_id}/activities`, title: tw("activities"), sub: tw("activitiesSub"), icon: "list", tone: "teal" },
               o.org_type === "club" && { href: `/club/${o.org_id}/apparel`, title: tw("apparel"), sub: tw("apparelSub"), icon: "tag", tone: "blue" },
               o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/surveys`, title: tw("surveys"), sub: tw("surveysSub"), icon: "chat", tone: "slate" },
               o.org_type === "club" && (o.admin || o.functions.includes("integrity_officer")) && { href: `/club/${o.org_id}/certificates`, title: tw("certificates"), sub: tw("certificatesSub"), icon: "shield", tone: "slate" },
