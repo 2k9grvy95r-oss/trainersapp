@@ -11,6 +11,7 @@ export default async function ClubHubPage({ searchParams }: PageProps<"/club">) 
   const t = await getTranslations("clubHub");
   const tf = await getTranslations("clubFunctions");
   const tm = await getTranslations("members");
+  const tw = await getTranslations("work");
   const { supabase } = await requireUser();
 
   const [{ data: orgsData }, { data: lineups }, { data: fees }, { data: shifts }] = await Promise.all([
@@ -41,6 +42,7 @@ export default async function ClubHubPage({ searchParams }: PageProps<"/club">) 
             { href: "/club/lineups", title: t("myLineups"), sub: pendingLineups ? t("toConfirm", { count: pendingLineups }) : t("myLineupsSub"), icon: "trophy", tone: pendingLineups ? "amber" : "teal", badge: pendingLineups },
             { href: "/club/fees", title: t("myFees"), sub: openFees ? t("openFees", { count: openFees }) : t("myFeesSub"), icon: "tag", tone: openFees ? "amber" : "slate", badge: openFees },
             { href: "/club/documents", title: t("documents"), sub: t("documentsSub"), icon: "book", tone: "blue" },
+            { href: "/camps", title: tw("camps"), sub: tw("campsTile"), icon: "map", tone: "violet" },
           ]}
         />
       </section>
@@ -80,6 +82,9 @@ export default async function ClubHubPage({ searchParams }: PageProps<"/club">) 
               o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/applications`, title: tm("applications"), sub: tm("applicationsSub"), icon: "plus", tone: "slate" },
               o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/tags`, title: tm("tags"), sub: tm("tagsSub"), icon: "tag", tone: "slate" },
               o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/mailings`, title: tm("mailings"), sub: tm("mailingsSub"), icon: "mail", tone: "slate" },
+              o.org_type === "club" && { href: `/club/${o.org_id}/apparel`, title: tw("apparel"), sub: tw("apparelSub"), icon: "tag", tone: "blue" },
+              o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/surveys`, title: tw("surveys"), sub: tw("surveysSub"), icon: "chat", tone: "slate" },
+              o.org_type === "club" && (o.admin || o.functions.includes("integrity_officer")) && { href: `/club/${o.org_id}/certificates`, title: tw("certificates"), sub: tw("certificatesSub"), icon: "shield", tone: "slate" },
             ]}
           />
         </section>

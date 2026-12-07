@@ -338,4 +338,103 @@ insert into public.material (org_type, org_id, name, quantity) values ('club', '
 select pg_temp.expect('materials function keeps the list', (select quantity::text from public.material), '8');
 reset role;
 
+
+-- ===== Package 4a "Werking": camps, certificates, surveys, clothing ============================
+select pg_temp.act_as('00000000-0000-0000-0000-000000000012');
+insert into public.camp (id, org_kind, org_id, title, starts_on, ends_on, price_cents, max_participants)
+select 'c9000000-0000-0000-0000-000000000001'::uuid, 'province', g.province_id, 'Paasstage', current_date + 100, current_date + 103, 15000, 1
+from public.training_group g where g.id = '30000000-0000-0000-0000-000000000011';
+select pg_temp.expect('province invites its selection group',
+  public.invite_to_camp('c9000000-0000-0000-0000-000000000001', array['30000000-0000-0000-0000-000000000011']::uuid[], null)::text,
+  (select count(*)::text from public.group_member where group_id = '30000000-0000-0000-0000-000000000011'));
+select pg_temp.expect('province cannot invite a club group',
+  public.invite_to_camp('c9000000-0000-0000-0000-000000000001', array['30000000-0000-0000-0000-000000000001']::uuid[], null)::text, '0');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  insert into public.camp (org_kind, org_id, title, starts_on, ends_on) values ('club', '10000000-0000-0000-0000-000000000001', 'X', current_date, current_date);
+  raise exception 'FAILED: trainer created a club camp';
+exception when insufficient_privilege then raise notice 'ok: trainer cannot organise a club camp';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.camp (id, org_kind, org_id, title, starts_on, ends_on, price_cents, max_participants)
+values ('c9000000-0000-0000-0000-000000000002', 'club', '10000000-0000-0000-0000-000000000001', 'Zomerkamp', current_date + 200, current_date + 204, 9000, 1);
+select pg_temp.expect('club invites single players',
+  public.invite_to_camp('c9000000-0000-0000-0000-000000000002', null,
+    array['20000000-0000-0000-0000-000000000099', '20000000-0000-0000-0000-000000000001']::uuid[])::text, '2');
+reset role;
+select pg_temp.expect('invite notifies player and parent',
+  (select (count(*) filter (where user_id in ('00000000-0000-0000-0000-000000000099', '00000000-0000-0000-0000-000000000006')))::text
+   from public.notification where kind = 'camp_invite' and payload ->> 'camp_id' = 'c9000000-0000-0000-0000-000000000002'), '2');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
+select pg_temp.expect('player registers', public.answer_camp('c9000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000099', true, null), 'registered');
+select pg_temp.expect('player sees own camp', (select string_agg(title, ',') from public.my_camps() where player_id = '20000000-0000-0000-0000-000000000099' and title = 'Zomerkamp'), 'Zomerkamp');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('full camp: waiting list', public.answer_camp('c9000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', true, 'eet geen vis'), 'waitlist');
+do $$ begin
+  perform public.answer_camp('c9000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000099', false, null);
+  raise exception 'FAILED: parent answered for another player';
+exception when insufficient_privilege then raise notice 'ok: parent cannot answer for another player';
+end $$;
+reset role;
+create temp table camp_ref as select reference from public.camp_participant
+  where camp_id = 'c9000000-0000-0000-0000-000000000002' and player_id = '20000000-0000-0000-0000-000000000099';
+grant select on camp_ref to authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+select pg_temp.expect('camp fee matched by the bank import',
+  (public.import_bank_lines('club', '10000000-0000-0000-0000-000000000001', jsonb_build_array(
+    jsonb_build_object('date', current_date, 'amount_cents', 9000, 'counterparty', 'Speler',
+                       'message', (select reference from camp_ref)))) ->> 'matched'), '1');
+reset role;
+select pg_temp.expect('camp fee marked paid',
+  (select (paid_at is not null)::text from public.camp_participant where camp_id = 'c9000000-0000-0000-0000-000000000002' and player_id = '20000000-0000-0000-0000-000000000099'), 'true');
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.trainer_certificate (club_id, user_id, issued_on) values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', current_date - 1200);
+select pg_temp.expect('staff list shows the last extract',
+  (select last_issued::text from public.club_staff('10000000-0000-0000-0000-000000000001') where user_id = '00000000-0000-0000-0000-000000000002'), (current_date - 1200)::text);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+select pg_temp.expect('other trainer sees no extracts', (select count(*)::text from public.trainer_certificate), '0');
+select pg_temp.expect('other trainer gets no staff list', (select count(*)::text from public.club_staff('10000000-0000-0000-0000-000000000001')), '0');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+select pg_temp.expect('trainer sees own extract', (select count(*)::text from public.trainer_certificate), '1');
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into public.survey (id, club_id, title, questions, anonymous)
+values ('ca000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Motivatie',
+        '[{"q": "Hoe tevreden ben je?", "type": "scale"}]', true);
+select pg_temp.expect('survey sent to players and parents', (public.send_survey('ca000000-0000-0000-0000-000000000001') > 0)::text, 'true');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
+select public.answer_survey('ca000000-0000-0000-0000-000000000001', '[5]');
+do $$ begin
+  perform public.answer_survey('ca000000-0000-0000-0000-000000000001', '[1]');
+  raise exception 'FAILED: answered twice';
+exception when insufficient_privilege then raise notice 'ok: one answer per person';
+end $$;
+select pg_temp.expect('player cannot read answers', (select count(*)::text from public.survey_answer), '0');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('anonymous answer without user', (select coalesce(user_id::text, 'anon') || ':' || answers::text from public.survey_answer), 'anon:[5]');
+insert into public.apparel_project (id, club_id, title) values ('cb000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Clubshirts');
+insert into public.apparel_item (id, project_id, name, price_cents, sizes)
+values ('cb100000-0000-0000-0000-000000000001', 'cb000000-0000-0000-0000-000000000001', 'Shirt', 2500, array['S', 'M']);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select public.place_apparel_order('cb000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001',
+  '[{"item": "cb100000-0000-0000-0000-000000000001", "size": "S", "quantity": 2, "print": "LOTTE"}]');
+select pg_temp.expect('order total', (select total_cents::text from public.apparel_order), '5000');
+do $$ begin
+  perform public.place_apparel_order('cb000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000099',
+    '[{"item": "cb100000-0000-0000-0000-000000000001", "size": "M", "quantity": 1}]');
+  raise exception 'FAILED: ordered for another player';
+exception when insufficient_privilege then raise notice 'ok: parent cannot order for another player';
+end $$;
+reset role;
+
 \echo 'Club board tests passed.'
