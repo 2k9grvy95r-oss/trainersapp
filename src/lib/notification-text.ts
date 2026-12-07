@@ -36,6 +36,7 @@ export const NOTE_KINDS = [
   "lineup_declined",
   "expense_claim",
   "board_meeting",
+  "weekdigest",
 ] as const;
 
 // Kinds someone can switch on or off on the Meer page (others always follow the default).
@@ -58,6 +59,7 @@ export const PREF_KINDS = [
   "lineup_declined",
   "expense_claim",
   "board_meeting",
+  "weekdigest",
 ] as const;
 
 // Same rule as public.default_email in the database.
@@ -80,6 +82,7 @@ export const DEFAULT_EMAIL = new Set([
   "lineup_published",
   "board_meeting",
   "expense_claim",
+  "weekdigest",
 ]);
 
 export function noteTarget(n: Pick<Note, "kind" | "payload">) {
@@ -127,6 +130,8 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
       return `/club/${p.club_id}/interclub?tab=week&from=${p.date}`;
     case "expense_claim":
       return `/org/${p.org_type}/${p.org_id}/finance?tab=claims`;
+    case "weekdigest":
+      return `/club/${p.club_id}/digest?from=${p.from}`;
     case "board_meeting":
       return `/org/${p.org_type}/${p.org_id}/board/${p.meeting_id}`;
     default:
