@@ -866,10 +866,11 @@ def run(args) -> Report:
                 match_clubs = cur.fetchall()
                 if args.matches == "today":
                     # Quick check during match days (workflow "TabT uitslagen vandaag"): only the
-                    # clubs whose match of today has started and has no result yet.
-                    # Nico: start checking from the start hour; stop once the result is in.
+                    # clubs whose match of today has started.
+                    # Nico: start checking from the start hour. Keep checking after a first score: clubs can
+                    # enter the match sheet during the match, so the score in TabT can still change.
                     cur.execute("select distinct club_id from public.event where kind = 'interclub'"
-                                " and date = public.brussels_today() and score is null"
+                                " and date = public.brussels_today()"
                                 " and (start_time is null or start_time <= (now() at time zone 'Europe/Brussels')::time)")
                     playing = {r[0] for r in cur.fetchall()}
                     cur.execute("select public.brussels_today()::text")

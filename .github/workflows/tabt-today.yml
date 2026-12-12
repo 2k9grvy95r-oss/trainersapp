@@ -1,4 +1,4 @@
-# Results of today's interclub matches from TabT, every half hour on match days (Nico,
+# Results of today's interclub matches from TabT, every 10 minutes on match days (Nico,
 # 2026-12-05: LIVE should show the result the same evening, as soon as the club enters it).
 # Only clubs that use the app and play today; nothing else. Times are UTC (Belgium = UTC+1 in
 # winter, UTC+2 in summer): Friday 18-23h, Saturday 14-23h (never near the nightly run at 01:00), Sunday 10-14h Belgian winter time.
@@ -7,9 +7,11 @@ name: TabT uitslagen vandaag
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/30 17-21 * * 5"
-    - cron: "*/30 13-21 * * 6"
-    - cron: "*/30 9-12 * * 0"
+    # Every 10 minutes, off the round minutes: GitHub skips or delays many scheduled runs at
+    # busy moments (only about one run an hour came through on 2026-12-12).
+    - cron: "3,13,23,33,43,53 17-21 * * 5"
+    - cron: "3,13,23,33,43,53 13-21 * * 6"
+    - cron: "3,13,23,33,43,53 9-12 * * 0"
 
 concurrency:
   # Shares the group with the nightly import, so the two never write at the same time.
