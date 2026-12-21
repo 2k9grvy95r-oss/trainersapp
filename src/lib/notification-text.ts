@@ -41,6 +41,8 @@ export const NOTE_KINDS = [
   "club_mailing",
   "camp_invite",
   "survey",
+  "tournament_call",
+  "tournament_umpire",
 ] as const;
 
 // Kinds someone can switch on or off on the Meer page (others always follow the default).
@@ -68,6 +70,8 @@ export const PREF_KINDS = [
   "club_mailing",
   "camp_invite",
   "survey",
+  "tournament_call",
+  "tournament_umpire",
 ] as const;
 
 // Same rule as public.default_email in the database.
@@ -150,6 +154,9 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
       return `/camps#c${p.camp_id}`;
     case "survey":
       return `/survey/${p.survey_id}`;
+    case "tournament_call":
+    case "tournament_umpire":
+      return `/t/${p.token}`;
     case "weekdigest":
       return `/club/${p.club_id}/digest?from=${p.from}`;
     case "board_meeting":
@@ -199,6 +206,9 @@ export function noteText(t: T, date: (v: unknown) => string, n: Pick<Note, "kind
     score: String(p.score ?? ""),
     set: Number(p.set ?? 0),
     setScore: String(p.set_score ?? ""),
+    series: String(p.series ?? ""),
+    number: Number(p.number ?? 0),
+    table: Number(p.table ?? 0),
     points: String(p.strokes ?? "")
       .split(",")
       .filter(Boolean)

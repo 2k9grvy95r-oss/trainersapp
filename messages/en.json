@@ -1063,7 +1063,9 @@
       "member_application": "New application at {club}: {player}.",
       "club_mailing": "{club}: {event}",
       "camp_invite": "Camp invitation: {event} from {date} for {player}. Sign up in the app.",
-      "survey": "Survey from {club}: {event}. Your opinion counts!"
+      "survey": "Survey from {club}: {event}. Your opinion counts!",
+      "tournament_call": "{player} plays now at table {table} against {opponent} ({series}, match {number}).",
+      "tournament_umpire": "{player} umpires now at table {table}: {opponent} ({series}, match {number})."
     },
     "kindLabel": {
       "absence": "Player absence",
@@ -1088,7 +1090,9 @@
       "member_application": "New member applications",
       "club_mailing": "Club mailings",
       "camp_invite": "Camp invitations",
-      "survey": "Club surveys"
+      "survey": "Club surveys",
+      "tournament_call": "Tournament: playing at a table",
+      "tournament_umpire": "Tournament: umpiring at a table"
     },
     "pushTitle": "Trainersapp",
     "emailGreeting": "Hello {name},",
@@ -3312,6 +3316,8 @@
       "swipe": "Swipe for the next rounds →",
       "winnerOf": "winner no. {n}",
       "playing": "Playing now · table {n}"
-    }
+    },
+    "notifyPlayers": "Send messages to players and umpires",
+    "notifyPlayersHelp": "When a match is called to a table, the players and the umpire get a notification on their phone, if they are in the app with their member number and turned notifications on (also parents of young players). Only switch this on on the tournament day, not while testing."
   }
 }

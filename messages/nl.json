@@ -1063,7 +1063,9 @@
       "member_application": "Nieuwe aanmelding bij {club}: {player}.",
       "club_mailing": "{club}: {event}",
       "camp_invite": "Uitnodiging stage: {event} vanaf {date} voor {player}. Schrijf in via de app.",
-      "survey": "Enquête van {club}: {event}. Je mening telt!"
+      "survey": "Enquête van {club}: {event}. Je mening telt!",
+      "tournament_call": "{player} speelt nu aan tafel {table} tegen {opponent} ({series}, wedstrijd {number}).",
+      "tournament_umpire": "{player} is nu scheids aan tafel {table}: {opponent} ({series}, wedstrijd {number})."
     },
     "kindLabel": {
       "absence": "Afmelding van een speler",
@@ -1088,7 +1090,9 @@
       "member_application": "Aanmeldingen nieuwe leden",
       "club_mailing": "Mailings van de club",
       "camp_invite": "Uitnodiging voor stages en kampen",
-      "survey": "Enquêtes van de club"
+      "survey": "Enquêtes van de club",
+      "tournament_call": "Tornooi: spelen aan tafel",
+      "tournament_umpire": "Tornooi: scheids aan tafel"
     },
     "pushTitle": "Trainersapp",
     "emailGreeting": "Hallo {name},",
@@ -3312,6 +3316,8 @@
       "swipe": "Veeg opzij voor de volgende rondes →",
       "winnerOf": "winnaar nr. {n}",
       "playing": "Speelt nu · tafel {n}"
-    }
+    },
+    "notifyPlayers": "Berichten sturen naar spelers en scheidsen",
+    "notifyPlayersHelp": "Bij het oproepen aan een tafel krijgen de spelers en de scheids een melding op hun gsm, als ze met hun lidnummer in de app staan en meldingen aanzetten (ook de ouders van jeugdspelers). Zet dit pas aan op de tornooidag, niet bij het testen."
   }
 }

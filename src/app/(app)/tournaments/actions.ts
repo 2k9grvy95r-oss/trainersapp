@@ -92,6 +92,7 @@ export async function tournamentAction(fd: FormData) {
             rest_minutes: num(fd, "rest_minutes") ?? 0,
             auto_tables: fd.get("auto_tables") === "on",
             third_place: fd.get("third_place") === "on",
+            notify_players: fd.get("notify_players") === "on",
             officials: str(fd, "officials"),
             print_per_page: num(fd, "print_per_page") ?? 4,
             print_order: str(fd, "print_order") === "reeks" ? "reeks" : "tafel",
