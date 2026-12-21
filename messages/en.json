@@ -3134,7 +3134,7 @@
       "waiting": "{count, plural, one {# action waiting} other {# actions waiting}}",
       "filter": "Series",
       "allSeries": "All series",
-      "search": "Search player or match no.",
+      "search": "Search player, umpire or match no.",
       "notSaved": "Not saved:",
       "ok": "OK",
       "walkoverWins": "{name} wins by walkover",
@@ -3188,7 +3188,10 @@
       "slipsAllGroups": "Sheets for all groups",
       "slipsGroup": "Sheets",
       "slipsKnockout": "Knockout sheets",
-      "searchButton": "Search"
+      "searchButton": "Search",
+      "umpireOf": "Umpire of match {number}",
+      "umpireAtTable": "Umpiring now at table {n} (match {number})",
+      "official": "Official"
     },
     "playTile": "Results and tables",
     "playSub": "Enter results, also offline",
@@ -3199,7 +3202,7 @@
       "title": "Tournament live",
       "notFound": "This tournament does not exist (any more). Check the link or QR code.",
       "updated": "Updated at {time}",
-      "search": "Search your name",
+      "search": "Search your name (player or umpire)",
       "inGroup": "Group {n}",
       "table": "Table {n}",
       "rank": "{n} in the group",
@@ -3220,7 +3223,10 @@
       "sets": "Sets",
       "knockout": "Knockout",
       "notDrawn": "This series is not drawn yet.",
-      "umpireName": "Umpire: {name}"
+      "umpireName": "Umpire: {name}",
+      "umpireAtTable": "Umpiring now at table {n} (match {number})",
+      "official": "Official",
+      "noUmpireDuty": "No matches to umpire"
     },
     "printTitle": "Print",
     "printHelp": "Match sheets (per table or per series), group sheets and the report. Choose \"Save as PDF\" when printing for a PDF.",

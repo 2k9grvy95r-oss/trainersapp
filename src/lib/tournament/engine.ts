@@ -1017,10 +1017,10 @@ export function hallView(s: State, at = new Date()) {
   };
 }
 
-/** Search a player (name, member number, club) or a match number (in the series). */
+/** Search a player (name, member number, club), an official umpire (name) or a match number (in the series). */
 export function search(s: State, q: string) {
   const text = String(q ?? "").trim().toLowerCase();
-  if (text.length < 2 && !/^\d+$/.test(text)) return { players: [], matches: [] };
+  if (text.length < 2 && !/^\d+$/.test(text)) return { players: [], matches: [], umpires: [] };
   const players = (/^\d{1,4}$/.test(text) ? [] : s.entries)
     .filter((p) => [`${p.last_name} ${p.first_name}`, `${p.first_name} ${p.last_name}`, p.member_id, p.club_name]
       .some((x) => String(x ?? "").toLowerCase().includes(text)))
@@ -1031,7 +1031,7 @@ export function search(s: State, q: string) {
       const mine = s.matches.filter((m) => (m.player1_id === p.id || m.player2_id === p.id) && (m.status === "playing" || m.status === "ready"))
         .sort((a, b) => a.number - b.number).map((m) => matchView(s, m.id));
       const umpire = s.matches.filter((m) => m.umpire_entry_id === p.id && (m.status === "playing" || m.status === "ready"))
-        .sort((a, b) => a.number - b.number).map((m) => matchView(s, m.id));
+        .sort((a, b) => Number(b.status === "playing") - Number(a.status === "playing") || a.number - b.number).map((m) => matchView(s, m.id));
       return {
         ...playerView(p)!, absent: p.absent, series: series(s, p.series_id).name, series_id: p.series_id,
         group: g ? { number: g.number, table_no: g.table_no, rank: groupStandings(s, g.id).find((r) => r.player_id === p.id)?.rank ?? null } : null,
@@ -1043,7 +1043,17 @@ export function search(s: State, q: string) {
   const matches = /^\d+$/.test(text)
     ? s.matches.filter((m) => m.number === Number(text) && m.walkover !== 2).map((m) => matchView(s, m.id))
     : [];
-  return { players, matches };
+  // Officials (umpires that are not players) by name, with the matches they umpire now or next.
+  const officials = new Map<string, MatchView[]>();
+  if (!/^\d+$/.test(text)) {
+    for (const name of s.tournament.officials ?? []) if (name.toLowerCase().includes(text)) officials.set(name, []);
+    for (const m of s.matches.filter((x) => !x.umpire_entry_id && x.umpire_name && (x.status === "playing" || x.status === "ready"))
+      .sort((a, b) => Number(b.status === "playing") - Number(a.status === "playing") || a.number - b.number)) {
+      if (!m.umpire_name!.toLowerCase().includes(text)) continue;
+      officials.set(m.umpire_name!, [...(officials.get(m.umpire_name!) ?? []), matchView(s, m.id)]);
+    }
+  }
+  return { players, matches, umpires: [...officials].slice(0, 25).map(([name, umpire]) => ({ name, umpire })) };
 }
 
 /** Results as CSV in the same format as "Results (CSV)" on tornooien.vttl.be. */

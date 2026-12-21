@@ -298,6 +298,14 @@ test("umpires: from the group, evenly; knockout: non-qualified first, then loser
   act(s, (tx) => e.updateSeries(tx, seriesId, { umpire_mode: "officials" }));
   const names = sv(s, seriesId).knockout.filter((m) => m.status === "ready").map((m) => m.umpire!.name);
   assert.ok(names.every((n) => n === "An" || n === "Bert"));
+
+  // Search finds an official and the matches they umpire, and a player's umpiring.
+  const found = e.search(s, "bert").umpires;
+  assert.equal(found.length, 1);
+  assert.equal(found[0].name, "Bert");
+  assert.ok(found[0].umpire.every((m) => m.umpire!.name === "Bert" && m.status !== "done"));
+  assert.equal(found[0].umpire.length, names.filter((n) => n === "Bert").length);
+  assert.equal(e.search(s, "12").umpires.length, 0);
 });
 
 test("kleine finale, podium, close with forfeit reasons, publish, search", () => {

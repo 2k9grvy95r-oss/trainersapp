@@ -54,7 +54,7 @@ test("tornooileider maakt een tornooi, loot een reeks en zet ze live", async ({ 
   await expect(page.getByText("Live", { exact: true })).toBeVisible();
 
   // Search a player on the Beheer screen: series, group and table.
-  await page.getByLabel("Zoek speler of wedstrijdnr").fill("Peeters");
+  await page.getByLabel("Zoek speler, scheids of wedstrijdnr").fill("Peeters");
   await page.getByRole("button", { name: "Zoeken" }).click();
   await expect(page.getByRole("heading", { name: "Gevonden" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Peeters.*Poule \d · Tafel \d/ }).first()).toBeVisible();

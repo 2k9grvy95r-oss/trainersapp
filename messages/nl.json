@@ -3134,7 +3134,7 @@
       "waiting": "{count, plural, one {# actie wacht} other {# acties wachten}}",
       "filter": "Reeks",
       "allSeries": "Alle reeksen",
-      "search": "Zoek speler of wedstrijdnr",
+      "search": "Zoek speler, scheids of wedstrijdnr",
       "notSaved": "Niet bewaard:",
       "ok": "OK",
       "walkoverWins": "{name} wint door forfait",
@@ -3188,7 +3188,10 @@
       "slipsAllGroups": "Briefjes alle poules",
       "slipsGroup": "Briefjes",
       "slipsKnockout": "Briefjes afvalschema",
-      "searchButton": "Zoeken"
+      "searchButton": "Zoeken",
+      "umpireOf": "Scheids van wedstrijd {number}",
+      "umpireAtTable": "Nu scheids aan tafel {n} (wedstrijd {number})",
+      "official": "Official"
     },
     "playTile": "Uitslagen en tafels",
     "playSub": "Ingeven, ook zonder internet",
@@ -3199,7 +3202,7 @@
       "title": "Tornooi live",
       "notFound": "Dit tornooi bestaat niet (meer). Controleer de link of QR-code.",
       "updated": "Bijgewerkt om {time}",
-      "search": "Zoek je naam",
+      "search": "Zoek je naam (speler of scheids)",
       "inGroup": "Poule {n}",
       "table": "Tafel {n}",
       "rank": "{n}e in de poule",
@@ -3220,7 +3223,10 @@
       "sets": "Sets",
       "knockout": "Afvalschema",
       "notDrawn": "Deze reeks is nog niet geloot.",
-      "umpireName": "Scheids: {name}"
+      "umpireName": "Scheids: {name}",
+      "umpireAtTable": "Nu scheids aan tafel {n} (wedstrijd {number})",
+      "official": "Official",
+      "noUmpireDuty": "Geen wedstrijden om te scheidsen"
     },
     "printTitle": "Afdrukken",
     "printHelp": "Wedstrijdbriefjes (per tafel of per reeks), poulebladen en het verslag. Kies bij de printer \"Opslaan als PDF\" voor een PDF.",
