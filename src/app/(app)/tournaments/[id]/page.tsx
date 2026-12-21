@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { TournamentSearchResults, type SearchT } from "@/components/tournament-search-results";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import QRCode from "qrcode";
 import { siteUrl } from "@/lib/site";
+import { brusselsToday } from "@/lib/live";
 import { requireUser } from "@/lib/supabase/server";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
@@ -14,7 +16,7 @@ import { supabaseEnv } from "@/lib/env";
 import { PhotoUpload } from "./photo-upload";
 import { TournamentBracket } from "@/components/tournament-bracket";
 import { TournamentFlash, WIDE } from "../flash";
-import { deleteTournament, tournamentAction } from "../actions";
+import { addHelper, deleteTournament, removeHelper, tournamentAction } from "../actions";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -23,7 +25,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
   const { id } = await params;
   const sp = await searchParams;
   const path = `/tournaments/${id}`;
-  const tab = await pickTab(sp, path, ["settings", "series"]);
+  const tab = await pickTab(sp, path, ["settings", "series", "helpers"]);
   const t = await getTranslations("tournaments");
   const format = await getFormatter();
   const { supabase } = await requireUser();
@@ -62,6 +64,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
             { href: `${path}/play`, title: t("playTile"), sub: t("playSub"), icon: "trophy", tone: "amber" },
             { href: `${path}?tab=series`, title: t("series"), sub: t("seriesCount", { count: tv.series.length }), icon: "list", tone: "teal" },
             { href: `${path}?tab=settings`, title: t("settings"), sub: t("tablesCount", { count: tv.tables }), icon: "gear", tone: "slate" },
+            { href: `${path}?tab=helpers`, title: t("helpers"), sub: t("helpersSub"), icon: "groups", tone: "rose" },
           ]}
         />
       )}
@@ -91,6 +94,10 @@ export default async function TournamentPage({ params, searchParams }: PageProps
             <Link href={`${path}/print?what=report`} className="btn-secondary">{t("printReport")}</Link>
           </div>
         </section>
+      )}
+
+      {tab === "helpers" && (
+        <Helpers supabase={supabase} id={id} base={await siteUrl()} until={tv.date_to ?? tv.date_from} />
       )}
 
       {tab === "settings" && (
@@ -534,6 +541,70 @@ async function SearchBox({ state, q, keep, path, part }: { state: State; q: stri
         <input name="q" type="search" defaultValue={q} placeholder={t("search")} aria-label={t("search")} className="input flex-1 py-1.5 text-sm sm:w-72" />
         <button className="btn-secondary px-3 py-1 text-sm">{t("searchButton")}</button>
       </form>
+    </div>
+  );
+}
+
+type HelperRow = { id: string; name: string; token: string; valid_until: string; last_used_at: string | null };
+
+// People who only enter results: each gets an own link (or QR code) that works without account until a date.
+async function Helpers({ supabase, id, base, until }: { supabase: SupabaseClient; id: string; base: string; until: string | null }) {
+  const t = await getTranslations("tournaments");
+  const format = await getFormatter();
+  const { data } = await supabase.from("tournament_helper").select("id, name, token, valid_until, last_used_at").eq("tournament_id", id).order("created_at");
+  const today = brusselsToday();
+  const rows = await Promise.all(((data ?? []) as HelperRow[]).map(async (h) => {
+    const link = `${base}/t/help/${h.token}`;
+    return { ...h, link, qr: await QRCode.toString(link, { type: "svg", margin: 1, width: 160 }) };
+  }));
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <section className="card flex flex-col gap-2">
+        <h2>{t("helpers")}</h2>
+        <p className="text-sm text-slate-600">{t("helpersHelp")}</p>
+        <ul className="flex flex-col divide-y divide-slate-100">
+          {rows.map((h) => (
+            <li key={h.id} className="flex flex-col gap-2 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-bold">{h.name}</span>
+                  <span className={`block text-xs ${h.valid_until < today ? "font-semibold text-red-700" : "text-slate-500"}`}>
+                    {h.valid_until < today ? t("helperExpired") : t("helperUntil", { date: format.dateTime(new Date(`${h.valid_until}T12:00:00Z`), { dateStyle: "medium" }) })}
+                    {h.last_used_at && ` · ${t("helperUsed", { at: format.dateTime(new Date(h.last_used_at), { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Brussels" }) })}`}
+                  </span>
+                </div>
+                <form action={removeHelper}>
+                  <input type="hidden" name="tournament_id" value={id} />
+                  <input type="hidden" name="helper_id" value={h.id} />
+                  <button className="text-sm text-red-700 hover:underline">{t("helperRemove")}</button>
+                </form>
+              </div>
+              {h.valid_until >= today && (
+                <details>
+                  <summary className="cursor-pointer text-sm font-semibold text-brand">{t("helperShow")}</summary>
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    <div className="h-36 w-36 shrink-0 [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: h.qr }} />
+                    <a href={h.link} target="_blank" rel="noreferrer" className="min-w-0 flex-1 break-all text-sm font-semibold text-brand hover:underline">{h.link}</a>
+                  </div>
+                </details>
+              )}
+            </li>
+          ))}
+          {!rows.length && <li className="py-2 text-sm text-slate-600">{t("noHelpers")}</li>}
+        </ul>
+      </section>
+      <section className="card flex flex-col gap-3">
+        <h2>{t("helperNew")}</h2>
+        <form action={addHelper} className="flex flex-col gap-3">
+          <input type="hidden" name="tournament_id" value={id} />
+          <label className="flex flex-col gap-1 text-sm">{t("helperName")}<input name="name" required maxLength={80} className="input" /></label>
+          <label className="flex flex-col gap-1 text-sm">
+            {t("helperValid")}
+            <input name="valid_until" type="date" required min={today} defaultValue={until && until > today ? until : today} className="input" />
+          </label>
+          <button className="btn-primary self-start">{t("helperCreate")}</button>
+        </form>
+      </section>
     </div>
   );
 }

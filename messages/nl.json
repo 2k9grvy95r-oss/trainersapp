@@ -89,8 +89,8 @@
     "tileReport": "Rapport",
     "tilePrivacy": "Privacy en toestemming",
     "tilePrivacySub": "Wat mag de club bewaren?",
-    "tileNewEvent": "Nieuw tornooi",
-    "tileNewEventSub": "Tornooi of buitenland",
+    "tileNewEvent": "Deelname aan tornooi",
+    "tileNewEventSub": "Spelers begeleiden, ook in het buitenland",
     "tileNewTraining": "Nieuwe training",
     "tileNewTrainingSub": "Vanaf een sjabloon",
     "tileNumbers": "Cijfers",
@@ -3047,10 +3047,10 @@
   "tournaments": {
     "title": "Tornooien",
     "intro": "Organiseer een tornooi: reeksen en spelers van VTTL, loting, poules en afvalschema.",
-    "list": "Tornooien van je club",
+    "list": "Mijn tornooien",
     "none": "Nog geen tornooien.",
     "new": "Nieuw tornooi",
-    "club": "Club",
+    "club": "Organisator",
     "fromVttl": "Tornooi van de VTTL-site",
     "notOnVttl": "Niet op VTTL: zelf ingeven",
     "vttlDown": "De VTTL-site antwoordt nu niet. Je kan het tornooi zelf ingeven en later opnieuw inlezen.",
@@ -3059,7 +3059,7 @@
     "date": "Datum",
     "venue": "Plaats",
     "create": "Tornooi maken",
-    "noRole": "Om een tornooi te maken heb je de rol tornooileider of clubverantwoordelijke nodig. Vraag het aan je club.",
+    "noRole": "Om een tornooi te maken heb je de taak tornooileider nodig. Vraag het aan je clubverantwoordelijke of bestuur, en kies dan de pet Club of Bond.",
     "overview": "Overzicht",
     "series": "Reeksen",
     "seriesCount": "{count, plural, =0 {geen reeksen} one {# reeks} other {# reeksen}}",
@@ -3153,7 +3153,9 @@
     "msg": {
       "saved": "Bewaard.",
       "created": "Tornooi gemaakt.",
-      "deleted": "Tornooi verwijderd."
+      "deleted": "Tornooi verwijderd.",
+      "helperAdded": "Link gemaakt. Toon de QR-code of stuur de link door.",
+      "helperRemoved": "Helper ingetrokken: de link werkt niet meer."
     },
     "play": {
       "beheer": "Beheer",
@@ -3220,7 +3222,8 @@
       "searchButton": "Zoeken",
       "umpireOf": "Scheids van wedstrijd {number}",
       "umpireAtTable": "Nu scheids aan tafel {n} (wedstrijd {number})",
-      "official": "Official"
+      "official": "Official",
+      "helperIntro": "Dag {name}, je geeft hier de uitslagen in."
     },
     "playTile": "Uitslagen en tafels",
     "playSub": "Ingeven, ook zonder internet",
@@ -3415,7 +3418,22 @@
       "sets": "Sets",
       "umpireName": "Scheids: {name}",
       "struck": "geschrapt"
-    }
+    },
+    "helpers": "Helpers",
+    "helpersSub": "Uitslagen ingeven zonder account",
+    "helpersHelp": "Elke helper krijgt een eigen link. Daarmee geeft die persoon enkel uitslagen in, enkel voor dit tornooi. Laat de QR-code scannen of stuur de link door.",
+    "helperNew": "Helper toevoegen",
+    "helperName": "Naam van de helper",
+    "helperValid": "Link werkt tot en met",
+    "helperCreate": "Link maken",
+    "helperUntil": "Werkt tot en met {date}",
+    "helperExpired": "Link is vervallen",
+    "helperUsed": "laatst gebruikt {at}",
+    "helperRemove": "Intrekken",
+    "helperShow": "Link en QR-code tonen",
+    "noHelpers": "Nog geen helpers.",
+    "helperTitle": "Uitslagen ingeven",
+    "helperInvalid": "Deze link werkt niet meer. Vraag een nieuwe aan de tornooileider."
   },
   "hats": {
     "label": "Pet kiezen",
@@ -3455,7 +3473,7 @@
       "coach": "Begeleidt spelers op wedstrijden",
       "provincial_trainer": "Traint de provinciale selecties",
       "club_manager": "Beheert leden, groepen en deze lijst",
-      "tournament_leader": "Organiseert tornooien van de club",
+      "tournament_leader": "Organiseert tornooien",
       "chair": "Leidt het bestuur, ziet ook de financiën",
       "secretary": "Vergaderingen, documenten en ledenadministratie",
       "treasurer": "Boekhouding, lidgelden en onkosten",
@@ -3471,5 +3489,19 @@
       "national_technical_director": "Volgt het sportieve werk van het land op",
       "sparring": "Traint mee als sparringpartner"
     }
+  },
+  "myTournaments": {
+    "title": "Mijn tornooien",
+    "table": "Tafel {n}",
+    "playNow": "Je mag nu spelen",
+    "umpireNow": "Je bent scheidsrechter",
+    "enter": "Uitslag ingeven",
+    "umpireTitle": "Uitslag ingeven",
+    "set": "Set {n}",
+    "setsHelp": "Laat sets die niet gespeeld zijn leeg. Kijk goed na: na het bewaren kan enkel de tornooitafel de uitslag nog wijzigen.",
+    "save": "Bewaren",
+    "saved": "De uitslag is bewaard. Bedankt!",
+    "notUmpire": "Je bent nu geen scheidsrechter van deze wedstrijd, of de uitslag is al ingegeven.",
+    "toAgenda": "Naar de agenda"
   }
 }

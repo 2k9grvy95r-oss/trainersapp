@@ -89,8 +89,8 @@
     "tileReport": "Report",
     "tilePrivacy": "Privacy and consent",
     "tilePrivacySub": "What may the club keep?",
-    "tileNewEvent": "New tournament",
-    "tileNewEventSub": "Tournament or abroad",
+    "tileNewEvent": "Taking part in a tournament",
+    "tileNewEventSub": "Coach players, also abroad",
     "tileNewTraining": "New training",
     "tileNewTrainingSub": "From a template",
     "tileNumbers": "Numbers",
@@ -3047,10 +3047,10 @@
   "tournaments": {
     "title": "Tournaments",
     "intro": "Run a tournament: series and players from VTTL, draw, groups and knockout.",
-    "list": "Your club's tournaments",
+    "list": "My tournaments",
     "none": "No tournaments yet.",
     "new": "New tournament",
-    "club": "Club",
+    "club": "Organiser",
     "fromVttl": "Tournament from the VTTL site",
     "notOnVttl": "Not on VTTL: enter it yourself",
     "vttlDown": "The VTTL site is not answering. You can enter the tournament yourself and read it in again later.",
@@ -3059,7 +3059,7 @@
     "date": "Date",
     "venue": "Venue",
     "create": "Create tournament",
-    "noRole": "To create a tournament you need the tournament leader or club manager role. Ask your club.",
+    "noRole": "To make a tournament you need the tournament leader task. Ask your club or board, then pick the Club or Federation hat.",
     "overview": "Overview",
     "series": "Series",
     "seriesCount": "{count, plural, =0 {no series} one {# series} other {# series}}",
@@ -3153,7 +3153,9 @@
     "msg": {
       "saved": "Saved.",
       "created": "Tournament created.",
-      "deleted": "Tournament deleted."
+      "deleted": "Tournament deleted.",
+      "helperAdded": "Link made. Show the QR code or send the link.",
+      "helperRemoved": "Helper withdrawn: the link no longer works."
     },
     "play": {
       "beheer": "Manage",
@@ -3220,7 +3222,8 @@
       "searchButton": "Search",
       "umpireOf": "Umpire of match {number}",
       "umpireAtTable": "Umpiring now at table {n} (match {number})",
-      "official": "Official"
+      "official": "Official",
+      "helperIntro": "Hello {name}, you enter the results here."
     },
     "playTile": "Results and tables",
     "playSub": "Enter results, also offline",
@@ -3415,7 +3418,22 @@
       "sets": "Sets",
       "umpireName": "Umpire: {name}",
       "struck": "withdrawn"
-    }
+    },
+    "helpers": "Helpers",
+    "helpersSub": "Enter results without account",
+    "helpersHelp": "Each helper gets an own link, only to enter results of this tournament. Let them scan the QR code or send the link.",
+    "helperNew": "Add a helper",
+    "helperName": "Name of the helper",
+    "helperValid": "Link works until",
+    "helperCreate": "Make link",
+    "helperUntil": "Works until {date}",
+    "helperExpired": "Link has expired",
+    "helperUsed": "last used {at}",
+    "helperRemove": "Withdraw",
+    "helperShow": "Show link and QR code",
+    "noHelpers": "No helpers yet.",
+    "helperTitle": "Enter results",
+    "helperInvalid": "This link no longer works. Ask the tournament leader for a new one."
   },
   "hats": {
     "label": "Choose your hat",
@@ -3455,7 +3473,7 @@
       "coach": "Coaches players at matches",
       "provincial_trainer": "Trains the provincial selections",
       "club_manager": "Manages members, groups and this list",
-      "tournament_leader": "Runs the tournaments of the club",
+      "tournament_leader": "Runs tournaments",
       "chair": "Leads the board, also sees the finances",
       "secretary": "Meetings, documents and administration",
       "treasurer": "Books, fees and expenses",
@@ -3471,5 +3489,19 @@
       "national_technical_director": "Oversees the sporting side nationally",
       "sparring": "Joins trainings as sparring partner"
     }
+  },
+  "myTournaments": {
+    "title": "My tournaments",
+    "table": "Table {n}",
+    "playNow": "You can play now",
+    "umpireNow": "You are the umpire",
+    "enter": "Enter result",
+    "umpireTitle": "Enter result",
+    "set": "Set {n}",
+    "setsHelp": "Leave sets that were not played empty. Check carefully: after saving only the tournament desk can change the result.",
+    "save": "Save",
+    "saved": "The result is saved. Thank you!",
+    "notUmpire": "You are not the umpire of this match now, or the result has been entered already.",
+    "toAgenda": "To the agenda"
   }
 }

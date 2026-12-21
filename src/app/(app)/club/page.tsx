@@ -30,7 +30,7 @@ export default async function ClubHubPage({ searchParams }: PageProps<"/club">) 
     .filter((o) => (place ? o.org_id === place : working || o.org_type === "club"));
   const manager = hasTask(current, ["club_manager"]);
   const tiles = await Promise.all(shown.map(async (o) => {
-    const { mine, extra, everyone } = await orgTiles(o, { people: o.org_type === "club" ? manager : o.admin, tournaments: manager || hasTask(current, ["tournament_leader"]) });
+    const { mine, extra, everyone } = await orgTiles(o, { people: o.org_type === "club" ? manager : o.admin, tournaments: manager || hasTask(current, ["tournament_leader", ...(o.org_type === "club" ? [] : ["chair", "secretary", "technical_director", "national_technical_director"])]) });
     return working ? [...mine, ...extra, ...everyone] : everyone;
   }));
   const pendingLineups = ((lineups ?? []) as { status: string }[]).filter((l) => l.status === "pending").length;

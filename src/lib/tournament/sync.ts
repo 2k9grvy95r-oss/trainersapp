@@ -18,6 +18,8 @@ export type Op =
 export type Conflict = { op: Extract<Op, { kind: "result" }>; saved: e.MatchView };
 export type Stored = { state: e.State; queue: Op[]; conflicts: Conflict[]; errors: string[]; synced_at: number | null };
 
+/** How this screen reaches the tournament: as one who runs it, or as a helper with a link. */
+export type Access = { id: string; helper?: string };
 const key = (id: string) => `tournament:${id}`;
 
 export function load(id: string): Stored | null {
@@ -73,8 +75,10 @@ export function view(stored: Stored): e.State {
   return s;
 }
 
-export async function fetchState(supabase: SupabaseClient, id: string): Promise<e.State> {
-  const { data, error } = await supabase.rpc("tournament_state", { p_tournament: id });
+export async function fetchState(supabase: SupabaseClient, access: Access): Promise<e.State> {
+  const { data, error } = access.helper
+    ? await supabase.rpc("tournament_helper_state", { p_token: access.helper })
+    : await supabase.rpc("tournament_state", { p_tournament: access.id });
   if (error) throw error;
   return data as e.State;
 }
@@ -84,10 +88,10 @@ export async function fetchState(supabase: SupabaseClient, id: string): Promise<
  * if someone else saved in between, everything runs again on the newer tournament.
  * Returns the new stored value (queue empty, new conflicts and errors added).
  */
-export async function flush(supabase: SupabaseClient, id: string, stored: Stored, device: string): Promise<Stored> {
+export async function flush(supabase: SupabaseClient, access: Access, stored: Stored, device: string): Promise<Stored> {
   const queue = stored.queue;
   for (let attempt = 0; attempt < 5; attempt++) {
-    const state = await fetchState(supabase, id);
+    const state = await fetchState(supabase, access);
     if (!queue.length) return { ...stored, state, synced_at: Date.now() };
     const tx = new e.Tx(state);
     const conflicts: Conflict[] = [];
@@ -118,16 +122,16 @@ export async function flush(supabase: SupabaseClient, id: string, stored: Stored
       return { ...c, row: (table.find((r) => r.id === c.row.id) ?? c.row) as Record<string, unknown> };
     });
     if (list.length) {
-      const { error } = await supabase.rpc("tournament_apply", {
-        p_tournament: id, p_revision: state.tournament.revision, p_changes: list,
-        p_what: tx.logs.join("; ").slice(0, 500) || null, p_device: device,
-      });
+      const what = tx.logs.join("; ").slice(0, 500) || null;
+      const { error } = access.helper
+        ? await supabase.rpc("tournament_helper_apply", { p_token: access.helper, p_revision: state.tournament.revision, p_changes: list, p_what: what })
+        : await supabase.rpc("tournament_apply", { p_tournament: access.id, p_revision: state.tournament.revision, p_changes: list, p_what: what, p_device: device });
       if (error) {
         if (error.code === "40001") continue;
         throw error;
       }
     }
-    const fresh = list.length ? await fetchState(supabase, id) : state;
+    const fresh = list.length ? await fetchState(supabase, access) : state;
     return { state: fresh, queue: [], conflicts: [...stored.conflicts, ...conflicts], errors: [...stored.errors, ...errors].slice(-5), synced_at: Date.now() };
   }
   throw new Error("Het tornooi verandert te snel; probeer opnieuw");

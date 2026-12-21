@@ -6,7 +6,7 @@ test("taken aanvinken en van pet wisselen", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await login(page, "admin@e2e.test");
   await page.goto("/tournaments");
-  const club = await page.locator("select[name=club_id] option", { hasText: "TTC E2E" }).getAttribute("value");
+  const club = (await page.locator("select[name=org] option", { hasText: "TTC E2E" }).getAttribute("value"))!.split(":")[1];
   const setTask = async (on: boolean) => {
     await page.goto(`/people/club/${club}`);
     await page.getByRole("link", { name: "Taken van Tina Trainer wijzigen" }).click();

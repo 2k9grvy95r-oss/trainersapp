@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { getCurrentContext } from "@/lib/context";
+import { MyTournaments } from "@/components/my-tournaments";
 import { AvailabilityCard } from "@/components/availability-card";
 
 // Today's date in Belgium (the server runs in UTC).
@@ -42,6 +43,7 @@ export default async function AgendaPage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="page-title">{t("title")}</h1>
+      {playerId && <MyTournaments supabase={supabase} all />}
       {playerId && <AvailabilityCard supabase={supabase} playerId={playerId} />}
 
       <section className="flex flex-col gap-2">

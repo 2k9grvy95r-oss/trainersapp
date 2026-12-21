@@ -89,8 +89,8 @@
     "tileReport": "Rapport",
     "tilePrivacy": "Vie privée et consentement",
     "tilePrivacySub": "Que peut garder le club ?",
-    "tileNewEvent": "Nouveau tournoi",
-    "tileNewEventSub": "Tournoi ou étranger",
+    "tileNewEvent": "Participation à un tournoi",
+    "tileNewEventSub": "Accompagner des joueurs, aussi à l'étranger",
     "tileNewTraining": "Nouvel entraînement",
     "tileNewTrainingSub": "À partir d’un modèle",
     "tileNumbers": "Chiffres",
@@ -3047,10 +3047,10 @@
   "tournaments": {
     "title": "Tournois",
     "intro": "Organisez un tournoi : séries et joueurs de l'AFTT/VTTL, tirage, poules et tableau final.",
-    "list": "Tournois de votre club",
+    "list": "Mes tournois",
     "none": "Pas encore de tournois.",
     "new": "Nouveau tournoi",
-    "club": "Club",
+    "club": "Organisateur",
     "fromVttl": "Tournoi du site VTTL",
     "notOnVttl": "Pas sur VTTL : saisir soi-même",
     "vttlDown": "Le site VTTL ne répond pas. Vous pouvez saisir le tournoi vous-même et le relire plus tard.",
@@ -3059,7 +3059,7 @@
     "date": "Date",
     "venue": "Lieu",
     "create": "Créer le tournoi",
-    "noRole": "Pour créer un tournoi, il faut le rôle responsable de tournoi ou responsable de club. Demandez-le à votre club.",
+    "noRole": "Pour créer un tournoi, il vous faut la tâche de responsable de tournoi. Demandez-la à votre club ou comité, puis choisissez la casquette Club ou Fédération.",
     "overview": "Aperçu",
     "series": "Séries",
     "seriesCount": "{count, plural, =0 {aucune série} one {# série} other {# séries}}",
@@ -3153,7 +3153,9 @@
     "msg": {
       "saved": "Enregistré.",
       "created": "Tournoi créé.",
-      "deleted": "Tournoi supprimé."
+      "deleted": "Tournoi supprimé.",
+      "helperAdded": "Lien créé. Montrez le code QR ou envoyez le lien.",
+      "helperRemoved": "Aide retirée : le lien ne fonctionne plus."
     },
     "play": {
       "beheer": "Gestion",
@@ -3220,7 +3222,8 @@
       "searchButton": "Chercher",
       "umpireOf": "Arbitre du match {number}",
       "umpireAtTable": "Arbitre maintenant à la table {n} (match {number})",
-      "official": "Officiel"
+      "official": "Officiel",
+      "helperIntro": "Bonjour {name}, vous encodez ici les résultats."
     },
     "playTile": "Résultats et tables",
     "playSub": "Encoder, même sans internet",
@@ -3415,7 +3418,22 @@
       "sets": "Sets",
       "umpireName": "Arbitre : {name}",
       "struck": "retiré"
-    }
+    },
+    "helpers": "Aides",
+    "helpersSub": "Encoder sans compte",
+    "helpersHelp": "Chaque aide reçoit son propre lien, uniquement pour encoder les résultats de ce tournoi. Faites scanner le code QR ou envoyez le lien.",
+    "helperNew": "Ajouter une aide",
+    "helperName": "Nom de l'aide",
+    "helperValid": "Le lien fonctionne jusqu'au",
+    "helperCreate": "Créer le lien",
+    "helperUntil": "Valable jusqu'au {date}",
+    "helperExpired": "Lien expiré",
+    "helperUsed": "dernière utilisation {at}",
+    "helperRemove": "Retirer",
+    "helperShow": "Afficher le lien et le code QR",
+    "noHelpers": "Pas encore d'aides.",
+    "helperTitle": "Encoder les résultats",
+    "helperInvalid": "Ce lien ne fonctionne plus. Demandez-en un nouveau au responsable du tournoi."
   },
   "hats": {
     "label": "Choisir la casquette",
@@ -3455,7 +3473,7 @@
       "coach": "Accompagne les joueurs en match",
       "provincial_trainer": "Entraîne les sélections provinciales",
       "club_manager": "Gère les membres, les groupes et cette liste",
-      "tournament_leader": "Organise les tournois du club",
+      "tournament_leader": "Organise les tournois",
       "chair": "Dirige le comité, voit aussi les finances",
       "secretary": "Réunions, documents et administration",
       "treasurer": "Comptabilité, cotisations et frais",
@@ -3471,5 +3489,19 @@
       "national_technical_director": "Suit le volet sportif national",
       "sparring": "Participe comme partenaire d'entraînement"
     }
+  },
+  "myTournaments": {
+    "title": "Mes tournois",
+    "table": "Table {n}",
+    "playNow": "À vous de jouer",
+    "umpireNow": "Vous êtes arbitre",
+    "enter": "Encoder le résultat",
+    "umpireTitle": "Encoder le résultat",
+    "set": "Set {n}",
+    "setsHelp": "Laissez vides les sets non joués. Vérifiez bien : après l'enregistrement, seule la table du tournoi peut encore modifier.",
+    "save": "Enregistrer",
+    "saved": "Le résultat est enregistré. Merci !",
+    "notUmpire": "Vous n'êtes pas l'arbitre de ce match, ou le résultat est déjà encodé.",
+    "toAgenda": "Vers l'agenda"
   }
 }

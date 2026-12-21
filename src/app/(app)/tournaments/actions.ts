@@ -34,26 +34,27 @@ const message = (err: unknown) => (err instanceof Error ? err.message : "Er ging
 
 export async function createTournament(fd: FormData) {
   const { supabase } = await requireUser();
-  const clubId = str(fd, "club_id");
+  // "club:<id>", "province:<id>", "wing:<id>" or "federation:<id>"
+  const [orgType, orgId] = str(fd, "org").split(":");
   const tabtId = num(fd, "tabt_id");
   let id: string | null = null;
   let err: string | null = null;
   try {
-    if (!clubId) throw new Error("Kies een club");
+    if (!orgId) throw new Error("Kies wie het tornooi organiseert");
     if (tabtId) {
       const t = await getTabtTournament(tabtId);
-      const { data, error } = await supabase.rpc("tournament_create", {
-        p_club: clubId, p_name: t.name,
+      const { data, error } = await supabase.rpc("tournament_create_for", {
+        p_type: orgType, p_org: orgId, p_name: t.name,
         p_fields: { tabt_id: t.tabt_id, season: t.season, date_from: t.date_from, date_to: t.date_to, venue: t.venue },
       });
-      if (error) throw new Error(error.code === "23505" ? "Dit tornooi bestaat al bij je club" : error.message);
+      if (error) throw new Error(error.code === "23505" ? "Dit tornooi bestaat al bij deze organisator" : error.message);
       id = data as string;
       await runAction(supabase, id, (tx) => e.importTabt(tx, t));
     } else {
       const name = str(fd, "name");
       if (!name) throw new Error("Geef een naam of kies een tornooi van VTTL");
-      const { data, error } = await supabase.rpc("tournament_create", {
-        p_club: clubId, p_name: name, p_fields: { date_from: str(fd, "date_from") || null, venue: str(fd, "venue") || null },
+      const { data, error } = await supabase.rpc("tournament_create_for", {
+        p_type: orgType, p_org: orgId, p_name: name, p_fields: { date_from: str(fd, "date_from") || null, venue: str(fd, "venue") || null },
       });
       if (error) throw new Error(error.message);
       id = data as string;
@@ -64,6 +65,25 @@ export async function createTournament(fd: FormData) {
   if (err || !id) done("/tournaments", { err: err ?? "Er ging iets mis" });
   revalidatePath("/tournaments");
   redirect(`/tournaments/${id}?msg=created`);
+}
+
+const helpersTab = (id: string) => `/tournaments/${id}?tab=helpers`;
+
+/** A link for someone who only enters results, for this tournament and until a date. */
+export async function addHelper(fd: FormData) {
+  const { supabase } = await requireUser();
+  const id = str(fd, "tournament_id");
+  const name = str(fd, "name").slice(0, 80);
+  const until = str(fd, "valid_until");
+  if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(until)) done(helpersTab(id), { err: "Vul een naam en een datum in" });
+  const { error } = await supabase.from("tournament_helper").insert({ tournament_id: id, name, valid_until: until });
+  done(helpersTab(id), error ? { err: error.message } : { msg: "helperAdded" });
+}
+
+export async function removeHelper(fd: FormData) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("tournament_helper").delete().eq("id", str(fd, "helper_id"));
+  done(helpersTab(str(fd, "tournament_id")), error ? { err: error.message } : { msg: "helperRemoved" });
 }
 
 export async function deleteTournament(fd: FormData) {

@@ -14,7 +14,7 @@ export async function orgTiles(o: MyOrg, opts: { people?: boolean; tournaments?:
   const org = `/org/${o.org_type}/${o.org_id}`;
   const path = `/club/${o.org_id}`;
   const mine = list([
-    club && !!opts.tournaments && { href: "/tournaments", title: t("tournaments"), sub: t("tournamentsSub"), icon: "trophy", tone: "amber" },
+    !!opts.tournaments && { href: "/tournaments", title: t("tournaments"), sub: t("tournamentsSub"), icon: "trophy", tone: "amber" },
     o.money && { href: `${org}/finance`, title: t("finance"), sub: t("financeSub"), icon: "chart", tone: "teal" },
     club && o.interclub && { href: `${path}/interclub`, title: t("interclub"), sub: t("interclubManage"), icon: "star", tone: "amber" },
     club && o.volunteers && { href: `/volunteer/club/${o.org_id}`, title: t("volunteers"), sub: t("volunteersSub"), icon: "user", tone: "rose" },

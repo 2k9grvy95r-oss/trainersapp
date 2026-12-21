@@ -5,6 +5,7 @@ import { getHeaderInfo, requireUser } from "@/lib/supabase/server";
 import { getCurrentContext, hasTask, TRAINING_ROLES, type AppContext } from "@/lib/context";
 import { Tiles, type Tile } from "@/components/tiles";
 import type { MyOrg } from "@/lib/club";
+import { MyTournaments } from "@/components/my-tournaments";
 import { orgTiles } from "@/lib/club-tiles";
 
 type NextTraining = { id: string; date: string; start_time: string | null; group_id: string; lesson_goal: string | null; training_group: { name: string } | null };
@@ -181,11 +182,12 @@ async function homeTiles(supabase: SupabaseClient, ctx: AppContext | null): Prom
 
   const manager = hasTask(ctx, ["club_manager"]);
   if (ctx.hat === "club" || ctx.hat === "board") {
+    const sport = hasTask(ctx, ["provincial_manager", "technical_director", "national_technical_director"]);
+    const organises = manager || sport || hasTask(ctx, ["tournament_leader", ...(ctx.hat === "board" ? ["chair", "secretary"] : [])]);
     const org = (await myOrgs(supabase)).find((o) => o.org_id === ctx.scope_id);
     const { mine, everyone } = org
-      ? await orgTiles(org, { people: org.org_type === "club" ? manager : org.admin, tournaments: manager || hasTask(ctx, ["tournament_leader"]) })
+      ? await orgTiles(org, { people: org.org_type === "club" ? manager : org.admin, tournaments: organises })
       : { mine: [], everyone: [] };
-    const sport = hasTask(ctx, ["provincial_manager", "technical_director", "national_technical_director"]);
     const { data: approver } = hasTask(ctx, ["national_technical_director", "technical_director"])
       ? await supabase.rpc("is_club_manager_approver") : { data: false };
     return [
@@ -196,6 +198,7 @@ async function homeTiles(supabase: SupabaseClient, ctx: AppContext | null): Prom
           manager && { href: "/trainings", title: t("tileTrainings"), sub: t("tileTrainingsSub"), icon: "trainings", tone: "teal" },
           sport && { href: "/regions", title: t("tileRegion"), sub: t("tileRegionSub"), icon: "map", tone: "violet" },
           hasTask(ctx, ["provincial_manager"]) && { href: "/trainings", title: t("tileTrainings"), sub: t("tileTrainingsSub"), icon: "trainings", tone: "teal" },
+          !org && organises && { href: "/tournaments", title: t("tileTournaments"), sub: t("tileTournamentsSub"), icon: "trophy", tone: "amber" },
           ...mine,
           (manager || sport) && { href: "/overview", title: t("tileNumbers"), sub: t("tileNumbersSub"), icon: "chart", tone: "slate" },
           !!approver && { href: "/club-requests", title: t("tileClubRequests"), icon: "groups", tone: "amber" },
@@ -272,6 +275,7 @@ export default async function HomePage() {
         </div>
       )}
       {current && office && <Todo supabase={supabase} ctx={current} />}
+      {current?.player_id && <MyTournaments supabase={supabase} />}
       {today && <Today supabase={supabase} userId={user!.id} ctx={current} />}
       {blocks.filter((b) => b.tiles.length > 0).map((b, i) => (
         <section key={i} className="flex flex-col gap-2">

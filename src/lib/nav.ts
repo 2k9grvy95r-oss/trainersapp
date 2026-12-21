@@ -67,12 +67,13 @@ export function navFor(ctx: AppContext | null): { bar: NavItem[]; side: NavItem[
     case "board": {
       const sport = hasTask(ctx, ["provincial_manager", "technical_director", "national_technical_director"]);
       const office = hasTask(ctx, ["chair", "secretary", "treasurer", "board_member"]);
+      const organises = sport || hasTask(ctx, ["chair", "secretary", "tournament_leader"]);
       const org = `/org/${ctx.scope_type}/${scope}`;
       const region: NavItem[] = sport ? [{ href: "/regions", key: "region", icon: "map" }, PLAYERS, MATCHES] : [];
       const board: NavItem[] = office
         ? [{ href: `${org}/finance`, key: "finance", icon: "chart" }, { href: `${org}/board`, key: "boardRoom", icon: "book" }]
         : [];
-      const rest: NavItem[] = [...(sport ? [EXERCISES, NUMBERS] : []), CLUB];
+      const rest: NavItem[] = [...(sport ? [EXERCISES] : []), ...(organises ? [TOURNAMENTS] : []), ...(sport ? [NUMBERS] : []), CLUB];
       const all = [HOME, ...region, ...board, ...rest];
       return { bar: all.slice(0, 5), side: all };
     }

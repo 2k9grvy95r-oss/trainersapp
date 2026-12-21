@@ -22,8 +22,9 @@ const score = (m: e.MatchView) => (m.walkover === 1 ? null : m.sets.map(([a, b])
 /**
  * The screen at the tournament desk: matches at a table, waiting, played, per group and the knockout.
  * Everything is done on the laptop first (also offline) and sent when there is a connection.
+ * A helper (link without account) gets the same screen, but only enters results.
  */
-export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: string; initial: e.State }) {
+export function PlayBoard({ url, anonKey, initial, helper }: { url: string; anonKey: string; initial: e.State; helper?: { token: string; name: string } }) {
   const t = useTranslations("tournaments.play");
   const st = useTranslations("tournaments.search") as unknown as SearchT;
   const ct = useTranslations("tournaments.cards") as unknown as CardsT;
@@ -35,6 +36,8 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
   }, []);
   const labels = useBracketLabels();
   const id = initial.tournament.id;
+  const token = helper?.token;
+  const store = token ? `${id}:helper` : id; // what a helper keeps has no member numbers: never mix the two
   const supabase = useMemo(() => createBrowserClient(url, anonKey), [url, anonKey]);
   const [stored, setStored] = useState<Stored>(() => ({ state: initial, queue: [], conflicts: [], errors: [], synced_at: Date.now() }));
   const [online, setOnline] = useState(true);
@@ -51,20 +54,20 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
 
   // Keep what is on the laptop (a newer tournament or actions not sent yet) over what the page brought.
   useEffect(() => {
-    const local = load(id);
+    const local = load(store);
     if (local && (local.queue.length || local.conflicts.length || local.state.tournament.revision >= initial.tournament.revision)) {
       const next = local.state.tournament.revision >= initial.tournament.revision ? local : { ...local, state: initial };
       storedRef.current = next;
       setStored(next); // eslint-disable-line react-hooks/set-state-in-effect -- read once from the laptop after the first render
     }
     setOnline(navigator.onLine);
-  }, [id, initial]);
+  }, [store, initial]);
 
   const commit = useCallback((next: Stored) => {
     storedRef.current = next;
-    save(id, next);
+    save(store, next);
     setStored(next);
-  }, [id]);
+  }, [store]);
 
   const sync = useCallback(async () => {
     if (!navigator.onLine) return;
@@ -76,7 +79,7 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
     setSyncing(true);
     try {
       const sent = storedRef.current.queue;
-      const result = await flush(supabase, id, storedRef.current, "laptop");
+      const result = await flush(supabase, { id, helper: token }, storedRef.current, "laptop");
       // Actions done while sending stay in the queue.
       const later = storedRef.current.queue.filter((op) => !sent.includes(op));
       commit({ ...result, queue: later });
@@ -93,7 +96,7 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
       again.current = false;
       setTimeout(() => void syncRef.current(), 50);
     }
-  }, [supabase, id, commit]);
+  }, [supabase, id, token, commit]);
 
   useEffect(() => {
     syncRef.current = sync;
@@ -116,8 +119,9 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
 
   // Keep the print page on this laptop too, so match sheets can be printed without internet.
   useEffect(() => {
+    if (token) return;
     navigator.serviceWorker?.ready.then((reg) => reg.active?.postMessage({ type: "precache", paths: [`/tournaments/${id}/print`] })).catch(() => {});
-  }, [id]);
+  }, [id, token]);
 
   const state = useMemo(() => view(stored), [stored]);
 
@@ -138,6 +142,7 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
   // Tables filled automatically: also when nothing is done at the desk (the first matches of the day,
   // or a series whose start time has come). Every few seconds, only when it would call a match.
   useEffect(() => {
+    if (token) return;
     const check = () => {
       if (busy.current || storedRef.current.queue.length) return;
       const tx = new e.Tx(view(storedRef.current));
@@ -149,7 +154,7 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
       clearTimeout(first);
       clearInterval(timer);
     };
-  }, [act]);
+  }, [act, token]);
 
   const tv = e.tournamentView(state);
   const series = tv.series.filter((s) => s.stage !== "registration");
@@ -173,16 +178,17 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
   };
 
   return (
-    <div className={`${WIDE} flex flex-col gap-3`}>
+    <div className={`${helper ? "" : WIDE} flex flex-col gap-3`}>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <span className="flex gap-3 text-sm">
-            <Link href={`/tournaments/${id}`} className="text-slate-500 hover:text-brand">← {t("beheer")}</Link>
+            {!helper && <Link href={`/tournaments/${id}`} className="text-slate-500 hover:text-brand">← {t("beheer")}</Link>}
             <a href={`/t/${tv.public_token}`} target="_blank" rel="noreferrer" className="text-slate-500 hover:text-brand">{t("livePage")} ↗</a>
-            <Link href={`/tournaments/${id}/print?what=slips${seriesFilter ? `&s=${seriesFilter}` : ""}`} className="text-slate-500 hover:text-brand">{t("printSlips")}</Link>
-            <Link href={`/tournaments/${id}/print?what=playing`} className="text-slate-500 hover:text-brand">{t("printPlaying")}</Link>
+            {!helper && <Link href={`/tournaments/${id}/print?what=slips${seriesFilter ? `&s=${seriesFilter}` : ""}`} className="text-slate-500 hover:text-brand">{t("printSlips")}</Link>}
+            {!helper && <Link href={`/tournaments/${id}/print?what=playing`} className="text-slate-500 hover:text-brand">{t("printPlaying")}</Link>}
           </span>
           <h1 className="page-title">{tv.name}</h1>
+          {helper && <p className="text-sm text-slate-600">{t("helperIntro", { name: helper.name })}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span role="status" className={`rounded-full px-3 py-1 font-semibold ${online ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
@@ -247,12 +253,12 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 <MatchCard m={picked} t={ct} now={now} actions={<>
                   <button className="btn-primary px-3 py-1" onClick={() => setEntry(picked)}>{t("enter")}</button>
-                  <button className="btn-secondary px-3 py-1" onClick={() => { act({ id: newId(), kind: "uncall", match_id: picked.id }); setTable(null); }}>{t("uncall")}</button>
-                  <Link href={`/tournaments/${id}/print?what=match&m=${picked.id}`} className="btn-secondary px-3 py-1">{t("slip")}</Link>
+                  {!helper && <button className="btn-secondary px-3 py-1" onClick={() => { act({ id: newId(), kind: "uncall", match_id: picked.id }); setTable(null); }}>{t("uncall")}</button>}
+                  {!helper && <Link href={`/tournaments/${id}/print?what=match&m=${picked.id}`} className="btn-secondary px-3 py-1">{t("slip")}</Link>}
                 </>} />
               </div>
             )}
-            {table && !picked && (
+            {table && !picked && !helper && (
               <div className="card flex flex-col gap-2">
                 <h2>{ct("freeTitle", { n: table })}</h2>
                 <ul className="flex flex-col divide-y divide-slate-100">
@@ -273,12 +279,12 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
         <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-slate-600">{t("freeTables", { tables: hall.free.join(", ") || "–" })}</p>
-            <button className="btn-secondary px-3 py-1" onClick={() => act({ id: newId(), kind: "fill" })}>{t("fill")}</button>
+            {!helper && <button className="btn-secondary px-3 py-1" onClick={() => act({ id: newId(), kind: "fill" })}>{t("fill")}</button>}
           </div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {ready.map((m) => (
               <MatchCard key={m.id} m={m} t={ct} note={m.blocked.length ? t("stillPlaying", { names: m.blocked.join(", ") }) : m.wait} actions={<>
-                <CallForm free={hall.free} preferred={m.group_table} t={t} onCall={(n) => act({ id: newId(), kind: "call", match_id: m.id, table: n })} />
+                {!helper && <CallForm free={hall.free} preferred={m.group_table} t={t} onCall={(n) => act({ id: newId(), kind: "call", match_id: m.id, table: n })} />}
                 <button className="btn-secondary px-3 py-1 text-sm" onClick={() => setEntry(m)}>{t("enter")}</button>
               </>} />
             ))}
@@ -298,7 +304,7 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
         </section>
       )}
 
-      {tab === "groups" && state.groups.length > 0 && (
+      {tab === "groups" && state.groups.length > 0 && !helper && (
         <div className="flex justify-end">
           <Link href={`/tournaments/${id}/print?what=slips&part=groups${seriesFilter ? `&s=${seriesFilter}` : ""}`} className="btn-secondary px-3 py-1 text-sm">{t("slipsAllGroups")}</Link>
         </div>
@@ -308,7 +314,7 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
           {!state.groups.length && <p className="text-sm text-slate-600">{t("noGroups")}</p>}
           {series.filter((s) => !seriesFilter || s.id === seriesFilter).flatMap((s) => e.seriesView(state, s.id).groups.map((g) => (
             <GroupCard key={g.id} g={g} series={s.name} t={ct} onMatch={(m) => setEntry(m)} enterLabel={t("enter")} changeLabel={t("change")}
-              actions={<Link href={`/tournaments/${id}/print?what=slips&g=${g.id}`} className="btn-secondary px-3 py-1 text-sm">{t("slipsGroup")}</Link>} />
+              actions={helper ? null : <Link href={`/tournaments/${id}/print?what=slips&g=${g.id}`} className="btn-secondary px-3 py-1 text-sm">{t("slipsGroup")}</Link>} />
           )))}
         </div>
       )}
@@ -322,7 +328,7 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
               <section key={s.id} className="card flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2>{s.name}</h2>
-                  <Link href={`/tournaments/${id}/print?what=slips&part=knockout&s=${s.id}`} className="btn-secondary px-3 py-1 text-sm">{t("slipsKnockout")}</Link>
+                  {!helper && <Link href={`/tournaments/${id}/print?what=slips&part=knockout&s=${s.id}`} className="btn-secondary px-3 py-1 text-sm">{t("slipsKnockout")}</Link>}
                 </div>
                 <TournamentBracket matches={v.knockout} labels={labels} onOpen={(m) => setEntry(m)} />
                 {v.podium.length > 0 && <p className="text-sm">{v.podium.map((p) => `${p.place}. ${p.player?.name}`).join(" · ")}</p>}
@@ -337,7 +343,7 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
         <EntryDialog
           m={e.matchView(state, entry.id)}
           umpires={e.umpireOptions(state, entry.id)}
-          onUmpire={(u) => act({ id: newId(), kind: "umpire", match_id: entry.id, ...u })}
+          onUmpire={helper ? null : (u) => act({ id: newId(), kind: "umpire", match_id: entry.id, ...u })}
           t={t}
           onClose={() => setEntry(null)}
           onSave={(input) => {
@@ -367,7 +373,7 @@ function CallForm({ free, preferred, t, onCall }: { free: number[]; preferred: n
 }
 
 function EntryDialog({ m, umpires, onUmpire, t, onClose, onSave }: {
-  m: e.MatchView; umpires: ReturnType<typeof e.umpireOptions>; onUmpire: (u: { entry_id?: string; name?: string; auto?: boolean }) => void;
+  m: e.MatchView; umpires: ReturnType<typeof e.umpireOptions>; onUmpire: ((u: { entry_id?: string; name?: string; auto?: boolean }) => void) | null;
   t: T; onClose: () => void;
   onSave: (input: { sets?: [number, number][]; walkover?: 1 | 2; wo_reason?: string | null }) => void;
 }) {
@@ -421,7 +427,7 @@ function EntryDialog({ m, umpires, onUmpire, t, onClose, onSave }: {
           <button type="submit" className="btn-primary">{t("save")}</button>
           <button type="button" className="btn-secondary" onClick={onClose}>{t("cancel")}</button>
         </div>
-        {m.status !== "done" && (
+        {m.status !== "done" && onUmpire && (
           <label className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 text-sm">
             {t("umpireLabel")}
             <select

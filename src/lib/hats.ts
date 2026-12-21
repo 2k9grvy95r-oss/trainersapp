@@ -49,7 +49,7 @@ export const TASK_GROUPS: { hat: Hat; tasks: string[] }[] = [
   },
   {
     hat: "board",
-    tasks: ["provincial_manager", "technical_director", "national_technical_director", "chair", "secretary", "treasurer", "board_member"],
+    tasks: ["provincial_manager", "technical_director", "national_technical_director", "tournament_leader", "chair", "secretary", "treasurer", "board_member"],
   },
   { hat: "player", tasks: ["sparring"] },
 ];
