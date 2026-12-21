@@ -9,7 +9,7 @@ const STATIC = "static-v1";
 const PAGES = "pages-v1";
 const DRAWINGS = "drawings-v1"; // exercise drawings (public storage), shown in the timer
 const DRAWING_RE = /\/storage\/v1\/object\/public\/drawings\//;
-const PAGE_RE = /^\/(?:$|trainings\/[0-9a-f-]{36}(?:\/(?:live|evaluate|print))?$|tournaments\/[0-9a-f-]{36}\/play$)/;
+const PAGE_RE = /^\/(?:$|trainings\/[0-9a-f-]{36}(?:\/(?:live|evaluate|print))?$|tournaments\/[0-9a-f-]{36}\/(?:play|print)$)/;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {

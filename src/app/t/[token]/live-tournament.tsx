@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { createBrowserClient } from "@supabase/ssr";
 import * as e from "@/lib/tournament/engine.ts";
+import { photoUrl } from "@/lib/tournament/photo.ts";
 
 export type PublicData = Parameters<typeof e.publicState>[0];
 
@@ -113,7 +114,7 @@ export function LiveTournament({ url, anonKey, token, initial }: { url: string; 
         </section>
       )}
 
-      {current && <SeriesLive state={state} seriesId={current.id} t={t} />}
+      {current && <SeriesLive state={state} seriesId={current.id} url={url} t={t} />}
     </main>
   );
 }
@@ -140,8 +141,9 @@ function MatchLine({ m, t, withSeries }: { m: e.MatchView; t: T; withSeries?: bo
   );
 }
 
-function SeriesLive({ state, seriesId, t }: { state: e.State; seriesId: string; t: T }) {
+function SeriesLive({ state, seriesId, url, t }: { state: e.State; seriesId: string; url: string; t: T }) {
   const s = e.seriesView(state, seriesId);
+  const photo = photoUrl(url, s.photo_path);
   const rounds = [...new Set(s.knockout.map((m) => m.round!))].filter((r) => r !== 1).sort((a, b) => b - a);
   const third = s.knockout.find((m) => m.round === 1);
   return (
@@ -150,6 +152,8 @@ function SeriesLive({ state, seriesId, t }: { state: e.State; seriesId: string; 
         <section className="card flex flex-col gap-1">
           <h2>{t("podium")}</h2>
           {s.podium.map((p, i) => <div key={i} className="text-sm"><b>{p.place}.</b> {p.player?.name} <span className="text-slate-500">{p.player?.club}</span></div>)}
+          {/* eslint-disable-next-line @next/next/no-img-element -- photo from the public bucket */}
+          {photo && <img src={photo} alt={t("podium")} className="mt-2 max-h-80 w-full rounded-lg object-contain" />}
         </section>
       )}
       {s.groups.length > 0 && (

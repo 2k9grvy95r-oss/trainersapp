@@ -8,7 +8,9 @@ import { requireUser } from "@/lib/supabase/server";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { loadState } from "@/lib/tournament/server.ts";
-import { seriesView, tournamentView, type State } from "@/lib/tournament/engine.ts";
+import { FORFEIT_REASONS, seriesView, tournamentView, type State } from "@/lib/tournament/engine.ts";
+import { supabaseEnv } from "@/lib/env";
+import { PhotoUpload } from "./photo-upload";
 import { TournamentFlash, WIDE } from "../flash";
 import { deleteTournament, tournamentAction } from "../actions";
 
@@ -68,6 +70,18 @@ export default async function TournamentPage({ params, searchParams }: PageProps
             <p className="text-sm text-slate-600">{t("liveHelp")}</p>
             <a href={liveUrl} target="_blank" rel="noreferrer" className="break-all text-sm font-semibold text-brand hover:underline">{liveUrl}</a>
             <p className="text-xs text-slate-500">{t("livePublished", { count: tv.series.filter((x) => x.published).length, total: tv.series.length })}</p>
+          </div>
+        </section>
+      )}
+
+      {!tab && (
+        <section className="card flex flex-col gap-2">
+          <h2>{t("printTitle")}</h2>
+          <p className="text-sm text-slate-600">{t("printHelp")}</p>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`${path}/print?what=slips`} className="btn-secondary">{t("printSlips")}</Link>
+            <Link href={`${path}/print?what=groups`} className="btn-secondary">{t("printGroups")}</Link>
+            <Link href={`${path}/print?what=report`} className="btn-secondary">{t("printReport")}</Link>
           </div>
         </section>
       )}
@@ -171,17 +185,20 @@ export default async function TournamentPage({ params, searchParams }: PageProps
         </section>
       )}
 
-      {tab === "series" && openSeries && <SeriesPanel state={state} seriesId={openSeries} hidden={hidden} path={path} />}
+      {tab === "series" && openSeries && <SeriesPanel state={state} seriesId={openSeries} hidden={hidden} path={path} back={back} />}
     </div>
   );
 }
 
-async function SeriesPanel({ state, seriesId, hidden, path }: { state: State; seriesId: string; hidden: ReactNode; path: string }) {
+async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: State; seriesId: string; hidden: ReactNode; path: string; back: string }) {
   const t = await getTranslations("tournaments");
   const s = seriesView(state, seriesId);
   const tables = state.tournament.tables;
   const drawn = s.stage !== "registration";
   const present = s.players.filter((p) => !p.absent);
+  const { url, key } = supabaseEnv();
+  const forfeits = [...s.groups.flatMap((g) => g.matches), ...s.knockout].filter((m) => m.walkover === 1);
+  const absent = s.players.filter((p) => p.absent);
   const local = (iso: string | null) => {
     if (!iso) return "";
     const p = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels", dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
@@ -329,6 +346,59 @@ async function SeriesPanel({ state, seriesId, hidden, path }: { state: State; se
           </form>
         )}
       </section>
+
+      {drawn && (
+        <section className="card flex flex-col gap-2">
+          <h3 className="font-bold">{t("printTitle")}</h3>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`${path}/print?what=slips&s=${seriesId}`} className="btn-secondary px-3 py-1 text-sm">{t("printSlips")}</Link>
+            {s.groups.length > 0 && <Link href={`${path}/print?what=groups&s=${seriesId}`} className="btn-secondary px-3 py-1 text-sm">{t("printGroups")}</Link>}
+            <Link href={`${path}/print?what=report&s=${seriesId}`} className="btn-secondary px-3 py-1 text-sm">{t("printReportSeries")}</Link>
+          </div>
+        </section>
+      )}
+
+      {s.podium.length > 0 && (
+        <section className="card flex flex-col gap-2">
+          <h3 className="font-bold">{t("podium")}</h3>
+          <ol className="text-sm">
+            {s.podium.map((r, i) => <li key={i}><b>{r.place}.</b> {r.player?.name} <span className="text-slate-500">{r.player?.club}</span></li>)}
+          </ol>
+          <PhotoUpload key={s.photo_path ?? "none"} url={url} anonKey={key} tournamentId={state.tournament.id} seriesId={seriesId} current={s.photo_path} back={back} />
+        </section>
+      )}
+
+      {s.stage === "done" && (
+        <section className="card flex flex-col gap-2">
+          <h3 className="font-bold">{t("closeTitle")}</h3>
+          {s.closed_at ? (
+            <form action={tournamentAction} className="flex flex-col gap-2">
+              {op("reopen")}
+              <p className="text-sm text-slate-600">{t("closedHelp")}</p>
+              <button className="btn-secondary self-start">{t("reopen")}</button>
+            </form>
+          ) : (
+            <form action={tournamentAction} className="flex flex-col gap-2">
+              {op("close")}
+              <p className="text-sm text-slate-600">{forfeits.length || absent.length ? t("closeReasons") : t("closeHelp")}</p>
+              <datalist id="forfeit-reasons">{FORFEIT_REASONS.map((r) => <option key={r} value={r} />)}</datalist>
+              {forfeits.map((m) => (
+                <label key={m.id} className="flex flex-col gap-1 text-sm">
+                  <span>{t("forfeitOf", { name: (m.winner_id === m.player1_id ? m.player2 : m.player1)?.name ?? "", stage: m.stage, number: m.number })}</span>
+                  <input name={`wo_${m.id}`} list="forfeit-reasons" defaultValue={m.wo_reason ?? ""} className="input py-1" />
+                </label>
+              ))}
+              {absent.map((p) => (
+                <label key={p.id} className="flex flex-col gap-1 text-sm">
+                  <span>{t("absentOf", { name: p.name })}</span>
+                  <input name={`ab_${p.id}`} list="forfeit-reasons" defaultValue={p.absent_reason ?? ""} className="input py-1" />
+                </label>
+              ))}
+              <button className="btn-primary self-start">{t("closeButton")}</button>
+            </form>
+          )}
+        </section>
+      )}
         </div>
         <div className="flex flex-col gap-4">
 

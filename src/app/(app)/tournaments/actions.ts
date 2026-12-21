@@ -154,6 +154,22 @@ export async function tournamentAction(fd: FormData) {
         case "clearGroupTables":
           e.clearGroupTables(tx, seriesId);
           return;
+        case "close": {
+          // Reasons per forfeit (wo_<match id>) and per absent player (ab_<entry id>).
+          const reasons = { matches: {} as Record<string, string>, players: {} as Record<string, string> };
+          for (const [k, v] of fd.entries()) {
+            if (k.startsWith("wo_")) reasons.matches[k.slice(3)] = String(v).trim();
+            if (k.startsWith("ab_")) reasons.players[k.slice(3)] = String(v).trim();
+          }
+          e.closeSeries(tx, seriesId, reasons);
+          return;
+        }
+        case "reopen":
+          e.reopenSeries(tx, seriesId);
+          return;
+        case "photo":
+          e.setPhoto(tx, seriesId, str(fd, "path") || null);
+          return;
         default:
           throw new e.TournamentError("Onbekende actie");
       }
