@@ -102,6 +102,7 @@ export function LiveTournament({ url, anonKey, token, initial }: { url: string; 
                 <div className="truncate font-semibold">{m.player1?.name}</div>
                 <div className="truncate font-semibold">{m.player2?.name}</div>
                 <div className="text-xs text-slate-500">{m.series} · {m.stage}</div>
+                {m.umpire && <div className="text-xs text-slate-500">{t("umpireName", { name: m.umpire.name })}</div>}
               </div>
             </div>
           ))}
@@ -131,6 +132,7 @@ function MatchLine({ m, t, withSeries }: { m: e.MatchView; t: T; withSeries?: bo
       <span className="min-w-0">
         <span className={w1 ? "font-bold" : ""}>{m.player1?.name ?? "…"}</span> – <span className={w2 ? "font-bold" : ""}>{m.player2?.name ?? "…"}</span>
         {withSeries && <span className="block text-xs text-slate-500">{m.series} · {m.stage}</span>}
+        {m.status !== "done" && m.umpire && <span className="block text-xs text-slate-500">{t("umpireName", { name: m.umpire.name })}</span>}
       </span>
       <span className="text-right">
         {m.status === "done" ? (
