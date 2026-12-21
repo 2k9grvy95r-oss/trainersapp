@@ -74,11 +74,18 @@ export function LiveTournament({ url, anonKey, token, initial }: { url: string; 
               </span>
               {p.playing && <span className="font-semibold text-emerald-700">{t("playingNow", { n: p.playing.table_no ?? 0, opponent: (p.playing.player1?.id === p.id ? p.playing.player2 : p.playing.player1)?.name ?? "" })}</span>}
               {!p.playing && p.next[0] && <span>{t("next", { opponent: (p.next[0].player1?.id === p.id ? p.next[0].player2 : p.next[0].player1)?.name ?? "" })}</span>}
-              {p.umpire[0] && <span className="text-slate-600">{t("umpire", { number: p.umpire[0].number })}</span>}
+              {p.umpire[0] && <span className="text-slate-600">{umpireDuty(p.umpire[0], t)}</span>}
+            </div>
+          ))}
+          {found.umpires.map((u) => (
+            <div key={u.name} className="flex flex-col border-b border-slate-100 pb-2 text-sm last:border-0">
+              <b>{u.name} <span className="font-normal text-slate-500">· {t("official")}</span></b>
+              {u.umpire.slice(0, 3).map((m) => <span key={m.id} className={m.status === "playing" ? "font-semibold text-emerald-700" : "text-slate-600"}>{umpireDuty(m, t)} · {m.series}</span>)}
+              {!u.umpire.length && <span className="text-slate-600">{t("noUmpireDuty")}</span>}
             </div>
           ))}
           {found.matches.map((m) => <MatchLine key={m.id} m={m} t={t} />)}
-          {!found.players.length && !found.matches.length && <p className="text-sm text-slate-600">{t("nothingFound")}</p>}
+          {!found.players.length && !found.matches.length && !found.umpires.length && <p className="text-sm text-slate-600">{t("nothingFound")}</p>}
         </section>
       )}
 
@@ -123,6 +130,11 @@ export function LiveTournament({ url, anonKey, token, initial }: { url: string; 
 }
 
 type T = ReturnType<typeof useTranslations<"tournaments.live">>;
+
+/** What an umpire does for a match: umpiring now at a table, or next. */
+function umpireDuty(m: e.MatchView, t: T) {
+  return m.status === "playing" ? t("umpireAtTable", { n: m.table_no ?? 0, number: m.number }) : t("umpire", { number: m.number });
+}
 
 function MatchLine({ m, t, withSeries }: { m: e.MatchView; t: T; withSeries?: boolean }) {
   const w1 = m.status === "done" && m.winner_id === m.player1_id;

@@ -499,8 +499,13 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
   );
 }
 
+/** What an umpire does for a match: umpiring now at a table, or next. */
+function umpireDuty(m: { number: number; status: string; table_no: number | null }, t: (k: string, v?: Record<string, string | number>) => string) {
+  return m.status === "playing" ? t("umpireAtTable", { n: m.table_no ?? 0, number: m.number }) : t("umpireOf", { number: m.number });
+}
+
 /**
- * Search a player (in which series, group, at which table) or a match number. On every tournament screen;
+ * Search a player or an umpire (in which series, group, at which table) or a match number. On every tournament screen;
  * a new screen gets it too. Sent as ?q= so it also works on the server-rendered Beheer pages.
  */
 async function SearchBox({ state, q, keep, path }: { state: State; q: string; keep: Record<string, string | undefined>; path: string }) {
@@ -525,6 +530,7 @@ async function SearchBox({ state, q, keep, path }: { state: State; q: string; ke
               <span><b>{m.player1?.name ?? "…"} – {m.player2?.name ?? "…"}</b> · {m.series} · {m.stage} · {t("matchNo", { number: m.number })}</span>
               <span className="text-slate-600">
                 {m.status === "done" ? (m.walkover === 1 ? t("walkover") : m.sets.map((x) => x.join("-")).join(" ")) : m.status === "playing" ? t("table", { n: m.table_no ?? 0 }) : ""}
+                {m.umpire && <span className="block text-xs text-slate-500">{t("umpire", { name: m.umpire.name })}</span>}
               </span>
             </div>
           ))}
@@ -535,10 +541,17 @@ async function SearchBox({ state, q, keep, path }: { state: State; q: string; ke
               </Link>
               <span className="text-slate-600">
                 {p.playing ? t("nowAtTable", { n: p.playing.table_no ?? 0 }) : p.next.length ? t("nextMatch", { number: p.next[0].number }) : ""}
+                {p.umpire[0] && <span className="block text-xs">{umpireDuty(p.umpire[0], t)}</span>}
               </span>
             </div>
           ))}
-          {!found.matches.length && !found.players.length && <p className="text-sm text-slate-600">{t("nothingFound")}</p>}
+          {found.umpires.map((u) => (
+            <div key={u.name} className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-2 text-sm">
+              <span><b>{u.name}</b> · {t("official")}</span>
+              <span className="text-slate-600">{u.umpire.slice(0, 3).map((m) => <span key={m.id} className="block text-xs">{umpireDuty(m, t)} · {m.series}</span>)}</span>
+            </div>
+          ))}
+          {!found.matches.length && !found.players.length && !found.umpires.length && <p className="text-sm text-slate-600">{t("nothingFound")}</p>}
         </section>
       )}
     </div>

@@ -226,10 +226,17 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
               <span><b>{p.name}</b> · {p.series}{p.group && ` · ${t("group", { n: p.group.number })}`}{p.group?.table_no ? ` · ${t("table", { n: p.group.table_no })}` : ""}</span>
               <span className="text-slate-600">
                 {p.playing ? t("nowAtTable", { n: p.playing.table_no ?? 0 }) : p.next.length ? t("nextMatch", { number: p.next[0].number }) : ""}
+                {p.umpire[0] && <span className="block text-xs">{umpireDuty(p.umpire[0], t)}</span>}
               </span>
             </div>
           ))}
-          {!found.matches.length && !found.players.length && <p className="text-sm text-slate-600">{t("nothingFound")}</p>}
+          {found.umpires.map((u) => (
+            <div key={u.name} className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-2 text-sm">
+              <span><b>{u.name}</b> · {t("official")}</span>
+              <span className="text-slate-600">{u.umpire.slice(0, 3).map((m) => <span key={m.id} className="block text-xs">{umpireDuty(m, t)} · {m.series}</span>)}</span>
+            </div>
+          ))}
+          {!found.matches.length && !found.players.length && !found.umpires.length && <p className="text-sm text-slate-600">{t("nothingFound")}</p>}
         </section>
       )}
 
@@ -376,6 +383,11 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
 
 type T = ReturnType<typeof useTranslations<"tournaments.play">>;
 
+/** What an umpire does for a match: umpiring now at a table, or next. */
+function umpireDuty(m: e.MatchView, t: T) {
+  return m.status === "playing" ? t("umpireAtTable", { n: m.table_no ?? 0, number: m.number }) : t("umpireOf", { number: m.number });
+}
+
 function MatchRow({ m, t, onEnter, small }: { m: e.MatchView; t: T; onEnter: () => void; small?: boolean }) {
   const can = !!m.player1 && !!m.player2;
   return (
@@ -385,6 +397,7 @@ function MatchRow({ m, t, onEnter, small }: { m: e.MatchView; t: T; onEnter: () 
         <span className={m.winner_id === m.player1_id ? "font-bold" : ""}>{m.player1?.name ?? "…"}</span> –{" "}
         <span className={m.winner_id === m.player2_id && m.winner_id ? "font-bold" : ""}>{m.player2?.name ?? "…"}</span>
         {!small && <span className="text-slate-500"> · {m.series} · {m.stage} · {t("matchNo", { number: m.number })}</span>}
+        {!small && m.umpire && <span className="text-slate-500"> · {t("umpire", { name: m.umpire.name })}</span>}
       </span>
       <span className="flex items-center gap-2">
         {m.status === "done" && <span className="font-semibold">{m.walkover === 1 ? t("walkover") : `${setsWon(m)} (${score(m)})`}</span>}

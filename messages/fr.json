@@ -3134,7 +3134,7 @@
       "waiting": "{count, plural, one {# action en attente} other {# actions en attente}}",
       "filter": "Série",
       "allSeries": "Toutes les séries",
-      "search": "Chercher joueur ou n° de match",
+      "search": "Chercher joueur, arbitre ou n° de match",
       "notSaved": "Pas enregistré :",
       "ok": "OK",
       "walkoverWins": "{name} gagne par forfait",
@@ -3188,7 +3188,10 @@
       "slipsAllGroups": "Feuilles de toutes les poules",
       "slipsGroup": "Feuilles",
       "slipsKnockout": "Feuilles du tableau final",
-      "searchButton": "Chercher"
+      "searchButton": "Chercher",
+      "umpireOf": "Arbitre du match {number}",
+      "umpireAtTable": "Arbitre maintenant à la table {n} (match {number})",
+      "official": "Officiel"
     },
     "playTile": "Résultats et tables",
     "playSub": "Encoder, même sans internet",
@@ -3199,7 +3202,7 @@
       "title": "Tournoi en direct",
       "notFound": "Ce tournoi n'existe pas (ou plus). Vérifiez le lien ou le QR code.",
       "updated": "Mis à jour à {time}",
-      "search": "Cherchez votre nom",
+      "search": "Cherchez votre nom (joueur ou arbitre)",
       "inGroup": "Poule {n}",
       "table": "Table {n}",
       "rank": "{n}e de la poule",
@@ -3220,7 +3223,10 @@
       "sets": "Sets",
       "knockout": "Tableau final",
       "notDrawn": "Cette série n'est pas encore tirée.",
-      "umpireName": "Arbitre : {name}"
+      "umpireName": "Arbitre : {name}",
+      "umpireAtTable": "Arbitre maintenant à la table {n} (match {number})",
+      "official": "Officiel",
+      "noUmpireDuty": "Aucun match à arbitrer"
     },
     "printTitle": "Imprimer",
     "printHelp": "Feuilles de match (par table ou par série), feuilles de poule et rapport. Choisissez « Enregistrer en PDF » à l'impression pour un PDF.",
