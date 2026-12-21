@@ -866,6 +866,13 @@ export function playQueue(s: State, at = new Date()) {
       const until = (rested.get(playerKey(p)) ?? 0) + restMs;
       if (restMs && until > at.getTime()) wait = `${p.name} rust tot ${hhmm(new Date(until))}`;
     }
+    // Knockout: a round starts only when the whole previous round of the series is played
+    // (the final and the kleine finale after both semi-finals).
+    if (!wait && r.round) {
+      const before = r.round === 1 ? 2 : r.round;
+      const open = s.matches.filter((x) => x.series_id === r.series_id && x.round && x.round > before && x.status !== "done");
+      if (open.length) wait = `wacht tot ${roundName(Math.min(...open.map((x) => x.round!)))} gespeeld is`;
+    }
     if (!wait && m.group_table && usedTables.has(m.group_table)) wait = `wacht op tafel ${m.group_table}`;
     return { ...m, blocked, wait };
   });
