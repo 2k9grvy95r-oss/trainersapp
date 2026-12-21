@@ -3175,9 +3175,39 @@
       "set": "Set {n}",
       "save": "Bewaren",
       "cancel": "Annuleren",
-      "reason": "Reden van het forfait"
+      "reason": "Reden van het forfait",
+      "livePage": "Live-pagina"
     },
     "playTile": "Uitslagen en tafels",
-    "playSub": "Ingeven, ook zonder internet"
+    "playSub": "Ingeven, ook zonder internet",
+    "liveTitle": "Live-pagina voor spelers en publiek",
+    "liveHelp": "Hang deze QR-code uit in de zaal. Iedereen volgt zo tafels, uitslagen en poules op de gsm, zonder in te loggen.",
+    "livePublished": "{count} van {total} reeksen staan live. Zet een reeks live bij Reeksen.",
+    "live": {
+      "title": "Tornooi live",
+      "notFound": "Dit tornooi bestaat niet (meer). Controleer de link of QR-code.",
+      "updated": "Bijgewerkt om {time}",
+      "search": "Zoek je naam",
+      "inGroup": "Poule {n}",
+      "table": "Tafel {n}",
+      "rank": "{n}e in de poule",
+      "playingNow": "Speelt nu aan tafel {n} tegen {opponent}",
+      "next": "Volgende wedstrijd tegen {opponent}",
+      "umpire": "Scheidsrechter van wedstrijd {number}",
+      "nothingFound": "Niets gevonden.",
+      "nav": "Kies wat je wil zien",
+      "now": "Nu aan tafel",
+      "results": "Uitslagen",
+      "nothingPublished": "Er staan nog geen reeksen live.",
+      "nonePlaying": "Er wordt nu aan geen enkele tafel gespeeld.",
+      "noResults": "Nog geen uitslagen.",
+      "walkover": "forfait",
+      "podium": "Podium",
+      "player": "Speler",
+      "won": "Gew.",
+      "sets": "Sets",
+      "knockout": "Afvalschema",
+      "notDrawn": "Deze reeks is nog niet geloot."
+    }
   }
 }

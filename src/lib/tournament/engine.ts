@@ -1043,3 +1043,30 @@ export function emptyState(t: Partial<Tournament> = {}): State {
   };
 }
 export { roundName } from "./knockout.ts";
+
+/**
+ * The public part of a tournament (public.tournament_public: published series only, without member numbers)
+ * as a State, so the same views work on the live page.
+ */
+export function publicState(p: {
+  tournament: Partial<Tournament> & { id: string; name: string };
+  series: (Partial<Series> & { id: string; name: string })[];
+  entries: (Partial<Entry> & { id: string; series_id: string })[];
+  groups: Group[]; group_entries: GroupEntry[]; matches: Match[];
+}): State {
+  const base = emptyState({ ...p.tournament });
+  return {
+    tournament: base.tournament,
+    series: p.series.map((x, i) => ({
+      tournament_id: base.tournament.id, tabt_id: null, gender: "H", category: "SEN", start_time: null, table_from: null, table_to: null,
+      format: "groups", group_size: 3, qualifiers: 2, best_of: 5, draw_seed: null, stage: "registration", umpire_mode: "none",
+      published: true, closed_at: null, photo_path: null, sort: i, ...x,
+    })),
+    entries: p.entries.map((x) => ({
+      tournament_id: base.tournament.id, member_id: null, first_name: null, last_name: null, ranking: null, club_code: null, club_name: null,
+      absent: false, absent_reason: null, added_by_hand: false, ...x,
+    })),
+    groups: p.groups, group_entries: p.group_entries,
+    matches: p.matches.map((m) => ({ ...m, wo_reason: null })),
+  };
+}

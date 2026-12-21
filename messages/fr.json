@@ -3175,9 +3175,39 @@
       "set": "Set {n}",
       "save": "Enregistrer",
       "cancel": "Annuler",
-      "reason": "Raison du forfait"
+      "reason": "Raison du forfait",
+      "livePage": "Page en direct"
     },
     "playTile": "Résultats et tables",
-    "playSub": "Encoder, même sans internet"
+    "playSub": "Encoder, même sans internet",
+    "liveTitle": "Page en direct pour joueurs et public",
+    "liveHelp": "Affichez ce QR code dans la salle. Chacun suit les tables, résultats et poules sur son GSM, sans se connecter.",
+    "livePublished": "{count} séries sur {total} sont en direct. Publiez une série sous Séries.",
+    "live": {
+      "title": "Tournoi en direct",
+      "notFound": "Ce tournoi n'existe pas (ou plus). Vérifiez le lien ou le QR code.",
+      "updated": "Mis à jour à {time}",
+      "search": "Cherchez votre nom",
+      "inGroup": "Poule {n}",
+      "table": "Table {n}",
+      "rank": "{n}e de la poule",
+      "playingNow": "Joue à la table {n} contre {opponent}",
+      "next": "Prochain match contre {opponent}",
+      "umpire": "Arbitre du match {number}",
+      "nothingFound": "Rien trouvé.",
+      "nav": "Choisissez ce que vous voulez voir",
+      "now": "Aux tables",
+      "results": "Résultats",
+      "nothingPublished": "Aucune série n'est encore en direct.",
+      "nonePlaying": "Aucune table ne joue en ce moment.",
+      "noResults": "Pas encore de résultats.",
+      "walkover": "forfait",
+      "podium": "Podium",
+      "player": "Joueur",
+      "won": "Gag.",
+      "sets": "Sets",
+      "knockout": "Tableau final",
+      "notDrawn": "Cette série n'est pas encore tirée."
+    }
   }
 }

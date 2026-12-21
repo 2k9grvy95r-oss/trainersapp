@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
+import QRCode from "qrcode";
+import { siteUrl } from "@/lib/site";
 import { requireUser } from "@/lib/supabase/server";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
@@ -32,6 +34,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
       <input type="hidden" name="back" value={back} />
     </>
   );
+  const liveUrl = `${await siteUrl()}/t/${tv.public_token}`;
   const date = (d: string | null) => (d ? format.dateTime(new Date(`${d}T12:00:00Z`), { dateStyle: "long" }) : null);
 
   return (
@@ -52,6 +55,21 @@ export default async function TournamentPage({ params, searchParams }: PageProps
             { href: `${path}?tab=settings`, title: t("settings"), sub: t("tablesCount", { count: tv.tables }), icon: "gear", tone: "slate" },
           ]}
         />
+      )}
+
+      {!tab && (
+        <section className="card flex flex-wrap items-center gap-4">
+          <div
+            className="h-36 w-36 shrink-0 [&>svg]:h-full [&>svg]:w-full"
+            dangerouslySetInnerHTML={{ __html: await QRCode.toString(liveUrl, { type: "svg", margin: 1, width: 160 }) }}
+          />
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2>{t("liveTitle")}</h2>
+            <p className="text-sm text-slate-600">{t("liveHelp")}</p>
+            <a href={liveUrl} target="_blank" rel="noreferrer" className="break-all text-sm font-semibold text-brand hover:underline">{liveUrl}</a>
+            <p className="text-xs text-slate-500">{t("livePublished", { count: tv.series.filter((x) => x.published).length, total: tv.series.length })}</p>
+          </div>
+        </section>
       )}
 
       {tab === "settings" && (

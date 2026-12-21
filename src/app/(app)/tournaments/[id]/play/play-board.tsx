@@ -145,7 +145,10 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
     <div className={`${WIDE} flex flex-col gap-3`}>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <Link href={`/tournaments/${id}`} className="text-sm text-slate-500 hover:text-brand">← {t("beheer")}</Link>
+          <span className="flex gap-3 text-sm">
+            <Link href={`/tournaments/${id}`} className="text-slate-500 hover:text-brand">← {t("beheer")}</Link>
+            <a href={`/t/${tv.public_token}`} target="_blank" rel="noreferrer" className="text-slate-500 hover:text-brand">{t("livePage")} ↗</a>
+          </span>
           <h1 className="page-title">{tv.name}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
