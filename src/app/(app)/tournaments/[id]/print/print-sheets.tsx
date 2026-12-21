@@ -374,7 +374,7 @@ function SeriesReport({ s, photo, t, time }: { s: SeriesView; photo: string | nu
               <table key={g.id} className="list">
                 <tbody>
                   <tr><th colSpan={3}>{t("group", { n: g.number })}</th></tr>
-                  {g.standings.map((r) => <tr key={r.player_id}><td className="c">{r.rank}</td><td>{r.player.name}</td><td className="c">{r.won}-{r.lost}</td></tr>)}
+                  {g.standings.map((r) => <tr key={r.player_id}><td className="c">{r.rank}</td><td>{r.player.name}{r.withdrawn ? ` (${t("struck")})` : ""}</td><td className="c">{r.won}-{r.lost}</td></tr>)}
                 </tbody>
               </table>
             ))}

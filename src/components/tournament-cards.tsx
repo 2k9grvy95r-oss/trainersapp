@@ -146,9 +146,13 @@ export function GroupCard({ g, series, t, qualifiers, actions, onMatch, enterLab
             </thead>
             <tbody>
               {g.standings.map((r) => (
-                <tr key={r.player_id} className={`border-t border-slate-200/70 ${qualifiers && r.rank <= qualifiers ? "font-semibold" : ""}`}>
+                <tr key={r.player_id} className={`border-t border-slate-200/70 ${r.withdrawn ? "text-slate-400" : qualifiers && r.rank <= qualifiers ? "font-semibold" : ""}`}>
                   <td>{r.rank}</td>
-                  <td className="py-1">{r.player.name}<span className="ml-1 text-xs font-normal text-slate-500">{r.player.ranking}</span></td>
+                  <td className="py-1">
+                    <span className={r.withdrawn ? "line-through" : ""}>{r.player.name}</span>
+                    <span className="ml-1 text-xs font-normal text-slate-500">{r.player.ranking}</span>
+                    {r.withdrawn && <span className="ml-1 rounded bg-red-50 px-1 text-[11px] font-semibold text-red-700">{t("struck")}</span>}
+                  </td>
                   <td className="text-right">{r.won}</td>
                   <td className="text-right text-slate-600">{r.gamesWon}-{r.gamesLost}</td>
                 </tr>
