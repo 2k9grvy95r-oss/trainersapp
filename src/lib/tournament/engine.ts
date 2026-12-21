@@ -270,6 +270,40 @@ export function addPlayer(tx: Tx, seriesId: string, p: { last_name: string; firs
   return e;
 }
 
+/** A series added by hand (a tournament that is not on the VTTL site, or an extra series). */
+export function addSeries(tx: Tx, input: { name: string; gender?: string; category?: string }) {
+  const name = String(input.name ?? "").trim();
+  if (!name) throw new TournamentError("Naam van de reeks ontbreekt");
+  const s = tx.s;
+  const ser = tx.insert("tournament_series", s.series, {
+    id: uuid(), tournament_id: s.tournament.id, tabt_id: null, name, gender: input.gender === "D" ? "D" : "H", category: input.category || "SEN",
+    start_time: s.tournament.date_from ? new Date(`${s.tournament.date_from}T09:00:00`).toISOString() : null, table_from: null, table_to: null,
+    format: "groups", group_size: 3, qualifiers: 2, best_of: 5, draw_seed: null, stage: "registration", umpire_mode: "players",
+    published: false, closed_at: null, photo_path: null, sort: Math.max(-1, ...s.series.map((x) => x.sort)) + 1,
+  });
+  tx.log(`Reeks ${name} toegevoegd`);
+  return ser;
+}
+
+/** Remove a series that is not drawn yet, with its players. */
+export function deleteSeries(tx: Tx, seriesId: string) {
+  const ser = series(tx.s, seriesId);
+  if (ser.stage !== "registration") throw new TournamentError("De reeks is al geloot. Maak de loting eerst ongedaan.");
+  tx.remove("tournament_entry", tx.s.entries, (e) => e.series_id === seriesId);
+  tx.remove("tournament_series", tx.s.series, (x) => x.id === seriesId);
+  tx.log(`Reeks ${ser.name} verwijderd`);
+}
+
+/** Remove a player that was added by hand, while the series is not drawn. */
+export function removePlayer(tx: Tx, entryId: string) {
+  const p = must(entry(tx.s, entryId));
+  const ser = series(tx.s, p.series_id);
+  if (ser.stage !== "registration") throw new TournamentError("De reeks is al geloot");
+  if (!p.added_by_hand) throw new TournamentError("Deze speler komt van VTTL: zet hem op afwezig");
+  tx.remove("tournament_entry", tx.s.entries, (e) => e.id === entryId);
+  tx.log(`Speler ${p.last_name} verwijderd uit ${ser.name}`);
+}
+
 export function setAbsent(tx: Tx, entryId: string, absent: boolean) {
   const p = must(entry(tx.s, entryId));
   const ser = series(tx.s, p.series_id);

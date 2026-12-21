@@ -25,6 +25,8 @@ export function navFor(ctx: AppContext | null): NavItem[] {
       return [HOME, AGENDA, EXERCISES, ...(own ? [{ ...own, key: "myProfile" }] : [])];
     case "coach":
       return [HOME, MATCHES, TACTICS, PLAYERS, EXERCISES];
+    case "tournament_leader":
+      return [HOME, { href: "/tournaments", key: "tournaments", icon: "trophy" }];
     case "club_manager":
       return [HOME, TRAININGS, PLAYERS, MATCHES, ...(ctx.scope_id ? [{ href: `/clubs/${ctx.scope_id}`, key: "club", icon: "club" as const }] : [])];
     case "provincial_manager":

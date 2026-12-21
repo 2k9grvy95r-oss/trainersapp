@@ -338,3 +338,14 @@ test("kleine finale, podium, close with forfeit reasons, publish, search", () =>
   assert.ok(e.search(s, "1").matches.some((m) => m.number === 1));
   assert.equal(e.search(s, "1").players.length, 0);
 });
+
+test("series and players by hand", () => {
+  const s = e.emptyState({ date_from: "2027-02-01" });
+  const ser = act(s, (tx) => e.addSeries(tx, { name: "Dames", gender: "D" }));
+  const p = act(s, (tx) => e.addPlayer(tx, ser.id, { last_name: "Peeters", first_name: "An", ranking: "C2" }));
+  act(s, (tx) => e.addPlayer(tx, ser.id, { last_name: "Maes" }));
+  act(s, (tx) => e.removePlayer(tx, p.id));
+  assert.equal(sv(s, ser.id).players.length, 1);
+  act(s, (tx) => e.deleteSeries(tx, ser.id));
+  assert.equal(s.series.length + s.entries.length, 0);
+});

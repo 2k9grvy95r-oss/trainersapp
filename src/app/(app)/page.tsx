@@ -177,6 +177,7 @@ async function homeTiles(supabase: SupabaseClient, ctx: AppContext | null): Prom
   tiles.push({ href: "/overview", title: t("tileNumbers"), sub: t("tileNumbersSub"), icon: "chart", tone: "slate" });
   if (club) tiles.push({ href: `/clubs/${club}/stats`, title: t("tileClubStats"), icon: "chart", tone: "blue" });
   if (club && ctx.role === "club_manager") tiles.push({ href: `/clubs/${club}/report`, title: t("tileClubReport"), icon: "print", tone: "slate" });
+  if (club && ["club_manager", "tournament_leader"].includes(ctx.role)) tiles.push({ href: "/tournaments", title: t("tileTournaments"), sub: t("tileTournamentsSub"), icon: "trophy", tone: "amber" });
   if (club && ctx.role === "coach") tiles.push({ href: `/matches/report?club=${club}`, title: t("tileSeason"), icon: "trophy", tone: "amber" });
   tiles.push({ href: "/club", title: t("tileClub"), sub: t("tileClubSub"), icon: "club", tone: "rose" });
   // Admin: usage, translations and club manager requests are under the Beheer tab of the bottom bar.
