@@ -152,9 +152,16 @@ async function Today({ supabase, userId, ctx }: { supabase: SupabaseClient; user
 
 type HomeTile = Tile;
 
+async function hasOrg(supabase: SupabaseClient) {
+  const { data } = await supabase.rpc("my_orgs");
+  return !!data?.length;
+}
+
 // Tiles on the home screen per role: the things one does often that are not in the bottom bar.
 async function homeTiles(supabase: SupabaseClient, ctx: AppContext | null): Promise<HomeTile[]> {
   const t = await getTranslations("home");
+  // No profile, but perhaps a function in a club or in a wing/federation board.
+  if (!ctx && (await hasOrg(supabase))) return [{ href: "/club", title: t("tileClub"), sub: t("tileClubSub"), icon: "club", tone: "rose" }];
   if (!ctx) return [{ href: "/club-request", title: t("tileClubRequest"), icon: "club", tone: "slate" }];
   const club = ctx.scope_type === "club" ? ctx.scope_id : null;
   const p = ctx.player_id;
@@ -198,7 +205,7 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-black tracking-tight">{t("welcome", { name: profile?.full_name ?? "" })}</h1>
-      {!current && (
+      {!current && !tiles.some((x) => x.href === "/club") && (
         <div className="card">
           <p>{t("noRoles")}</p>
         </div>
