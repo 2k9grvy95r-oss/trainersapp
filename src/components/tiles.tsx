@@ -47,7 +47,7 @@ const CLS = "card relative flex min-h-[5.5rem] flex-col items-start gap-1.5 p-3 
 export function Tiles({ items, cols = 2 }: { items: (Tile | null | false | undefined)[]; cols?: 2 | 3 }) {
   const list = items.filter(Boolean) as Tile[];
   return (
-    <nav className={`grid gap-3 ${cols === 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-3"}`}>
+    <nav className={`grid gap-3 ${cols === 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"}`}>
       {list.map((t) =>
         t.form ? (
           <form key={t.title} action={t.form.action} className="contents">

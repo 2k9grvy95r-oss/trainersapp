@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
-import { getContexts } from "@/lib/context";
+import { getContexts, hasTask } from "@/lib/context";
+import { ROLE_TASKS } from "@/lib/hats";
 import { resetCalendarLink, setPassword, updateName } from "@/app/actions";
 import { siteUrl } from "@/lib/site";
 import { Flash } from "@/components/flash";
@@ -24,11 +25,13 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
   const tm = await getTranslations("me");
   const tu = await getTranslations("usage");
   const tr = await getTranslations("roles");
+  const th = await getTranslations("hats");
+  const tf = await getTranslations("clubFunctions");
   const { supabase, user } = await requireUser();
   const contexts = await getContexts(supabase);
   const { data: profile } = await supabase.from("profile").select("full_name, email, locale").eq("id", user!.id).single();
-  const isAdmin = contexts.some((c) => c.role === "admin");
-  const managedClubs = contexts.filter((c) => c.role === "club_manager" && c.scope_id);
+  const isAdmin = contexts.some((c) => c.hat === "admin");
+  const managedClubs = contexts.filter((c) => c.scope_id && hasTask(c, ["club_manager"]));
   const { data: regions } = await supabase.rpc("my_regions");
   const hasRegions = (regions?.length ?? 0) > 0;
   const { data: approver } = await supabase.rpc("is_club_manager_approver");
@@ -193,10 +196,13 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
         {contexts.length === 0 ? (
           <p className="text-sm text-slate-600">{t("noProfiles")}</p>
         ) : (
-          <ul className="text-sm">
+          <ul className="flex flex-col gap-1.5 text-sm">
             {contexts.map((c) => (
               <li key={`${c.role}-${c.scope_id}-${c.player_id}`}>
-                {tr(c.role)} · {c.scope_name}
+                <span className="font-semibold">{th(c.hat)}</span> · {c.scope_name}
+                {!["player", "parent", "admin"].includes(c.role) && (
+                  <span className="block text-xs text-slate-500">{c.tasks.map((x) => (ROLE_TASKS.has(x) ? tr(x) : tf(x))).join(", ")}</span>
+                )}
               </li>
             ))}
           </ul>

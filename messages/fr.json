@@ -13,10 +13,6 @@
     "linkError": "Le lien de connexion ne fonctionne pas (ou plus). Demandez un nouveau lien et ouvrez-le dans le même navigateur, ou réessayez dans quelques minutes.",
     "forgot": "Mot de passe oublié ou pas encore de mot de passe ? Demandez un lien de connexion, puis définissez un (nouveau) mot de passe via Moi (tes initiales en haut à droite) > Nom, mot de passe et langue."
   },
-  "context": {
-    "label": "Choisir le profil",
-    "none": "Pas encore de profil"
-  },
   "nav": {
     "trainings": "Entraînements",
     "exercises": "Exercices",
@@ -35,7 +31,19 @@
     "admin": "Gestion",
     "me": "Moi : compte et réglages",
     "tactics": "Tactique",
-    "tournaments": "Tournois"
+    "tournaments": "Tournois",
+    "menu": "Menu",
+    "numbers": "Chiffres",
+    "members": "Membres",
+    "finance": "Finances",
+    "teams": "Équipes",
+    "volunteers": "Bénévoles",
+    "boardRoom": "Comité",
+    "material": "Matériel",
+    "certificates": "Attestations",
+    "calendar": "Calendrier",
+    "people": "Personnes et tâches",
+    "allClub": "Tout le club"
   },
   "home": {
     "welcome": "Bienvenue {name}",
@@ -81,8 +89,8 @@
     "tileReport": "Rapport",
     "tilePrivacy": "Vie privée et consentement",
     "tilePrivacySub": "Que peut garder le club ?",
-    "tileNewEvent": "Nouveau tournoi",
-    "tileNewEventSub": "Tournoi ou étranger",
+    "tileNewEvent": "Participation à un tournoi",
+    "tileNewEventSub": "Accompagner des joueurs, aussi à l'étranger",
     "tileNewTraining": "Nouvel entraînement",
     "tileNewTrainingSub": "À partir d’un modèle",
     "tileNumbers": "Chiffres",
@@ -101,7 +109,20 @@
     "tileClub": "Club",
     "tileClubSub": "Bénévoles, interclubs, finances, comité",
     "tileTournaments": "Tournois",
-    "tileTournamentsSub": "Organiser et suivre un tournoi"
+    "tileTournamentsSub": "Organiser et suivre un tournoi",
+    "todo": "À faire",
+    "todoNone": "Rien ne vous attend.",
+    "todoClaims": "{count, plural, one {Vérifier # note de frais} other {Vérifier # notes de frais}}",
+    "todoApplications": "{count, plural, one {Voir # nouvelle inscription} other {Voir # nouvelles inscriptions}}",
+    "todoErasures": "{count, plural, one {Traiter # demande de suppression} other {Traiter # demandes de suppression}}",
+    "myTasks": "Mes tâches",
+    "forMembers": "Pour tous les membres",
+    "tileMembers": "Membres et groupes",
+    "tileMembersSub": "Joueurs, groupes, jours de fermeture",
+    "tileTrainings": "Entraînements",
+    "tileTrainingsSub": "Planifier et suivre",
+    "tileRegion": "Région",
+    "tileRegionSub": "Sélections et clubs"
   },
   "trainings": {
     "title": "Entraînements",
@@ -236,8 +257,8 @@
     "name": "Nom",
     "save": "Enregistrer",
     "language": "Langue",
-    "profiles": "Mes profils",
-    "noProfiles": "Pas encore de profils.",
+    "profiles": "Mes casquettes et tâches",
+    "noProfiles": "Pas encore de casquettes.",
     "signOut": "Se déconnecter",
     "management": "Gestion",
     "allClubs": "Tous les clubs (admin)",
@@ -637,7 +658,8 @@
     "applicationSent": "Merci ! Le club vous contactera.",
     "mailingSent": "Message envoyé.",
     "badCsv": "Ce fichier CSV n'a pas pu être lu. Choisissez l'export des opérations (avec colonnes date et montant).",
-    "bankImported": "Extrait importé."
+    "bankImported": "Extrait importé.",
+    "ownTask": "Vous ne pouvez pas vous retirer vous-même comme responsable de club. Demandez à un autre responsable ou à l'admin."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -2019,7 +2041,7 @@
   },
   "me": {
     "title": "Moi",
-    "profilesSub": "{count, plural, one {# profil} other {# profils}}",
+    "profilesSub": "{count, plural, one {# casquette} other {# casquettes}}",
     "notificationsSub": "Mobile et e-mail par type",
     "calendarSub": "Sur ton mobile, Google ou Outlook",
     "account": "Nom, mot de passe et langue",
@@ -2112,7 +2134,7 @@
     "save": "Enregistrer",
     "tile": "Visibilité par profil",
     "notFoundTitle": "Introuvable",
-    "notFoundText": "Cette page n'existe pas ou appartient à un autre profil. Choisissez un autre profil en haut et réessayez.",
+    "notFoundText": "Cette page n'existe pas ou appartient à une autre casquette. Choisissez une autre casquette et réessayez.",
     "home": "Vers l'accueil"
   },
   "board": {
@@ -2345,7 +2367,7 @@
     "guestsHelp": "Pour les bénévoles sans compte, p. ex. parents ou sympathisants. Ils reçoivent un lien personnel et s'inscrivent sans mot de passe.",
     "name": "Nom",
     "email": "E-mail",
-    "functionsHelp": "Fonctions du comité et autres tâches. Attribuez une fonction via l'adresse e-mail (la personne doit s'être déjà connectée).",
+    "functionsHelp": "Fonctions du comité et autres tâches. Le responsable de club les attribue via Personnes et tâches.",
     "function": "Fonction",
     "accountHelp": "Apparaît sur les commandes (et plus tard les cotisations) avec une communication structurée.",
     "accountName": "Au nom de",
@@ -2408,7 +2430,10 @@
     "claimSub": "Note de frais",
     "board": "Comité",
     "boardSub": "Réunions, actions, calendrier",
-    "noClub": "Vous n'êtes lié à aucun club."
+    "noClub": "Vous n'êtes lié à aucun club.",
+    "tournaments": "Tournois",
+    "tournamentsSub": "Organiser et suivre",
+    "claim": "Frais"
   },
   "interclub": {
     "title": "Interclubs",
@@ -3022,10 +3047,10 @@
   "tournaments": {
     "title": "Tournois",
     "intro": "Organisez un tournoi : séries et joueurs de l'AFTT/VTTL, tirage, poules et tableau final.",
-    "list": "Tournois de votre club",
+    "list": "Mes tournois",
     "none": "Pas encore de tournois.",
     "new": "Nouveau tournoi",
-    "club": "Club",
+    "club": "Organisateur",
     "fromVttl": "Tournoi du site VTTL",
     "notOnVttl": "Pas sur VTTL : saisir soi-même",
     "vttlDown": "Le site VTTL ne répond pas. Vous pouvez saisir le tournoi vous-même et le relire plus tard.",
@@ -3034,7 +3059,7 @@
     "date": "Date",
     "venue": "Lieu",
     "create": "Créer le tournoi",
-    "noRole": "Pour créer un tournoi, il faut le rôle responsable de tournoi ou responsable de club. Demandez-le à votre club.",
+    "noRole": "Pour créer un tournoi, il vous faut la tâche de responsable de tournoi. Demandez-la à votre club ou comité, puis choisissez la casquette Club ou Fédération.",
     "overview": "Aperçu",
     "series": "Séries",
     "seriesCount": "{count, plural, =0 {aucune série} one {# série} other {# séries}}",
@@ -3128,7 +3153,9 @@
     "msg": {
       "saved": "Enregistré.",
       "created": "Tournoi créé.",
-      "deleted": "Tournoi supprimé."
+      "deleted": "Tournoi supprimé.",
+      "helperAdded": "Lien créé. Montrez le code QR ou envoyez le lien.",
+      "helperRemoved": "Aide retirée : le lien ne fonctionne plus."
     },
     "play": {
       "beheer": "Gestion",
@@ -3195,7 +3222,8 @@
       "searchButton": "Chercher",
       "umpireOf": "Arbitre du match {number}",
       "umpireAtTable": "Arbitre maintenant à la table {n} (match {number})",
-      "official": "Officiel"
+      "official": "Officiel",
+      "helperIntro": "Bonjour {name}, vous encodez ici les résultats."
     },
     "playTile": "Résultats et tables",
     "playSub": "Encoder, même sans internet",
@@ -3390,6 +3418,90 @@
       "sets": "Sets",
       "umpireName": "Arbitre : {name}",
       "struck": "retiré"
+    },
+    "helpers": "Aides",
+    "helpersSub": "Encoder sans compte",
+    "helpersHelp": "Chaque aide reçoit son propre lien, uniquement pour encoder les résultats de ce tournoi. Faites scanner le code QR ou envoyez le lien.",
+    "helperNew": "Ajouter une aide",
+    "helperName": "Nom de l'aide",
+    "helperValid": "Le lien fonctionne jusqu'au",
+    "helperCreate": "Créer le lien",
+    "helperUntil": "Valable jusqu'au {date}",
+    "helperExpired": "Lien expiré",
+    "helperUsed": "dernière utilisation {at}",
+    "helperRemove": "Retirer",
+    "helperShow": "Afficher le lien et le code QR",
+    "noHelpers": "Pas encore d'aides.",
+    "helperTitle": "Encoder les résultats",
+    "helperInvalid": "Ce lien ne fonctionne plus. Demandez-en un nouveau au responsable du tournoi."
+  },
+  "hats": {
+    "label": "Choisir la casquette",
+    "place": "Où ?",
+    "none": "Pas encore de casquette",
+    "player": "Joueur",
+    "parent": "Parent",
+    "trainer": "Entraîneur",
+    "club": "Club",
+    "board": "Fédération",
+    "admin": "Gestion"
+  },
+  "people": {
+    "title": "Personnes et tâches",
+    "tileSub": "Qui fait quoi ? Cocher les tâches",
+    "intro": "Toutes les personnes ayant une tâche, au même endroit. Appuyez sur Modifier pour donner ou retirer des tâches.",
+    "add": "Ajouter une personne",
+    "edit": "Modifier",
+    "editName": "Modifier les tâches de {name}",
+    "whatDoes": "Que fait {name} ?",
+    "tickHelp": "Cochez ce que fait cette personne. Décochez tout pour la retirer de la liste.",
+    "waitingHelp": "Cette personne ne s'est encore jamais connectée. Les tâches seront actives à la première connexion avec cette adresse.",
+    "waiting": "En attente de la première connexion",
+    "email": "Adresse e-mail",
+    "emailHelp": "Peut aussi être quelqu'un qui ne s'est jamais connecté. Envoyez-lui vous-même l'adresse de l'app.",
+    "orMember": "Ou choisissez un membre avec un compte",
+    "chooseMember": "Choisir un membre",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "all": "Toutes les personnes",
+    "search": "Chercher par nom ou tâche",
+    "searchButton": "Chercher",
+    "none": "Personne trouvé.",
+    "help": {
+      "trainer": "Entraîne ses propres groupes",
+      "head_trainer": "Voit tous les groupes et entraînements du club",
+      "coach": "Accompagne les joueurs en match",
+      "provincial_trainer": "Entraîne les sélections provinciales",
+      "club_manager": "Gère les membres, les groupes et cette liste",
+      "tournament_leader": "Organise les tournois",
+      "chair": "Dirige le comité, voit aussi les finances",
+      "secretary": "Réunions, documents et administration",
+      "treasurer": "Comptabilité, cotisations et frais",
+      "board_member": "Suit les réunions et les actions",
+      "interclub_manager": "Compose les équipes",
+      "captain": "Personne de contact d'une équipe",
+      "volunteer_coordinator": "Plannings et appels aux bénévoles",
+      "event_manager": "Organise les activités du club",
+      "materials": "Tables, filets et robots",
+      "integrity_officer": "Attestations et comportements inappropriés",
+      "provincial_manager": "Dirige la province et ses sélections",
+      "technical_director": "Suit le volet sportif de l'aile",
+      "national_technical_director": "Suit le volet sportif national",
+      "sparring": "Participe comme partenaire d'entraînement"
     }
+  },
+  "myTournaments": {
+    "title": "Mes tournois",
+    "table": "Table {n}",
+    "playNow": "À vous de jouer",
+    "umpireNow": "Vous êtes arbitre",
+    "enter": "Encoder le résultat",
+    "umpireTitle": "Encoder le résultat",
+    "set": "Set {n}",
+    "setsHelp": "Laissez vides les sets non joués. Vérifiez bien : après l'enregistrement, seule la table du tournoi peut encore modifier.",
+    "save": "Enregistrer",
+    "saved": "Le résultat est enregistré. Merci !",
+    "notUmpire": "Vous n'êtes pas l'arbitre de ce match, ou le résultat est déjà encodé.",
+    "toAgenda": "Vers l'agenda"
   }
 }

@@ -39,26 +39,6 @@ function errMsg(error: { code?: string } | null) {
   return "error";
 }
 
-// --- Club functions ---------------------------------------------------------
-
-export async function assignFunction(fd: FormData) {
-  const { supabase } = await client();
-  const club = str(fd, "club_id");
-  const back = backTo(fd, `/volunteer/club/${club}?tab=functions`);
-  const email = str(fd, "email");
-  const fn = str(fd, "function");
-  if (!email || !fn) done(back, "missing");
-  const { error } = await supabase.rpc("assign_club_function", { p_club: club, p_email: email, p_function: fn });
-  done(back, errMsg(error) ?? "saved");
-}
-
-export async function removeFunction(fd: FormData) {
-  const { supabase } = await client();
-  const back = backTo(fd, "/volunteer");
-  const { error } = await supabase.from("club_function").delete().eq("id", str(fd, "id"));
-  done(back, errMsg(error) ?? "removed");
-}
-
 // --- Bank account and interests ---------------------------------------------
 
 export async function saveFinance(fd: FormData) {

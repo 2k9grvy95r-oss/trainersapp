@@ -6,13 +6,11 @@ import { Flash } from "@/components/flash";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { siteUrl } from "@/lib/site";
-import { CLUB_FUNCTIONS, dayDate, todayBrussels } from "@/lib/volunteer";
+import { dayDate, todayBrussels } from "@/lib/volunteer";
 import {
   addGuest,
   addInterest,
-  assignFunction,
   createEvent,
-  removeFunction,
   removeInterest,
   removeRow,
   saveFinance,
@@ -29,6 +27,7 @@ export default async function VolunteerClubPage({ params, searchParams }: PagePr
   const tab = await pickTab(sp, `/volunteer/club/${club}`, TABS);
   const t = await getTranslations("volunteer");
   const tf = await getTranslations("clubFunctions");
+  const tp = await getTranslations("people");
   const format = await getFormatter();
   const { supabase } = await requireUser();
   const today = todayBrussels();
@@ -222,35 +221,10 @@ export default async function VolunteerClubPage({ params, searchParams }: PagePr
                   <span className="font-medium">{tf(f.function)}</span>: {f.name}
                   {f.email && <span className="block text-xs text-slate-500">{f.email}</span>}
                 </div>
-                {canFunctions && (
-                  <form action={removeFunction}>
-                    <input type="hidden" name="id" value={f.id} />
-                    {back("functions")}
-                    <button className="text-xs text-red-700 hover:underline">{t("remove")}</button>
-                  </form>
-                )}
               </li>
             ))}
           </ul>
-          {canFunctions && (
-            <form action={assignFunction} className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3">
-              {clubId}
-              {back("functions")}
-              <label className="flex flex-1 flex-col gap-1 text-sm">
-                <span className="label">{t("email")}</span>
-                <input name="email" type="email" required className="input" />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="label">{t("function")}</span>
-                <select name="function" required className="input">
-                  {CLUB_FUNCTIONS.map((f) => (
-                    <option key={f} value={f}>{tf(f)}</option>
-                  ))}
-                </select>
-              </label>
-              <button className="btn-primary">{t("add")}</button>
-            </form>
-          )}
+          {canFunctions && <Link href={`/people/club/${club}`} className="btn-secondary self-start">{tp("title")}</Link>}
         </section>
       )}
 

@@ -11,7 +11,7 @@ import { seededSlots, slotsFromGroups, knockoutMatches, nextMatch, roundName } f
 // ---------- rows (as in the database) ----------
 
 export type Tournament = {
-  id: string; club_id: string; tabt_id: number | null; season: number | null; name: string;
+  id: string; org_type: string; org_id: string; club_id: string | null; tabt_id: number | null; season: number | null; name: string;
   date_from: string | null; date_to: string | null; venue: string | null; tables: number;
   auto_tables: boolean; rest_minutes: number; third_place: boolean; officials: string[]; notify_players: boolean;
   print_per_page: number; print_order: "tafel" | "reeks"; public_token: string; revision: number;
@@ -1141,7 +1141,7 @@ export function resultsCsv(s: State) {
 export function emptyState(t: Partial<Tournament> = {}): State {
   return {
     tournament: {
-      id: uuid(), club_id: uuid(), tabt_id: null, season: null, name: "Tornooi", date_from: null, date_to: null, venue: null,
+      id: uuid(), org_type: "club", org_id: uuid(), club_id: null, tabt_id: null, season: null, name: "Tornooi", date_from: null, date_to: null, venue: null,
       tables: 10, auto_tables: false, rest_minutes: 0, third_place: false, officials: [], notify_players: false, print_per_page: 4, print_order: "tafel",
       public_token: "", revision: 0, imported_at: null, ...t,
     },

@@ -1,18 +1,5 @@
 // Shared types and small helpers for the club section (volunteers and meal orders).
 
-export const CLUB_FUNCTIONS = [
-  "chair",
-  "secretary",
-  "treasurer",
-  "board_member",
-  "volunteer_coordinator",
-  "event_manager",
-  "interclub_manager",
-  "captain",
-  "materials",
-  "integrity_officer",
-] as const;
-
 export type Board = {
   manage: boolean;
   tasks: { id: string; name: string }[];

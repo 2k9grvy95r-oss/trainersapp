@@ -574,28 +574,6 @@ export async function deleteDocument(fd: FormData) {
   done(back, errMsg(error) ?? "removed");
 }
 
-export async function assignOrgFunction(fd: FormData) {
-  const { supabase } = await client();
-  const o = org(fd);
-  const back = backTo(fd, `/org/${o.org_type}/${o.org_id}/board?tab=functions`);
-  const email = str(fd, "email");
-  if (!email) done(back, "missing");
-  const { error } = await supabase.rpc("assign_org_function", {
-    p_type: o.org_type,
-    p_org: o.org_id,
-    p_email: email,
-    p_function: str(fd, "function"),
-  });
-  done(back, errMsg(error) ?? "saved");
-}
-
-export async function removeOrgFunction(fd: FormData) {
-  const { supabase } = await client();
-  const back = backTo(fd, "/club");
-  const { error } = await supabase.from("org_function").delete().eq("id", str(fd, "id"));
-  done(back, errMsg(error) ?? "removed");
-}
-
 // --- Competition package: drives, weekly digest, wishes for next season --------------------
 
 function uuid(fd: FormData, name: string) {

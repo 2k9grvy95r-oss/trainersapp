@@ -2,8 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getHeaderInfo, requireUser } from "@/lib/supabase/server";
-import { contextKey, getCurrentContext } from "@/lib/context";
-import { ContextSwitcher } from "@/components/context-switcher";
+import { contextKey, getCurrentContext, groupHats } from "@/lib/context";
+import { HatSwitcher } from "@/components/hat-switcher";
+import { SideNav } from "@/components/side-nav";
 import { BottomNav } from "@/components/bottom-nav";
 import { Icon } from "@/components/icons";
 import { UsageTracker } from "@/components/usage-tracker";
@@ -30,14 +31,23 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const live = Number(me?.live ?? 0);
   const count = Number(me?.notifications ?? 0);
   const chat = Number(me?.chat ?? 0);
+  const hats = groupHats(contexts).map((g) => ({
+    hat: g.hat,
+    places: g.places.map((c) => ({ key: contextKey(c), name: c.scope_name, sparring: c.role === "sparring" })),
+  }));
+  const chosen = current ? contextKey(current) : null;
+  const nav = navFor(current);
   const t = await getTranslations("notifications");
   const tn = await getTranslations("nav");
 
   return (
-    <>
+    <div className="flex flex-1 flex-col lg:not-print:pl-60">
+      <SideNav items={nav.side}>
+        <HatSwitcher hats={hats} current={chosen} layout="list" />
+      </SideNav>
       <header className="sticky top-0 z-10 bg-canvas/85 backdrop-blur-md print:hidden">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-3 pb-2">
-          <Link href="/" className="flex items-center gap-2">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-3 pb-2 lg:max-w-5xl lg:justify-end lg:px-8">
+          <Link href="/" className="flex items-center gap-2 lg:hidden">
             <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand text-sm font-black text-white">T</span>
             <span className="text-lg font-black tracking-tight">Trainersapp</span>
           </Link>
@@ -82,22 +92,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             </Link>
           </span>
         </div>
-        <div className="mx-auto max-w-3xl px-4 pb-2">
-          <ContextSwitcher
-            current={current ? contextKey(current) : null}
-            options={contexts.map((c) => ({
-              key: contextKey(c),
-              role: c.role,
-              scopeName: c.scope_name,
-            }))}
-          />
+        <div className="mx-auto max-w-3xl px-4 pb-2 lg:hidden">
+          <HatSwitcher hats={hats} current={chosen} layout="row" />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-2 pb-28 print:max-w-none print:p-0">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-2 pb-28 lg:max-w-5xl lg:px-8 lg:pb-12 print:max-w-none print:p-0">
         {children}
       </main>
-      <BottomNav items={navFor(current)} />
+      <BottomNav items={nav.bar} />
       <UsageTracker />
-    </>
+    </div>
   );
 }

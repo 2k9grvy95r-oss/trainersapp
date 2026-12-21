@@ -19,8 +19,6 @@ export type MyOrg = {
   interclub: boolean;
 };
 
-export const BOARD_FUNCTIONS = ["chair", "secretary", "treasurer", "board_member"] as const;
-
 export type BoardMatch = {
   id: string;
   date: string;

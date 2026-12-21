@@ -13,10 +13,6 @@
     "linkError": "The sign-in link did not work (or has expired). Request a new link and open it in the same browser, or try again in a few minutes.",
     "forgot": "Forgot your password, or don't have one yet? Request a login link, then set a (new) password under Me (your initials at the top right) > Name, password and language."
   },
-  "context": {
-    "label": "Choose profile",
-    "none": "No profile yet"
-  },
   "nav": {
     "trainings": "Trainings",
     "exercises": "Exercises",
@@ -35,7 +31,19 @@
     "admin": "Admin",
     "me": "Me: account and settings",
     "tactics": "Tactics",
-    "tournaments": "Tournaments"
+    "tournaments": "Tournaments",
+    "menu": "Menu",
+    "numbers": "Numbers",
+    "members": "Members",
+    "finance": "Finances",
+    "teams": "Teams",
+    "volunteers": "Volunteers",
+    "boardRoom": "Board",
+    "material": "Equipment",
+    "certificates": "Certificates",
+    "calendar": "Calendar",
+    "people": "People and tasks",
+    "allClub": "Everything of the club"
   },
   "home": {
     "welcome": "Welcome {name}",
@@ -81,8 +89,8 @@
     "tileReport": "Report",
     "tilePrivacy": "Privacy and consent",
     "tilePrivacySub": "What may the club keep?",
-    "tileNewEvent": "New tournament",
-    "tileNewEventSub": "Tournament or abroad",
+    "tileNewEvent": "Taking part in a tournament",
+    "tileNewEventSub": "Coach players, also abroad",
     "tileNewTraining": "New training",
     "tileNewTrainingSub": "From a template",
     "tileNumbers": "Numbers",
@@ -101,7 +109,20 @@
     "tileClub": "Club",
     "tileClubSub": "Volunteers, interclub, finances, board",
     "tileTournaments": "Tournaments",
-    "tileTournamentsSub": "Run and follow a tournament"
+    "tileTournamentsSub": "Run and follow a tournament",
+    "todo": "To do",
+    "todoNone": "Nothing is waiting for you.",
+    "todoClaims": "{count, plural, one {Check # expense claim} other {Check # expense claims}}",
+    "todoApplications": "{count, plural, one {Look at # new sign-up} other {Look at # new sign-ups}}",
+    "todoErasures": "{count, plural, one {Handle # erasure request} other {Handle # erasure requests}}",
+    "myTasks": "My tasks",
+    "forMembers": "For all members",
+    "tileMembers": "Members and groups",
+    "tileMembersSub": "Players, groups, closed days",
+    "tileTrainings": "Trainings",
+    "tileTrainingsSub": "Plan and follow up",
+    "tileRegion": "Region",
+    "tileRegionSub": "Selections and clubs"
   },
   "trainings": {
     "title": "Trainings",
@@ -236,8 +257,8 @@
     "name": "Name",
     "save": "Save",
     "language": "Language",
-    "profiles": "My profiles",
-    "noProfiles": "No profiles yet.",
+    "profiles": "My hats and tasks",
+    "noProfiles": "No hats yet.",
     "signOut": "Sign out",
     "management": "Management",
     "allClubs": "All clubs (admin)",
@@ -637,7 +658,8 @@
     "applicationSent": "Thank you! The club will contact you.",
     "mailingSent": "Mailing sent.",
     "badCsv": "This CSV file could not be read. Choose the transactions export (with date and amount columns).",
-    "bankImported": "Statement imported."
+    "bankImported": "Statement imported.",
+    "ownTask": "You cannot remove yourself as club manager. Ask another club manager or the admin."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -2019,7 +2041,7 @@
   },
   "me": {
     "title": "Me",
-    "profilesSub": "{count, plural, one {# profile} other {# profiles}}",
+    "profilesSub": "{count, plural, one {# hat} other {# hats}}",
     "notificationsSub": "Phone and e-mail per kind",
     "calendarSub": "In your phone, Google or Outlook",
     "account": "Name, password and language",
@@ -2112,7 +2134,7 @@
     "save": "Save",
     "tile": "Visibility per profile",
     "notFoundTitle": "Not found",
-    "notFoundText": "This page does not exist or belongs to another profile. Pick another profile at the top and try again.",
+    "notFoundText": "This page does not exist or belongs to another hat. Pick another hat and try again.",
     "home": "Go to home"
   },
   "board": {
@@ -2345,7 +2367,7 @@
     "guestsHelp": "For helpers without an account, e.g. parents or friends of the club. They get a personal link and sign up without a password.",
     "name": "Name",
     "email": "E-mail",
-    "functionsHelp": "Board functions and other club jobs. Give a function by e-mail address (the person must have logged in once).",
+    "functionsHelp": "Board functions and other club jobs. The club manager gives them under People and tasks.",
     "function": "Function",
     "accountHelp": "Shown on orders (and later membership fees) with a structured message.",
     "accountName": "Account holder",
@@ -2408,7 +2430,10 @@
     "claimSub": "Hand in an expense note",
     "board": "Board",
     "boardSub": "Meetings, actions, year calendar",
-    "noClub": "You are not linked to a club yet."
+    "noClub": "You are not linked to a club yet.",
+    "tournaments": "Tournaments",
+    "tournamentsSub": "Organise and follow",
+    "claim": "Expenses"
   },
   "interclub": {
     "title": "Interclub",
@@ -3022,10 +3047,10 @@
   "tournaments": {
     "title": "Tournaments",
     "intro": "Run a tournament: series and players from VTTL, draw, groups and knockout.",
-    "list": "Your club's tournaments",
+    "list": "My tournaments",
     "none": "No tournaments yet.",
     "new": "New tournament",
-    "club": "Club",
+    "club": "Organiser",
     "fromVttl": "Tournament from the VTTL site",
     "notOnVttl": "Not on VTTL: enter it yourself",
     "vttlDown": "The VTTL site is not answering. You can enter the tournament yourself and read it in again later.",
@@ -3034,7 +3059,7 @@
     "date": "Date",
     "venue": "Venue",
     "create": "Create tournament",
-    "noRole": "To create a tournament you need the tournament leader or club manager role. Ask your club.",
+    "noRole": "To make a tournament you need the tournament leader task. Ask your club or board, then pick the Club or Federation hat.",
     "overview": "Overview",
     "series": "Series",
     "seriesCount": "{count, plural, =0 {no series} one {# series} other {# series}}",
@@ -3128,7 +3153,9 @@
     "msg": {
       "saved": "Saved.",
       "created": "Tournament created.",
-      "deleted": "Tournament deleted."
+      "deleted": "Tournament deleted.",
+      "helperAdded": "Link made. Show the QR code or send the link.",
+      "helperRemoved": "Helper withdrawn: the link no longer works."
     },
     "play": {
       "beheer": "Manage",
@@ -3195,7 +3222,8 @@
       "searchButton": "Search",
       "umpireOf": "Umpire of match {number}",
       "umpireAtTable": "Umpiring now at table {n} (match {number})",
-      "official": "Official"
+      "official": "Official",
+      "helperIntro": "Hello {name}, you enter the results here."
     },
     "playTile": "Results and tables",
     "playSub": "Enter results, also offline",
@@ -3390,6 +3418,90 @@
       "sets": "Sets",
       "umpireName": "Umpire: {name}",
       "struck": "withdrawn"
+    },
+    "helpers": "Helpers",
+    "helpersSub": "Enter results without account",
+    "helpersHelp": "Each helper gets an own link, only to enter results of this tournament. Let them scan the QR code or send the link.",
+    "helperNew": "Add a helper",
+    "helperName": "Name of the helper",
+    "helperValid": "Link works until",
+    "helperCreate": "Make link",
+    "helperUntil": "Works until {date}",
+    "helperExpired": "Link has expired",
+    "helperUsed": "last used {at}",
+    "helperRemove": "Withdraw",
+    "helperShow": "Show link and QR code",
+    "noHelpers": "No helpers yet.",
+    "helperTitle": "Enter results",
+    "helperInvalid": "This link no longer works. Ask the tournament leader for a new one."
+  },
+  "hats": {
+    "label": "Choose your hat",
+    "place": "Where?",
+    "none": "No hat yet",
+    "player": "Player",
+    "parent": "Parent",
+    "trainer": "Trainer",
+    "club": "Club",
+    "board": "Federation",
+    "admin": "Admin"
+  },
+  "people": {
+    "title": "People and tasks",
+    "tileSub": "Who does what? Tick tasks",
+    "intro": "Everybody with a task, in one place. Tap Edit to give or take away tasks.",
+    "add": "Add someone",
+    "edit": "Edit",
+    "editName": "Edit the tasks of {name}",
+    "whatDoes": "What does {name} do?",
+    "tickHelp": "Tick what this person does. Untick everything to remove the person from the list.",
+    "waitingHelp": "This person never logged in yet. The tasks become active the first time they log in with this e-mail address.",
+    "waiting": "Waiting for first login",
+    "email": "E-mail address",
+    "emailHelp": "Can also be someone who never logged in. Send them the address of the app yourself.",
+    "orMember": "Or pick a member with an account",
+    "chooseMember": "Pick a member",
+    "save": "Save",
+    "cancel": "Cancel",
+    "all": "Everybody",
+    "search": "Search by name or task",
+    "searchButton": "Search",
+    "none": "Nobody found.",
+    "help": {
+      "trainer": "Trains their own groups",
+      "head_trainer": "Sees all groups and trainings of the club",
+      "coach": "Coaches players at matches",
+      "provincial_trainer": "Trains the provincial selections",
+      "club_manager": "Manages members, groups and this list",
+      "tournament_leader": "Runs tournaments",
+      "chair": "Leads the board, also sees the finances",
+      "secretary": "Meetings, documents and administration",
+      "treasurer": "Books, fees and expenses",
+      "board_member": "Follows meetings and actions",
+      "interclub_manager": "Makes teams and lineups",
+      "captain": "Contact person of a team",
+      "volunteer_coordinator": "Rosters and calls for volunteers",
+      "event_manager": "Runs events of the club",
+      "materials": "Tables, nets and robots",
+      "integrity_officer": "Certificates and safeguarding",
+      "provincial_manager": "Leads the province and its selections",
+      "technical_director": "Oversees the sporting side of the wing",
+      "national_technical_director": "Oversees the sporting side nationally",
+      "sparring": "Joins trainings as sparring partner"
     }
+  },
+  "myTournaments": {
+    "title": "My tournaments",
+    "table": "Table {n}",
+    "playNow": "You can play now",
+    "umpireNow": "You are the umpire",
+    "enter": "Enter result",
+    "umpireTitle": "Enter result",
+    "set": "Set {n}",
+    "setsHelp": "Leave sets that were not played empty. Check carefully: after saving only the tournament desk can change the result.",
+    "save": "Save",
+    "saved": "The result is saved. Thank you!",
+    "notUmpire": "You are not the umpire of this match now, or the result has been entered already.",
+    "toAgenda": "To the agenda"
   }
 }

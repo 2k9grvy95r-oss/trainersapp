@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
-import { getCurrentContext } from "@/lib/context";
+import { getCurrentContext, hasTask } from "@/lib/context";
 import { flag } from "@/lib/countries";
 import { brusselsToday } from "@/lib/live";
 
@@ -38,7 +38,7 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
   const { current } = await getCurrentContext(supabase, user!.id);
   const tt = await getTranslations("tactics");
   const contexts = current ? [current] : [];
-  const reportClub = contexts.find((c) => c.scope_type === "club" && c.scope_id && ["club_manager", "head_trainer", "coach", "trainer"].includes(c.role));
+  const reportClub = contexts.find((c) => c.scope_type === "club" && c.scope_id && hasTask(c, ["club_manager", "head_trainer", "coach", "trainer"]));
   const today = brusselsToday();
   const upcoming = list.filter((e) => e.date >= today).reverse();
   const past = list.filter((e) => e.date < today);
@@ -90,7 +90,7 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="page-title">{t("title")}</h1>
         <div className="flex flex-wrap gap-2">
-          {current && !["player", "parent", "sparring"].includes(current.role) && (
+          {current && !["player", "parent"].includes(current.hat) && (
             <Link href="/tactics" className="btn-secondary">
               {tt("title")}
             </Link>

@@ -8,7 +8,6 @@ import { createClient } from "@/lib/supabase/server";
 // database rules decide (admin, club manager of this club, ...).
 // Results come back as ?msg=<key> on the page they were sent from.
 
-const CLUB_ROLES = ["club_manager", "head_trainer", "trainer", "coach", "sparring", "tournament_leader"] as const;
 const GROUP_KINDS = ["youth", "development", "competition", "recreational", "other"] as const;
 
 function str(formData: FormData, name: string) {
@@ -47,34 +46,6 @@ export async function createClub(formData: FormData) {
   if (error || !data) back("/admin", error?.code === "23505" ? "duplicate" : "error");
   revalidatePath("/admin");
   redirect(`/clubs/${data.id}?msg=clubCreated`);
-}
-
-// --- Club: people and roles -------------------------------------------------
-
-export async function assignRole(formData: FormData) {
-  const supabase = await client();
-  const clubId = str(formData, "club_id");
-  const path = `/clubs/${clubId}`;
-  const role = str(formData, "role");
-  const email = str(formData, "email");
-  if (!email || !(CLUB_ROLES as readonly string[]).includes(role)) back(path, "missing");
-  const { data, error } = await supabase.rpc("assign_role", { p_email: email, p_role: role, p_club: clubId });
-  if (error) back(path, error.code === "22023" ? "invalidEmail" : error.code === "42501" ? "notAllowed" : "error");
-  back(path, data === "assigned" ? "roleAssigned" : "invited");
-}
-
-export async function removeRole(formData: FormData) {
-  const supabase = await client();
-  const clubId = str(formData, "club_id");
-  const { error } = await supabase.from("role_assignment").delete().eq("id", str(formData, "id")).eq("club_id", clubId);
-  back(`/clubs/${clubId}`, error ? "error" : "removed");
-}
-
-export async function withdrawInvitation(formData: FormData) {
-  const supabase = await client();
-  const clubId = str(formData, "club_id");
-  const { error } = await supabase.from("invitation").delete().eq("id", str(formData, "id")).eq("club_id", clubId);
-  back(`/clubs/${clubId}`, error ? "error" : "removed");
 }
 
 // --- Club: players ------------------------------------------------------------

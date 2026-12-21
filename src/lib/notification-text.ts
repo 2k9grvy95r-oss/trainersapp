@@ -154,8 +154,9 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
       return `/camps#c${p.camp_id}`;
     case "survey":
       return `/survey/${p.survey_id}`;
-    case "tournament_call":
     case "tournament_umpire":
+      return p.match_id ? `/umpire/${p.match_id}` : `/t/${p.token}`;
+    case "tournament_call":
       return `/t/${p.token}`;
     case "weekdigest":
       return `/club/${p.club_id}/digest?from=${p.from}`;
