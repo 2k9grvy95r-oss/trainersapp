@@ -1063,7 +1063,9 @@
       "member_application": "Nouvelle inscription à {club} : {player}.",
       "club_mailing": "{club} : {event}",
       "camp_invite": "Invitation au stage : {event} à partir du {date} pour {player}. Inscription via l'app.",
-      "survey": "Enquête de {club} : {event}. Votre avis compte !"
+      "survey": "Enquête de {club} : {event}. Votre avis compte !",
+      "tournament_call": "{player} joue maintenant à la table {table} contre {opponent} ({series}, match {number}).",
+      "tournament_umpire": "{player} arbitre maintenant à la table {table} : {opponent} ({series}, match {number})."
     },
     "kindLabel": {
       "absence": "Absence d'un joueur",
@@ -1088,7 +1090,9 @@
       "member_application": "Inscriptions de nouveaux membres",
       "club_mailing": "Messages du club",
       "camp_invite": "Invitations aux stages",
-      "survey": "Enquêtes du club"
+      "survey": "Enquêtes du club",
+      "tournament_call": "Tournoi : jouer à une table",
+      "tournament_umpire": "Tournoi : arbitrer à une table"
     },
     "pushTitle": "Trainersapp",
     "emailGreeting": "Bonjour {name},",
@@ -3312,6 +3316,8 @@
       "swipe": "Glissez pour les tours suivants →",
       "winnerOf": "vainqueur n° {n}",
       "playing": "En cours · table {n}"
-    }
+    },
+    "notifyPlayers": "Envoyer des messages aux joueurs et aux arbitres",
+    "notifyPlayersHelp": "À l'appel à une table, les joueurs et l'arbitre reçoivent une notification sur leur GSM s'ils sont dans l'app avec leur numéro d'affiliation et ont activé les notifications (aussi les parents des jeunes). N'activez ceci que le jour du tournoi, pas pendant les tests."
   }
 }

@@ -13,7 +13,7 @@ import { seededSlots, slotsFromGroups, knockoutMatches, nextMatch, roundName } f
 export type Tournament = {
   id: string; club_id: string; tabt_id: number | null; season: number | null; name: string;
   date_from: string | null; date_to: string | null; venue: string | null; tables: number;
-  auto_tables: boolean; rest_minutes: number; third_place: boolean; officials: string[];
+  auto_tables: boolean; rest_minutes: number; third_place: boolean; officials: string[]; notify_players: boolean;
   print_per_page: number; print_order: "tafel" | "reeks"; public_token: string; revision: number;
   imported_at: string | null;
 };
@@ -239,7 +239,7 @@ export function updateSeries(tx: Tx, id: string, fields: Partial<Record<SeriesFi
   return ser;
 }
 
-export function updateTournament(tx: Tx, fields: Partial<Pick<Tournament, "tables" | "auto_tables" | "rest_minutes" | "third_place" | "print_per_page" | "print_order" | "name" | "venue">> & { officials?: string | string[] }) {
+export function updateTournament(tx: Tx, fields: Partial<Pick<Tournament, "tables" | "auto_tables" | "rest_minutes" | "third_place" | "notify_players" | "print_per_page" | "print_order" | "name" | "venue">> & { officials?: string | string[] }) {
   const t = tx.s.tournament;
   if (fields.tables !== undefined) {
     const n = Number(fields.tables);
@@ -258,6 +258,10 @@ export function updateTournament(tx: Tx, fields: Partial<Pick<Tournament, "table
   if (fields.third_place !== undefined) {
     t.third_place = !!fields.third_place;
     tx.log(`Kleine finale ${t.third_place ? "wel" : "niet"} spelen`);
+  }
+  if (fields.notify_players !== undefined && !!fields.notify_players !== !!t.notify_players) {
+    t.notify_players = !!fields.notify_players;
+    tx.log(`Berichten naar spelers en scheidsen ${t.notify_players ? "aan" : "uit"}`);
   }
   if (fields.officials !== undefined) {
     const list = Array.isArray(fields.officials) ? fields.officials : String(fields.officials).split(/[\n,;]/);
@@ -1076,7 +1080,7 @@ export function emptyState(t: Partial<Tournament> = {}): State {
   return {
     tournament: {
       id: uuid(), club_id: uuid(), tabt_id: null, season: null, name: "Tornooi", date_from: null, date_to: null, venue: null,
-      tables: 10, auto_tables: false, rest_minutes: 0, third_place: false, officials: [], print_per_page: 4, print_order: "tafel",
+      tables: 10, auto_tables: false, rest_minutes: 0, third_place: false, officials: [], notify_players: false, print_per_page: 4, print_order: "tafel",
       public_token: "", revision: 0, imported_at: null, ...t,
     },
     series: [], entries: [], groups: [], group_entries: [], matches: [],

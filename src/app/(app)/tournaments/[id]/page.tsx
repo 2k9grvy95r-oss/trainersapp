@@ -103,6 +103,10 @@ export default async function TournamentPage({ params, searchParams }: PageProps
               </div>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="auto_tables" defaultChecked={tv.auto_tables} />{t("autoTables")}</label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="third_place" defaultChecked={tv.third_place} />{t("thirdPlace")}</label>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="notify_players" defaultChecked={tv.notify_players} className="mt-1" />
+                <span>{t("notifyPlayers")}<span className="block text-xs text-slate-500">{t("notifyPlayersHelp")}</span></span>
+              </label>
               <label className="flex flex-col gap-1 text-sm">
                 {t("officials")}
                 <textarea name="officials" rows={3} defaultValue={tv.officials.join("\n")} className="input" />
