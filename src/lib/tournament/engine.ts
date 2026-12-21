@@ -1042,3 +1042,4 @@ export function emptyState(t: Partial<Tournament> = {}): State {
     series: [], entries: [], groups: [], group_entries: [], matches: [],
   };
 }
+export { roundName } from "./knockout.ts";

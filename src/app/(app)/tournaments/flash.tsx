@@ -11,5 +11,4 @@ export async function TournamentFlash({ sp }: { sp: Record<string, string | stri
   return null;
 }
 
-// The tournament screens use the whole width of a laptop screen (the rest of the app stays narrow).
-export const WIDE = "relative left-1/2 w-[min(90rem,calc(100vw-2rem))] -translate-x-1/2";
+export { WIDE } from "./wide";

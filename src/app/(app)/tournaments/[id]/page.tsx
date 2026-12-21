@@ -47,6 +47,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
       {!tab && (
         <Tiles
           items={[
+            { href: `${path}/play`, title: t("playTile"), sub: t("playSub"), icon: "trophy", tone: "amber" },
             { href: `${path}?tab=series`, title: t("series"), sub: t("seriesCount", { count: tv.series.length }), icon: "list", tone: "teal" },
             { href: `${path}?tab=settings`, title: t("settings"), sub: t("tablesCount", { count: tv.tables }), icon: "gear", tone: "slate" },
           ]}
