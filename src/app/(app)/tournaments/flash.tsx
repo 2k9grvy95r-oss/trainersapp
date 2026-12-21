@@ -10,3 +10,6 @@ export async function TournamentFlash({ sp }: { sp: Record<string, string | stri
   if (msg && t.has(msg)) return <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{t(msg)}</p>;
   return null;
 }
+
+// The tournament screens use the whole width of a laptop screen (the rest of the app stays narrow).
+export const WIDE = "relative left-1/2 w-[min(90rem,calc(100vw-2rem))] -translate-x-1/2";

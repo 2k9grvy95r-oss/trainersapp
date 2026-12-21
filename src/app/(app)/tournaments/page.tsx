@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { listTabtTournaments, type TabtListItem } from "@/lib/tournament/tabt.ts";
-import { TournamentFlash } from "./flash";
+import { TournamentFlash, WIDE } from "./flash";
 import { createTournament } from "./actions";
 
 // Tournament program: the tournaments of the clubs where you are club manager or tournament leader.
@@ -38,12 +38,13 @@ export default async function TournamentsPage({ searchParams }: PageProps<"/tour
   const date = (d: string | null) => (d ? format.dateTime(new Date(`${d}T12:00:00Z`), { dateStyle: "medium" }) : "");
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={`${WIDE} flex flex-col gap-4`}>
       <div>
         <h1 className="page-title">{t("title")}</h1>
         <p className="text-sm text-slate-600">{t("intro")}</p>
       </div>
       <TournamentFlash sp={sp} />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
 
       <section className="card flex flex-col gap-2">
         <h2>{t("list")}</h2>
@@ -105,6 +106,7 @@ export default async function TournamentsPage({ searchParams }: PageProps<"/tour
       ) : (
         <p className="text-sm text-slate-600">{t("noRole")}</p>
       )}
+      </div>
     </div>
   );
 }

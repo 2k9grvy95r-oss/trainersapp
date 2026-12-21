@@ -7,7 +7,7 @@ import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { loadState } from "@/lib/tournament/server.ts";
 import { seriesView, tournamentView, type State } from "@/lib/tournament/engine.ts";
-import { TournamentFlash } from "../flash";
+import { TournamentFlash, WIDE } from "../flash";
 import { deleteTournament, tournamentAction } from "../actions";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -35,7 +35,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
   const date = (d: string | null) => (d ? format.dateTime(new Date(`${d}T12:00:00Z`), { dateStyle: "long" }) : null);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={`${WIDE} flex flex-col gap-4`}>
       <div>
         <Link href="/tournaments" className="text-sm text-slate-500 hover:text-brand">← {t("title")}</Link>
         <h1 className="page-title">{tv.name}</h1>
@@ -54,7 +54,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
       )}
 
       {tab === "settings" && (
-        <>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           <section className="card flex flex-col gap-3">
             <h2>{t("settings")}</h2>
             <form action={tournamentAction} className="flex flex-col gap-3">
@@ -91,6 +91,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
               <button className="btn-primary self-start">{t("save")}</button>
             </form>
           </section>
+          <div className="flex flex-col gap-4">
           {tv.tabt_id && (
             <section className="card flex flex-col gap-2">
               <h2>{t("reimport")}</h2>
@@ -112,7 +113,8 @@ export default async function TournamentPage({ params, searchParams }: PageProps
               <button className="rounded-xl bg-red-700 px-4 py-2 font-semibold text-white">{t("delete")}</button>
             </form>
           </section>
-        </>
+          </div>
+        </div>
       )}
 
       {tab === "series" && !openSeries && (
@@ -192,6 +194,8 @@ async function SeriesPanel({ state, seriesId, hidden, path }: { state: State; se
         </form>
       </div>
       <p className="-mt-2 text-xs text-slate-500">{t("publishHelp")}</p>
+      <div className="grid items-start gap-4 lg:grid-cols-[24rem_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4">
 
       <details className="card flex flex-col gap-3" open={!drawn}>
         <summary className="cursor-pointer font-bold">{t("seriesSettings")}</summary>
@@ -306,6 +310,8 @@ async function SeriesPanel({ state, seriesId, hidden, path }: { state: State; se
           </form>
         )}
       </section>
+        </div>
+        <div className="flex flex-col gap-4">
 
       {s.groups.length > 0 && (
         <section className="flex flex-col gap-3">
@@ -324,7 +330,7 @@ async function SeriesPanel({ state, seriesId, hidden, path }: { state: State; se
             </form>
             <p className="w-full text-xs text-slate-500">{t("groupTablesHelp")}</p>
           </div>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
             {s.groups.map((g) => {
               const started = g.matches.some((m) => m.status === "playing" || m.status === "done");
               return (
@@ -395,6 +401,8 @@ async function SeriesPanel({ state, seriesId, hidden, path }: { state: State; se
           </ul>
         </section>
       )}
+        </div>
+      </div>
     </div>
   );
 }
