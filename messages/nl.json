@@ -3219,7 +3219,8 @@
       "won": "Gew.",
       "sets": "Sets",
       "knockout": "Afvalschema",
-      "notDrawn": "Deze reeks is nog niet geloot."
+      "notDrawn": "Deze reeks is nog niet geloot.",
+      "umpireName": "Scheids: {name}"
     },
     "printTitle": "Afdrukken",
     "printHelp": "Wedstrijdbriefjes (per tafel of per reeks), poulebladen en het verslag. Kies bij de printer \"Opslaan als PDF\" voor een PDF.",

@@ -3219,7 +3219,8 @@
       "won": "Gag.",
       "sets": "Sets",
       "knockout": "Tableau final",
-      "notDrawn": "Cette série n'est pas encore tirée."
+      "notDrawn": "Cette série n'est pas encore tirée.",
+      "umpireName": "Arbitre : {name}"
     },
     "printTitle": "Imprimer",
     "printHelp": "Feuilles de match (par table ou par série), feuilles de poule et rapport. Choisissez « Enregistrer en PDF » à l'impression pour un PDF.",

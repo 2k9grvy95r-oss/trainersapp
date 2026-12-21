@@ -119,6 +119,8 @@ test("live-pagina: niets zichtbaar tot de reeks gepubliceerd is, daarna zonder i
   await guest.reload();
   await guest.getByRole("button", { name: "Dames E2E" }).click();
   await expect(guest.getByRole("heading", { name: "Poule 1" })).toBeVisible();
+  // The umpire of each match still to play is shown.
+  await expect(guest.getByText(/^Scheids: /).first()).toBeVisible();
   await guest.getByPlaceholder("Zoek je naam").fill("Aerts");
   await expect(guest.getByText("Poule 1 · ")).toBeVisible();
 });

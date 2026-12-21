@@ -3219,7 +3219,8 @@
       "won": "Won",
       "sets": "Sets",
       "knockout": "Knockout",
-      "notDrawn": "This series is not drawn yet."
+      "notDrawn": "This series is not drawn yet.",
+      "umpireName": "Umpire: {name}"
     },
     "printTitle": "Print",
     "printHelp": "Match sheets (per table or per series), group sheets and the report. Choose \"Save as PDF\" when printing for a PDF.",
