@@ -19,7 +19,14 @@ type Props = {
   /** Close the results. */
   closeHref?: string;
   onClose?: () => void;
+  /** Favourites (live page): a star on each player card. */
+  fav?: Fav;
+  /** Another heading and empty text (the favourites list). */
+  title?: string;
+  empty?: string;
 };
+
+export type Fav = { has: (key: string) => boolean; toggle: (p: SearchPerson) => void; star: string; unstar: string };
 
 const Table = ({ n }: { n: number | null }) =>
   n ? <span className="rounded-md bg-ink px-1.5 py-px text-xs font-black text-white">{n}</span> : null;
@@ -45,7 +52,7 @@ function SeriesChip({ s, t, seriesHref, onSeries }: { s: SearchPerson["series"][
   return <span className={cls} title={title}>{text}</span>;
 }
 
-function PersonCard({ p, t, seriesHref, onSeries, onEnter }: { p: SearchPerson; t: SearchT } & Pick<Props, "seriesHref" | "onSeries" | "onEnter">) {
+function PersonCard({ p, t, seriesHref, onSeries, onEnter, fav }: { p: SearchPerson; t: SearchT } & Pick<Props, "seriesHref" | "onSeries" | "onEnter" | "fav">) {
   const ids = new Set(p.series.map((s) => s.entry_id ?? ""));
   const play = p.playing ?? p.next;
   const ump = p.umpire[0];
@@ -57,9 +64,18 @@ function PersonCard({ p, t, seriesHref, onSeries, onEnter }: { p: SearchPerson; 
           <div className="truncate text-lg font-extrabold">{p.name}</div>
           {p.club && <div className="truncate text-xs text-slate-500">{p.club}</div>}
         </div>
-        <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${p.official ? "bg-amber-100 text-amber-800" : "bg-sky-100 text-sky-800"}`}>
-          {p.official ? t("official") : t("player", { n: p.series.length })}
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className={`rounded-lg px-2 py-0.5 text-xs font-bold ${p.official ? "bg-amber-100 text-amber-800" : "bg-sky-100 text-sky-800"}`}>
+            {p.official ? t("official") : t("player", { n: p.series.length })}
+          </span>
+          {fav && !p.official && (
+            <button type="button" onClick={() => fav.toggle(p)} aria-pressed={fav.has(p.key)} aria-label={fav.has(p.key) ? fav.unstar : fav.star}
+              title={fav.has(p.key) ? fav.unstar : fav.star}
+              className={`grid h-9 w-9 place-items-center rounded-full text-xl ${fav.has(p.key) ? "bg-amber-100 text-amber-500" : "bg-slate-100 text-slate-400 hover:text-amber-500"}`}>
+              {fav.has(p.key) ? "★" : "☆"}
+            </button>
+          )}
+        </div>
       </div>
       <div className="grid gap-2 sm:grid-cols-3">
         <Box label={t("plays")} tone={play ? "play" : "plain"}>
@@ -135,18 +151,18 @@ function MatchCard({ m, t, onEnter }: { m: MatchView; t: SearchT; onEnter?: (m: 
   );
 }
 
-export function TournamentSearchResults({ people, matches, t, seriesHref, onSeries, onEnter, closeHref, onClose }: Props) {
+export function TournamentSearchResults({ people, matches, t, seriesHref, onSeries, onEnter, closeHref, onClose, fav, title, empty }: Props) {
   return (
-    <section className="flex flex-col gap-2" aria-label={t("results")}>
+    <section className="flex flex-col gap-2" aria-label={title ?? t("results")}>
       <div className="flex items-center justify-between gap-2">
-        <h2>{t("results")}</h2>
+        <h2>{title ?? t("results")}</h2>
         {closeHref && <Link href={closeHref} className="text-sm text-slate-500 hover:text-brand" aria-label={t("close")}>✕</Link>}
         {!closeHref && onClose && <button type="button" onClick={onClose} className="text-sm text-slate-500 hover:text-brand" aria-label={t("close")}>✕</button>}
       </div>
-      {!people.length && !matches.length && <p className="card text-sm text-slate-600">{t("nothing")}</p>}
+      {!people.length && !matches.length && <p className="card text-sm text-slate-600">{empty ?? t("nothing")}</p>}
       <div className="grid gap-3 xl:grid-cols-2">
         {matches.map((m) => <MatchCard key={m.id} m={m} t={t} onEnter={onEnter} />)}
-        {people.map((p) => <PersonCard key={p.key} p={p} t={t} seriesHref={seriesHref} onSeries={onSeries} onEnter={onEnter} />)}
+        {people.map((p) => <PersonCard key={p.key} p={p} t={t} seriesHref={seriesHref} onSeries={onSeries} onEnter={onEnter} fav={fav} />)}
       </div>
     </section>
   );

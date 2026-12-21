@@ -3344,6 +3344,23 @@
       "notDrawn": "Pas encore tiré",
       "walkover": "Forfait",
       "toPlay": "À jouer"
+    },
+    "favorites": {
+      "tab": "Favoris",
+      "star": "Suivre ce joueur",
+      "unstar": "Ne plus suivre",
+      "empty": "Pas encore de favoris. Cherchez un joueur et touchez ☆ pour le suivre.",
+      "notifyOn": "Activer les notifications sur ce GSM",
+      "notifyOff": "Désactiver les notifications",
+      "notifyIsOn": "🔔 Vous recevez une notification quand un favori doit jouer et pour le résultat.",
+      "ios": "Sur iPhone : ajoutez d'abord cette page à l'écran d'accueil (Partager → Sur l'écran d'accueil) et ouvrez-la de là.",
+      "denied": "Les notifications sont bloquées dans votre navigateur. Activez-les dans ses réglages.",
+      "unsupported": "Ce navigateur ne peut pas afficher de notifications.",
+      "failed": "Échec. Réessayez.",
+      "pushTitle": "Tournoi",
+      "pushCall": "Table {table} : {players} ({series}, match {number})",
+      "pushResult": "Résultat {series} : {players} {score}",
+      "pushWalkover": "{winner} gagne par forfait ({series} : {players})"
     }
   }
 }

@@ -1070,17 +1070,39 @@ export type SearchPerson = {
 
 const openFirst = (a: Match, b: Match) => Number(b.status === "playing") - Number(a.status === "playing") || a.number - b.number;
 
+/** The same person in several series: by member number, or (live page, without numbers) by name and club. */
+export const personKey = (p: Entry) => p.member_id || `${entryName(p)?.toLowerCase()}|${(p.club_name ?? "").toLowerCase()}`;
+
+/** Cards for the given people (by personKey), e.g. the favourites on the live page. */
+export function peopleCards(s: State, keys: Iterable<string>): SearchPerson[] {
+  const want = new Set(keys);
+  const out = buildPeople(s, (p) => want.has(personKey(p)), Infinity);
+  return [...want].map((k) => out.find((x) => x.key === k)).filter((x): x is SearchPerson => !!x);
+}
+
+/** All tournament_entry ids of these people (they can play several series). */
+export const peopleEntryIds = (s: State, keys: Iterable<string>) => {
+  const want = new Set(keys);
+  return s.entries.filter((p) => want.has(personKey(p))).map((p) => p.id);
+};
+
 function searchPeople(s: State, text: string, officials: { name: string; umpire: MatchView[] }[]): SearchPerson[] {
   if (/^\d+$/.test(text)) return [];
+  const out = buildPeople(s, (p) => [`${p.last_name} ${p.first_name}`, `${p.first_name} ${p.last_name}`, p.member_id, p.club_name]
+    .some((x) => String(x ?? "").toLowerCase().includes(text)), 25);
+  for (const o of officials) out.push({ key: `o:${o.name}`, name: o.name, club: null, official: true, series: [], playing: null, next: null, umpire: o.umpire });
+  return out;
+}
+
+function buildPeople(s: State, match: (p: Entry) => boolean, limit: number): SearchPerson[] {
   const people = new Map<string, Entry[]>();
   for (const p of s.entries) {
-    if (![`${p.last_name} ${p.first_name}`, `${p.first_name} ${p.last_name}`, p.member_id, p.club_name].some((x) => String(x ?? "").toLowerCase().includes(text))) continue;
-    // Same person in several series: by member number, or (live page, without numbers) by name and club.
-    const key = p.member_id || `${entryName(p)?.toLowerCase()}|${(p.club_name ?? "").toLowerCase()}`;
+    if (!match(p)) continue;
+    const key = personKey(p);
     people.set(key, [...(people.get(key) ?? []), p]);
   }
   const order = new Map(s.series.map((x) => [x.id, `${x.start_time ?? ""}|${x.name}`]));
-  const out: SearchPerson[] = [...people].slice(0, 25).map(([key, es]) => {
+  return [...people].slice(0, limit).map(([key, es]) => {
     const ids = new Set(es.map((p) => p.id));
     const open = s.matches.filter((m) => m.status === "playing" || m.status === "ready");
     const mine = open.filter((m) => ids.has(m.player1_id ?? "") || ids.has(m.player2_id ?? "")).sort(openFirst);
@@ -1097,8 +1119,6 @@ function searchPeople(s: State, text: string, officials: { name: string; umpire:
       umpire: open.filter((m) => ids.has(m.umpire_entry_id ?? "")).sort(openFirst).map((m) => matchView(s, m.id)),
     };
   });
-  for (const o of officials) out.push({ key: `o:${o.name}`, name: o.name, club: null, official: true, series: [], playing: null, next: null, umpire: o.umpire });
-  return out;
 }
 
 /** Results as CSV in the same format as "Results (CSV)" on tornooien.vttl.be. */

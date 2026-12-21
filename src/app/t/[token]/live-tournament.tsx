@@ -8,6 +8,7 @@ import { photoUrl } from "@/lib/tournament/photo.ts";
 import { TournamentBracket } from "@/components/tournament-bracket";
 import { useBracketLabels } from "@/components/use-bracket-labels";
 import { TournamentSearchResults, type SearchT } from "@/components/tournament-search-results";
+import { useFavorites } from "./favorites";
 
 export type PublicData = Parameters<typeof e.publicState>[0];
 
@@ -51,6 +52,7 @@ export function LiveTournament({ url, anonKey, token, initial }: { url: string; 
   const hall = e.hallView(state);
   const series = state.series.filter((s) => s.stage !== "registration" || state.entries.some((x) => x.series_id === s.id));
   const found = query.trim().length >= 2 ? e.search(state, query) : null;
+  const favs = useFavorites(token, state, supabase);
   const current = series.find((s) => s.id === view);
   const tdate = data.tournament.date_from ? format.dateTime(new Date(`${data.tournament.date_from}T12:00:00Z`), { dateStyle: "long" }) : null;
 
@@ -65,12 +67,12 @@ export function LiveTournament({ url, anonKey, token, initial }: { url: string; 
 
       <input value={query} onChange={(ev) => setQuery(ev.target.value)} placeholder={t("search")} aria-label={t("search")} className="input" />
       {found && (
-        <TournamentSearchResults people={found.people} matches={found.matches} t={st}
+        <TournamentSearchResults people={found.people} matches={found.matches} t={st} fav={favs.fav}
           onSeries={(id) => { setView(id); setQuery(""); }} onClose={() => setQuery("")} />
       )}
 
       <nav className="flex gap-1 overflow-x-auto pb-1" aria-label={t("nav")}>
-        {[{ id: "now", name: t("now") }, { id: "results", name: t("results") }, ...series.map((s) => ({ id: s.id, name: s.name }))].map((x) => (
+        {[{ id: "now", name: t("now") }, { id: "fav", name: `★ ${favs.title}${favs.keys.length ? ` (${favs.keys.length})` : ""}` }, { id: "results", name: t("results") }, ...series.map((s) => ({ id: s.id, name: s.name }))].map((x) => (
           <button key={x.id} onClick={() => setView(x.id)} aria-pressed={view === x.id}
             className={`shrink-0 rounded-xl px-3 py-2 text-sm font-semibold ${view === x.id ? "bg-brand text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>
             {x.name}
@@ -95,6 +97,14 @@ export function LiveTournament({ url, anonKey, token, initial }: { url: string; 
           ))}
           {!hall.playing.length && <p className="text-sm text-slate-600">{t("nonePlaying")}</p>}
         </section>
+      )}
+
+      {view === "fav" && (
+        <>
+          <TournamentSearchResults people={e.peopleCards(state, favs.keys)} matches={[]} t={st} fav={favs.fav}
+            title={favs.title} empty={favs.empty} onSeries={(id) => setView(id)} />
+          {favs.panel}
+        </>
       )}
 
       {view === "results" && (

@@ -67,7 +67,14 @@ export async function POST(request: Request) {
       console.error("guest mail", id, e);
     }
   }
-  return Response.json({ handled: ids.size, sent, mailed });
+  // Live page: phones that follow favourite tournament players (no login).
+  let pushed = 0;
+  try {
+    pushed = await deliverTournamentPushes(db, secret);
+  } catch (e) {
+    console.error("tournament push", e);
+  }
+  return Response.json({ handled: ids.size, sent, mailed, pushed });
 }
 
 type GuestMail = {
@@ -161,4 +168,56 @@ async function deliver(db: SupabaseClient, secret: string, id: string) {
 
   await db.rpc("mark_dispatched", { p_secret: secret, p_notification: id, p_channels: channels });
   return channels.length ? 1 : 0;
+}
+
+type TournamentPush = {
+  site_url: string | null;
+  vapid: { public: string | null; private: string | null };
+  items: { id: string; kind: "call" | "result"; locale: string; endpoint: string; keys: { p256dh: string; auth: string };
+    payload: { token: string; series: string; number: number; table: number | null; walkover: number; player1: string | null;
+      player2: string | null; winner: string | null; sets: [number, number][] } }[];
+};
+
+async function deliverTournamentPushes(db: SupabaseClient, secret: string) {
+  const { data, error } = await db.rpc("tournament_push_pending", { p_secret: secret });
+  const q = data as TournamentPush | null;
+  if (error || !q || !q.items.length) return 0;
+  const site = (q.site_url ?? "").replace(/\/$/, "");
+  const ids: string[] = [];
+  const gone = new Set<string>();
+  if (!q.vapid.public || !q.vapid.private) {
+    await db.rpc("tournament_push_done", { p_secret: secret, p_ids: q.items.map((x) => x.id), p_gone: [] });
+    return 0;
+  }
+  setVapidDetails(site.startsWith("https://") ? site : "mailto:noreply@example.com", q.vapid.public, q.vapid.private);
+  const translators = new Map<string, ReturnType<typeof createTranslator>>();
+  let sent = 0;
+  for (const it of q.items) {
+    ids.push(it.id);
+    if (gone.has(it.endpoint)) continue;
+    const locale = isLocale(it.locale) ? it.locale : "nl";
+    if (!translators.has(locale)) {
+      const messages = (await loadMessages(locale)) as unknown as typeof import("../../../../messages/nl.json");
+      translators.set(locale, createTranslator({ locale, messages, namespace: "tournaments.favorites" }) as never);
+    }
+    const t = translators.get(locale)! as unknown as (k: string, v?: Record<string, string | number>) => string;
+    const p = it.payload;
+    const players = `${p.player1 ?? "…"} – ${p.player2 ?? "…"}`;
+    const won = (p.sets ?? []).reduce((a, [x, y]) => [a[0] + (x > y ? 1 : 0), a[1] + (y > x ? 1 : 0)], [0, 0]);
+    const body = it.kind === "call"
+      ? t("pushCall", { table: p.table ?? 0, players, series: p.series, number: p.number })
+      : p.walkover === 1
+        ? t("pushWalkover", { winner: p.winner ?? "…", players, series: p.series })
+        : t("pushResult", { players, score: `${won[0]}-${won[1]}`, series: p.series });
+    const payload = JSON.stringify({ title: t("pushTitle"), body, url: `/t/${p.token}`, tag: `t-${p.token}-${p.number}-${it.kind}` });
+    try {
+      await sendNotification({ endpoint: it.endpoint, keys: it.keys }, payload, { TTL: 60 * 30 });
+      sent++;
+    } catch (e) {
+      const status = (e as { statusCode?: number }).statusCode;
+      if (status === 404 || status === 410) gone.add(it.endpoint);
+    }
+  }
+  await db.rpc("tournament_push_done", { p_secret: secret, p_ids: ids, p_gone: [...gone] });
+  return sent;
 }
