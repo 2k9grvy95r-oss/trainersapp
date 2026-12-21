@@ -6,7 +6,11 @@ test("taken aanvinken en van pet wisselen", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await login(page, "admin@e2e.test");
   await page.goto("/tournaments");
-  const club = (await page.locator("select[name=org] option", { hasText: "TTC E2E" }).getAttribute("value"))!.split(":")[1];
+  // A list when there are several organisers, a hidden field when there is only one.
+  const org = await page.locator("[name=org]").evaluate((el) =>
+    el instanceof HTMLSelectElement ? [...el.options].find((o) => o.text.includes("TTC E2E"))!.value : (el as HTMLInputElement).value,
+  );
+  const club = org.split(":")[1];
   const setTask = async (on: boolean) => {
     await page.goto(`/people/club/${club}`);
     await page.getByRole("link", { name: "Taken van Tina Trainer wijzigen" }).click();
