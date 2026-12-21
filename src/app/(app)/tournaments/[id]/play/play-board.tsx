@@ -105,6 +105,11 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
     };
   }, [sync]);
 
+  // Keep the print page on this laptop too, so match sheets can be printed without internet.
+  useEffect(() => {
+    navigator.serviceWorker?.ready.then((reg) => reg.active?.postMessage({ type: "precache", paths: [`/tournaments/${id}/print`] })).catch(() => {});
+  }, [id]);
+
   const state = useMemo(() => view(stored), [stored]);
 
   /** Do an action: check it on the laptop at once, show it, and send it. */
@@ -148,6 +153,8 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
           <span className="flex gap-3 text-sm">
             <Link href={`/tournaments/${id}`} className="text-slate-500 hover:text-brand">← {t("beheer")}</Link>
             <a href={`/t/${tv.public_token}`} target="_blank" rel="noreferrer" className="text-slate-500 hover:text-brand">{t("livePage")} ↗</a>
+            <Link href={`/tournaments/${id}/print?what=slips${seriesFilter ? `&s=${seriesFilter}` : ""}`} className="text-slate-500 hover:text-brand">{t("printSlips")}</Link>
+            <Link href={`/tournaments/${id}/print?what=playing`} className="text-slate-500 hover:text-brand">{t("printPlaying")}</Link>
           </span>
           <h1 className="page-title">{tv.name}</h1>
         </div>
@@ -234,6 +241,7 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
                 <div className="flex gap-2">
                   <button className="btn-primary px-3 py-1" onClick={() => setEntry(m)}>{t("enter")}</button>
                   <button className="btn-secondary px-3 py-1" onClick={() => act({ id: newId(), kind: "uncall", match_id: m.id })}>{t("uncall")}</button>
+                  <Link href={`/tournaments/${id}/print?what=match&m=${m.id}`} className="btn-secondary px-3 py-1">{t("slip")}</Link>
                 </div>
               </div>
             ))}
@@ -331,6 +339,8 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
       {entry && (
         <EntryDialog
           m={e.matchView(state, entry.id)}
+          umpires={e.umpireOptions(state, entry.id)}
+          onUmpire={(u) => act({ id: newId(), kind: "umpire", match_id: entry.id, ...u })}
           t={t}
           onClose={() => setEntry(null)}
           onSave={(input) => {
@@ -378,8 +388,9 @@ function CallForm({ free, preferred, t, onCall }: { free: number[]; preferred: n
   );
 }
 
-function EntryDialog({ m, t, onClose, onSave }: {
-  m: e.MatchView; t: T; onClose: () => void;
+function EntryDialog({ m, umpires, onUmpire, t, onClose, onSave }: {
+  m: e.MatchView; umpires: ReturnType<typeof e.umpireOptions>; onUmpire: (u: { entry_id?: string; name?: string; auto?: boolean }) => void;
+  t: T; onClose: () => void;
   onSave: (input: { sets?: [number, number][]; walkover?: 1 | 2; wo_reason?: string | null }) => void;
 }) {
   const [sets, setSets] = useState<[string, string][]>(() => {
@@ -432,6 +443,31 @@ function EntryDialog({ m, t, onClose, onSave }: {
           <button type="submit" className="btn-primary">{t("save")}</button>
           <button type="button" className="btn-secondary" onClick={onClose}>{t("cancel")}</button>
         </div>
+        {m.status !== "done" && (
+          <label className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 text-sm">
+            {t("umpireLabel")}
+            <select
+              value={m.umpire ? (m.umpire.entry_id ? `p:${m.umpire.entry_id}` : `o:${m.umpire.name}`) : ""}
+              onChange={(ev) => {
+                const v = ev.target.value;
+                onUmpire(v === "auto" ? { auto: true } : v.startsWith("p:") ? { entry_id: v.slice(2) } : { name: v.slice(2) });
+              }}
+              className="input flex-1 py-1"
+            >
+              {!m.umpire && <option value="">{t("noUmpire")}</option>}
+              {m.umpire && !m.umpire.entry_id && !umpires.officials.includes(m.umpire.name) && <option value={`o:${m.umpire.name}`}>{m.umpire.name}</option>}
+              <option value="auto">{t("umpireAuto")}</option>
+              {umpires.officials.length > 0 && (
+                <optgroup label={t("officials")}>
+                  {umpires.officials.map((o) => <option key={o} value={`o:${o}`}>{o}</option>)}
+                </optgroup>
+              )}
+              <optgroup label={t("players")}>
+                {umpires.players.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name}{p.group ? ` (${t("group", { n: p.group })})` : ""}</option>)}
+              </optgroup>
+            </select>
+          </label>
+        )}
         <details className="border-t border-slate-100 pt-2 text-sm">
           <summary className="cursor-pointer font-semibold">{t("walkover")}</summary>
           <div className="mt-2 flex flex-col gap-2">

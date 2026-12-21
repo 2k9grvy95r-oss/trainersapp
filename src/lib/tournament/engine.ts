@@ -750,6 +750,7 @@ export function reopenSeries(tx: Tx, seriesId: string) {
 
 export function setPhoto(tx: Tx, seriesId: string, path: string | null) {
   const ser = series(tx.s, seriesId);
+  if (path && !new RegExp(`^${tx.s.tournament.id}/${ser.id}-\\d+\\.jpg$`).test(path)) throw new TournamentError("Ongeldige foto");
   ser.photo_path = path;
   tx.touch("tournament_series", ser);
   tx.log(`Podiumfoto ${ser.name} ${path ? "toegevoegd" : "verwijderd"}`);

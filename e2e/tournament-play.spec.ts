@@ -122,3 +122,72 @@ test("live-pagina: niets zichtbaar tot de reeks gepubliceerd is, daarna zonder i
   await guest.getByPlaceholder("Zoek je naam").fill("Aerts");
   await expect(guest.getByText("Poule 1 · ")).toBeVisible();
 });
+
+test("briefjes afdrukken, scheidsrechter wijzigen, reeks afsluiten met reden en podiumfoto", async ({ page }) => {
+  test.setTimeout(180_000);
+  await login(page, "tornooi@e2e.test");
+  const base = await tournament(page);
+
+  // Match sheets: six matches of the group, with the umpire and both match numbers.
+  await page.goto(`${base}/print?what=slips`);
+  await expect(page.getByText(/6 wedstrijdbriefjes per tafel/)).toBeVisible();
+  await expect(page.locator(".slip")).toHaveCount(6);
+  await expect(page.locator(".slip").first()).toContainText("Poule 1 · wedstrijd 1");
+  await expect(page.locator(".slip").first()).toContainText("Wedstrijdnr. 1");
+  await expect(page.locator(".slip").first()).toContainText(/Scheidsrechter: \S+/);
+  await page.getByLabel("Briefjes per A4").selectOption("8");
+  await expect(page.locator(".sheets.per-8")).toHaveCount(1);
+  await page.goto(`${base}/print?what=groups`);
+  await expect(page.locator(".group")).toHaveCount(1);
+
+  // Change the umpire by hand while entering, then play the group.
+  await page.goto(`${base}/play`);
+  await page.getByRole("button", { name: /Poules/ }).click();
+  await page.getByRole("button", { name: "Ingeven" }).first().click();
+  const dialog = page.getByRole("dialog");
+  const umpire = dialog.getByLabel("Scheidsrechter");
+  const choice = await umpire.locator("optgroup[label=Spelers] option").last().textContent();
+  await umpire.selectOption({ label: choice! });
+  await expect(umpire.locator("option:checked")).toHaveText(choice!);
+  await dialog.getByRole("button", { name: "Annuleren" }).click();
+  for (let i = 0; i < 6; i++) {
+    const first = page.getByRole("button", { name: "Ingeven" }).first();
+    await first.click();
+    if (i === 0) {
+      const d = page.getByRole("dialog");
+      await d.getByText("Forfait", { exact: true }).click();
+      await d.getByRole("button", { name: /wint door forfait/ }).first().click();
+      await expect(d).toBeHidden();
+    } else {
+      await enter(page, [[11, 5], [11, 6], [11, 7]]);
+    }
+  }
+  // The two best of the group play the final.
+  await page.getByRole("button", { name: /Afvalschema/ }).click();
+  const final = page.getByRole("button", { name: "Ingeven" });
+  if (await final.count()) {
+    await final.first().click();
+    await enter(page, [[11, 5], [11, 6], [11, 7]]);
+  }
+  await expect(page.getByText(/acties? wacht/)).toBeHidden({ timeout: 20_000 });
+
+  // Close the series with the reason of the forfeit.
+  await page.goto(`${base}?tab=series`);
+  await page.getByRole("link", { name: /Dames E2E/ }).click();
+  await expect(page.getByRole("heading", { name: "Podium" })).toBeVisible();
+  await page.getByLabel(/^Forfait /).fill("Blessure tijdens de wedstrijd");
+  await submitWith(page, "Reeks afsluiten");
+  await expect(page.getByRole("button", { name: "Heropenen" })).toBeVisible();
+
+  // Podium photo, made smaller in the browser and stored.
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
+  await page.locator("input[type=file]").setInputFiles({ name: "podium.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByRole("img", { name: "Podiumfoto" })).toBeVisible({ timeout: 20_000 });
+
+  // The report: podium, photo and the reason of the forfeit.
+  await page.goto(`${base}/print?what=report`);
+  await expect(page.getByRole("heading", { name: /^Verslag / })).toBeVisible();
+  await expect(page.locator(".report")).toContainText("Blessure tijdens de wedstrijd");
+  await expect(page.locator(".report")).toContainText("afgesloten");
+  await expect(page.locator(".report img")).toHaveCount(1);
+});

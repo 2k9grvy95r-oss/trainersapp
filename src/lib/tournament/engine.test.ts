@@ -330,6 +330,12 @@ test("kleine finale, podium, close with forfeit reasons, publish, search", () =>
   assert.throws(() => act(s, (tx) => e.recordResult(tx, f.id, { walkover: 1 }, f.version)), /afgesloten/);
   act(s, (tx) => e.reopenSeries(tx, seriesId));
 
+  const photo = `${s.tournament.id}/${seriesId}-1700000000000.jpg`;
+  act(s, (tx) => e.setPhoto(tx, seriesId, photo));
+  assert.equal(sv(s, seriesId).photo_path, photo);
+  assert.throws(() => act(s, (tx) => e.setPhoto(tx, seriesId, "other/x.jpg")), /Ongeldige foto/);
+  act(s, (tx) => e.setPhoto(tx, seriesId, null));
+
   act(s, (tx) => e.updateSeries(tx, seriesId, { published: true }));
   assert.equal(sv(s, seriesId).published, true);
 
