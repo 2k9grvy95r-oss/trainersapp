@@ -22,3 +22,4 @@ psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/profil
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/tactic_board_test.sql
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/volunteers_test.sql
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/club_board_test.sql
+psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/tournament_test.sql
