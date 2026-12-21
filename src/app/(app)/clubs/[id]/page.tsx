@@ -10,15 +10,11 @@ import { pickTab } from "@/lib/tabs";
 import {
   addPlayer,
   copyGroupsToSeason,
-  assignRole,
   createGroup,
-  removeRole,
   setPlayerActive,
-  withdrawInvitation,
 } from "../actions";
 import { cancelErasure, confirmErasure } from "../../privacy/actions";
 
-const CLUB_ROLES = ["club_manager", "head_trainer", "trainer", "coach", "sparring", "tournament_leader"] as const;
 const GROUP_KINDS = ["youth", "development", "competition", "recreational", "other"] as const;
 
 type Staff = { id: string; role: string; profile: { full_name: string | null; email: string | null } | null };
@@ -39,6 +35,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
   const tab = await pickTab(sp, `/clubs/${id}`, ["groups", "staff", "players", "erasures", "closed"]);
   const t = await getTranslations("club");
   const tr = await getTranslations("roles");
+  const tp = await getTranslations("people");
   const tk = await getTranslations("groupKind");
   const format = await getFormatter();
   const { supabase } = await requireUser();
@@ -60,9 +57,8 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
     p_club: id,
   });
 
-  const [{ data: staff }, { data: invitations }, { data: players }, { data: groups }] = await Promise.all([
+  const [{ data: staff }, { data: players }, { data: groups }] = await Promise.all([
     supabase.from("role_assignment").select("id, role, profile(full_name, email)").eq("club_id", id).order("role"),
-    supabase.from("invitation").select("id, email, role").eq("club_id", id).is("accepted_at", null).order("created_at"),
     supabase
       .from("player")
       .select("id, first_name, last_name, birth_date, ranking, member_number, active")
@@ -105,7 +101,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
         <Tiles
           items={[
             { href: `/clubs/${id}?tab=groups`, title: t("groups"), sub: t("groupCount", { count: groups?.length ?? 0 }), icon: "groups", tone: "violet" },
-            { href: `/clubs/${id}?tab=staff`, title: t("staff"), sub: t("peopleCount", { count: staff?.length ?? 0 }), icon: "user", tone: "blue" },
+            { href: canManage ? `/people/club/${id}` : `/clubs/${id}?tab=staff`, title: canManage ? tp("title") : t("staff"), sub: t("peopleCount", { count: staff?.length ?? 0 }), icon: "user", tone: "blue" },
             { href: `/clubs/${id}?tab=players`, title: t("playersTile"), sub: t("playerCount", { count: players?.length ?? 0 }), icon: "list", tone: "teal" },
             { href: `/trainings`, title: t("trainingsTile"), icon: "trainings", tone: "teal" },
             { href: `/clubs/${id}/stats`, title: t("stats"), icon: "chart", tone: "slate" },
@@ -229,13 +225,6 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
                     {tr(s.role)} · {s.profile?.email}
                   </div>
                 </div>
-                {canManage && (
-                  <form action={removeRole}>
-                    {hidden}
-                    <input type="hidden" name="id" value={s.id} />
-                    <button className="text-sm text-red-700 hover:underline">{t("remove")}</button>
-                  </form>
-                )}
               </li>
             ))}
           </ul>
@@ -243,52 +232,6 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
           <p className="text-sm text-slate-600">{t("noStaff")}</p>
         )}
 
-        {!!invitations?.length && (
-          <div>
-            <h3 className="text-sm font-semibold text-slate-600">{t("invitations")}</h3>
-            <ul className="flex flex-col divide-y divide-slate-100">
-              {invitations.map((i) => (
-                <li key={i.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                  <span>
-                    {i.email} · {tr(i.role)}
-                  </span>
-                  {canManage && (
-                    <form action={withdrawInvitation}>
-                      {hidden}
-                      <input type="hidden" name="id" value={i.id} />
-                      <button className="text-red-700 hover:underline">{t("withdraw")}</button>
-                    </form>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {canManage && (
-          <form action={assignRole} className="flex flex-col gap-2">
-            {hidden}
-            <div className="flex flex-wrap gap-2">
-              <input
-                name="email"
-                type="email"
-                required
-                placeholder={t("email")}
-                aria-label={t("email")}
-                className="input flex-1"
-              />
-              <select name="role" aria-label={t("role")} className="input" defaultValue="trainer">
-                {CLUB_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {tr(r)}
-                  </option>
-                ))}
-              </select>
-              <button className="btn-primary">{t("addPerson")}</button>
-            </div>
-            <p className="text-xs text-slate-500">{t("inviteHelp")}</p>
-          </form>
-        )}
       </section>
       )}
 

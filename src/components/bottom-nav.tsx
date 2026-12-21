@@ -4,18 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Icon } from "@/components/icons";
-import type { NavItem } from "@/lib/nav";
+import { activeHref, type NavItem } from "@/lib/nav-active";
 
-// Floating menu bar at the bottom, on phone and computer alike; the items depend on the chosen profile.
+// Floating menu bar at the bottom on phone and tablet; the items depend on the chosen hat.
+// A laptop has the side menu instead (side-nav.tsx).
 export function BottomNav({ items }: { items: NavItem[] }) {
   const t = useTranslations("nav");
-  const path = usePathname();
-  // The longest matching item is the active one (/players/x beats /).
-  const active = items
-    .filter((i) => (i.href === "/" ? path === "/" : path === i.href || path.startsWith(`${i.href}/`)))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const active = activeHref(items, usePathname());
   return (
-    <nav className="print:hidden fixed inset-x-3 bottom-3 z-20 mx-auto max-w-md rounded-[1.75rem] bg-white/85 p-1.5 shadow-[0_8px_30px_rgba(15,23,42,0.15)] ring-1 ring-slate-900/5 backdrop-blur-md mb-[env(safe-area-inset-bottom)]">
+    <nav className="print:hidden lg:hidden fixed inset-x-3 bottom-3 z-20 mx-auto max-w-md rounded-[1.75rem] bg-white/85 p-1.5 shadow-[0_8px_30px_rgba(15,23,42,0.15)] ring-1 ring-slate-900/5 backdrop-blur-md mb-[env(safe-area-inset-bottom)]">
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((item) => {
           const on = item.href === active;

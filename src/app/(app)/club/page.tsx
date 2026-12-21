@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { Tiles } from "@/components/tiles";
 import type { MyOrg } from "@/lib/club";
+import { orgTiles } from "@/lib/club-tiles";
+import { getCurrentContext, hasTask } from "@/lib/context";
 
 // "Club": one way into everything around the club (and the wing/federation boards):
 // volunteers, interclub, finances and the board, plus what is personal (lineups, fees, regulations).
@@ -10,9 +12,9 @@ export default async function ClubHubPage({ searchParams }: PageProps<"/club">) 
   const sp = await searchParams;
   const t = await getTranslations("clubHub");
   const tf = await getTranslations("clubFunctions");
-  const tm = await getTranslations("members");
   const tw = await getTranslations("work");
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
+  const { current } = await getCurrentContext(supabase, user.id);
 
   const [{ data: orgsData }, { data: lineups }, { data: fees }, { data: shifts }] = await Promise.all([
     supabase.rpc("my_orgs"),
@@ -21,8 +23,16 @@ export default async function ClubHubPage({ searchParams }: PageProps<"/club">) 
     supabase.rpc("my_volunteer_shifts"),
   ]);
   const orgs = (orgsData ?? []) as MyOrg[];
-  const clubs = orgs.filter((o) => o.org_type === "club");
-  const boards = orgs.filter((o) => o.org_type !== "club");
+  // Tasks belong to the club or board hat; with another hat on this screen shows what every member has.
+  const working = !current || ["club", "board", "admin"].includes(current.hat);
+  const place = current && ["club", "board"].includes(current.hat) ? current.scope_id : null;
+  const shown = [...orgs.filter((o) => o.org_type === "club"), ...orgs.filter((o) => o.org_type !== "club")]
+    .filter((o) => (place ? o.org_id === place : working || o.org_type === "club"));
+  const manager = hasTask(current, ["club_manager"]);
+  const tiles = await Promise.all(shown.map(async (o) => {
+    const { mine, extra, everyone } = await orgTiles(o, { people: o.org_type === "club" ? manager : o.admin, tournaments: manager || hasTask(current, ["tournament_leader"]) });
+    return working ? [...mine, ...extra, ...everyone] : everyone;
+  }));
   const pendingLineups = ((lineups ?? []) as { status: string }[]).filter((l) => l.status === "pending").length;
   const openFees = ((fees ?? []) as { paid_at: string | null }[]).filter((f) => !f.paid_at).length;
 
@@ -47,50 +57,16 @@ export default async function ClubHubPage({ searchParams }: PageProps<"/club">) 
         />
       </section>
 
-      {[...clubs, ...boards].map((o) => (
+      {shown.map((o, n) => (
         <section key={`${o.org_type}-${o.org_id}`} className="flex flex-col gap-2">
           <h2 className="section-title">
             {o.name}
-            {o.functions.length > 0 && <span className="ml-2 text-xs font-normal text-slate-500">{o.functions.map((f) => tf(f)).join(", ")}</span>}
+            {working && o.functions.length > 0 && <span className="ml-2 text-xs font-normal text-slate-500">{o.functions.map((f) => tf(f)).join(", ")}</span>}
           </h2>
-          <Tiles
-            items={[
-              o.org_type === "club" && {
-                href: o.volunteers ? `/volunteer/club/${o.org_id}` : "/volunteer",
-                title: t("volunteers"),
-                sub: t("volunteersSub"),
-                icon: "star",
-                tone: "rose",
-              },
-              o.org_type === "club" && {
-                href: `/club/${o.org_id}/interclub`,
-                title: t("interclub"),
-                sub: o.interclub ? t("interclubManage") : t("interclubSub"),
-                icon: "trophy",
-                tone: "amber",
-              },
-              (o.board || o.org_type === "club") && {
-                href: `/org/${o.org_type}/${o.org_id}/finance${o.board ? "" : "?tab=claims"}`,
-                title: t("finance"),
-                sub: o.board ? t("financeSub") : t("claimSub"),
-                icon: "chart",
-                tone: "teal",
-              },
-              o.board && { href: `/org/${o.org_type}/${o.org_id}/board`, title: t("board"), sub: t("boardSub"), icon: "groups", tone: "violet" },
-              !o.board && o.functions.includes("materials") && { href: `/org/${o.org_type}/${o.org_id}/material`, title: tm("material"), sub: tm("materialSub"), icon: "list", tone: "slate" },
-              o.org_type === "club" && { href: `/club/${o.org_id}/playtimes`, title: tm("playtimes"), sub: tm("playtimesSub"), icon: "play", tone: "blue" },
-              o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/applications`, title: tm("applications"), sub: tm("applicationsSub"), icon: "plus", tone: "slate" },
-              o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/tags`, title: tm("tags"), sub: tm("tagsSub"), icon: "tag", tone: "slate" },
-              o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/mailings`, title: tm("mailings"), sub: tm("mailingsSub"), icon: "mail", tone: "slate" },
-              o.org_type === "club" && { href: `/club/${o.org_id}/activities`, title: tw("activities"), sub: tw("activitiesSub"), icon: "list", tone: "teal" },
-              o.org_type === "club" && { href: `/club/${o.org_id}/apparel`, title: tw("apparel"), sub: tw("apparelSub"), icon: "tag", tone: "blue" },
-              o.org_type === "club" && o.admin && { href: `/club/${o.org_id}/surveys`, title: tw("surveys"), sub: tw("surveysSub"), icon: "chat", tone: "slate" },
-              o.org_type === "club" && (o.admin || o.functions.includes("integrity_officer")) && { href: `/club/${o.org_id}/certificates`, title: tw("certificates"), sub: tw("certificatesSub"), icon: "shield", tone: "slate" },
-            ]}
-          />
+          <Tiles items={tiles[n]} />
         </section>
       ))}
-      {!orgs.length && <p className="card text-sm text-slate-600">{t("noClub")}</p>}
+      {!shown.length && <p className="card text-sm text-slate-600">{t("noClub")}</p>}
     </div>
   );
 }

@@ -8,11 +8,6 @@ import { createClient } from "@/lib/supabase/server";
 
 export type RegionKind = "province" | "wing";
 const GROUP_KINDS = ["youth", "development", "competition", "recreational", "other"] as const;
-const REGION_ROLES: Record<RegionKind, readonly string[]> = {
-  province: ["provincial_manager", "provincial_trainer"],
-  wing: ["technical_director"],
-};
-
 function str(formData: FormData, name: string) {
   return String(formData.get(name) ?? "").trim();
 }
@@ -52,41 +47,4 @@ export async function createRegionalGroup(formData: FormData) {
   if (error || !data) back(path, error?.code === "42501" ? "notAllowed" : "error");
   revalidatePath(path);
   redirect(`/groups/${data.id}?msg=groupCreated`);
-}
-
-export async function assignRegionalRole(formData: FormData) {
-  const supabase = await client();
-  const { kind, id, path } = region(formData);
-  const role = str(formData, "role");
-  const email = str(formData, "email");
-  if (!email || !REGION_ROLES[kind].includes(role)) back(path, "missing");
-  const { data, error } = await supabase.rpc("assign_role", {
-    p_email: email,
-    p_role: role,
-    ...(kind === "province" ? { p_province: id } : { p_wing: id }),
-  });
-  if (error) back(path, error.code === "22023" ? "invalidEmail" : error.code === "42501" ? "notAllowed" : "error");
-  back(path, data === "assigned" ? "roleAssigned" : "invited");
-}
-
-export async function removeRegionalRole(formData: FormData) {
-  const supabase = await client();
-  const { kind, id, path } = region(formData);
-  const { error } = await supabase
-    .from("role_assignment")
-    .delete()
-    .eq("id", str(formData, "id"))
-    .eq(kind === "province" ? "province_id" : "wing_id", id);
-  back(path, error ? "error" : "removed");
-}
-
-export async function withdrawRegionalInvitation(formData: FormData) {
-  const supabase = await client();
-  const { kind, id, path } = region(formData);
-  const { error } = await supabase
-    .from("invitation")
-    .delete()
-    .eq("id", str(formData, "id"))
-    .eq(kind === "province" ? "province_id" : "wing_id", id);
-  back(path, error ? "error" : "removed");
 }

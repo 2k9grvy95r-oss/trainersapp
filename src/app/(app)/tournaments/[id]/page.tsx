@@ -94,7 +94,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
       )}
 
       {tab === "settings" && (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <section className="card flex flex-col gap-3">
             <h2>{t("settings")}</h2>
             <form action={tournamentAction} className="flex flex-col gap-3">
@@ -245,7 +245,7 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
         </form>
       </div>
       <p className="-mt-2 text-xs text-slate-500">{t("publishHelp")}</p>
-      <div className="grid items-start gap-4 lg:grid-cols-[24rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[24rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
 
       <details className="card flex flex-col gap-3" open={!drawn}>

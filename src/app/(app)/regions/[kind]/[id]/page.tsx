@@ -5,10 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { ClosedDays } from "@/components/closed-days";
 import {
-  assignRegionalRole,
   createRegionalGroup,
-  removeRegionalRole,
-  withdrawRegionalInvitation,
 } from "../../actions";
 
 const GROUP_KINDS = ["youth", "development", "competition", "recreational", "other"] as const;
@@ -27,6 +24,7 @@ export default async function RegionPage({ params, searchParams }: PageProps<"/r
   const t = await getTranslations("regions");
   const tc = await getTranslations("club");
   const tr = await getTranslations("roles");
+  const tp = await getTranslations("people");
   const tk = await getTranslations("groupKind");
   const { supabase } = await requireUser();
   const column = kind === "province" ? "province_id" : "wing_id";
@@ -39,7 +37,7 @@ export default async function RegionPage({ params, searchParams }: PageProps<"/r
   if (!region) notFound();
   const regionRow = region as unknown as { id: string; name: string; wing?: { name: string } | null };
 
-  const [{ data: canManage }, { data: groups }, { data: staff }, { data: invitations }, ...allowed] = await Promise.all([
+  const [{ data: canManage }, { data: groups }, { data: staff }, ...allowed] = await Promise.all([
     supabase.rpc(kind === "province" ? "can_lead_province" : "can_lead_wing", kind === "province" ? { p_province: id } : { p_wing: id }),
     supabase
       .from("training_group")
@@ -48,7 +46,6 @@ export default async function RegionPage({ params, searchParams }: PageProps<"/r
       .eq("season.is_current", true)
       .order("name"),
     supabase.from("role_assignment").select("id, role, profile(full_name, email)").eq(column, id).order("role"),
-    supabase.from("invitation").select("id, email, role").eq(column, id).is("accepted_at", null).order("created_at"),
     ...ROLES[kind].map((role) =>
       supabase.rpc("can_assign_role", {
         p_role: role,
@@ -135,13 +132,6 @@ export default async function RegionPage({ params, searchParams }: PageProps<"/r
                     {tr(s.role)} · {s.profile?.email}
                   </div>
                 </div>
-                {(assignable as readonly string[]).includes(s.role) && (
-                  <form action={removeRegionalRole}>
-                    {hidden}
-                    <input type="hidden" name="id" value={s.id} />
-                    <button className="text-sm text-red-700 hover:underline">{tc("remove")}</button>
-                  </form>
-                )}
               </li>
             ))}
           </ul>
@@ -149,49 +139,8 @@ export default async function RegionPage({ params, searchParams }: PageProps<"/r
           <p className="text-sm text-slate-600">{t("noStaff")}</p>
         )}
 
-        {!!invitations?.length && (
-          <div>
-            <h3 className="text-sm font-semibold text-slate-600">{tc("invitations")}</h3>
-            <ul className="flex flex-col divide-y divide-slate-100">
-              {invitations.map((i) => (
-                <li key={i.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                  <span>
-                    {i.email} · {tr(i.role)}
-                  </span>
-                  <form action={withdrawRegionalInvitation}>
-                    {hidden}
-                    <input type="hidden" name="id" value={i.id} />
-                    <button className="text-red-700 hover:underline">{tc("withdraw")}</button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
         {assignable.length > 0 && (
-          <form action={assignRegionalRole} className="flex flex-col gap-2">
-            {hidden}
-            <div className="flex flex-wrap gap-2">
-              <input
-                name="email"
-                type="email"
-                required
-                placeholder={tc("email")}
-                aria-label={tc("email")}
-                className="input flex-1"
-              />
-              <select name="role" aria-label={tc("role")} className="input" defaultValue={assignable[0]}>
-                {assignable.map((r) => (
-                  <option key={r} value={r}>
-                    {tr(r)}
-                  </option>
-                ))}
-              </select>
-              <button className="btn-primary">{tc("addPerson")}</button>
-            </div>
-            <p className="text-xs text-slate-500">{tc("inviteHelp")}</p>
-          </form>
+          <Link href={`/people/${kind}/${id}`} className="btn-secondary self-start">{tp("title")}</Link>
         )}
       </section>
       {kind === "province" && <ClosedDays scope="province" scopeId={id} back={`/regions/province/${id}`} canEdit={!!canManage} />}

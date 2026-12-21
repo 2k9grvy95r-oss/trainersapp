@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
-import { getCurrentContext } from "@/lib/context";
+import { getCurrentContext, hasTask } from "@/lib/context";
 import { MATCH_ASPECTS } from "@/lib/matches";
 import { readPeriod } from "@/lib/period";
 import { PeriodForm } from "@/components/period-form";
@@ -34,7 +34,7 @@ export default async function InterclubReportPage({ searchParams }: PageProps<"/
   // Only the profile chosen in the switcher counts.
   const { current } = await getCurrentContext(supabase, user!.id);
   const contexts = current ? [current] : [];
-  const clubs = [...new Map(contexts.filter((c) => c.scope_type === "club" && c.scope_id && STAFF.includes(c.role)).map((c) => [c.scope_id!, c.scope_name])).entries()];
+  const clubs = [...new Map(contexts.filter((c) => c.scope_type === "club" && c.scope_id && hasTask(c, STAFF)).map((c) => [c.scope_id!, c.scope_name])).entries()];
   const clubId = typeof sp.club === "string" ? sp.club : clubs[0]?.[0];
   if (!clubId) notFound();
   const [{ data, error }, { data: club }, { data: me }] = await Promise.all([

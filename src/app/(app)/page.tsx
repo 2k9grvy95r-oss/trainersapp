@@ -2,8 +2,10 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getHeaderInfo, requireUser } from "@/lib/supabase/server";
-import { getCurrentContext, TRAINING_ROLES, type AppContext } from "@/lib/context";
+import { getCurrentContext, hasTask, TRAINING_ROLES, type AppContext } from "@/lib/context";
 import { Tiles, type Tile } from "@/components/tiles";
+import type { MyOrg } from "@/lib/club";
+import { orgTiles } from "@/lib/club-tiles";
 
 type NextTraining = { id: string; date: string; start_time: string | null; group_id: string; lesson_goal: string | null; training_group: { name: string } | null };
 const SELECT = "id, date, start_time, group_id, lesson_goal, training_group(name)";
@@ -19,7 +21,7 @@ async function Today({ supabase, userId, ctx }: { supabase: SupabaseClient; user
   const tev = await getTranslations("evaluate");
   const format = await getFormatter();
   const day = today();
-  const isTrainer = TRAINING_ROLES.includes(ctx.role);
+  const isTrainer = hasTask(ctx, TRAINING_ROLES);
 
   let next: NextTraining | null = null;
   if (isTrainer) {
@@ -150,68 +152,133 @@ async function Today({ supabase, userId, ctx }: { supabase: SupabaseClient; user
   );
 }
 
-type HomeTile = Tile;
-
-async function hasOrg(supabase: SupabaseClient) {
+async function myOrgs(supabase: SupabaseClient) {
   const { data } = await supabase.rpc("my_orgs");
-  return !!data?.length;
+  return (data ?? []) as MyOrg[];
 }
 
-// Tiles on the home screen per role: the things one does often that are not in the bottom bar.
-async function homeTiles(supabase: SupabaseClient, ctx: AppContext | null): Promise<HomeTile[]> {
+type Block = { title?: string; tiles: Tile[] };
+
+// Tiles on the home screen per hat: the things one does often that are not in the bottom bar.
+async function homeTiles(supabase: SupabaseClient, ctx: AppContext | null): Promise<Block[]> {
   const t = await getTranslations("home");
-  // No profile, but perhaps a function in a club or in a wing/federation board.
-  if (!ctx && (await hasOrg(supabase))) return [{ href: "/club", title: t("tileClub"), sub: t("tileClubSub"), icon: "club", tone: "rose" }];
-  if (!ctx) return [{ href: "/club-request", title: t("tileClubRequest"), icon: "club", tone: "slate" }];
+  const list = (items: (Tile | false | null)[]) => items.filter(Boolean) as Tile[];
+  const clubTile: Tile = { href: "/club", title: t("tileClub"), sub: t("tileClubSub"), icon: "club", tone: "rose" };
+  if (!ctx) return [{ tiles: [{ href: "/club-request", title: t("tileClubRequest"), icon: "club", tone: "slate" }] }];
   const club = ctx.scope_type === "club" ? ctx.scope_id : null;
   const p = ctx.player_id;
-  const tiles: (HomeTile | false | null)[] = [];
   if (p) {
-    tiles.push(
+    return [{ tiles: list([
       { href: "/agenda", title: t("tileAgenda"), sub: t("tileAgendaSub"), icon: "trainings", tone: "teal" },
       { href: "/overview", title: t("tileMyNumbers"), sub: t("tileMyNumbersSub"), icon: "chart", tone: "slate" },
       { href: `/players/${p}/stats`, title: t("tileStats"), sub: t("tileStatsSub"), icon: "trophy", tone: "amber" },
       { href: `/players/${p}/h2h`, title: t("tileH2h"), sub: t("tileH2hSub"), icon: "groups", tone: "violet" },
       { href: `/players/${p}/report`, title: t("tileReport"), icon: "print", tone: "slate" },
-    );
-    tiles.push({ href: "/club", title: t("tileClub"), sub: t("tileClubSub"), icon: "club", tone: "rose" });
-    if (ctx.role === "parent") tiles.push({ href: "/privacy", title: t("tilePrivacy"), sub: t("tilePrivacySub"), icon: "shield", tone: "rose" });
-    return tiles.filter(Boolean) as HomeTile[];
+      clubTile,
+      ctx.hat === "parent" && { href: "/privacy", title: t("tilePrivacy"), sub: t("tilePrivacySub"), icon: "shield", tone: "rose" },
+    ]) }];
   }
-  const plans = TRAINING_ROLES.includes(ctx.role);
-  if (ctx.role === "coach") tiles.push({ href: "/matches/new", title: t("tileNewEvent"), sub: t("tileNewEventSub"), icon: "plus", tone: "amber" });
-  if (plans) tiles.push({ href: "/trainings/new", title: t("tileNewTraining"), sub: t("tileNewTrainingSub"), icon: "plus", tone: "teal" });
-  tiles.push({ href: "/overview", title: t("tileNumbers"), sub: t("tileNumbersSub"), icon: "chart", tone: "slate" });
-  if (club) tiles.push({ href: `/clubs/${club}/stats`, title: t("tileClubStats"), icon: "chart", tone: "blue" });
-  if (club && ctx.role === "club_manager") tiles.push({ href: `/clubs/${club}/report`, title: t("tileClubReport"), icon: "print", tone: "slate" });
-  if (club && ["club_manager", "tournament_leader"].includes(ctx.role)) tiles.push({ href: "/tournaments", title: t("tileTournaments"), sub: t("tileTournamentsSub"), icon: "trophy", tone: "amber" });
-  if (club && ctx.role === "coach") tiles.push({ href: `/matches/report?club=${club}`, title: t("tileSeason"), icon: "trophy", tone: "amber" });
-  tiles.push({ href: "/club", title: t("tileClub"), sub: t("tileClubSub"), icon: "club", tone: "rose" });
-  // Admin: usage, translations and club manager requests are under the Beheer tab of the bottom bar.
-  if (["national_technical_director", "technical_director"].includes(ctx.role)) {
-    const { data: approver } = await supabase.rpc("is_club_manager_approver");
-    if (approver) tiles.push({ href: "/club-requests", title: t("tileClubRequests"), icon: "groups", tone: "amber" });
+
+  const manager = hasTask(ctx, ["club_manager"]);
+  if (ctx.hat === "club" || ctx.hat === "board") {
+    const org = (await myOrgs(supabase)).find((o) => o.org_id === ctx.scope_id);
+    const { mine, everyone } = org
+      ? await orgTiles(org, { people: org.org_type === "club" ? manager : org.admin, tournaments: manager || hasTask(ctx, ["tournament_leader"]) })
+      : { mine: [], everyone: [] };
+    const sport = hasTask(ctx, ["provincial_manager", "technical_director", "national_technical_director"]);
+    const { data: approver } = hasTask(ctx, ["national_technical_director", "technical_director"])
+      ? await supabase.rpc("is_club_manager_approver") : { data: false };
+    return [
+      {
+        title: t("myTasks"),
+        tiles: list([
+          manager && !!club && { href: `/clubs/${club}`, title: t("tileMembers"), sub: t("tileMembersSub"), icon: "groups", tone: "violet" },
+          manager && { href: "/trainings", title: t("tileTrainings"), sub: t("tileTrainingsSub"), icon: "trainings", tone: "teal" },
+          sport && { href: "/regions", title: t("tileRegion"), sub: t("tileRegionSub"), icon: "map", tone: "violet" },
+          hasTask(ctx, ["provincial_manager"]) && { href: "/trainings", title: t("tileTrainings"), sub: t("tileTrainingsSub"), icon: "trainings", tone: "teal" },
+          ...mine,
+          (manager || sport) && { href: "/overview", title: t("tileNumbers"), sub: t("tileNumbersSub"), icon: "chart", tone: "slate" },
+          !!approver && { href: "/club-requests", title: t("tileClubRequests"), icon: "groups", tone: "amber" },
+        ]),
+      },
+      // Someone with many tasks finds these under "Meer": the home screen stays short.
+      { title: t("forMembers"), tiles: list([...(mine.length > 4 ? [] : everyone), ctx.hat === "board" && clubTile, sport && { href: "/guide", title: t("tileGuide"), sub: t("tileGuideSub"), icon: "book", tone: "teal" }]) },
+    ];
   }
-  tiles.push({ href: "/guide", title: t("tileGuide"), sub: t("tileGuideSub"), icon: "book", tone: "teal" });
-  return tiles.filter(Boolean) as HomeTile[];
+
+  return [{ tiles: list([
+    hasTask(ctx, ["coach"]) && { href: "/matches/new", title: t("tileNewEvent"), sub: t("tileNewEventSub"), icon: "plus", tone: "amber" },
+    hasTask(ctx, TRAINING_ROLES) && { href: "/trainings/new", title: t("tileNewTraining"), sub: t("tileNewTrainingSub"), icon: "plus", tone: "teal" },
+    ctx.role !== "sparring" && { href: "/overview", title: t("tileNumbers"), sub: t("tileNumbersSub"), icon: "chart", tone: "slate" },
+    !!club && { href: `/clubs/${club}/stats`, title: t("tileClubStats"), icon: "chart", tone: "blue" },
+    !!club && hasTask(ctx, ["coach"]) && { href: `/matches/report?club=${club}`, title: t("tileSeason"), icon: "trophy", tone: "amber" },
+    ctx.hat === "admin" && { href: "/tournaments", title: t("tileTournaments"), sub: t("tileTournamentsSub"), icon: "trophy", tone: "amber" },
+    clubTile,
+    { href: "/guide", title: t("tileGuide"), sub: t("tileGuideSub"), icon: "book", tone: "teal" },
+  ]) }];
+}
+
+// "Te doen" with the club or board hat on: only what really waits for this person.
+async function Todo({ supabase, ctx }: { supabase: SupabaseClient; ctx: AppContext }) {
+  const t = await getTranslations("home");
+  const id = ctx.scope_id;
+  const club = ctx.scope_type === "club";
+  const none = Promise.resolve({ data: null, count: 0 });
+  const [{ data: claims }, { count: applications }, { data: erasures }] = await Promise.all([
+    hasTask(ctx, ["club_manager", "chair", "treasurer"]) ? supabase.rpc("expense_claims", { p_type: ctx.scope_type, p_org: id }) : none,
+    club && hasTask(ctx, ["club_manager", "chair", "secretary"])
+      ? supabase.from("member_application").select("id", { count: "exact", head: true }).eq("club_id", id).eq("status", "new") : none,
+    club && hasTask(ctx, ["club_manager"]) ? supabase.rpc("pending_erasures", { p_club: id }) : none,
+  ]);
+  const open = ((claims ?? []) as { status: string }[]).filter((c) => c.status === "submitted").length;
+  const wait = ((erasures ?? []) as { confirmed_at: string | null }[]).filter((e) => !e.confirmed_at).length;
+  const items = [
+    open > 0 && { href: `/org/${ctx.scope_type}/${id}/finance?tab=claims`, text: t("todoClaims", { count: open }) },
+    !!applications && { href: `/club/${id}/applications`, text: t("todoApplications", { count: applications }) },
+    wait > 0 && { href: `/clubs/${id}?tab=erasures`, text: t("todoErasures", { count: wait }) },
+  ].filter(Boolean) as { href: string; text: string }[];
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="section-title">{t("todo")}</h2>
+      <ul className="card flex flex-col divide-y divide-slate-100 py-1">
+        {items.map((i) => (
+          <li key={i.href}>
+            <Link href={i.href} className="flex items-center justify-between gap-2 py-2.5 font-semibold hover:text-brand">
+              {i.text} <span aria-hidden="true">→</span>
+            </Link>
+          </li>
+        ))}
+        {!items.length && <li className="py-2.5 text-sm text-slate-600">{t("todoNone")}</li>}
+      </ul>
+    </section>
+  );
 }
 
 export default async function HomePage() {
   const t = await getTranslations("home");
   const { supabase, user } = await requireUser();
-  const [{ current }, profile] = await Promise.all([getCurrentContext(supabase, user!.id), getHeaderInfo()]);
-  const tiles = await homeTiles(supabase, current);
+  const [{ contexts, current }, profile] = await Promise.all([getCurrentContext(supabase, user!.id), getHeaderInfo()]);
+  const blocks = await homeTiles(supabase, current);
+  const office = current?.hat === "club" || current?.hat === "board";
+  // A club manager who also gives trainings but has no trainer hat keeps "Vandaag" here.
+  const today = current && (!office || (hasTask(current, TRAINING_ROLES) && !contexts.some((c) => c.hat === "trainer")));
 
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-black tracking-tight">{t("welcome", { name: profile?.full_name ?? "" })}</h1>
-      {!current && !tiles.some((x) => x.href === "/club") && (
+      {!current && (
         <div className="card">
           <p>{t("noRoles")}</p>
         </div>
       )}
-      {current && <Today supabase={supabase} userId={user!.id} ctx={current} />}
-      <Tiles items={tiles} />
+      {current && office && <Todo supabase={supabase} ctx={current} />}
+      {today && <Today supabase={supabase} userId={user!.id} ctx={current} />}
+      {blocks.filter((b) => b.tiles.length > 0).map((b, i) => (
+        <section key={i} className="flex flex-col gap-2">
+          {b.title && <h2 className="section-title">{b.title}</h2>}
+          <Tiles items={b.tiles} />
+        </section>
+      ))}
     </div>
   );
 }

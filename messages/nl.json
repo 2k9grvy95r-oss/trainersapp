@@ -13,10 +13,6 @@
     "linkError": "De inloglink werkt niet (meer). Vraag een nieuwe link aan en open die in dezelfde browser, of probeer het opnieuw over enkele minuten.",
     "forgot": "Wachtwoord vergeten of nog geen wachtwoord? Vraag een inloglink aan en stel daarna een (nieuw) wachtwoord in via Ik (je initialen rechtsboven) > Naam, wachtwoord en taal."
   },
-  "context": {
-    "label": "Profiel kiezen",
-    "none": "Nog geen profiel"
-  },
   "nav": {
     "trainings": "Trainingen",
     "exercises": "Oefenbank",
@@ -35,7 +31,19 @@
     "admin": "Beheer",
     "me": "Ik: account en instellingen",
     "tactics": "Tactiek",
-    "tournaments": "Tornooien"
+    "tournaments": "Tornooien",
+    "menu": "Menu",
+    "numbers": "Cijfers",
+    "members": "Leden",
+    "finance": "Financiën",
+    "teams": "Ploegen",
+    "volunteers": "Vrijwilligers",
+    "boardRoom": "Bestuur",
+    "material": "Materiaal",
+    "certificates": "Attesten",
+    "calendar": "Kalender",
+    "people": "Mensen en taken",
+    "allClub": "Alles van de club"
   },
   "home": {
     "welcome": "Welkom {name}",
@@ -101,7 +109,20 @@
     "tileClub": "Club",
     "tileClubSub": "Vrijwilligers, interclub, financiën, bestuur",
     "tileTournaments": "Tornooien",
-    "tileTournamentsSub": "Tornooi organiseren en volgen"
+    "tileTournamentsSub": "Tornooi organiseren en volgen",
+    "todo": "Te doen",
+    "todoNone": "Niets dat op je wacht.",
+    "todoClaims": "{count, plural, one {# onkostennota nakijken} other {# onkostennota's nakijken}}",
+    "todoApplications": "{count, plural, one {# nieuwe aanmelding bekijken} other {# nieuwe aanmeldingen bekijken}}",
+    "todoErasures": "{count, plural, one {# vraag tot verwijdering behandelen} other {# vragen tot verwijdering behandelen}}",
+    "myTasks": "Mijn taken",
+    "forMembers": "Voor alle leden",
+    "tileMembers": "Leden en groepen",
+    "tileMembersSub": "Spelers, groepen, gesloten dagen",
+    "tileTrainings": "Trainingen",
+    "tileTrainingsSub": "Plannen en opvolgen",
+    "tileRegion": "Regio",
+    "tileRegionSub": "Selecties en clubs"
   },
   "trainings": {
     "title": "Trainingen",
@@ -236,8 +257,8 @@
     "name": "Naam",
     "save": "Bewaren",
     "language": "Taal",
-    "profiles": "Mijn profielen",
-    "noProfiles": "Nog geen profielen.",
+    "profiles": "Mijn petten en taken",
+    "noProfiles": "Nog geen petten.",
     "signOut": "Afmelden",
     "management": "Beheer",
     "allClubs": "Alle clubs (admin)",
@@ -637,7 +658,8 @@
     "applicationSent": "Bedankt! De club neemt contact met je op.",
     "mailingSent": "Mailing verstuurd.",
     "badCsv": "Dit CSV-bestand kon niet gelezen worden. Kies de export van de verrichtingen (met kolommen datum en bedrag).",
-    "bankImported": "Bankafschrift ingelezen."
+    "bankImported": "Bankafschrift ingelezen.",
+    "ownTask": "Je kan jezelf niet verwijderen als clubverantwoordelijke. Vraag het aan een andere clubverantwoordelijke of de admin."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -2019,7 +2041,7 @@
   },
   "me": {
     "title": "Ik",
-    "profilesSub": "{count, plural, one {# profiel} other {# profielen}}",
+    "profilesSub": "{count, plural, one {# pet} other {# petten}}",
     "notificationsSub": "Gsm en e-mail per soort",
     "calendarSub": "In je gsm, Google of Outlook",
     "account": "Naam, wachtwoord en taal",
@@ -2112,7 +2134,7 @@
     "save": "Opslaan",
     "tile": "Zichtbaarheid per profiel",
     "notFoundTitle": "Niet gevonden",
-    "notFoundText": "Deze pagina bestaat niet, of hoort bij een ander profiel. Kies bovenaan een ander profiel en probeer opnieuw.",
+    "notFoundText": "Deze pagina bestaat niet, of hoort bij een andere pet. Kies een andere pet en probeer opnieuw.",
     "home": "Naar start"
   },
   "board": {
@@ -2345,7 +2367,7 @@
     "guestsHelp": "Voor helpers zonder account, bv. ouders of sympathisanten. Ze krijgen een persoonlijke link en schrijven zich zonder wachtwoord in.",
     "name": "Naam",
     "email": "E-mail",
-    "functionsHelp": "Bestuursfuncties en andere taken in de club. Geef een functie aan iemand met zijn e-mailadres (die persoon moet al eens ingelogd zijn).",
+    "functionsHelp": "Bestuursfuncties en andere taken in de club. De clubverantwoordelijke geeft ze via Mensen en taken.",
     "function": "Functie",
     "accountHelp": "Komt op bestellingen (en later lidgelden) met een gestructureerde mededeling.",
     "accountName": "Op naam van",
@@ -2408,7 +2430,10 @@
     "claimSub": "Onkostennota indienen",
     "board": "Bestuur",
     "boardSub": "Vergaderingen, acties, jaarkalender",
-    "noClub": "Je bent nog aan geen club gekoppeld."
+    "noClub": "Je bent nog aan geen club gekoppeld.",
+    "tournaments": "Tornooien",
+    "tournamentsSub": "Organiseren en volgen",
+    "claim": "Onkosten"
   },
   "interclub": {
     "title": "Interclub",
@@ -3390,6 +3415,61 @@
       "sets": "Sets",
       "umpireName": "Scheids: {name}",
       "struck": "geschrapt"
+    }
+  },
+  "hats": {
+    "label": "Pet kiezen",
+    "place": "Waar?",
+    "none": "Nog geen pet",
+    "player": "Speler",
+    "parent": "Ouder",
+    "trainer": "Trainer",
+    "club": "Club",
+    "board": "Bond",
+    "admin": "Beheer"
+  },
+  "people": {
+    "title": "Mensen en taken",
+    "tileSub": "Wie doet wat? Taken aanvinken",
+    "intro": "Iedereen met een taak, op één plek. Tik op Wijzig om taken te geven of af te nemen.",
+    "add": "Iemand toevoegen",
+    "edit": "Wijzig",
+    "editName": "Taken van {name} wijzigen",
+    "whatDoes": "Wat doet {name}?",
+    "tickHelp": "Vink aan wat deze persoon doet. Vink alles uit om de persoon uit de lijst te halen.",
+    "waitingHelp": "Deze persoon logde nog nooit in. De taken worden actief bij de eerste keer inloggen met dit e-mailadres.",
+    "waiting": "Wacht op eerste login",
+    "email": "E-mailadres",
+    "emailHelp": "Mag ook iemand zijn die nog nooit inlogde. Stuur die persoon zelf het adres van de app.",
+    "orMember": "Of kies een lid met een account",
+    "chooseMember": "Kies een lid",
+    "save": "Bewaren",
+    "cancel": "Annuleren",
+    "all": "Alle mensen",
+    "search": "Zoek op naam of taak",
+    "searchButton": "Zoek",
+    "none": "Niemand gevonden.",
+    "help": {
+      "trainer": "Geeft training aan de eigen groepen",
+      "head_trainer": "Ziet alle groepen en trainingen van de club",
+      "coach": "Begeleidt spelers op wedstrijden",
+      "provincial_trainer": "Traint de provinciale selecties",
+      "club_manager": "Beheert leden, groepen en deze lijst",
+      "tournament_leader": "Organiseert tornooien van de club",
+      "chair": "Leidt het bestuur, ziet ook de financiën",
+      "secretary": "Vergaderingen, documenten en ledenadministratie",
+      "treasurer": "Boekhouding, lidgelden en onkosten",
+      "board_member": "Volgt vergaderingen en acties mee op",
+      "interclub_manager": "Maakt ploegen en opstellingen",
+      "captain": "Aanspreekpunt van een ploeg",
+      "volunteer_coordinator": "Roosters en oproepen voor vrijwilligers",
+      "event_manager": "Trekt activiteiten van de club",
+      "materials": "Tafels, netten en robots",
+      "integrity_officer": "Attesten en grensoverschrijdend gedrag",
+      "provincial_manager": "Leidt de provincie en haar selecties",
+      "technical_director": "Volgt het sportieve werk van de vleugel op",
+      "national_technical_director": "Volgt het sportieve werk van het land op",
+      "sparring": "Traint mee als sparringpartner"
     }
   }
 }

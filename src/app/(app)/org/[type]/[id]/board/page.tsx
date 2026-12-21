@@ -5,19 +5,17 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
-import { BOARD_FUNCTIONS, isOrgType } from "@/lib/club";
+import { isOrgType } from "@/lib/club";
 import { supabaseEnv } from "@/lib/env";
 import { addDaysIso, dayDate, todayBrussels } from "@/lib/volunteer";
 import {
   addAction,
   addCalendarItem,
   addDocument,
-  assignOrgFunction,
   createMeeting,
   deleteAction,
   deleteCalendarItem,
   deleteDocument,
-  removeOrgFunction,
   setActionStatus,
 } from "../../../../club/actions";
 
@@ -38,17 +36,20 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
   const t = await getTranslations("boardRoom");
   const tc = await getTranslations("clubHub");
   const tf = await getTranslations("clubFunctions");
+  const tp = await getTranslations("people");
   const format = await getFormatter();
   const { supabase } = await requireUser();
   const today = todayBrussels();
   const thisMonth = Number(today.slice(5, 7));
 
-  const [{ data: name }, { data: isBoard }, { data: admin }] = await Promise.all([
+  const [{ data: name }, { data: isBoard }, { data: admin }, { data: clubPeople }] = await Promise.all([
     supabase.rpc("org_name", { p_type: type, p_org: id }),
     supabase.rpc("org_is_board", { p_type: type, p_org: id }),
     supabase.rpc("org_can_admin", { p_type: type, p_org: id }),
+    type === "club" ? supabase.rpc("can_manage_club_functions", { p_club: id }) : Promise.resolve({ data: null }),
   ]);
   if (!name || !isBoard) notFound();
+  const canPeople = type === "club" ? clubPeople : admin;
 
   const [{ data: meetingsData }, { data: actionsData }, { data: calData }, { data: docsData }, { data: functionsData }] = await Promise.all([
     supabase.from("board_meeting").select("id, title, meeting_date, start_time, kind, minutes_approved, invited_at").eq("org_type", type).eq("org_id", id).order("meeting_date", { ascending: false }),
@@ -308,33 +309,10 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
             {((functionsData ?? []) as { id: string; function: string; name: string; email: string | null }[]).map((f) => (
               <li key={f.id} className="flex items-center justify-between gap-2 py-2">
                 <span><span className="font-medium">{tf(f.function)}</span>: {f.name}{f.email && <span className="block text-xs text-slate-500">{f.email}</span>}</span>
-                {admin && type !== "club" && (
-                  <form action={removeOrgFunction}>
-                    <input type="hidden" name="id" value={f.id} />
-                    {back("functions")}
-                    <button className="text-xs text-red-700 hover:underline">{t("remove")}</button>
-                  </form>
-                )}
               </li>
             ))}
           </ul>
-          {type === "club" ? (
-            <Link href={`/volunteer/club/${id}?tab=functions`} className="text-brand">{t("clubFunctionsLink")}</Link>
-          ) : (
-            admin && (
-              <form action={assignOrgFunction} className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-2">
-                {orgFields}
-                {back("functions")}
-                <input name="email" type="email" required className="input flex-1" placeholder="e-mail" aria-label="e-mail" />
-                <select name="function" className="input" aria-label={t("functions")}>
-                  {BOARD_FUNCTIONS.map((f) => (
-                    <option key={f} value={f}>{tf(f)}</option>
-                  ))}
-                </select>
-                <button className="btn-primary">{t("add")}</button>
-              </form>
-            )
-          )}
+          {canPeople && <Link href={`/people/${type}/${id}`} className="btn-secondary self-start">{tp("title")}</Link>}
         </section>
       )}
     </div>

@@ -39,7 +39,7 @@ export default async function TournamentsPage({ searchParams }: PageProps<"/tour
         <p className="text-sm text-slate-600">{t("intro")}</p>
       </div>
       <TournamentFlash sp={sp} />
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
 
       <section className="card flex flex-col gap-2">
         <h2>{t("list")}</h2>

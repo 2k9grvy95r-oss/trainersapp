@@ -1,7 +1,5 @@
-import type { IconName } from "@/components/icons";
-import type { AppContext } from "@/lib/context";
-
-export type NavItem = { href: string; key: string; icon: IconName };
+import { hasTask, TRAINING_ROLES, type AppContext } from "@/lib/context";
+import type { NavItem } from "@/lib/nav-active";
 
 const HOME: NavItem = { href: "/", key: "home", icon: "home" };
 const TRAININGS: NavItem = { href: "/trainings", key: "trainings", icon: "trainings" };
@@ -10,33 +8,73 @@ const PLAYERS: NavItem = { href: "/groups", key: "players", icon: "groups" };
 const MATCHES: NavItem = { href: "/matches", key: "matches", icon: "trophy" };
 const TACTICS: NavItem = { href: "/tactics", key: "tactics", icon: "board" };
 const AGENDA: NavItem = { href: "/agenda", key: "agenda", icon: "trainings" };
+const NUMBERS: NavItem = { href: "/overview", key: "numbers", icon: "chart" };
+const TOURNAMENTS: NavItem = { href: "/tournaments", key: "tournaments", icon: "trophy" };
+const CLUB: NavItem = { href: "/club", key: "club", icon: "club" };
 
-// The bottom bar follows the profile chosen at the top: each role gets the
-// four or five places it really uses. Settings live under the initials (/me).
-export function navFor(ctx: AppContext | null): NavItem[] {
-  if (!ctx) return [HOME, EXERCISES, { href: "/me", key: "me", icon: "user" }];
-  const own = ctx.player_id ? { href: `/players/${ctx.player_id}`, icon: "user" as const } : null;
-  switch (ctx.role) {
+// The menu follows the chosen hat and the tasks one has with it.
+//   bar  = the four or five places of the bottom bar on a phone
+//   side = the side menu on a laptop, where there is room for everything
+export function navFor(ctx: AppContext | null): { bar: NavItem[]; side: NavItem[] } {
+  if (!ctx) {
+    const bar = [HOME, EXERCISES, { href: "/me", key: "me", icon: "user" as const }];
+    return { bar, side: bar };
+  }
+  const own = (key: string): NavItem[] => (ctx.player_id ? [{ href: `/players/${ctx.player_id}`, key, icon: "user" }] : []);
+  const full = (bar: NavItem[], ...more: NavItem[]) => ({ bar, side: [...bar, ...more] });
+  const scope = ctx.scope_id;
+
+  switch (ctx.hat) {
     case "player":
-      return [HOME, AGENDA, MATCHES, ...(own ? [{ ...own, key: "myProfile" }] : [])];
+      return ctx.role === "sparring"
+        ? full([HOME, AGENDA, EXERCISES], CLUB)
+        : full([HOME, AGENDA, MATCHES, ...own("myProfile")], NUMBERS, EXERCISES, CLUB);
     case "parent":
-      return [HOME, AGENDA, MATCHES, ...(own ? [{ ...own, key: "myChild" }] : [])];
-    case "sparring":
-      return [HOME, AGENDA, EXERCISES, ...(own ? [{ ...own, key: "myProfile" }] : [])];
-    case "coach":
-      return [HOME, MATCHES, TACTICS, PLAYERS, EXERCISES];
-    case "tournament_leader":
-      return [HOME, { href: "/tournaments", key: "tournaments", icon: "trophy" }];
-    case "club_manager":
-      return [HOME, TRAININGS, PLAYERS, MATCHES, ...(ctx.scope_id ? [{ href: `/clubs/${ctx.scope_id}`, key: "club", icon: "club" as const }] : [])];
-    case "provincial_manager":
-    case "technical_director":
-    case "national_technical_director":
-      return [HOME, { href: "/regions", key: "region", icon: "map" }, PLAYERS, MATCHES, EXERCISES];
+      return full([HOME, AGENDA, MATCHES, ...own("myChild")], NUMBERS, CLUB);
+    case "trainer":
+      return hasTask(ctx, TRAINING_ROLES)
+        ? full([HOME, TRAININGS, MATCHES, PLAYERS, EXERCISES], TACTICS, NUMBERS, CLUB)
+        : full([HOME, MATCHES, PLAYERS, TACTICS, EXERCISES], NUMBERS, CLUB);
     case "admin":
-      return [HOME, TRAININGS, EXERCISES, MATCHES, { href: "/admin", key: "admin", icon: "gear" }];
-    default:
-      // trainer, head trainer, provincial trainer
-      return [HOME, TRAININGS, EXERCISES, PLAYERS, MATCHES];
+      return full([HOME, TRAININGS, EXERCISES, MATCHES, { href: "/admin", key: "admin", icon: "gear" }], PLAYERS, TOURNAMENTS, TACTICS, CLUB);
+    case "club": {
+      const manager = hasTask(ctx, ["club_manager"]);
+      const does = (...tasks: string[]) => manager || hasTask(ctx, tasks);
+      // Most used first: the bottom bar shows the first three, the rest is under "Meer".
+      const work: (NavItem | false)[] = [
+        manager && { href: `/clubs/${scope}`, key: "members", icon: "groups" },
+        does("tournament_leader") && TOURNAMENTS,
+        does("treasurer", "chair") && { href: `/org/club/${scope}/finance`, key: "finance", icon: "chart" },
+        does("interclub_manager", "captain") && { href: `/club/${scope}/interclub`, key: "teams", icon: "star" },
+        does("volunteer_coordinator", "event_manager", "chair") && { href: `/volunteer/club/${scope}`, key: "volunteers", icon: "user" },
+        does("chair", "secretary", "treasurer", "board_member") && { href: `/org/club/${scope}/board`, key: "boardRoom", icon: "book" },
+        hasTask(ctx, ["materials"]) && { href: `/org/club/${scope}/material`, key: "material", icon: "list" },
+        hasTask(ctx, ["integrity_officer"]) && { href: `/club/${scope}/certificates`, key: "certificates", icon: "shield" },
+        { href: `/club/${scope}/activities`, key: "calendar", icon: "trainings" },
+      ];
+      const items = work.filter((x): x is NavItem => !!x);
+      const more: NavItem = { href: "/club", key: "more", icon: "more" };
+      return {
+        bar: [HOME, ...items.slice(0, 3), more],
+        side: [
+          HOME,
+          ...items,
+          ...(manager ? [TRAININGS, PLAYERS, MATCHES, { href: `/people/club/${scope}`, key: "people", icon: "user" as const }] : []),
+          { ...more, key: "allClub" },
+        ],
+      };
+    }
+    case "board": {
+      const sport = hasTask(ctx, ["provincial_manager", "technical_director", "national_technical_director"]);
+      const office = hasTask(ctx, ["chair", "secretary", "treasurer", "board_member"]);
+      const org = `/org/${ctx.scope_type}/${scope}`;
+      const region: NavItem[] = sport ? [{ href: "/regions", key: "region", icon: "map" }, PLAYERS, MATCHES] : [];
+      const board: NavItem[] = office
+        ? [{ href: `${org}/finance`, key: "finance", icon: "chart" }, { href: `${org}/board`, key: "boardRoom", icon: "book" }]
+        : [];
+      const rest: NavItem[] = [...(sport ? [EXERCISES, NUMBERS] : []), CLUB];
+      const all = [HOME, ...region, ...board, ...rest];
+      return { bar: all.slice(0, 5), side: all };
+    }
   }
 }
