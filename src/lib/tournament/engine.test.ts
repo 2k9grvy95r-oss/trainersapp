@@ -373,3 +373,22 @@ test("knockout made on a laptop (offline) has the same match ids as on the serve
   assert.match(first.id, /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.notEqual(e.stableId("a"), e.stableId("b"));
 });
+
+test("knockout: the next round goes to a table only when the whole round is played", () => {
+  const { s, seriesId } = setup(8);
+  const later = new Date("2030-01-01T12:00:00Z");
+  act(s, (tx) => e.updateSeries(tx, seriesId, { format: "knockout" }));
+  act(s, (tx) => e.updateTournament(tx, { tables: 8, third_place: true }));
+  act(s, (tx) => e.drawSeries(tx, seriesId, 1));
+  const qf = () => s.matches.filter((m) => m.series_id === seriesId && m.round === 8).sort((a, b) => a.position! - b.position!);
+  play(s, qf()[0]);
+  play(s, qf()[1]);
+  const semi = s.matches.find((m) => m.series_id === seriesId && m.round === 4 && m.status === "ready")!;
+  assert.ok(semi);
+  assert.match(e.playQueue(s, later).find((m) => m.id === semi.id)!.wait ?? "", /Kwartfinales/);
+  const called = act(s, (tx) => e.fillTables(tx, later));
+  assert.ok(!called.some((c) => c.id === semi.id));
+  assert.ok(called.length >= 2);
+  for (const m of qf().filter((x) => x.status !== "done")) play(s, m);
+  assert.equal(e.playQueue(s, later).find((m) => m.id === semi.id)!.wait, null);
+});
