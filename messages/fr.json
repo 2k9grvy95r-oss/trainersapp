@@ -3184,7 +3184,11 @@
       "noUmpire": "Aucun",
       "umpireAuto": "Choix automatique",
       "officials": "Officiels",
-      "players": "Joueurs"
+      "players": "Joueurs",
+      "slipsAllGroups": "Feuilles de toutes les poules",
+      "slipsGroup": "Feuilles",
+      "slipsKnockout": "Feuilles du tableau final",
+      "searchButton": "Chercher"
     },
     "playTile": "Résultats et tables",
     "playSub": "Encoder, même sans internet",
@@ -3292,6 +3296,15 @@
       "groups": "Poules",
       "knockout": "Tableau final"
     },
-    "drawDone": "Tirage fait. Les matchs ont commencé, le tirage reste donc tel quel."
+    "drawDone": "Tirage fait. Les matchs ont commencé, le tirage reste donc tel quel.",
+    "bracket": {
+      "winner": "Vainqueur",
+      "toPlay": "à jouer",
+      "bye": "bye",
+      "walkover": "forfait",
+      "swipe": "Glissez pour les tours suivants →",
+      "winnerOf": "vainqueur n° {n}",
+      "playing": "En cours · table {n}"
+    }
   }
 }

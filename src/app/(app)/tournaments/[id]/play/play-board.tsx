@@ -7,6 +7,8 @@ import { createBrowserClient } from "@supabase/ssr";
 import * as e from "@/lib/tournament/engine.ts";
 import { flush, load, runOp, save, view, type Op, type Stored } from "@/lib/tournament/sync.ts";
 import { WIDE } from "../../wide";
+import { TournamentBracket } from "@/components/tournament-bracket";
+import { useBracketLabels } from "@/components/use-bracket-labels";
 
 type Tab = "playing" | "ready" | "done" | "groups" | "knockout";
 const TABS: Tab[] = ["playing", "ready", "done", "groups", "knockout"];
@@ -25,6 +27,7 @@ const setsWon = (m: e.MatchView) => {
  */
 export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: string; initial: e.State }) {
   const t = useTranslations("tournaments.play");
+  const labels = useBracketLabels();
   const id = initial.tournament.id;
   const supabase = useMemo(() => createBrowserClient(url, anonKey), [url, anonKey]);
   const [stored, setStored] = useState<Stored>(() => ({ state: initial, queue: [], conflicts: [], errors: [], synced_at: Date.now() }));
@@ -300,12 +303,20 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
         </section>
       )}
 
+      {tab === "groups" && state.groups.length > 0 && (
+        <div className="flex justify-end">
+          <Link href={`/tournaments/${id}/print?what=slips&part=groups${seriesFilter ? `&s=${seriesFilter}` : ""}`} className="btn-secondary px-3 py-1 text-sm">{t("slipsAllGroups")}</Link>
+        </div>
+      )}
       {tab === "groups" && (
         <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {!state.groups.length && <p className="text-sm text-slate-600">{t("noGroups")}</p>}
           {series.filter((s) => !seriesFilter || s.id === seriesFilter).flatMap((s) => e.seriesView(state, s.id).groups.map((g) => (
             <div key={g.id} className="card flex flex-col gap-2">
-              <h2>{s.name} · {t("group", { n: g.number })}{g.table_no ? ` · ${t("table", { n: g.table_no })}` : ""}</h2>
+              <div className="flex items-start justify-between gap-2">
+                <h2>{s.name} · {t("group", { n: g.number })}{g.table_no ? ` · ${t("table", { n: g.table_no })}` : ""}</h2>
+                <Link href={`/tournaments/${id}/print?what=slips&g=${g.id}`} className="btn-secondary shrink-0 px-2 py-0.5 text-xs">{t("slipsGroup")}</Link>
+              </div>
               <table className="w-full text-sm">
                 <tbody>
                   {g.standings.map((r) => (
@@ -331,20 +342,13 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
           {series.filter((s) => !seriesFilter || s.id === seriesFilter).map((s) => {
             const v = e.seriesView(state, s.id);
             if (!v.knockout.length) return null;
-            const rounds = [...new Set(v.knockout.map((m) => m.round!))].sort((a, b) => (a === 1 ? 1.5 : a) < (b === 1 ? 1.5 : b) ? 1 : -1);
             return (
               <section key={s.id} className="card flex flex-col gap-2">
-                <h2>{s.name}</h2>
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                  {rounds.map((r) => (
-                    <div key={r}>
-                      <h3 className="mb-1 text-sm font-bold">{e.roundName(r)}</h3>
-                      <ul className="flex flex-col divide-y divide-slate-100">
-                        {v.knockout.filter((m) => m.round === r && m.walkover !== 2).map((m) => <MatchRow key={m.id} m={m} t={t} onEnter={() => setEntry(m)} small />)}
-                      </ul>
-                    </div>
-                  ))}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2>{s.name}</h2>
+                  <Link href={`/tournaments/${id}/print?what=slips&part=knockout&s=${s.id}`} className="btn-secondary px-3 py-1 text-sm">{t("slipsKnockout")}</Link>
                 </div>
+                <TournamentBracket matches={v.knockout} labels={labels} onOpen={(m) => setEntry(m)} />
                 {v.podium.length > 0 && <p className="text-sm">{v.podium.map((p) => `${p.place}. ${p.player?.name}`).join(" · ")}</p>}
               </section>
             );

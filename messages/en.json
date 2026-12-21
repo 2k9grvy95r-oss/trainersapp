@@ -3184,7 +3184,11 @@
       "noUmpire": "None",
       "umpireAuto": "Choose automatically",
       "officials": "Officials",
-      "players": "Players"
+      "players": "Players",
+      "slipsAllGroups": "Sheets for all groups",
+      "slipsGroup": "Sheets",
+      "slipsKnockout": "Knockout sheets",
+      "searchButton": "Search"
     },
     "playTile": "Results and tables",
     "playSub": "Enter results, also offline",
@@ -3292,6 +3296,15 @@
       "groups": "Groups",
       "knockout": "Knockout"
     },
-    "drawDone": "Drawn. Matches have started, so the draw stays as it is."
+    "drawDone": "Drawn. Matches have started, so the draw stays as it is.",
+    "bracket": {
+      "winner": "Winner",
+      "toPlay": "to be played",
+      "bye": "bye",
+      "walkover": "forfeit",
+      "swipe": "Swipe for the next rounds →",
+      "winnerOf": "winner no. {n}",
+      "playing": "Playing now · table {n}"
+    }
   }
 }

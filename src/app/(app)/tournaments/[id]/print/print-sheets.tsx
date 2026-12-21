@@ -96,6 +96,8 @@ export function PrintSheets({ initial, supabaseUrl }: { initial: e.State; supaba
   const what: PrintWhat = WHAT.find((w) => w === sp?.get("what")) ?? "slips";
   const seriesId = sp?.get("s") ?? null;
   const matchId = sp?.get("m") ?? null;
+  const groupId = sp?.get("g") ?? null;
+  const part = sp?.get("part"); // "groups" or "knockout": only that part
   const format = useFormatter();
   const id = initial.tournament.id;
   const [state, setState] = useState(initial);
@@ -135,7 +137,8 @@ export function PrintSheets({ initial, supabaseUrl }: { initial: e.State; supaba
     body = <Slips list={list} per={perPage} tournament={name} t={t} />;
     label = t("labelPlaying", { count: list.length });
   } else if (what === "slips") {
-    const list = inSeries.flatMap(matchesOf).filter(open);
+    const list = inSeries.flatMap(matchesOf).filter(open)
+      .filter((m) => (!groupId || m.group_id === groupId) && (part !== "groups" || m.group_id) && (part !== "knockout" || m.round));
     tables = [...new Set(list.map(tableOf))].sort((a, b) => (a ?? 999) - (b ?? 999));
     const chosen = list.filter((m) => !table || String(tableOf(m) ?? "none") === table);
     const tableName = (n: number | null) => (n ? t("table", { n }) : t("noTable"));

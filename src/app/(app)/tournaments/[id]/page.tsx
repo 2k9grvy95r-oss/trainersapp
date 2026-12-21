@@ -8,9 +8,10 @@ import { requireUser } from "@/lib/supabase/server";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { loadState } from "@/lib/tournament/server.ts";
-import { FORFEIT_REASONS, seriesView, tournamentView, type State } from "@/lib/tournament/engine.ts";
+import { FORFEIT_REASONS, search, seriesView, tournamentView, type State } from "@/lib/tournament/engine.ts";
 import { supabaseEnv } from "@/lib/env";
 import { PhotoUpload } from "./photo-upload";
+import { TournamentBracket } from "@/components/tournament-bracket";
 import { TournamentFlash, WIDE } from "../flash";
 import { deleteTournament, tournamentAction } from "../actions";
 
@@ -48,6 +49,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
       </div>
       {tab && <TabBack href={path} label={t("overview")} tab={tab} />}
       <TournamentFlash sp={sp} />
+      <SearchBox state={state} q={one(sp.q) ?? ""} keep={{ tab: tab ?? undefined, s: openSeries ?? undefined }} path={path} />
 
       {!tab && (
         <Tiles
@@ -192,6 +194,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
 
 async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: State; seriesId: string; hidden: ReactNode; path: string; back: string }) {
   const t = await getTranslations("tournaments");
+  const tb = await getTranslations("tournaments.bracket");
   const s = seriesView(state, seriesId);
   const tables = state.tournament.tables;
   const drawn = s.stage !== "registration";
@@ -484,18 +487,60 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
       {s.knockout.length > 0 && (
         <section className="card flex flex-col gap-2">
           <h3 className="font-bold">{t("knockout")}</h3>
-          <ul className="flex flex-col divide-y divide-slate-100 text-sm">
-            {s.knockout.filter((m) => m.walkover !== 2).map((m) => (
-              <li key={m.id} className="flex flex-wrap justify-between gap-2 py-1.5">
-                <span><span className="text-slate-500">{m.stage} · {m.number}</span> {m.player1?.name ?? "…"} – {m.player2?.name ?? "…"}</span>
-                <span className="text-slate-600">{m.status === "done" ? (m.walkover ? t("walkover") : m.sets.map((x) => x.join("-")).join(" ")) : ""}</span>
-              </li>
-            ))}
-          </ul>
+          <TournamentBracket matches={s.knockout} labels={{
+            winner: tb("winner"), toPlay: tb("toPlay"), bye: tb("bye"), walkover: tb("walkover"), swipe: tb("swipe"),
+            winnerOf: (n) => tb("winnerOf", { n }), playing: (n) => tb("playing", { n }),
+          }} />
         </section>
       )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Search a player (in which series, group, at which table) or a match number. On every tournament screen;
+ * a new screen gets it too. Sent as ?q= so it also works on the server-rendered Beheer pages.
+ */
+async function SearchBox({ state, q, keep, path }: { state: State; q: string; keep: Record<string, string | undefined>; path: string }) {
+  const t = await getTranslations("tournaments.play");
+  const found = q.trim() ? search(state, q) : null;
+  const clear = `${path}?${new URLSearchParams(Object.entries(keep).filter((x): x is [string, string] => !!x[1])).toString()}`;
+  return (
+    <div className="flex flex-col gap-2">
+      <form method="get" action={path} className="flex gap-2">
+        {Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
+        <input name="q" type="search" defaultValue={q} placeholder={t("search")} aria-label={t("search")} className="input flex-1 py-1.5 text-sm sm:max-w-sm" />
+        <button className="btn-secondary px-3 py-1 text-sm">{t("searchButton")}</button>
+      </form>
+      {found && (
+        <section className="card flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2>{t("searchResults")}</h2>
+            <Link href={clear} className="text-sm text-slate-500 hover:text-brand">✕</Link>
+          </div>
+          {found.matches.map((m) => (
+            <div key={m.id} className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-2 text-sm">
+              <span><b>{m.player1?.name ?? "…"} – {m.player2?.name ?? "…"}</b> · {m.series} · {m.stage} · {t("matchNo", { number: m.number })}</span>
+              <span className="text-slate-600">
+                {m.status === "done" ? (m.walkover === 1 ? t("walkover") : m.sets.map((x) => x.join("-")).join(" ")) : m.status === "playing" ? t("table", { n: m.table_no ?? 0 }) : ""}
+              </span>
+            </div>
+          ))}
+          {found.players.map((p) => (
+            <div key={p.id} className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-2 text-sm">
+              <Link href={`${path}?tab=series&s=${p.series_id}`} className="hover:text-brand">
+                <b>{p.name}</b> · {p.series}{p.group && ` · ${t("group", { n: p.group.number })}`}{p.group?.table_no ? ` · ${t("table", { n: p.group.table_no })}` : ""}
+              </Link>
+              <span className="text-slate-600">
+                {p.playing ? t("nowAtTable", { n: p.playing.table_no ?? 0 }) : p.next.length ? t("nextMatch", { number: p.next[0].number }) : ""}
+              </span>
+            </div>
+          ))}
+          {!found.matches.length && !found.players.length && <p className="text-sm text-slate-600">{t("nothingFound")}</p>}
+        </section>
+      )}
     </div>
   );
 }
