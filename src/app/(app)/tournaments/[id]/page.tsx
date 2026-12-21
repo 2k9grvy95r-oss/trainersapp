@@ -43,14 +43,18 @@ export default async function TournamentPage({ params, searchParams }: PageProps
 
   return (
     <div className={`${WIDE} flex flex-col gap-4`}>
-      <div>
-        <Link href="/tournaments" className="text-sm text-slate-500 hover:text-brand">← {t("title")}</Link>
-        <h1 className="page-title">{tv.name}</h1>
-        <p className="text-sm text-slate-600">{[date(tv.date_from), tv.venue].filter(Boolean).join(" · ")}</p>
+      {/* Same header on every tournament screen: title left, search (and on the play screen status and series filter) right. */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link href="/tournaments" className="text-sm text-slate-500 hover:text-brand">← {t("title")}</Link>
+          <h1 className="page-title">{tv.name}</h1>
+          <p className="text-sm text-slate-600">{[date(tv.date_from), tv.venue].filter(Boolean).join(" · ")}</p>
+        </div>
+        <SearchBox state={state} q={one(sp.q) ?? ""} keep={{ tab: tab ?? undefined, s: openSeries ?? undefined }} path={path} part="form" />
       </div>
+      <SearchBox state={state} q={one(sp.q) ?? ""} keep={{ tab: tab ?? undefined, s: openSeries ?? undefined }} path={path} part="results" />
       {tab && <TabBack href={path} label={t("overview")} tab={tab} />}
       <TournamentFlash sp={sp} />
-      <SearchBox state={state} q={one(sp.q) ?? ""} keep={{ tab: tab ?? undefined, s: openSeries ?? undefined }} path={path} />
 
       {!tab && (
         <Tiles
@@ -200,6 +204,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
 async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: State; seriesId: string; hidden: ReactNode; path: string; back: string }) {
   const t = await getTranslations("tournaments");
   const tb = await getTranslations("tournaments.bracket");
+  const tc = await getTranslations("tournaments.cards");
   const s = seriesView(state, seriesId);
   const tables = state.tournament.tables;
   const drawn = s.stage !== "registration";
@@ -437,7 +442,7 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
               return (
                 <div key={g.id} className="card flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="font-bold">{t("group", { n: g.number })}</h4>
+                    <h4 className="text-lg font-extrabold">{t("group", { n: g.number })}</h4>
                     <form action={tournamentAction} className="flex items-center gap-1 text-sm">
                       {op("groupTable")}
                       <input type="hidden" name="group_id" value={g.id} />
@@ -448,7 +453,9 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
                       <button className="btn-secondary px-2 py-1 text-xs">{t("ok")}</button>
                     </form>
                   </div>
-                  <table className="w-full text-sm">
+                  <div className="rounded-xl bg-slate-50 p-2.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{tc("standings")}</div>
+                  <table className="mt-1 w-full text-sm">
                     <thead className="text-left text-xs text-slate-500">
                       <tr><th className="w-6">#</th><th>{t("player")}</th><th className="text-right">{t("won")}</th><th className="text-right">{t("sets")}</th></tr>
                     </thead>
@@ -482,6 +489,7 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               );
             })}
@@ -508,22 +516,21 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
  * Search a player or an umpire (in which series, group, at which table) or a match number. On every tournament screen;
  * a new screen gets it too. Sent as ?q= so it also works on the server-rendered Beheer pages.
  */
-async function SearchBox({ state, q, keep, path }: { state: State; q: string; keep: Record<string, string | undefined>; path: string }) {
+async function SearchBox({ state, q, keep, path, part }: { state: State; q: string; keep: Record<string, string | undefined>; path: string; part: "form" | "results" }) {
   const t = await getTranslations("tournaments.play");
   const st = (await getTranslations("tournaments.search")) as unknown as SearchT;
   const found = q.trim() ? search(state, q) : null;
   const clear = `${path}?${new URLSearchParams(Object.entries(keep).filter((x): x is [string, string] => !!x[1])).toString()}`;
+  if (part === "results") {
+    return found ? <TournamentSearchResults people={found.people} matches={found.matches} t={st} closeHref={clear} seriesHref={(id) => `${path}?tab=series&s=${id}`} /> : null;
+  }
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex w-full flex-col gap-2 sm:w-auto">
       <form method="get" action={path} className="flex gap-2">
         {Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
-        <input name="q" type="search" defaultValue={q} placeholder={t("search")} aria-label={t("search")} className="input flex-1 py-1.5 text-sm sm:max-w-sm" />
+        <input name="q" type="search" defaultValue={q} placeholder={t("search")} aria-label={t("search")} className="input flex-1 py-1.5 text-sm sm:w-72" />
         <button className="btn-secondary px-3 py-1 text-sm">{t("searchButton")}</button>
       </form>
-      {found && (
-        <TournamentSearchResults people={found.people} matches={found.matches} t={st} closeHref={clear}
-          seriesHref={(id) => `${path}?tab=series&s=${id}`} />
-      )}
     </div>
   );
 }

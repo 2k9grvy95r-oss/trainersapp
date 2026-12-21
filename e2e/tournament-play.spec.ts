@@ -47,6 +47,8 @@ test("uitslagen ingeven aan tafel, ook zonder internet", async ({ page, context 
   await page.getByRole("button", { name: /Nog te spelen/ }).click();
   await page.getByRole("button", { name: "Naar tafel" }).first().click();
   await page.getByRole("button", { name: /Bezig aan tafel \(1\)/ }).click();
+  // Hall plan: tap the table, then enter on its card.
+  await page.getByRole("button", { name: /^Tafel \d+: .+ – / }).click();
   await page.getByRole("button", { name: "Ingeven" }).first().click();
   await enter(page, [[11, 5], [11, 6], [11, 7]]);
   await expect(page.getByRole("button", { name: /Gespeeld \(1\)/ })).toBeVisible();

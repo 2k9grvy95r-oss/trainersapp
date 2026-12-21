@@ -10,6 +10,7 @@ import { WIDE } from "../../wide";
 import { TournamentBracket } from "@/components/tournament-bracket";
 import { useBracketLabels } from "@/components/use-bracket-labels";
 import { TournamentSearchResults, type SearchT } from "@/components/tournament-search-results";
+import { GroupCard, HallPlan, MatchCard, type CardsT } from "@/components/tournament-cards";
 
 type Tab = "playing" | "ready" | "done" | "groups" | "knockout";
 const TABS: Tab[] = ["playing", "ready", "done", "groups", "knockout"];
@@ -17,10 +18,6 @@ const POLL_MS = 8000;
 
 const newId = () => crypto.randomUUID();
 const score = (m: e.MatchView) => (m.walkover === 1 ? null : m.sets.map(([a, b]) => `${a}-${b}`).join(" "));
-const setsWon = (m: e.MatchView) => {
-  const a = m.sets.filter(([x, y]) => x > y).length;
-  return `${a}-${m.sets.length - a}`;
-};
 
 /**
  * The screen at the tournament desk: matches at a table, waiting, played, per group and the knockout.
@@ -29,6 +26,13 @@ const setsWon = (m: e.MatchView) => {
 export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: string; initial: e.State }) {
   const t = useTranslations("tournaments.play");
   const st = useTranslations("tournaments.search") as unknown as SearchT;
+  const ct = useTranslations("tournaments.cards") as unknown as CardsT;
+  const [table, setTable] = useState<number | null>(null);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
   const labels = useBracketLabels();
   const id = initial.tournament.id;
   const supabase = useMemo(() => createBrowserClient(url, anonKey), [url, anonKey]);
@@ -156,6 +160,7 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
   const done = state.matches.filter((m) => m.status === "done" && m.walkover !== 2 && inFilter(m))
     .sort((a, b) => (b.finished_at ?? "").localeCompare(a.finished_at ?? "")).map((m) => e.matchView(state, m.id));
   const found = query.trim() ? e.search(state, query) : null;
+  const picked = table ? hall.playing.find((m) => m.table_no === table) ?? null : null;
   const conflicts = stored.conflicts;
 
   const resolve = (index: number, keepMine: boolean) => {
@@ -188,7 +193,7 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
             <option value="">{t("allSeries")}</option>
             {series.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
-          <input value={query} onChange={(ev) => setQuery(ev.target.value)} placeholder={t("search")} aria-label={t("search")} className="input w-56 py-1 text-sm" />
+          <input value={query} onChange={(ev) => setQuery(ev.target.value)} placeholder={t("search")} aria-label={t("search")} className="input w-full py-1 text-sm sm:w-72" />
         </div>
       </div>
 
@@ -235,59 +240,60 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
       </nav>
 
       {tab === "playing" && (
-        <section className="flex flex-col gap-3">
-          <p className="text-sm text-slate-600">{t("freeTables", { tables: hall.free.join(", ") || "–" })}</p>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {playing.map((m) => (
-              <div key={m.id} className="card flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="rounded-lg bg-ink px-2 py-0.5 text-lg font-black text-white">{t("table", { n: m.table_no ?? 0 })}</span>
-                  <span className="text-xs text-slate-500">{m.series} · {m.stage} · {t("matchNo", { number: m.number })}</span>
-                </div>
-                <div className="font-semibold">{m.player1?.name} – {m.player2?.name}</div>
-                {m.umpire && <div className="text-xs text-slate-500">{t("umpire", { name: m.umpire.name })}</div>}
-                <div className="flex gap-2">
-                  <button className="btn-primary px-3 py-1" onClick={() => setEntry(m)}>{t("enter")}</button>
-                  <button className="btn-secondary px-3 py-1" onClick={() => act({ id: newId(), kind: "uncall", match_id: m.id })}>{t("uncall")}</button>
-                  <Link href={`/tournaments/${id}/print?what=match&m=${m.id}`} className="btn-secondary px-3 py-1">{t("slip")}</Link>
-                </div>
+          <section className="flex flex-col gap-3">
+            <HallPlan tables={tv.tables} playing={hall.playing} now={now} t={ct} selected={table}
+              onSelect={(n) => setTable(table === n ? null : n)} dim={(m) => !inFilter(m)} />
+            {picked && (
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <MatchCard m={picked} t={ct} now={now} actions={<>
+                  <button className="btn-primary px-3 py-1" onClick={() => setEntry(picked)}>{t("enter")}</button>
+                  <button className="btn-secondary px-3 py-1" onClick={() => { act({ id: newId(), kind: "uncall", match_id: picked.id }); setTable(null); }}>{t("uncall")}</button>
+                  <Link href={`/tournaments/${id}/print?what=match&m=${picked.id}`} className="btn-secondary px-3 py-1">{t("slip")}</Link>
+                </>} />
               </div>
-            ))}
-            {!playing.length && <p className="text-sm text-slate-600">{t("nonePlaying")}</p>}
-          </div>
-        </section>
+            )}
+            {table && !picked && (
+              <div className="card flex flex-col gap-2">
+                <h2>{ct("freeTitle", { n: table })}</h2>
+                <ul className="flex flex-col divide-y divide-slate-100">
+                  {ready.filter((m) => !m.blocked.length && !m.wait).slice(0, 6).map((m) => (
+                    <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                      <span><b>{m.player1?.name} – {m.player2?.name}</b> <span className="text-slate-500">· {m.series} · {m.stage} · {t("matchNo", { number: m.number })}</span></span>
+                      <button className="btn-primary px-3 py-1 text-sm" onClick={() => { act({ id: newId(), kind: "call", match_id: m.id, table }); }}>{ct("callHere")}</button>
+                    </li>
+                  ))}
+                  {!ready.some((m) => !m.blocked.length && !m.wait) && <li className="py-2 text-sm text-slate-600">{ct("noReady")}</li>}
+                </ul>
+              </div>
+            )}
+          </section>
       )}
 
       {tab === "ready" && (
-        <section className="card flex flex-col gap-2">
+        <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-slate-600">{t("freeTables", { tables: hall.free.join(", ") || "–" })}</p>
             <button className="btn-secondary px-3 py-1" onClick={() => act({ id: newId(), kind: "fill" })}>{t("fill")}</button>
           </div>
-          <ul className="flex flex-col divide-y divide-slate-100">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {ready.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                <span>
-                  <span className="text-slate-500">{m.series} · {m.stage} · {t("matchNo", { number: m.number })}</span>{" "}
-                  <b>{m.player1?.name} – {m.player2?.name}</b>
-                  {(m.blocked.length > 0 || m.wait) && (
-                    <span className="ml-2 text-xs text-amber-700">{m.blocked.length ? t("stillPlaying", { names: m.blocked.join(", ") }) : m.wait}</span>
-                  )}
-                </span>
-                <span className="flex items-center gap-1">
-                  <CallForm free={hall.free} preferred={m.group_table} t={t} onCall={(table) => act({ id: newId(), kind: "call", match_id: m.id, table })} />
-                  <button className="btn-secondary px-2 py-1 text-xs" onClick={() => setEntry(m)}>{t("enter")}</button>
-                </span>
-              </li>
+              <MatchCard key={m.id} m={m} t={ct} note={m.blocked.length ? t("stillPlaying", { names: m.blocked.join(", ") }) : m.wait} actions={<>
+                <CallForm free={hall.free} preferred={m.group_table} t={t} onCall={(n) => act({ id: newId(), kind: "call", match_id: m.id, table: n })} />
+                <button className="btn-secondary px-3 py-1 text-sm" onClick={() => setEntry(m)}>{t("enter")}</button>
+              </>} />
             ))}
-            {!ready.length && <li className="py-2 text-sm text-slate-600">{t("noneReady")}</li>}
-          </ul>
+          </div>
+          {!ready.length && <p className="text-sm text-slate-600">{t("noneReady")}</p>}
         </section>
       )}
 
       {tab === "done" && (
-        <section className="card flex flex-col divide-y divide-slate-100">
-          {done.map((m) => <MatchRow key={m.id} m={m} t={t} onEnter={() => setEntry(m)} />)}
+        <section className="flex flex-col gap-3">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {done.map((m) => (
+              <MatchCard key={m.id} m={m} t={ct} actions={m.player1 && m.player2 ? <button className="btn-secondary px-3 py-1 text-sm" onClick={() => setEntry(m)}>{t("change")}</button> : null} />
+            ))}
+          </div>
           {!done.length && <p className="text-sm text-slate-600">{t("noneDone")}</p>}
         </section>
       )}
@@ -301,27 +307,8 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
         <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {!state.groups.length && <p className="text-sm text-slate-600">{t("noGroups")}</p>}
           {series.filter((s) => !seriesFilter || s.id === seriesFilter).flatMap((s) => e.seriesView(state, s.id).groups.map((g) => (
-            <div key={g.id} className="card flex flex-col gap-2">
-              <div className="flex items-start justify-between gap-2">
-                <h2>{s.name} · {t("group", { n: g.number })}{g.table_no ? ` · ${t("table", { n: g.table_no })}` : ""}</h2>
-                <Link href={`/tournaments/${id}/print?what=slips&g=${g.id}`} className="btn-secondary shrink-0 px-2 py-0.5 text-xs">{t("slipsGroup")}</Link>
-              </div>
-              <table className="w-full text-sm">
-                <tbody>
-                  {g.standings.map((r) => (
-                    <tr key={r.player_id} className="border-t border-slate-100">
-                      <td className="w-6">{r.rank}</td>
-                      <td>{r.player.name}</td>
-                      <td className="text-right">{r.won}</td>
-                      <td className="text-right text-slate-500">{r.gamesWon}-{r.gamesLost}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <ul className="flex flex-col divide-y divide-slate-100">
-                {g.matches.map((m) => <MatchRow key={m.id} m={m} t={t} onEnter={() => setEntry(m)} small />)}
-              </ul>
-            </div>
+            <GroupCard key={g.id} g={g} series={s.name} t={ct} onMatch={(m) => setEntry(m)} enterLabel={t("enter")} changeLabel={t("change")}
+              actions={<Link href={`/tournaments/${id}/print?what=slips&g=${g.id}`} className="btn-secondary px-3 py-1 text-sm">{t("slipsGroup")}</Link>} />
           )))}
         </div>
       )}
@@ -364,26 +351,6 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
 }
 
 type T = ReturnType<typeof useTranslations<"tournaments.play">>;
-
-function MatchRow({ m, t, onEnter, small }: { m: e.MatchView; t: T; onEnter: () => void; small?: boolean }) {
-  const can = !!m.player1 && !!m.player2;
-  return (
-    <li className={`flex flex-wrap items-center justify-between gap-2 ${small ? "py-1 text-xs" : "py-2 text-sm"}`}>
-      <span>
-        <span className="text-slate-500">{m.group_match_no ?? m.number}.</span>{" "}
-        <span className={m.winner_id === m.player1_id ? "font-bold" : ""}>{m.player1?.name ?? "…"}</span> –{" "}
-        <span className={m.winner_id === m.player2_id && m.winner_id ? "font-bold" : ""}>{m.player2?.name ?? "…"}</span>
-        {!small && <span className="text-slate-500"> · {m.series} · {m.stage} · {t("matchNo", { number: m.number })}</span>}
-        {!small && m.umpire && <span className="text-slate-500"> · {t("umpire", { name: m.umpire.name })}</span>}
-      </span>
-      <span className="flex items-center gap-2">
-        {m.status === "done" && <span className="font-semibold">{m.walkover === 1 ? t("walkover") : `${setsWon(m)} (${score(m)})`}</span>}
-        {m.status === "playing" && <span className="text-emerald-700">{t("table", { n: m.table_no ?? 0 })}</span>}
-        {can && <button className="btn-secondary px-2 py-0.5 text-xs" onClick={onEnter}>{m.status === "done" ? t("change") : t("enter")}</button>}
-      </span>
-    </li>
-  );
-}
 
 function CallForm({ free, preferred, t, onCall }: { free: number[]; preferred: number | null; t: T; onCall: (table: number) => void }) {
   const [table, setTable] = useState<string>(preferred && free.includes(preferred) ? String(preferred) : String(free[0] ?? ""));
