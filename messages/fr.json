@@ -3305,7 +3305,8 @@
       "noReason": "pas de raison donnée",
       "absent": "absent",
       "groups": "Poules",
-      "knockout": "Tableau final"
+      "knockout": "Tableau final",
+      "struck": "retiré"
     },
     "drawDone": "Tirage fait. Les matchs ont commencé, le tirage reste donc tel quel.",
     "bracket": {
@@ -3387,7 +3388,8 @@
       "player": "Joueur",
       "won": "G",
       "sets": "Sets",
-      "umpireName": "Arbitre : {name}"
+      "umpireName": "Arbitre : {name}",
+      "struck": "retiré"
     }
   }
 }

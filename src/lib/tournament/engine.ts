@@ -4,7 +4,7 @@
 // and the changes are saved in one go with public.tournament_apply (guarded by the revision number).
 // Pure TypeScript, no database or React: runs on the server, in the browser (offline) and in tests.
 
-import { byStrength } from "./ranking.ts";
+import { byStrength, rankingValue } from "./ranking.ts";
 import { drawGroups, roundRobinOrder, standings, type StandingRow } from "./groups.ts";
 import { seededSlots, slotsFromGroups, knockoutMatches, nextMatch, roundName } from "./knockout.ts";
 
@@ -121,7 +121,8 @@ export function groupStandings(s: State, groupId: string): (StandingRow & { play
   const members = groupMembers(s, groupId);
   const done = s.matches.filter((m) => m.group_id === groupId && m.status === "done");
   const byId = new Map(members.map((p) => [p.id, p]));
-  return standings(members.map((p) => p.id), done).map((r) => ({ ...r, player: byId.get(r.player_id)! }));
+  const strength = new Map(members.map((p) => [p.id, rankingValue(p.ranking)]));
+  return standings(members.map((p) => p.id), done, { strength }).map((r) => ({ ...r, player: byId.get(r.player_id)! }));
 }
 
 /**
@@ -520,7 +521,7 @@ function maybeStartKnockout(tx: Tx, seriesId: string) {
     tx.touch("tournament_series", ser);
     return;
   }
-  const qualified = groups.map((g) => groupStandings(tx.s, g.id).slice(0, ser.qualifiers).map((r) => r.player_id));
+  const qualified = groups.map((g) => groupStandings(tx.s, g.id).filter((r) => !r.withdrawn).slice(0, ser.qualifiers).map((r) => r.player_id));
   const last = Math.max(...seriesMatches(tx.s, seriesId).map((m) => m.number));
   ser.stage = "knockout";
   tx.touch("tournament_series", ser);
@@ -582,7 +583,7 @@ function umpireCandidates(s: State, m: Match, ser: Series): Candidate[] {
     for (const g of seriesGroups(s, m.series_id)) {
       const rows = groupStandings(s, g.id);
       const mine = rows.some((r) => inMatch(r.player_id));
-      for (const r of rows.slice(ser.qualifiers)) out.push({ ...r.player, preferred: mine });
+      for (const r of rows.slice(ser.qualifiers).filter((x) => !x.withdrawn)) out.push({ ...r.player, preferred: mine });
     }
     return [...out.filter((p) => p.preferred), ...out.filter((p) => !p.preferred)];
   };

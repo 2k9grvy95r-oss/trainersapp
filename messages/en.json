@@ -3305,7 +3305,8 @@
       "noReason": "no reason given",
       "absent": "absent",
       "groups": "Groups",
-      "knockout": "Knockout"
+      "knockout": "Knockout",
+      "struck": "withdrawn"
     },
     "drawDone": "Drawn. Matches have started, so the draw stays as it is.",
     "bracket": {
@@ -3387,7 +3388,8 @@
       "player": "Player",
       "won": "W",
       "sets": "Sets",
-      "umpireName": "Umpire: {name}"
+      "umpireName": "Umpire: {name}",
+      "struck": "withdrawn"
     }
   }
 }

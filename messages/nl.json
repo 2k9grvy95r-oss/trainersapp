@@ -3305,7 +3305,8 @@
       "noReason": "geen reden opgegeven",
       "absent": "afwezig",
       "groups": "Poules",
-      "knockout": "Afvalschema"
+      "knockout": "Afvalschema",
+      "struck": "geschrapt"
     },
     "drawDone": "Geloot. De wedstrijden zijn begonnen, dus de loting blijft zo.",
     "bracket": {
@@ -3387,7 +3388,8 @@
       "player": "Speler",
       "won": "W",
       "sets": "Sets",
-      "umpireName": "Scheids: {name}"
+      "umpireName": "Scheids: {name}",
+      "struck": "geschrapt"
     }
   }
 }

@@ -461,10 +461,13 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
                     </thead>
                     <tbody>
                       {g.standings.map((r) => (
-                        <tr key={r.player_id} className="border-t border-slate-100">
+                        <tr key={r.player_id} className={`border-t border-slate-100 ${r.withdrawn ? "text-slate-400" : ""}`}>
                           <td>{r.rank}</td>
                           <td>
-                            <div className="font-medium">{r.player.name}</div>
+                            <div className="font-medium">
+                              <span className={r.withdrawn ? "line-through" : ""}>{r.player.name}</span>
+                              {r.withdrawn && <span className="ml-1 rounded bg-red-50 px-1 text-[11px] font-semibold text-red-700">{tc("struck")}</span>}
+                            </div>
                             <div className="text-xs text-slate-500">{[r.player.ranking, r.player.club].filter(Boolean).join(" · ")}</div>
                             {s.stage === "groups" && !started && (
                               <form action={tournamentAction} className="mt-1 flex gap-1">

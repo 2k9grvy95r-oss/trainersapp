@@ -114,12 +114,17 @@ export type ScoredMatch = {
 export type StandingRow = {
   player_id: string; rank: number; played: number; won: number; lost: number; matchPoints: number;
   gamesWon: number; gamesLost: number; pointsWon: number; pointsLost: number;
+  /** Gave up or lost by forfeit: struck from the group, ranked last, own matches do not count for the others. */
+  withdrawn: boolean;
 };
 
-function emptyRow(id: string): Omit<StandingRow, "rank"> {
-  return { player_id: id, played: 0, won: 0, lost: 0, matchPoints: 0, gamesWon: 0, gamesLost: 0, pointsWon: 0, pointsLost: 0 };
+type Row = Omit<StandingRow, "rank">;
+
+function emptyRow(id: string): Row {
+  return { player_id: id, played: 0, won: 0, lost: 0, matchPoints: 0, gamesWon: 0, gamesLost: 0, pointsWon: 0, pointsLost: 0, withdrawn: false };
 }
 
+/** Match points: 2 for a win, 1 for a played loss, 0 for a forfeit. */
 function tally(ids: string[], matches: ScoredMatch[]) {
   const rows = new Map(ids.map((id) => [id, emptyRow(id)]));
   for (const m of matches) {
@@ -144,21 +149,39 @@ function tally(ids: string[], matches: ScoredMatch[]) {
 
 const ratio = (w: number, l: number) => (l === 0 ? (w === 0 ? 0 : Infinity) : w / l);
 
+/** A number from a text that is the same on every laptop: the "lot" when everything else is equal. */
+function lot(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+export type StandingOptions = {
+  /** rankingValue per player: higher = weaker. With a lasting tie the weakest ranked player goes first. */
+  strength?: Map<string, number>;
+};
+
 /**
- * Rank a tied subset using only the matches between them (ITTF rule 3.7.5):
- * match points, then games ratio, then points ratio. Whenever the subset splits,
- * each part that is still tied starts over with its own mutual matches.
+ * Rank players that are tied, using only the matches between them (VTTL / ITTF):
+ * 2 players: their mutual match decides. 3 or more: ratio of won/lost matches, then of sets,
+ * then of points. As soon as the group splits, every part that is still tied starts over
+ * with only the matches between its own players. A lasting tie: the lowest ranked player first,
+ * then the lot. Nothing played between them yet: draw order.
  */
-function rankSubset(ids: string[], matches: ScoredMatch[], drawPos: Map<string, number>, depth = 0): string[] {
+function rankSubset(ids: string[], matches: ScoredMatch[], opts: StandingOptions, drawPos: Map<string, number>, depth = 0): string[] {
   if (ids.length <= 1) return ids;
   const set = new Set(ids);
-  const own = matches.filter((m) => m.player1_id && m.player2_id && set.has(m.player1_id) && set.has(m.player2_id));
+  const own = matches.filter((m) => m.winner_id && m.player1_id && m.player2_id && set.has(m.player1_id) && set.has(m.player2_id));
+  // Nothing played between them yet: keep the draw order.
+  if (!own.length) return [...ids].sort((x, y) => drawPos.get(x)! - drawPos.get(y)!);
   const rows = tally(ids, own);
-  const keys = [
-    (r: Omit<StandingRow, "rank">) => r.matchPoints,
-    (r: Omit<StandingRow, "rank">) => ratio(r.gamesWon, r.gamesLost),
-    (r: Omit<StandingRow, "rank">) => ratio(r.pointsWon, r.pointsLost),
-  ];
+  const keys = ids.length === 2
+    ? [(r: Row) => r.won]
+    : [
+      (r: Row) => ratio(r.won, r.lost),
+      (r: Row) => ratio(r.gamesWon, r.gamesLost),
+      (r: Row) => ratio(r.pointsWon, r.pointsLost),
+    ];
   for (const key of keys) {
     const values = new Set(ids.map((id) => key(rows.get(id)!)));
     if (values.size === 1) continue;
@@ -168,29 +191,45 @@ function rankSubset(ids: string[], matches: ScoredMatch[], drawPos: Map<string, 
     while (i < sorted.length) {
       let j = i;
       while (j < sorted.length && key(rows.get(sorted[j])!) === key(rows.get(sorted[i])!)) j++;
-      out.push(...(depth < 10 ? rankSubset(sorted.slice(i, j), matches, drawPos, depth + 1) : sorted.slice(i, j)));
+      out.push(...(depth < 10 ? rankSubset(sorted.slice(i, j), matches, opts, drawPos, depth + 1) : sorted.slice(i, j)));
       i = j;
     }
     return out;
   }
-  return [...ids].sort((x, y) => drawPos.get(x)! - drawPos.get(y)!);
+  const weak = (id: string) => opts.strength?.get(id) ?? 0;
+  return [...ids].sort((x, y) => weak(y) - weak(x) || lot(x) - lot(y) || (x < y ? -1 : 1));
 }
 
 /**
  * Group standings. `players` are ids in draw position order, `matches` have
  * player1_id, player2_id, winner_id, sets [[p1, p2], ...] and walkover.
+ * Most match points first (2 win, 1 loss, 0 forfeit); ties as in rankSubset.
+ * A player who lost a match by forfeit (gave up) is struck from the group: ranked last,
+ * and all their matches are left out of the standings of the others.
  */
-export function standings(players: string[], matches: ScoredMatch[]): StandingRow[] {
+export function standings(players: string[], matches: ScoredMatch[], opts: StandingOptions = {}): StandingRow[] {
   const drawPos = new Map(players.map((id, i) => [id, i]));
-  const rows = tally(players, matches);
-  const byPoints = [...players].sort((x, y) => rows.get(y)!.matchPoints - rows.get(x)!.matchPoints);
+  const withdrawn = new Set<string>();
+  for (const m of matches) {
+    if (!m.walkover || !m.winner_id || !m.player1_id || !m.player2_id) continue;
+    withdrawn.add(m.winner_id === m.player1_id ? m.player2_id : m.player1_id);
+  }
+  const counted = matches.filter((m) => !(m.player1_id && withdrawn.has(m.player1_id)) && !(m.player2_id && withdrawn.has(m.player2_id)));
+  const rows = tally(players, counted);
+  const own = tally(players, matches);
+  const active = players.filter((id) => !withdrawn.has(id));
+  const byPoints = [...active].sort((x, y) => rows.get(y)!.matchPoints - rows.get(x)!.matchPoints);
   const order: string[] = [];
   let i = 0;
   while (i < byPoints.length) {
     let j = i;
     while (j < byPoints.length && rows.get(byPoints[j])!.matchPoints === rows.get(byPoints[i])!.matchPoints) j++;
-    order.push(...rankSubset(byPoints.slice(i, j), matches, drawPos));
+    order.push(...rankSubset(byPoints.slice(i, j), counted, opts, drawPos));
     i = j;
   }
-  return order.map((id, k) => ({ rank: k + 1, ...rows.get(id)! }));
+  const struck = players.filter((id) => withdrawn.has(id));
+  return [
+    ...order.map((id) => rows.get(id)!),
+    ...struck.map((id) => ({ ...own.get(id)!, withdrawn: true })),
+  ].map((r, k) => ({ rank: k + 1, ...r }));
 }
