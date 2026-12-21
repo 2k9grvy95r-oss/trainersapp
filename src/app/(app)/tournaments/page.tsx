@@ -5,23 +5,18 @@ import { listTabtTournaments, type TabtListItem } from "@/lib/tournament/tabt.ts
 import { TournamentFlash, WIDE } from "./flash";
 import { createTournament } from "./actions";
 
-// Tournament program: the tournaments of the clubs where you are club manager or tournament leader.
+// Tournament program: the tournaments of the clubs where you are club manager or tournament leader (admin: all).
 export default async function TournamentsPage({ searchParams }: PageProps<"/tournaments">) {
   const sp = await searchParams;
   const t = await getTranslations("tournaments");
   const format = await getFormatter();
-  const { supabase, user } = await requireUser();
+  const { supabase } = await requireUser();
 
-  const [{ data: roles }, { data: tournaments }] = await Promise.all([
-    supabase
-      .from("role_assignment")
-      .select("club_id, club(name)")
-      .eq("user_id", user.id)
-      .in("role", ["club_manager", "tournament_leader"])
-      .not("club_id", "is", null),
+  const [{ data: clubRows }, { data: tournaments }] = await Promise.all([
+    supabase.rpc("my_tournament_clubs"),
     supabase.from("tournament").select("id, name, date_from, venue, club(name)").order("date_from", { ascending: false }),
   ]);
-  const clubs = [...new Map((roles ?? []).map((r) => [r.club_id as string, (r.club as unknown as { name: string } | null)?.name ?? ""])).entries()];
+  const clubs = ((clubRows ?? []) as { id: string; name: string }[]).map((c) => [c.id, c.name] as const);
 
   // Tournaments on the VTTL site, from a week ago on. If VTTL does not answer, a tournament can still be made by hand.
   let vttl: TabtListItem[] = [];
