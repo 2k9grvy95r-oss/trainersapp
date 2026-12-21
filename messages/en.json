@@ -3291,6 +3291,7 @@
       "absent": "absent",
       "groups": "Groups",
       "knockout": "Knockout"
-    }
+    },
+    "drawDone": "Drawn. Matches have started, so the draw stays as it is."
   }
 }

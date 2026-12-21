@@ -124,9 +124,31 @@ export function groupStandings(s: State, groupId: string): (StandingRow & { play
   return standings(members.map((p) => p.id), done).map((r) => ({ ...r, player: byId.get(r.player_id)! }));
 }
 
+/**
+ * A UUID made from a text: the same text gives the same id. Knockout matches are made during the tournament
+ * (when the last group match is entered), possibly offline on a laptop; with the same id there and on the
+ * server, results entered on the laptop for those matches find their match after sending.
+ */
+export function stableId(text: string): string {
+  const h = [0x811c9dc5, 0x01000193, 0x9e3779b9, 0x85ebca6b];
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    for (let k = 0; k < 4; k++) h[k] = Math.imul(h[k] ^ (c + k * 131), 0x01000193 + k * 2) >>> 0;
+  }
+  for (let k = 0; k < 4; k++) {
+    h[k] ^= h[k] >>> 16;
+    h[k] = Math.imul(h[k], 0x85ebca6b + k) >>> 0;
+    h[k] ^= h[k] >>> 13;
+    h[k] = Math.imul(h[k], 0xc2b2ae35) >>> 0;
+    h[k] ^= h[k] >>> 16;
+  }
+  const x = h.map((n) => (n >>> 0).toString(16).padStart(8, "0")).join("");
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-8${x.slice(13, 16)}-${((parseInt(x[16], 16) & 3) | 8).toString(16)}${x.slice(17, 20)}-${x.slice(20, 32)}`;
+}
+
 function newMatch(tx: Tx, m: Partial<Match> & { series_id: string; number: number }): Match {
   return tx.insert("tournament_match", tx.s.matches, {
-    id: uuid(), tournament_id: tx.s.tournament.id, group_id: null, round: null, position: null,
+    id: m.group_id ? uuid() : stableId(`ko:${m.series_id}:${m.round}:${m.position}`), tournament_id: tx.s.tournament.id, group_id: null, round: null, position: null,
     player1_id: null, player2_id: null, table_no: null, status: "waiting", sets: [], winner_id: null, walkover: 0,
     wo_reason: null, umpire_entry_id: null, umpire_name: null, umpire_manual: false, called_at: null, finished_at: null,
     version: 1, ...m,

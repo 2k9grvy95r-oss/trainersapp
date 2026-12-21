@@ -199,6 +199,8 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
   const { url, key } = supabaseEnv();
   const forfeits = [...s.groups.flatMap((g) => g.matches), ...s.knockout].filter((m) => m.walkover === 1);
   const absent = s.players.filter((p) => p.absent);
+  // The draw can be undone as long as no match was played or called (byes do not count).
+  const started = [...s.groups.flatMap((g) => g.matches), ...s.knockout].some((m) => m.status === "playing" || (m.status === "done" && m.walkover !== 2));
   const local = (iso: string | null) => {
     if (!iso) return "";
     const p = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels", dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
@@ -338,6 +340,8 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
               <button className="btn-secondary">{t("deleteSeries")}</button>
             </form>
           </div>
+        ) : started ? (
+          <p className="text-sm text-slate-600">{t("drawDone")}</p>
         ) : (
           <form action={tournamentAction}>
             {op("undoDraw")}

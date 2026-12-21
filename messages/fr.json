@@ -3291,6 +3291,7 @@
       "absent": "absent",
       "groups": "Poules",
       "knockout": "Tableau final"
-    }
+    },
+    "drawDone": "Tirage fait. Les matchs ont commencé, le tirage reste donc tel quel."
   }
 }

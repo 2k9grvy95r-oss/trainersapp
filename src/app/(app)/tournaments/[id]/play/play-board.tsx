@@ -126,6 +126,22 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
     return true;
   }, [commit, sync]);
 
+  // Tables filled automatically: also when nothing is done at the desk (the first matches of the day,
+  // or a series whose start time has come). Every few seconds, only when it would call a match.
+  useEffect(() => {
+    const check = () => {
+      if (busy.current || storedRef.current.queue.length) return;
+      const tx = new e.Tx(view(storedRef.current));
+      if (tx.s.tournament.auto_tables && e.fillTables(tx).length) act({ id: newId(), kind: "fill" });
+    };
+    const first = setTimeout(check, 1500);
+    const timer = setInterval(check, POLL_MS);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [act]);
+
   const tv = e.tournamentView(state);
   const series = tv.series.filter((s) => s.stage !== "registration");
   const inFilter = (m: { series_id: string }) => !seriesFilter || m.series_id === seriesFilter;
@@ -336,7 +352,8 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
         </div>
       )}
 
-      {entry && (
+      {/* The match can be gone after sending (the draw was undone on another laptop): then close. */}
+      {entry && state.matches.some((x) => x.id === entry.id) && (
         <EntryDialog
           m={e.matchView(state, entry.id)}
           umpires={e.umpireOptions(state, entry.id)}
