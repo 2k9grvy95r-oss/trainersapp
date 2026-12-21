@@ -34,6 +34,10 @@ let club = (await db.from("club").select("id").eq("name", "TTC E2E").maybeSingle
 if (!club) club = must(await db.from("club").insert({ name: "TTC E2E", province_id: province.id }).select("id").single());
 const hasRole = (await db.from("role_assignment").select("user_id").eq("user_id", trainer).eq("club_id", club.id)).data?.length;
 if (!hasRole) must(await db.from("role_assignment").insert({ user_id: trainer, role: "head_trainer", club_id: club.id }).select());
+// A tournament leader of the club, for the tournament program.
+const leader = await user("tornooi@e2e.test", "Tom Tornooi");
+const leaderRole = (await db.from("role_assignment").select("user_id").eq("user_id", leader).eq("club_id", club.id)).data?.length;
+if (!leaderRole) must(await db.from("role_assignment").insert({ user_id: leader, role: "tournament_leader", club_id: club.id }).select());
 
 let group = (await db.from("training_group").select("id").eq("name", "Jeugd A").eq("club_id", club.id).maybeSingle()).data;
 if (!group) group = must(await db.from("training_group").insert({ name: "Jeugd A", kind: "youth", club_id: club.id, season_id: season.id }).select("id").single());

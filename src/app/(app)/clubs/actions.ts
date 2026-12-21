@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 // database rules decide (admin, club manager of this club, ...).
 // Results come back as ?msg=<key> on the page they were sent from.
 
-const CLUB_ROLES = ["club_manager", "head_trainer", "trainer", "coach", "sparring"] as const;
+const CLUB_ROLES = ["club_manager", "head_trainer", "trainer", "coach", "sparring", "tournament_leader"] as const;
 const GROUP_KINDS = ["youth", "development", "competition", "recreational", "other"] as const;
 
 function str(formData: FormData, name: string) {

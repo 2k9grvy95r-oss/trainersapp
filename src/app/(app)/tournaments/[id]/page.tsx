@@ -1,0 +1,408 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { requireUser } from "@/lib/supabase/server";
+import { TabBack, Tiles } from "@/components/tiles";
+import { pickTab } from "@/lib/tabs";
+import { loadState } from "@/lib/tournament/server.ts";
+import { seriesView, tournamentView, type State } from "@/lib/tournament/engine.ts";
+import { TournamentFlash, WIDE } from "../flash";
+import { deleteTournament, tournamentAction } from "../actions";
+
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+// Beheer of one tournament: settings, series, players, draw, groups and their tables.
+export default async function TournamentPage({ params, searchParams }: PageProps<"/tournaments/[id]">) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const path = `/tournaments/${id}`;
+  const tab = await pickTab(sp, path, ["settings", "series"]);
+  const t = await getTranslations("tournaments");
+  const format = await getFormatter();
+  const { supabase } = await requireUser();
+  const state = await loadState(supabase, id);
+  if (!state) notFound();
+  const tv = tournamentView(state);
+  const openSeries = one(sp.s) && state.series.some((x) => x.id === one(sp.s)) ? one(sp.s)! : null;
+  const back = openSeries ? `${path}?tab=series&s=${openSeries}` : tab ? `${path}?tab=${tab}` : path;
+  const hidden = (
+    <>
+      <input type="hidden" name="tournament_id" value={id} />
+      <input type="hidden" name="back" value={back} />
+    </>
+  );
+  const date = (d: string | null) => (d ? format.dateTime(new Date(`${d}T12:00:00Z`), { dateStyle: "long" }) : null);
+
+  return (
+    <div className={`${WIDE} flex flex-col gap-4`}>
+      <div>
+        <Link href="/tournaments" className="text-sm text-slate-500 hover:text-brand">← {t("title")}</Link>
+        <h1 className="page-title">{tv.name}</h1>
+        <p className="text-sm text-slate-600">{[date(tv.date_from), tv.venue].filter(Boolean).join(" · ")}</p>
+      </div>
+      {tab && <TabBack href={path} label={t("overview")} tab={tab} />}
+      <TournamentFlash sp={sp} />
+
+      {!tab && (
+        <Tiles
+          items={[
+            { href: `${path}?tab=series`, title: t("series"), sub: t("seriesCount", { count: tv.series.length }), icon: "list", tone: "teal" },
+            { href: `${path}?tab=settings`, title: t("settings"), sub: t("tablesCount", { count: tv.tables }), icon: "gear", tone: "slate" },
+          ]}
+        />
+      )}
+
+      {tab === "settings" && (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <section className="card flex flex-col gap-3">
+            <h2>{t("settings")}</h2>
+            <form action={tournamentAction} className="flex flex-col gap-3">
+              {hidden}
+              <input type="hidden" name="op" value="settings" />
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">{t("name")}<input name="name" defaultValue={tv.name} className="input" required /></label>
+                <label className="flex flex-col gap-1 text-sm">{t("venue")}<input name="venue" defaultValue={tv.venue ?? ""} className="input" /></label>
+                <label className="flex flex-col gap-1 text-sm">{t("tables")}<input name="tables" type="number" min={1} max={200} defaultValue={tv.tables} className="input" /></label>
+                <label className="flex flex-col gap-1 text-sm">{t("rest")}<input name="rest_minutes" type="number" min={0} max={60} defaultValue={tv.rest_minutes} className="input" /></label>
+              </div>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="auto_tables" defaultChecked={tv.auto_tables} />{t("autoTables")}</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="third_place" defaultChecked={tv.third_place} />{t("thirdPlace")}</label>
+              <label className="flex flex-col gap-1 text-sm">
+                {t("officials")}
+                <textarea name="officials" rows={3} defaultValue={tv.officials.join("\n")} className="input" />
+                <span className="text-xs text-slate-500">{t("officialsHelp")}</span>
+              </label>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  {t("printPerPage")}
+                  <select name="print_per_page" defaultValue={tv.print_per_page} className="input">
+                    {[4, 6, 8].map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  {t("printOrder")}
+                  <select name="print_order" defaultValue={tv.print_order} className="input">
+                    <option value="tafel">{t("perTable")}</option>
+                    <option value="reeks">{t("perSeries")}</option>
+                  </select>
+                </label>
+              </div>
+              <button className="btn-primary self-start">{t("save")}</button>
+            </form>
+          </section>
+          <div className="flex flex-col gap-4">
+          {tv.tabt_id && (
+            <section className="card flex flex-col gap-2">
+              <h2>{t("reimport")}</h2>
+              <p className="text-sm text-slate-600">{t("reimportHelp")}</p>
+              {tv.imported_at && <p className="text-xs text-slate-500">{t("importedAt", { at: format.dateTime(new Date(tv.imported_at), { dateStyle: "short", timeStyle: "short" }) })}</p>}
+              <form action={tournamentAction}>
+                {hidden}
+                <input type="hidden" name="op" value="reimport" />
+                <input type="hidden" name="tabt_id" value={tv.tabt_id} />
+                <button className="btn-secondary">{t("reimportButton")}</button>
+              </form>
+            </section>
+          )}
+          <section className="card flex flex-col gap-2 border-red-200">
+            <h2 className="text-red-800">{t("delete")}</h2>
+            <form action={deleteTournament} className="flex flex-wrap items-center gap-3">
+              <input type="hidden" name="tournament_id" value={id} />
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" required />{t("deleteSure")}</label>
+              <button className="rounded-xl bg-red-700 px-4 py-2 font-semibold text-white">{t("delete")}</button>
+            </form>
+          </section>
+          </div>
+        </div>
+      )}
+
+      {tab === "series" && !openSeries && (
+        <section className="card flex flex-col gap-3">
+          <h2>{t("series")}</h2>
+          {tv.series.length ? (
+            <ul className="flex flex-col divide-y divide-slate-100">
+              {tv.series.map((s) => (
+                <li key={s.id}>
+                  <Link href={`${path}?tab=series&s=${s.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-brand">
+                    <span className="font-medium">{s.name}</span>
+                    <span className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                      {t("playersCount", { count: s.players - s.absent })} · {t(`stage.${s.stage}`)}
+                      {s.matches > 0 && ` · ${s.done}/${s.matches}`}
+                      {s.published && <span className="rounded-full bg-emerald-100 px-2 text-xs font-semibold text-emerald-800">{t("published")}</span>}
+                      {s.closed_at && <span className="rounded-full bg-slate-200 px-2 text-xs font-semibold text-slate-700">{t("closed")}</span>}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-slate-600">{t("noSeries")}</p>
+          )}
+          <form action={tournamentAction} className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+            {hidden}
+            <input type="hidden" name="op" value="addSeries" />
+            <input name="name" required placeholder={t("seriesName")} aria-label={t("seriesName")} className="input flex-1" />
+            <select name="gender" aria-label={t("gender")} className="input" defaultValue="H">
+              <option value="H">{t("men")}</option>
+              <option value="D">{t("women")}</option>
+            </select>
+            <button className="btn-secondary">{t("addSeries")}</button>
+          </form>
+        </section>
+      )}
+
+      {tab === "series" && openSeries && <SeriesPanel state={state} seriesId={openSeries} hidden={hidden} path={path} />}
+    </div>
+  );
+}
+
+async function SeriesPanel({ state, seriesId, hidden, path }: { state: State; seriesId: string; hidden: ReactNode; path: string }) {
+  const t = await getTranslations("tournaments");
+  const s = seriesView(state, seriesId);
+  const tables = state.tournament.tables;
+  const drawn = s.stage !== "registration";
+  const present = s.players.filter((p) => !p.absent);
+  const local = (iso: string | null) => {
+    if (!iso) return "";
+    const p = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels", dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
+    return p.replace(" ", "T");
+  };
+  const op = (name: string) => (
+    <>
+      {hidden}
+      <input type="hidden" name="op" value={name} />
+      <input type="hidden" name="series_id" value={seriesId} />
+    </>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <Link href={`${path}?tab=series`} className="text-sm text-slate-500 hover:text-brand">← {t("series")}</Link>
+          <h2 className="text-xl font-bold">{s.name}</h2>
+          <p className="text-sm text-slate-600">{t(`stage.${s.stage}`)} · {t("playersCount", { count: present.length })}{s.progress.total > 0 && ` · ${t("progress", { done: s.progress.done, total: s.progress.total })}`}</p>
+        </div>
+        <form action={tournamentAction} className="flex items-center gap-2">
+          {op("publish")}
+          <input type="hidden" name="published" value={s.published ? "0" : "1"} />
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.published ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}`}>
+            {s.published ? t("published") : t("notPublished")}
+          </span>
+          <button className="btn-secondary px-3 py-1 text-sm">{s.published ? t("unpublish") : t("publish")}</button>
+        </form>
+      </div>
+      <p className="-mt-2 text-xs text-slate-500">{t("publishHelp")}</p>
+      <div className="grid items-start gap-4 lg:grid-cols-[24rem_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4">
+
+      <details className="card flex flex-col gap-3" open={!drawn}>
+        <summary className="cursor-pointer font-bold">{t("seriesSettings")}</summary>
+        <form action={tournamentAction} className="mt-3 flex flex-col gap-3">
+          {op("series")}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="flex flex-col gap-1 text-sm">{t("seriesName")}<input name="name" defaultValue={s.name} className="input" required /></label>
+            <label className="flex flex-col gap-1 text-sm">{t("startTime")}<input name="start_time" type="datetime-local" defaultValue={local(s.start_time)} className="input" /></label>
+            <label className="flex flex-col gap-1 text-sm">
+              {t("format")}
+              <select name="format" defaultValue={s.format} className="input" disabled={drawn}>
+                <option value="groups">{t("formatGroups")}</option>
+                <option value="knockout">{t("formatKnockout")}</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              {t("bestOf")}
+              <select name="best_of" defaultValue={s.best_of} className="input" disabled={drawn}>
+                {[3, 5, 7].map((n) => <option key={n} value={n}>{t("bestOfN", { n })}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">{t("groupSize")}<input name="group_size" type="number" min={2} max={8} defaultValue={s.group_size} className="input" disabled={drawn} /></label>
+            <label className="flex flex-col gap-1 text-sm">{t("qualifiers")}<input name="qualifiers" type="number" min={0} max={4} defaultValue={s.qualifiers} className="input" disabled={drawn} /></label>
+            <label className="flex flex-col gap-1 text-sm">{t("tableFrom")}<input name="table_from" type="number" min={1} max={tables} defaultValue={s.table_from ?? ""} className="input" /></label>
+            <label className="flex flex-col gap-1 text-sm">{t("tableTo")}<input name="table_to" type="number" min={1} max={tables} defaultValue={s.table_to ?? ""} className="input" /></label>
+            <label className="flex flex-col gap-1 text-sm">
+              {t("umpires")}
+              <select name="umpire_mode" defaultValue={s.umpire_mode} className="input">
+                <option value="players">{t("umpirePlayers")}</option>
+                <option value="officials">{t("umpireOfficials")}</option>
+                <option value="none">{t("umpireNone")}</option>
+              </select>
+            </label>
+          </div>
+          {drawn && (
+            <>
+              <input type="hidden" name="format" value={s.format} />
+              <input type="hidden" name="best_of" value={s.best_of} />
+              <input type="hidden" name="group_size" value={s.group_size} />
+              <input type="hidden" name="qualifiers" value={s.qualifiers} />
+              <p className="text-xs text-slate-500">{t("lockedAfterDraw")}</p>
+            </>
+          )}
+          <button className="btn-primary self-start">{t("save")}</button>
+        </form>
+      </details>
+
+      <details className="card flex flex-col gap-3" open={!drawn}>
+        <summary className="cursor-pointer font-bold">{t("players")} ({present.length})</summary>
+        {s.players.length ? (
+          <ul className="mt-2 flex flex-col divide-y divide-slate-100">
+            {s.players.map((p) => (
+              <li key={p.id} className={`flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm ${p.absent ? "text-slate-400 line-through" : ""}`}>
+                <span>
+                  <span className="font-medium">{p.name}</span>
+                  <span className="text-slate-500"> · {[p.ranking, p.club].filter(Boolean).join(" · ")}</span>
+                </span>
+                {!drawn && (
+                  <span className="flex gap-2">
+                    <form action={tournamentAction}>
+                      {op("absent")}
+                      <input type="hidden" name="entry_id" value={p.id} />
+                      <input type="hidden" name="absent" value={p.absent ? "0" : "1"} />
+                      <button className="btn-secondary px-2 py-0.5 text-xs no-underline">{p.absent ? t("present") : t("absent")}</button>
+                    </form>
+                    {p.added_by_hand && (
+                      <form action={tournamentAction}>
+                        {op("removePlayer")}
+                        <input type="hidden" name="entry_id" value={p.id} />
+                        <button className="btn-secondary px-2 py-0.5 text-xs">{t("remove")}</button>
+                      </form>
+                    )}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-slate-600">{t("noPlayers")}</p>
+        )}
+        {!drawn && (
+          <form action={tournamentAction} className="grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-6">
+            {op("addPlayer")}
+            <input name="last_name" required placeholder={t("lastName")} aria-label={t("lastName")} className="input sm:col-span-2" />
+            <input name="first_name" placeholder={t("firstName")} aria-label={t("firstName")} className="input sm:col-span-2" />
+            <input name="ranking" placeholder={t("ranking")} aria-label={t("ranking")} className="input" />
+            <input name="member_id" placeholder={t("memberId")} aria-label={t("memberId")} className="input" />
+            <input name="club_name" placeholder={t("club")} aria-label={t("club")} className="input sm:col-span-4" />
+            <button className="btn-secondary sm:col-span-2">{t("addPlayer")}</button>
+          </form>
+        )}
+      </details>
+
+      <section className="card flex flex-col gap-2">
+        <h3 className="font-bold">{t("draw")}</h3>
+        {!drawn ? (
+          <div className="flex flex-wrap gap-2">
+            <form action={tournamentAction}>
+              {op("draw")}
+              <button className="btn-primary">{t("drawButton")}</button>
+            </form>
+            <form action={tournamentAction}>
+              {op("deleteSeries")}
+              <button className="btn-secondary">{t("deleteSeries")}</button>
+            </form>
+          </div>
+        ) : (
+          <form action={tournamentAction}>
+            {op("undoDraw")}
+            <p className="mb-2 text-xs text-slate-500">{t("undoDrawHelp")}</p>
+            <button className="btn-secondary">{t("undoDraw")}</button>
+          </form>
+        )}
+      </section>
+        </div>
+        <div className="flex flex-col gap-4">
+
+      {s.groups.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <div className="card flex flex-wrap items-end gap-2">
+            <form action={tournamentAction} className="flex flex-wrap items-end gap-2">
+              {op("groupTables")}
+              <label className="flex flex-col gap-1 text-sm">
+                {t("groupTablesFrom")}
+                <input name="from" type="number" min={1} max={tables} defaultValue={s.table_from ?? 1} className="input w-24" />
+              </label>
+              <button className="btn-secondary">{t("groupTables")}</button>
+            </form>
+            <form action={tournamentAction}>
+              {op("clearGroupTables")}
+              <button className="btn-secondary">{t("clearGroupTables")}</button>
+            </form>
+            <p className="w-full text-xs text-slate-500">{t("groupTablesHelp")}</p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+            {s.groups.map((g) => {
+              const started = g.matches.some((m) => m.status === "playing" || m.status === "done");
+              return (
+                <div key={g.id} className="card flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-bold">{t("group", { n: g.number })}</h4>
+                    <form action={tournamentAction} className="flex items-center gap-1 text-sm">
+                      {op("groupTable")}
+                      <input type="hidden" name="group_id" value={g.id} />
+                      <select name="table" defaultValue={g.table_no ?? ""} aria-label={t("table")} className="input py-1 text-sm">
+                        <option value="">{t("noTable")}</option>
+                        {Array.from({ length: tables }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{t("tableN", { n })}</option>)}
+                      </select>
+                      <button className="btn-secondary px-2 py-1 text-xs">{t("ok")}</button>
+                    </form>
+                  </div>
+                  <table className="w-full text-sm">
+                    <thead className="text-left text-xs text-slate-500">
+                      <tr><th className="w-6">#</th><th>{t("player")}</th><th className="text-right">{t("won")}</th><th className="text-right">{t("sets")}</th></tr>
+                    </thead>
+                    <tbody>
+                      {g.standings.map((r) => (
+                        <tr key={r.player_id} className="border-t border-slate-100">
+                          <td>{r.rank}</td>
+                          <td>
+                            <div className="font-medium">{r.player.name}</div>
+                            <div className="text-xs text-slate-500">{[r.player.ranking, r.player.club].filter(Boolean).join(" · ")}</div>
+                            {s.stage === "groups" && !started && (
+                              <form action={tournamentAction} className="mt-1 flex gap-1">
+                                {op("move")}
+                                <input type="hidden" name="entry_id" value={r.player_id} />
+                                <select name="target" defaultValue="" aria-label={t("moveTo")} className="input py-0.5 text-xs">
+                                  <option value="">{t("moveTo")}</option>
+                                  {s.groups.filter((o) => o.id !== g.id).map((o) => (
+                                    <optgroup key={o.id} label={t("group", { n: o.number })}>
+                                      <option value={`g:${o.id}`}>{t("moveToGroup", { n: o.number })}</option>
+                                      {o.standings.map((x) => <option key={x.player_id} value={`p:${x.player_id}`}>{t("swapWith", { name: x.player.name })}</option>)}
+                                    </optgroup>
+                                  ))}
+                                </select>
+                                <button className="btn-secondary px-2 py-0.5 text-xs">{t("ok")}</button>
+                              </form>
+                            )}
+                          </td>
+                          <td className="text-right">{r.won}</td>
+                          <td className="text-right">{r.gamesWon}-{r.gamesLost}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {s.knockout.length > 0 && (
+        <section className="card flex flex-col gap-2">
+          <h3 className="font-bold">{t("knockout")}</h3>
+          <ul className="flex flex-col divide-y divide-slate-100 text-sm">
+            {s.knockout.filter((m) => m.walkover !== 2).map((m) => (
+              <li key={m.id} className="flex flex-wrap justify-between gap-2 py-1.5">
+                <span><span className="text-slate-500">{m.stage} · {m.number}</span> {m.player1?.name ?? "…"} – {m.player2?.name ?? "…"}</span>
+                <span className="text-slate-600">{m.status === "done" ? (m.walkover ? t("walkover") : m.sets.map((x) => x.join("-")).join(" ")) : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+        </div>
+      </div>
+    </div>
+  );
+}

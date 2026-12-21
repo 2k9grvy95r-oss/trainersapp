@@ -18,7 +18,7 @@ import {
 } from "../actions";
 import { cancelErasure, confirmErasure } from "../../privacy/actions";
 
-const CLUB_ROLES = ["club_manager", "head_trainer", "trainer", "coach", "sparring"] as const;
+const CLUB_ROLES = ["club_manager", "head_trainer", "trainer", "coach", "sparring", "tournament_leader"] as const;
 const GROUP_KINDS = ["youth", "development", "competition", "recreational", "other"] as const;
 
 type Staff = { id: string; role: string; profile: { full_name: string | null; email: string | null } | null };
@@ -110,6 +110,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
             { href: `/trainings`, title: t("trainingsTile"), icon: "trainings", tone: "teal" },
             { href: `/clubs/${id}/stats`, title: t("stats"), icon: "chart", tone: "slate" },
             { href: `/clubs/${id}?tab=closed`, title: t("closedDays"), icon: "trainings", tone: "amber" },
+            canManage && { href: `/tournaments`, title: t("tournaments"), icon: "trophy", tone: "amber" },
             canReport && { href: `/clubs/${id}/report`, title: t("report"), icon: "print", tone: "slate" },
             erasures.length > 0 && { href: `/clubs/${id}?tab=erasures`, title: t("erasures"), icon: "lock", tone: "rose", badge: erasures.length },
           ]}
