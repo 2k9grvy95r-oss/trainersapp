@@ -3361,6 +3361,33 @@
       "pushCall": "Table {table}: {players} ({series}, match {number})",
       "pushResult": "Result {series}: {players} {score}",
       "pushWalkover": "{winner} wins by walkover ({series}: {players})"
+    },
+    "cards": {
+      "free": "free",
+      "minutes": "{n} min",
+      "umpire": "Umpire",
+      "since": "Playing since",
+      "status": "Status",
+      "readyToPlay": "Ready to play",
+      "result": "Result",
+      "standings": "Standings",
+      "matches": "Matches",
+      "toPlay": "to play",
+      "table": "Table {n}",
+      "matchNo": "match {number}",
+      "group": "Group {n}",
+      "legendPlaying": "playing",
+      "legendLong": "playing {n} min or longer",
+      "legendFree": "free",
+      "tapHint": "tap a table for details",
+      "freeTitle": "Table {n} is free",
+      "callHere": "Call here",
+      "noReady": "No match ready to play.",
+      "walkover": "Walkover",
+      "player": "Player",
+      "won": "W",
+      "sets": "Sets",
+      "umpireName": "Umpire: {name}"
     }
   }
 }

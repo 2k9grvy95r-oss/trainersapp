@@ -3361,6 +3361,33 @@
       "pushCall": "Tafel {table}: {players} ({series}, wedstr. {number})",
       "pushResult": "Uitslag {series}: {players} {score}",
       "pushWalkover": "{winner} wint door forfait ({series}: {players})"
+    },
+    "cards": {
+      "free": "vrij",
+      "minutes": "{n} min",
+      "umpire": "Scheids",
+      "since": "Bezig sinds",
+      "status": "Status",
+      "readyToPlay": "Klaar om te spelen",
+      "result": "Uitslag",
+      "standings": "Stand",
+      "matches": "Wedstrijden",
+      "toPlay": "te spelen",
+      "table": "Tafel {n}",
+      "matchNo": "wedstr. {number}",
+      "group": "Poule {n}",
+      "legendPlaying": "bezig",
+      "legendLong": "{n} min of langer bezig",
+      "legendFree": "vrij",
+      "tapHint": "tik op een tafel voor de details",
+      "freeTitle": "Tafel {n} is vrij",
+      "callHere": "Hier oproepen",
+      "noReady": "Geen wedstrijd klaar om te spelen.",
+      "walkover": "Forfait",
+      "player": "Speler",
+      "won": "W",
+      "sets": "Sets",
+      "umpireName": "Scheids: {name}"
     }
   }
 }

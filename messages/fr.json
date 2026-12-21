@@ -3361,6 +3361,33 @@
       "pushCall": "Table {table} : {players} ({series}, match {number})",
       "pushResult": "Résultat {series} : {players} {score}",
       "pushWalkover": "{winner} gagne par forfait ({series} : {players})"
+    },
+    "cards": {
+      "free": "libre",
+      "minutes": "{n} min",
+      "umpire": "Arbitre",
+      "since": "En cours depuis",
+      "status": "État",
+      "readyToPlay": "Prêt à jouer",
+      "result": "Résultat",
+      "standings": "Classement",
+      "matches": "Matchs",
+      "toPlay": "à jouer",
+      "table": "Table {n}",
+      "matchNo": "match {number}",
+      "group": "Poule {n}",
+      "legendPlaying": "en cours",
+      "legendLong": "en cours depuis {n} min ou plus",
+      "legendFree": "libre",
+      "tapHint": "touchez une table pour les détails",
+      "freeTitle": "Table {n} libre",
+      "callHere": "Appeler ici",
+      "noReady": "Aucun match prêt.",
+      "walkover": "Forfait",
+      "player": "Joueur",
+      "won": "G",
+      "sets": "Sets",
+      "umpireName": "Arbitre : {name}"
     }
   }
 }
