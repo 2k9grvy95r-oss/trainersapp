@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:tournament": "node --test \"src/lib/tournament/*.test.ts\""
   },
   "dependencies": {
     "@formatjs/icu-messageformat-parser": "^3.5.23",

@@ -1,0 +1,340 @@
+// Tests for the tournament rules. Run: npm run test:tournament (node --test, types are stripped by Node).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as e from "./engine.ts";
+
+const RANKS = ["C0", "C2", "C4", "C6", "D0", "D2", "D4", "D6", "E0", "E2"];
+
+function fixture(n = 10): e.TabtTournament {
+  return {
+    tabt_id: 9001, name: "Testtornooi", date_from: "2027-01-10", date_to: "2027-01-10", venue: "Zaal", season: 27,
+    series: [{
+      tabt_id: 501, name: "Heren C", gender: "H",
+      players: Array.from({ length: n }, (_, i) => ({
+        member_id: String(100000 + i), first_name: `Speler${i}`, last_name: `NAAM${i}`,
+        ranking: RANKS[i % RANKS.length], club_code: `CL${i % 4}`, club_name: `Club ${i % 4}`,
+      })),
+    }],
+  };
+}
+
+/** Run one action on the state, like the app does before saving with tournament_apply. */
+function act<T>(s: e.State, fn: (tx: e.Tx) => T, now = new Date()): T {
+  return fn(new e.Tx(s, now));
+}
+
+function setup(n?: number) {
+  const s = e.emptyState();
+  act(s, (tx) => e.importTabt(tx, fixture(n)));
+  return { s, seriesId: s.series[0].id };
+}
+
+const sv = (s: e.State, id: string) => e.seriesView(s, id);
+const play = (s: e.State, m: { id: string; version: number }) =>
+  act(s, (tx) => e.recordResult(tx, m.id, { sets: [[11, 7], [9, 11], [11, 8], [11, 6]] }, m.version));
+const playAll = (s: e.State, seriesId: string) => {
+  for (let guard = 0; guard < 20; guard++) {
+    const open = s.matches.filter((m) => m.series_id === seriesId && m.status === "ready");
+    if (!open.length) return;
+    for (const m of open) play(s, m);
+  }
+};
+
+test("import: re-import updates players and drops those no longer registered", () => {
+  const { s, seriesId } = setup(10);
+  const f = fixture(10);
+  f.series[0].players.pop();
+  f.series[0].players[0].ranking = "B6";
+  const sum = act(s, (tx) => e.importTabt(tx, f));
+  assert.equal(sum.removed, 1);
+  assert.equal(sv(s, seriesId).players[0].ranking, "B6");
+});
+
+test("changes for tournament_apply: deletes first, then parents before children", () => {
+  const { s, seriesId } = setup(6);
+  act(s, (tx) => e.drawSeries(tx, seriesId, 1));
+  const tx = new e.Tx(s);
+  e.undoDraw(tx, seriesId);
+  const list = tx.list();
+  const firstUpsert = list.findIndex((c) => c.op === "upsert");
+  assert.ok(list.slice(0, firstUpsert).every((c) => c.op === "delete"));
+  assert.equal(list[0].t, "tournament_match");
+  assert.equal(list.at(-1)!.t, "tournament_series");
+  assert.equal(s.matches.length, 0);
+});
+
+test("full series: groups, knockout created automatically, final, CSV", () => {
+  const { s, seriesId } = setup(10);
+  act(s, (tx) => e.updateTournament(tx, { tables: 4 }));
+  const absent = sv(s, seriesId).players.at(-1)!;
+  act(s, (tx) => e.setAbsent(tx, absent.id, true));
+  act(s, (tx) => e.drawSeries(tx, seriesId, 7));
+  const view = sv(s, seriesId);
+  assert.equal(view.stage, "groups");
+  assert.deepEqual(view.groups.map((g) => g.standings.length), [3, 3, 3]);
+
+  // Call a match, then try to call another one with the same player: refused.
+  const g1 = view.groups[0].matches;
+  act(s, (tx) => e.callMatch(tx, g1[0].id, 1, g1[0].version));
+  const clash = g1.find((m) => m.player1_id === g1[0].player1_id && m.id !== g1[0].id)!;
+  assert.throws(() => act(s, (tx) => e.callMatch(tx, clash.id, 2)), /speelt nog/);
+  assert.throws(() => act(s, (tx) => e.callMatch(tx, g1[1].id, 1)), /bezet/);
+
+  // Two devices entering the same match: the same result is fine, a different one is a conflict.
+  const fresh = e.matchView(s, g1[0].id);
+  play(s, fresh);
+  assert.equal(play(s, fresh).same, true);
+  assert.throws(() => act(s, (tx) => e.recordResult(tx, fresh.id, { walkover: 2 }, fresh.version)),
+    (err: e.TournamentError) => err.status === 409 && (err.data!.conflict as e.MatchView).id === fresh.id);
+  act(s, (tx) => e.recordResult(tx, fresh.id, { sets: [[11, 7], [9, 11], [11, 8], [11, 6]], overwrite: true }, fresh.version));
+
+  for (const g of sv(s, seriesId).groups) for (const m of g.matches) if (m.status !== "done") play(s, m);
+  let v = sv(s, seriesId);
+  assert.equal(v.stage, "knockout");
+  assert.equal(v.knockout.filter((m) => m.round === 8).length, 4); // 6 qualifiers -> 8 slots, 2 byes
+  assert.equal(v.knockout.filter((m) => m.walkover === 2).length, 2);
+
+  // A group result can no longer change once the knockout exists.
+  const gm = v.groups[0].matches[0];
+  assert.throws(() => act(s, (tx) => e.recordResult(tx, gm.id, { walkover: 2 }, gm.version)), /afvalschema/);
+
+  playAll(s, seriesId);
+  v = sv(s, seriesId);
+  assert.equal(v.stage, "done");
+  assert.ok(v.knockout.find((m) => m.round === 2)!.winner_id);
+  assert.deepEqual(v.podium.map((r) => r.place), [1, 2, 3, 3]);
+
+  const lines = e.resultsCsv(s).split("\r\n").filter(Boolean);
+  assert.equal(lines.length, 9 + 5);
+  assert.match(lines[0], /^T;27;9001;SEN;H;Heren C;;1;\d+;\d+;3-1$/);
+});
+
+test("set scores are checked", () => {
+  assert.equal(e.validateSets([[11, 9], [11, 9], [12, 10]], 5), 1);
+  assert.equal(e.validateSets([[9, 11], [11, 9], [3, 11], [10, 12]], 5), 2);
+  assert.throws(() => e.validateSets([[11, 10], [11, 9], [11, 9]], 5), /geldige/);
+  assert.throws(() => e.validateSets([[11, 9], [11, 9]], 5), /3 sets/);
+  assert.throws(() => e.validateSets([[11, 9], [11, 9], [11, 9], [11, 9]], 5), /meer sets/);
+  assert.throws(() => e.validateSets([[14, 10], [11, 9], [11, 9]], 5), /geldige/);
+});
+
+test("undo draw only while nothing is played", () => {
+  const { s, seriesId } = setup(6);
+  act(s, (tx) => e.drawSeries(tx, seriesId, 1));
+  act(s, (tx) => e.undoDraw(tx, seriesId));
+  assert.equal(sv(s, seriesId).stage, "registration");
+  act(s, (tx) => e.drawSeries(tx, seriesId, 1));
+  play(s, sv(s, seriesId).groups[0].matches[0]);
+  assert.throws(() => act(s, (tx) => e.undoDraw(tx, seriesId)), /gespeeld/);
+});
+
+test("direct knockout with byes for the top seeds", () => {
+  const { s, seriesId } = setup(6);
+  act(s, (tx) => e.updateSeries(tx, seriesId, { format: "knockout" }));
+  act(s, (tx) => e.drawSeries(tx, seriesId, 1));
+  const v = sv(s, seriesId);
+  assert.equal(v.stage, "knockout");
+  assert.equal(v.knockout.filter((m) => m.round === 8 && m.walkover === 2).length, 2);
+  assert.ok(v.knockout.filter((m) => m.round === 4).some((m) => m.player1_id), "top seed already through to the semi-final");
+});
+
+test("fill tables: round by round over the groups, never a player twice, own tables only", () => {
+  const { s, seriesId } = setup(12);
+  act(s, (tx) => e.updateTournament(tx, { tables: 10 }));
+  act(s, (tx) => e.drawSeries(tx, seriesId, 3));
+  const view = sv(s, seriesId);
+  assert.equal(view.groups.length, 4);
+  act(s, (tx) => e.updateSeries(tx, seriesId, { start_time: "" }));
+  let called = act(s, (tx) => e.fillTables(tx));
+  assert.equal(called.length, 4);
+  assert.deepEqual(called.map((c) => c.id).sort(), view.groups.map((g) => g.matches[0].id).sort());
+  assert.deepEqual(called.map((c) => c.table).sort((a, b) => a - b), [1, 2, 3, 4]);
+  assert.equal(act(s, (tx) => e.fillTables(tx)).length, 0);
+
+  for (const c of called) act(s, (tx) => e.uncallMatch(tx, c.id));
+  act(s, (tx) => e.updateSeries(tx, seriesId, { table_from: 7, table_to: 8 }));
+  called = act(s, (tx) => e.fillTables(tx));
+  assert.deepEqual(called.map((c) => c.table).sort(), [7, 8]);
+});
+
+test("fill tables waits for the start time and for the rest of a player", () => {
+  const { s, seriesId } = setup(3);
+  act(s, (tx) => e.updateSeries(tx, seriesId, { start_time: "2027-01-10T09:00:00Z" })); // 10:00 in Brussels
+  act(s, (tx) => e.drawSeries(tx, seriesId, 1));
+  assert.equal(act(s, (tx) => e.fillTables(tx), new Date("2027-01-10T08:30:00Z")).length, 0);
+  assert.match(e.playQueue(s, new Date("2027-01-10T08:30:00Z"))[0].wait!, /start 10:00/);
+  const [c] = act(s, (tx) => e.fillTables(tx), new Date("2027-01-10T09:01:00Z"));
+  assert.ok(c);
+
+  act(s, (tx) => e.updateTournament(tx, { rest_minutes: 10 }));
+  const finished = new Date("2027-01-10T09:20:00Z");
+  act(s, (tx) => e.recordResult(tx, c.id, { sets: [[11, 1], [11, 1], [11, 1]] }), finished);
+  assert.equal(act(s, (tx) => e.fillTables(tx), new Date(finished.getTime() + 60_000)).length, 0);
+  assert.equal(act(s, (tx) => e.fillTables(tx), new Date(finished.getTime() + 11 * 60_000)).length, 1);
+});
+
+test("draw by hand: swap two players, move a player, refused once played", () => {
+  const { s, seriesId } = setup(10);
+  act(s, (tx) => e.drawSeries(tx, seriesId, 7));
+  let view = sv(s, seriesId);
+  assert.deepEqual(view.groups.map((g) => g.standings.length), [3, 3, 4]);
+  const ids = (g: (typeof view.groups)[number]) => g.standings.map((r) => r.player_id);
+  const [g1, g2, g3] = view.groups;
+  const a = ids(g1)[1];
+  const b = ids(g2)[2];
+  const numbers = view.groups.flatMap((g) => g.matches.map((m) => m.number));
+
+  act(s, (tx) => e.movePlayer(tx, seriesId, { playerId: a, withPlayerId: b }));
+  view = sv(s, seriesId);
+  assert.equal(ids(view.groups[0])[1], b);
+  assert.equal(ids(view.groups[1])[2], a);
+  assert.deepEqual(view.groups.flatMap((g) => g.matches.map((m) => m.number)), numbers);
+  assert.ok(!view.groups[0].matches.some((m) => m.player1_id === a || m.player2_id === a));
+
+  const c = ids(g3)[3];
+  act(s, (tx) => e.movePlayer(tx, seriesId, { playerId: c, toGroupId: g1.id }));
+  view = sv(s, seriesId);
+  assert.deepEqual(view.groups.map((g) => g.standings.length), [4, 3, 3]);
+  assert.deepEqual(view.groups.map((g) => g.matches.length), [6, 3, 3]);
+  assert.deepEqual(view.groups.flatMap((g) => g.matches.map((m) => m.number)), Array.from({ length: 12 }, (_, i) => i + 1));
+  act(s, (tx) => e.movePlayer(tx, seriesId, { playerId: ids(view.groups[1])[0], toGroupId: g3.id }));
+  view = sv(s, seriesId);
+  assert.throws(() => act(s, (tx) => e.movePlayer(tx, seriesId, { playerId: ids(view.groups[1])[0], toGroupId: g3.id })), /minstens 2/);
+  act(s, (tx) => e.movePlayer(tx, seriesId, { playerId: ids(view.groups[2])[3], toGroupId: g2.id }));
+
+  view = sv(s, seriesId);
+  play(s, view.groups[0].matches[0]);
+  view = sv(s, seriesId);
+  assert.throws(() => act(s, (tx) => e.movePlayer(tx, seriesId, { playerId: ids(view.groups[1])[0], toGroupId: view.groups[2].id })), /al een poulewedstrijd/);
+  assert.throws(() => act(s, (tx) => e.movePlayer(tx, seriesId, { playerId: ids(view.groups[1])[0], withPlayerId: ids(view.groups[0])[2] })), /al een wedstrijd/);
+  act(s, (tx) => e.movePlayer(tx, seriesId, { playerId: ids(view.groups[1])[0], withPlayerId: ids(view.groups[2])[0] }));
+});
+
+test("groups tied to a table: all their matches go to that table, one after the other", () => {
+  const { s, seriesId } = setup(16);
+  act(s, (tx) => e.updateTournament(tx, { tables: 10 }));
+  act(s, (tx) => e.updateSeries(tx, seriesId, { group_size: 4, start_time: "" }));
+  act(s, (tx) => e.drawSeries(tx, seriesId, 5));
+  act(s, (tx) => e.assignGroupTables(tx, seriesId, 5));
+  let view = sv(s, seriesId);
+  assert.deepEqual(view.groups.map((g) => g.table_no), [5, 6, 7, 8]);
+
+  const called = act(s, (tx) => e.fillTables(tx));
+  assert.deepEqual(called.map((c) => c.table).sort((a, b) => a - b), [5, 6, 7, 8]);
+  assert.match(e.playQueue(s).find((m) => !m.blocked.length)!.wait!, /wacht op tafel/);
+
+  play(s, e.matchView(s, called[0].id));
+  const next = act(s, (tx) => e.fillTables(tx));
+  assert.equal(next.length, 1);
+  assert.equal(next[0].table, called[0].table);
+
+  act(s, (tx) => e.setGroupTable(tx, view.groups[0].id, 2));
+  assert.equal(sv(s, seriesId).groups[0].table_no, 2);
+  act(s, (tx) => e.updateSeries(tx, seriesId, { table_from: 3, table_to: 4 }));
+  act(s, (tx) => e.assignGroupTables(tx, seriesId));
+  assert.deepEqual(sv(s, seriesId).groups.map((g) => g.table_no), [3, 4, 3, 4]);
+  assert.throws(() => act(s, (tx) => e.assignGroupTables(tx, seriesId, 11)), /begintafel/);
+  act(s, (tx) => e.clearGroupTables(tx, seriesId));
+  view = sv(s, seriesId);
+  assert.ok(view.groups.every((g) => g.table_no === null));
+});
+
+test("knockout after groups tied to tables is played on those tables", () => {
+  const { s, seriesId } = setup(12);
+  act(s, (tx) => e.updateTournament(tx, { tables: 10 }));
+  act(s, (tx) => e.updateSeries(tx, seriesId, { group_size: 4, start_time: "" }));
+  act(s, (tx) => e.drawSeries(tx, seriesId, 2));
+  act(s, (tx) => e.assignGroupTables(tx, seriesId, 6));
+  for (const g of sv(s, seriesId).groups) for (const m of g.matches) play(s, e.matchView(s, m.id));
+  const ko = sv(s, seriesId).knockout.filter((m) => m.status === "ready");
+  assert.ok(ko.length);
+  assert.deepEqual(ko[0].own_tables, [6, 7, 8]);
+  const called = act(s, (tx) => e.fillTables(tx));
+  assert.ok(called.length);
+  for (const c of called) assert.ok([6, 7, 8].includes(c.table));
+});
+
+test("umpires: from the group, evenly; knockout: non-qualified first, then losers; officials", () => {
+  const { s, seriesId } = setup(12);
+  act(s, (tx) => e.updateSeries(tx, seriesId, { group_size: 4, qualifiers: 2 }));
+  act(s, (tx) => e.drawSeries(tx, seriesId, 4));
+  let view = sv(s, seriesId);
+  for (const g of view.groups) {
+    const ids = new Set(g.standings.map((r) => r.player_id));
+    const counts = new Map<string, number>();
+    for (const m of g.matches) {
+      const u = m.umpire!.entry_id!;
+      assert.ok(ids.has(u), "umpire from the same group");
+      assert.ok(![m.player1_id, m.player2_id].includes(u), "umpire does not play");
+      counts.set(u, (counts.get(u) ?? 0) + 1);
+    }
+    const n = [...counts.values()];
+    assert.ok(Math.max(...n) - Math.min(...n) <= 1 && counts.size === ids.size, "everybody umpires about as often");
+    assert.deepEqual(g.matches.map((m) => m.group_match_no), [1, 2, 3, 4, 5, 6]);
+  }
+  const m0 = view.groups[0].matches[0];
+  const other = view.groups[1].standings[0].player_id;
+  act(s, (tx) => e.setUmpire(tx, m0.id, { entry_id: other }));
+  assert.equal(e.matchView(s, m0.id).umpire!.entry_id, other);
+  assert.throws(() => act(s, (tx) => e.setUmpire(tx, m0.id, { entry_id: m0.player1_id! })), /eigen wedstrijd/);
+  act(s, (tx) => e.setUmpire(tx, m0.id, { name: "Jan Official" }));
+  assert.equal(e.matchView(s, m0.id).umpire!.name, "Jan Official");
+  act(s, (tx) => e.setUmpire(tx, m0.id, { auto: true }));
+  assert.ok(e.matchView(s, m0.id).umpire!.entry_id);
+
+  for (const g of sv(s, seriesId).groups) for (const m of g.matches) play(s, e.matchView(s, m.id));
+  view = sv(s, seriesId);
+  const qualified = new Set(view.groups.flatMap((g) => g.standings.slice(0, 2).map((r) => r.player_id)));
+  const first = view.knockout.filter((m) => m.round === 8 && m.walkover !== 2);
+  for (const m of first) assert.ok(m.umpire && !qualified.has(m.umpire.entry_id!), "first round: a player who did not qualify");
+  for (const m of first) play(s, e.matchView(s, m.id));
+  view = sv(s, seriesId);
+  const semi = view.knockout.find((m) => m.round === 4 && m.status === "ready")!;
+  const losers = view.knockout.filter((m) => m.round === 8 && m.status === "done" && m.walkover !== 2)
+    .map((m) => (m.winner_id === m.player1_id ? m.player2_id : m.player1_id));
+  assert.ok(losers.includes(semi.umpire!.entry_id), "later rounds: a loser of the round before");
+
+  act(s, (tx) => e.updateTournament(tx, { officials: "An\nBert" }));
+  act(s, (tx) => e.updateSeries(tx, seriesId, { umpire_mode: "officials" }));
+  const names = sv(s, seriesId).knockout.filter((m) => m.status === "ready").map((m) => m.umpire!.name);
+  assert.ok(names.every((n) => n === "An" || n === "Bert"));
+});
+
+test("kleine finale, podium, close with forfeit reasons, publish, search", () => {
+  const { s, seriesId } = setup(8);
+  act(s, (tx) => e.updateTournament(tx, { third_place: true }));
+  act(s, (tx) => e.updateSeries(tx, seriesId, { format: "knockout" }));
+  act(s, (tx) => e.drawSeries(tx, seriesId, 1));
+  let view = sv(s, seriesId);
+  assert.equal(view.knockout.find((m) => m.round === 1)!.stage, "Kleine finale");
+  for (let guard = 0; guard < 10; guard++) {
+    view = sv(s, seriesId);
+    const ready = view.knockout.filter((m) => m.status === "ready");
+    if (!ready.length) break;
+    for (const m of ready) {
+      if (m.round === 8 && m.position === 0) act(s, (tx) => e.recordResult(tx, m.id, { walkover: 1, wo_reason: "Blessure tijdens de wedstrijd" }, m.version));
+      else play(s, e.matchView(s, m.id));
+    }
+  }
+  view = sv(s, seriesId);
+  assert.equal(view.stage, "done");
+  assert.deepEqual(view.podium.map((r) => r.place), [1, 2, 3, 4]);
+
+  const wo = view.knockout.find((m) => m.walkover === 1)!;
+  assert.equal(wo.wo_reason, "Blessure tijdens de wedstrijd");
+  act(s, (tx) => e.closeSeries(tx, seriesId, { matches: { [wo.id]: "Niet verwittigd afwezig" } }));
+  view = sv(s, seriesId);
+  assert.ok(view.closed_at);
+  assert.equal(view.knockout.find((m) => m.id === wo.id)!.wo_reason, "Niet verwittigd afwezig");
+  const f = view.knockout.find((m) => m.round === 2)!;
+  assert.throws(() => act(s, (tx) => e.recordResult(tx, f.id, { walkover: 1 }, f.version)), /afgesloten/);
+  act(s, (tx) => e.reopenSeries(tx, seriesId));
+
+  act(s, (tx) => e.updateSeries(tx, seriesId, { published: true }));
+  assert.equal(sv(s, seriesId).published, true);
+
+  const p = view.players[0];
+  assert.ok(e.search(s, p.name.split(" ")[0].toLowerCase()).players.some((x) => x.id === p.id));
+  assert.ok(e.search(s, "1").matches.some((m) => m.number === 1));
+  assert.equal(e.search(s, "1").players.length, 0);
+});

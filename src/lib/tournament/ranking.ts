@@ -1,0 +1,24 @@
+// VTTL rankings, strongest first. Ported from the laptop program (tornooiprogramma).
+// VTTL rankings from strongest to weakest. NC and NG both mean "not ranked".
+const ORDER = [
+  'A', 'B0', 'B2', 'B4', 'B6', 'C0', 'C2', 'C4', 'C6',
+  'D0', 'D2', 'D4', 'D6', 'E0', 'E2', 'E4', 'E6', 'NG',
+];
+
+/** Lower number = stronger player. Unknown rankings come last. */
+export function rankingValue(ranking: string | null | undefined): number {
+  const r = String(ranking ?? '').trim().toUpperCase();
+  if (r === 'NC') return ORDER.indexOf('NG');
+  if (r.startsWith('A')) return 0; // A-players carry a number (A12); all count as A here
+  const i = ORDER.indexOf(r);
+  return i === -1 ? ORDER.length : i;
+}
+
+/** Sort players strongest first; ties keep a stable order by member number. */
+export type Rankable = { ranking?: string | null; member_id?: string | null; seed_hint?: number };
+
+export function byStrength(a: Rankable, b: Rankable): number {
+  return rankingValue(a.ranking) - rankingValue(b.ranking)
+    || (a.seed_hint ?? 0) - (b.seed_hint ?? 0)
+    || String(a.member_id ?? '').localeCompare(String(b.member_id ?? ''));
+}
