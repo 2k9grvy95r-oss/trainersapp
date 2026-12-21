@@ -355,3 +355,21 @@ test("series and players by hand", () => {
   act(s, (tx) => e.deleteSeries(tx, ser.id));
   assert.equal(s.series.length + s.entries.length, 0);
 });
+
+test("knockout made on a laptop (offline) has the same match ids as on the server", () => {
+  const { s, seriesId } = setup(9);
+  act(s, (tx) => e.drawSeries(tx, seriesId, 3));
+  const server = structuredClone(s);
+  const laptop = structuredClone(s);
+  // The laptop plays all group matches and the first knockout match; the server gets the same actions later.
+  const done: { id: string; version: number }[] = [];
+  for (const m of laptop.matches.filter((x) => x.group_id)) { done.push({ id: m.id, version: m.version }); play(laptop, m); }
+  const first = laptop.matches.find((m) => m.round && m.status === "ready")!;
+  done.push({ id: first.id, version: first.version });
+  play(laptop, first);
+  for (const m of done) play(server, m);
+  const ko = (st: e.State) => st.matches.filter((m) => m.round).map((m) => `${m.id}|${m.status}|${m.winner_id}`).sort();
+  assert.deepEqual(ko(server), ko(laptop));
+  assert.match(first.id, /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.notEqual(e.stableId("a"), e.stableId("b"));
+});

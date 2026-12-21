@@ -3291,6 +3291,7 @@
       "absent": "afwezig",
       "groups": "Poules",
       "knockout": "Afvalschema"
-    }
+    },
+    "drawDone": "Geloot. De wedstrijden zijn begonnen, dus de loting blijft zo."
   }
 }
