@@ -126,6 +126,14 @@ test("live-pagina: niets zichtbaar tot de reeks gepubliceerd is, daarna zonder i
   // One card per person: plays, umpires, series with the group.
   await expect(guest.getByText(/Speler · 1 reeks/)).toBeVisible();
   await expect(guest.getByRole("button", { name: /· Poule 1/ })).toBeVisible();
+  // Follow a favourite without logging in: the star keeps them in the Favourites tab.
+  await guest.getByRole("button", { name: "Volg deze speler" }).click();
+  await guest.getByPlaceholder("Zoek je naam (speler of scheids)").fill("");
+  await guest.getByRole("button", { name: "★ Favorieten (1)" }).click();
+  await expect(guest.getByText(/AERTS|Aerts/).first()).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Niet meer volgen" })).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByRole("button", { name: "★ Favorieten (1)" })).toBeVisible();
 });
 
 test("briefjes afdrukken, scheidsrechter wijzigen, reeks afsluiten met reden en podiumfoto", async ({ page }) => {

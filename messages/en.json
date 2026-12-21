@@ -3344,6 +3344,23 @@
       "notDrawn": "Not drawn yet",
       "walkover": "Walkover",
       "toPlay": "To play"
+    },
+    "favorites": {
+      "tab": "Favourites",
+      "star": "Follow this player",
+      "unstar": "Stop following",
+      "empty": "No favourites yet. Search a player and tap ☆ to follow them.",
+      "notifyOn": "Turn on notifications on this phone",
+      "notifyOff": "Turn off notifications",
+      "notifyIsOn": "🔔 You get a notification when a favourite is called to a table and for the result.",
+      "ios": "On an iPhone: first add this page to your Home Screen (Share → Add to Home Screen) and open it from there.",
+      "denied": "Notifications are blocked in your browser. Turn them on in its settings.",
+      "unsupported": "This browser cannot show notifications.",
+      "failed": "That did not work. Try again.",
+      "pushTitle": "Tournament",
+      "pushCall": "Table {table}: {players} ({series}, match {number})",
+      "pushResult": "Result {series}: {players} {score}",
+      "pushWalkover": "{winner} wins by walkover ({series}: {players})"
     }
   }
 }

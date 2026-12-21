@@ -3344,6 +3344,23 @@
       "notDrawn": "Nog niet geloot",
       "walkover": "Forfait",
       "toPlay": "Nog te spelen"
+    },
+    "favorites": {
+      "tab": "Favorieten",
+      "star": "Volg deze speler",
+      "unstar": "Niet meer volgen",
+      "empty": "Nog geen favorieten. Zoek een speler en tik op ☆ om hem te volgen.",
+      "notifyOn": "Meldingen aanzetten op deze gsm",
+      "notifyOff": "Meldingen uitzetten",
+      "notifyIsOn": "🔔 Je krijgt een melding als een favoriet aan tafel moet en bij de uitslag.",
+      "ios": "Op een iPhone: zet deze pagina eerst op je beginscherm (Deel → Zet op beginscherm) en open ze van daar.",
+      "denied": "Meldingen zijn geblokkeerd in je browser. Zet ze aan in de instellingen van je browser.",
+      "unsupported": "Deze browser kan geen meldingen tonen.",
+      "failed": "Aanzetten lukte niet. Probeer opnieuw.",
+      "pushTitle": "Tornooi",
+      "pushCall": "Tafel {table}: {players} ({series}, wedstr. {number})",
+      "pushResult": "Uitslag {series}: {players} {score}",
+      "pushWalkover": "{winner} wint door forfait ({series}: {players})"
     }
   }
 }
