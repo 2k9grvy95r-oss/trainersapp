@@ -4,11 +4,12 @@
 //   they load, and shown from the phone when there is no connection;
 // - "Klaar voor offline" on a training stores its pages in advance.
 // Forms on the evaluate page are queued by the page itself (see offline-forms.tsx).
+// The tournament desk (/tournaments/<id>/play) keeps its own queue (src/lib/tournament/sync.ts).
 const STATIC = "static-v1";
 const PAGES = "pages-v1";
 const DRAWINGS = "drawings-v1"; // exercise drawings (public storage), shown in the timer
 const DRAWING_RE = /\/storage\/v1\/object\/public\/drawings\//;
-const PAGE_RE = /^\/(?:$|trainings\/[0-9a-f-]{36}(?:\/(?:live|evaluate|print))?$)/;
+const PAGE_RE = /^\/(?:$|trainings\/[0-9a-f-]{36}(?:\/(?:live|evaluate|print))?$|tournaments\/[0-9a-f-]{36}\/play$)/;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {

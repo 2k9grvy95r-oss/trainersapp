@@ -1,0 +1,102 @@
+import { expect, test, type Page } from "@playwright/test";
+import { login, submitWith } from "./helpers";
+
+// A tournament with one series of four players, drawn into one group (six matches).
+async function tournament(page: Page) {
+  await page.goto("/tournaments");
+  await page.getByPlaceholder("Naam", { exact: true }).fill(`E2E ingeven ${Date.now()}`);
+  await submitWith(page, "Tornooi maken");
+  await expect(page.getByText("Tornooi gemaakt.")).toBeVisible();
+  const base = page.url().split("?")[0];
+  await page.goto(`${base}?tab=series`);
+  await page.getByPlaceholder("Naam van de reeks").fill("Dames E2E");
+  await submitWith(page, "Reeks toevoegen");
+  await page.getByRole("link", { name: /Dames E2E/ }).click();
+  await page.getByLabel("Spelers per poule").fill("4");
+  await submitWith(page, "Bewaren");
+  for (const [last, ranking] of [["Aerts", "C2"], ["Bosmans", "C4"], ["Cools", "D0"], ["Dewit", "D2"]]) {
+    await page.getByPlaceholder("Naam", { exact: true }).fill(last);
+    await page.getByPlaceholder("Klassement").fill(ranking);
+    await submitWith(page, "Speler toevoegen");
+    await expect(page.getByText(last, { exact: false }).first()).toBeVisible();
+  }
+  await submitWith(page, "Loting uitvoeren");
+  await expect(page.getByRole("heading", { name: "Poule 1" })).toBeVisible();
+  return base;
+}
+
+async function enter(page: Page, sets: [number, number][]) {
+  const dialog = page.getByRole("dialog");
+  const inputs = dialog.locator("input[inputmode=numeric]");
+  for (const [i, [a, b]] of sets.entries()) {
+    await inputs.nth(i * 2).fill(String(a));
+    await inputs.nth(i * 2 + 1).fill(String(b));
+  }
+  await dialog.getByRole("button", { name: "Bewaren" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test("uitslagen ingeven aan tafel, ook zonder internet", async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await login(page, "tornooi@e2e.test");
+  const base = await tournament(page);
+  await page.goto(`${base}/play`);
+  await expect(page.getByText("Online")).toBeVisible();
+
+  // To a table, then the result.
+  await page.getByRole("button", { name: /Nog te spelen/ }).click();
+  await page.getByRole("button", { name: "Naar tafel" }).first().click();
+  await page.getByRole("button", { name: /Bezig aan tafel \(1\)/ }).click();
+  await page.getByRole("button", { name: "Ingeven" }).first().click();
+  await enter(page, [[11, 5], [11, 6], [11, 7]]);
+  await expect(page.getByRole("button", { name: /Gespeeld \(1\)/ })).toBeVisible();
+  await expect(page.getByText(/acties? wacht/)).toBeHidden({ timeout: 15_000 });
+
+  // Without internet: the result counts at once and waits to be sent.
+  await context.setOffline(true);
+  await page.getByRole("button", { name: /Poules/ }).click();
+  await page.getByRole("button", { name: "Ingeven" }).first().click();
+  await enter(page, [[9, 11], [11, 9], [11, 4], [11, 8]]);
+  await expect(page.getByText("1 actie wacht")).toBeVisible();
+  await expect(page.getByText(/Geen internet/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Gespeeld \(2\)/ })).toBeVisible();
+
+  // Back online: sent, and still there after a reload.
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.getByText("1 actie wacht")).toBeHidden({ timeout: 15_000 });
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Gespeeld \(2\)/ })).toBeVisible();
+
+  // Search on the match number.
+  await page.getByPlaceholder("Zoek speler of wedstrijdnr").fill("3");
+  await expect(page.getByRole("heading", { name: "Gevonden" })).toBeVisible();
+});
+
+test("twee laptops geven een andere uitslag: kiezen welke juist is", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const a = await browser.newPage();
+  await login(a, "tornooi@e2e.test");
+  const base = await tournament(a);
+  await a.goto(`${base}/play`);
+  const b = await browser.newPage();
+  await login(b, "tornooi@e2e.test");
+  await b.goto(`${base}/play`);
+
+  // Laptop B is offline and enters 3-0 for player 1; laptop A enters 0-3 online.
+  await b.context().setOffline(true);
+  for (const [page, sets] of [[b, [[11, 1], [11, 2], [11, 3]]], [a, [[1, 11], [2, 11], [3, 11]]]] as const) {
+    await page.getByRole("button", { name: /Poules/ }).click();
+    await page.getByRole("button", { name: "Ingeven" }).first().click();
+    await enter(page, sets.map((x) => [...x]) as [number, number][]);
+  }
+  await expect(a.getByRole("button", { name: /Gespeeld \(1\)/ })).toBeVisible();
+  await b.context().setOffline(false);
+  await b.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(b.getByText("twee verschillende uitslagen")).toBeVisible({ timeout: 15_000 });
+  await b.getByRole("button", { name: /Mijn uitslag: 11-1 11-2 11-3/ }).click();
+  await expect(b.getByText("twee verschillende uitslagen")).toBeHidden({ timeout: 15_000 });
+  await a.reload();
+  await a.getByRole("button", { name: /Gespeeld/ }).click();
+  await expect(a.getByText("3-0 (11-1 11-2 11-3)")).toBeVisible();
+});
