@@ -5,6 +5,8 @@ import { useFormatter, useTranslations } from "next-intl";
 import { createBrowserClient } from "@supabase/ssr";
 import * as e from "@/lib/tournament/engine.ts";
 import { photoUrl } from "@/lib/tournament/photo.ts";
+import { TournamentBracket } from "@/components/tournament-bracket";
+import { useBracketLabels } from "@/components/use-bracket-labels";
 
 export type PublicData = Parameters<typeof e.publicState>[0];
 
@@ -144,8 +146,7 @@ function MatchLine({ m, t, withSeries }: { m: e.MatchView; t: T; withSeries?: bo
 function SeriesLive({ state, seriesId, url, t }: { state: e.State; seriesId: string; url: string; t: T }) {
   const s = e.seriesView(state, seriesId);
   const photo = photoUrl(url, s.photo_path);
-  const rounds = [...new Set(s.knockout.map((m) => m.round!))].filter((r) => r !== 1).sort((a, b) => b - a);
-  const third = s.knockout.find((m) => m.round === 1);
+  const labels = useBracketLabels();
   return (
     <div className="flex flex-col gap-3">
       {s.podium.length > 0 && (
@@ -181,22 +182,10 @@ function SeriesLive({ state, seriesId, url, t }: { state: e.State; seriesId: str
           ))}
         </div>
       )}
-      {rounds.length > 0 && (
+      {s.knockout.length > 0 && (
         <section className="card flex flex-col gap-2">
           <h2>{t("knockout")}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {rounds.map((r) => (
-              <div key={r}>
-                <h3 className="mb-1 text-xs font-bold uppercase text-slate-500">{e.roundName(r)}</h3>
-                <div className="flex flex-col gap-2">
-                  {s.knockout.filter((m) => m.round === r && m.walkover !== 2).map((m) => (
-                    <div key={m.id} className="rounded-lg ring-1 ring-slate-200 px-2"><MatchLine m={m} t={t} /></div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-          {third && <div className="text-sm"><h3 className="text-xs font-bold uppercase text-slate-500">{e.roundName(1)}</h3><MatchLine m={third} t={t} /></div>}
+          <TournamentBracket matches={s.knockout} labels={labels} />
         </section>
       )}
       {!s.groups.length && !s.knockout.length && <p className="card text-sm text-slate-600">{t("notDrawn")}</p>}

@@ -3184,7 +3184,11 @@
       "noUmpire": "Geen",
       "umpireAuto": "Automatisch kiezen",
       "officials": "Officials",
-      "players": "Spelers"
+      "players": "Spelers",
+      "slipsAllGroups": "Briefjes alle poules",
+      "slipsGroup": "Briefjes",
+      "slipsKnockout": "Briefjes afvalschema",
+      "searchButton": "Zoeken"
     },
     "playTile": "Uitslagen en tafels",
     "playSub": "Ingeven, ook zonder internet",
@@ -3292,6 +3296,15 @@
       "groups": "Poules",
       "knockout": "Afvalschema"
     },
-    "drawDone": "Geloot. De wedstrijden zijn begonnen, dus de loting blijft zo."
+    "drawDone": "Geloot. De wedstrijden zijn begonnen, dus de loting blijft zo.",
+    "bracket": {
+      "winner": "Winnaar",
+      "toPlay": "nog te spelen",
+      "bye": "bye",
+      "walkover": "forfait",
+      "swipe": "Veeg opzij voor de volgende rondes →",
+      "winnerOf": "winnaar nr. {n}",
+      "playing": "Speelt nu · tafel {n}"
+    }
   }
 }
