@@ -3318,6 +3318,32 @@
       "playing": "Playing now · table {n}"
     },
     "notifyPlayers": "Send messages to players and umpires",
-    "notifyPlayersHelp": "When a match is called to a table, the players and the umpire get a notification on their phone, if they are in the app with their member number and turned notifications on (also parents of young players). Only switch this on on the tournament day, not while testing."
+    "notifyPlayersHelp": "When a match is called to a table, the players and the umpire get a notification on their phone, if they are in the app with their member number and turned notifications on (also parents of young players). Only switch this on on the tournament day, not while testing.",
+    "search": {
+      "results": "Found",
+      "close": "Close",
+      "nothing": "Nothing found.",
+      "plays": "Plays",
+      "umpires": "Umpire",
+      "series": "Series",
+      "players": "Players",
+      "status": "Status",
+      "official": "Official",
+      "player": "{n, plural, one {Player · 1 series} other {Player · # series}}",
+      "now": "NOW at table",
+      "next": "Next: match {number}",
+      "soon": "Soon: match {number}",
+      "against": "against {name}",
+      "matchNo": "match {number}",
+      "moreUmpire": "+ {n} more to umpire",
+      "enter": "Enter match {number}",
+      "change": "Change result",
+      "viewGroup": "View group {n}",
+      "group": "Group {n}",
+      "absent": "Absent",
+      "notDrawn": "Not drawn yet",
+      "walkover": "Walkover",
+      "toPlay": "To play"
+    }
   }
 }

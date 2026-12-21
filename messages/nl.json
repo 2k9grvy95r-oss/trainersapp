@@ -3318,6 +3318,32 @@
       "playing": "Speelt nu · tafel {n}"
     },
     "notifyPlayers": "Berichten sturen naar spelers en scheidsen",
-    "notifyPlayersHelp": "Bij het oproepen aan een tafel krijgen de spelers en de scheids een melding op hun gsm, als ze met hun lidnummer in de app staan en meldingen aanzetten (ook de ouders van jeugdspelers). Zet dit pas aan op de tornooidag, niet bij het testen."
+    "notifyPlayersHelp": "Bij het oproepen aan een tafel krijgen de spelers en de scheids een melding op hun gsm, als ze met hun lidnummer in de app staan en meldingen aanzetten (ook de ouders van jeugdspelers). Zet dit pas aan op de tornooidag, niet bij het testen.",
+    "search": {
+      "results": "Gevonden",
+      "close": "Sluiten",
+      "nothing": "Niets gevonden.",
+      "plays": "Speelt",
+      "umpires": "Scheids",
+      "series": "Reeksen",
+      "players": "Spelers",
+      "status": "Stand",
+      "official": "Official",
+      "player": "{n, plural, one {Speler · 1 reeks} other {Speler · # reeksen}}",
+      "now": "NU aan",
+      "next": "Volgende: wedstr. {number}",
+      "soon": "Straks: wedstr. {number}",
+      "against": "tegen {name}",
+      "matchNo": "wedstr. {number}",
+      "moreUmpire": "+ nog {n} om te scheidsen",
+      "enter": "Ingeven wedstr. {number}",
+      "change": "Uitslag wijzigen",
+      "viewGroup": "Poule {n} bekijken",
+      "group": "Poule {n}",
+      "absent": "Afwezig",
+      "notDrawn": "Nog niet geloot",
+      "walkover": "Forfait",
+      "toPlay": "Nog te spelen"
+    }
   }
 }

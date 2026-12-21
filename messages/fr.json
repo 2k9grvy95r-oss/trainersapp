@@ -3318,6 +3318,32 @@
       "playing": "En cours · table {n}"
     },
     "notifyPlayers": "Envoyer des messages aux joueurs et aux arbitres",
-    "notifyPlayersHelp": "À l'appel à une table, les joueurs et l'arbitre reçoivent une notification sur leur GSM s'ils sont dans l'app avec leur numéro d'affiliation et ont activé les notifications (aussi les parents des jeunes). N'activez ceci que le jour du tournoi, pas pendant les tests."
+    "notifyPlayersHelp": "À l'appel à une table, les joueurs et l'arbitre reçoivent une notification sur leur GSM s'ils sont dans l'app avec leur numéro d'affiliation et ont activé les notifications (aussi les parents des jeunes). N'activez ceci que le jour du tournoi, pas pendant les tests.",
+    "search": {
+      "results": "Trouvé",
+      "close": "Fermer",
+      "nothing": "Rien trouvé.",
+      "plays": "Joue",
+      "umpires": "Arbitre",
+      "series": "Séries",
+      "players": "Joueurs",
+      "status": "État",
+      "official": "Officiel",
+      "player": "{n, plural, one {Joueur · 1 série} other {Joueur · # séries}}",
+      "now": "MAINTENANT table",
+      "next": "Suivant : match {number}",
+      "soon": "Bientôt : match {number}",
+      "against": "contre {name}",
+      "matchNo": "match {number}",
+      "moreUmpire": "+ encore {n} à arbitrer",
+      "enter": "Encoder match {number}",
+      "change": "Modifier le résultat",
+      "viewGroup": "Voir poule {n}",
+      "group": "Poule {n}",
+      "absent": "Absent",
+      "notDrawn": "Pas encore tiré",
+      "walkover": "Forfait",
+      "toPlay": "À jouer"
+    }
   }
 }

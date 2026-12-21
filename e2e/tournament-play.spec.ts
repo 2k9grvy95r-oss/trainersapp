@@ -71,6 +71,7 @@ test("uitslagen ingeven aan tafel, ook zonder internet", async ({ page, context 
   // Search on the match number.
   await page.getByPlaceholder("Zoek speler, scheids of wedstrijdnr").fill("3");
   await expect(page.getByRole("heading", { name: "Gevonden" })).toBeVisible();
+  await expect(page.getByText("wedstr. 3", { exact: true }).first()).toBeVisible();
 });
 
 test("twee laptops geven een andere uitslag: kiezen welke juist is", async ({ browser }) => {
@@ -122,7 +123,9 @@ test("live-pagina: niets zichtbaar tot de reeks gepubliceerd is, daarna zonder i
   // The umpire of each match still to play is shown.
   await expect(guest.getByText(/^Scheids: /).first()).toBeVisible();
   await guest.getByPlaceholder("Zoek je naam (speler of scheids)").fill("Aerts");
-  await expect(guest.getByText("Poule 1 · ")).toBeVisible();
+  // One card per person: plays, umpires, series with the group.
+  await expect(guest.getByText(/Speler · 1 reeks/)).toBeVisible();
+  await expect(guest.getByRole("button", { name: /· Poule 1/ })).toBeVisible();
 });
 
 test("briefjes afdrukken, scheidsrechter wijzigen, reeks afsluiten met reden en podiumfoto", async ({ page }) => {
@@ -155,7 +158,7 @@ test("briefjes afdrukken, scheidsrechter wijzigen, reeks afsluiten met reden en 
   // The search also finds who umpires which match.
   const search = page.getByPlaceholder("Zoek speler, scheids of wedstrijdnr");
   await search.fill(choice!.trim().split(" ")[0]);
-  await expect(page.getByText(/Scheids van wedstrijd \d+|Nu scheids aan tafel/).first()).toBeVisible();
+  await expect(page.getByText(/Straks: wedstr\. \d+|NU aan/).first()).toBeVisible();
   await search.fill("");
   for (let i = 0; i < 6; i++) {
     const first = page.getByRole("button", { name: "Ingeven" }).first();

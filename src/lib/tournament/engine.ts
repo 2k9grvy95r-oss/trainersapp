@@ -1024,7 +1024,7 @@ export function hallView(s: State, at = new Date()) {
 /** Search a player (name, member number, club), an official umpire (name) or a match number (in the series). */
 export function search(s: State, q: string) {
   const text = String(q ?? "").trim().toLowerCase();
-  if (text.length < 2 && !/^\d+$/.test(text)) return { players: [], matches: [], umpires: [] };
+  if (text.length < 2 && !/^\d+$/.test(text)) return { players: [], matches: [], umpires: [], people: [] as SearchPerson[] };
   const players = (/^\d{1,4}$/.test(text) ? [] : s.entries)
     .filter((p) => [`${p.last_name} ${p.first_name}`, `${p.first_name} ${p.last_name}`, p.member_id, p.club_name]
       .some((x) => String(x ?? "").toLowerCase().includes(text)))
@@ -1057,7 +1057,48 @@ export function search(s: State, q: string) {
       officials.set(m.umpire_name!, [...(officials.get(m.umpire_name!) ?? []), matchView(s, m.id)]);
     }
   }
-  return { players, matches, umpires: [...officials].slice(0, 25).map(([name, umpire]) => ({ name, umpire })) };
+  const umpires = [...officials].slice(0, 25).map(([name, umpire]) => ({ name, umpire }));
+  return { players, matches, umpires, people: searchPeople(s, text, umpires) };
+}
+
+/** One person in the search results: all their series together, what they play and umpire now or next. */
+export type SearchPerson = {
+  key: string; name: string; club: string | null; official: boolean;
+  series: { id: string; name: string; group: number | null; table_no: number | null; entry_id: string | null; absent: boolean; stage: Series["stage"] }[];
+  playing: MatchView | null; next: MatchView | null; umpire: MatchView[];
+};
+
+const openFirst = (a: Match, b: Match) => Number(b.status === "playing") - Number(a.status === "playing") || a.number - b.number;
+
+function searchPeople(s: State, text: string, officials: { name: string; umpire: MatchView[] }[]): SearchPerson[] {
+  if (/^\d+$/.test(text)) return [];
+  const people = new Map<string, Entry[]>();
+  for (const p of s.entries) {
+    if (![`${p.last_name} ${p.first_name}`, `${p.first_name} ${p.last_name}`, p.member_id, p.club_name].some((x) => String(x ?? "").toLowerCase().includes(text))) continue;
+    // Same person in several series: by member number, or (live page, without numbers) by name and club.
+    const key = p.member_id || `${entryName(p)?.toLowerCase()}|${(p.club_name ?? "").toLowerCase()}`;
+    people.set(key, [...(people.get(key) ?? []), p]);
+  }
+  const order = new Map(s.series.map((x) => [x.id, `${x.start_time ?? ""}|${x.name}`]));
+  const out: SearchPerson[] = [...people].slice(0, 25).map(([key, es]) => {
+    const ids = new Set(es.map((p) => p.id));
+    const open = s.matches.filter((m) => m.status === "playing" || m.status === "ready");
+    const mine = open.filter((m) => ids.has(m.player1_id ?? "") || ids.has(m.player2_id ?? "")).sort(openFirst);
+    return {
+      key, name: entryName(es[0])!, club: es[0].club_name, official: false,
+      series: es.sort((a, b) => (order.get(a.series_id) ?? "").localeCompare(order.get(b.series_id) ?? "")).map((p) => {
+        const ge = s.group_entries.find((x) => x.entry_id === p.id);
+        const g = ge ? s.groups.find((x) => x.id === ge.group_id) : undefined;
+        const ser = series(s, p.series_id);
+        return { id: ser.id, name: ser.name, group: g?.number ?? null, table_no: g?.table_no ?? null, entry_id: p.id, absent: p.absent, stage: ser.stage };
+      }),
+      playing: mine.find((m) => m.status === "playing") ? matchView(s, mine.find((m) => m.status === "playing")!.id) : null,
+      next: mine.find((m) => m.status === "ready") ? matchView(s, mine.find((m) => m.status === "ready")!.id) : null,
+      umpire: open.filter((m) => ids.has(m.umpire_entry_id ?? "")).sort(openFirst).map((m) => matchView(s, m.id)),
+    };
+  });
+  for (const o of officials) out.push({ key: `o:${o.name}`, name: o.name, club: null, official: true, series: [], playing: null, next: null, umpire: o.umpire });
+  return out;
 }
 
 /** Results as CSV in the same format as "Results (CSV)" on tornooien.vttl.be. */

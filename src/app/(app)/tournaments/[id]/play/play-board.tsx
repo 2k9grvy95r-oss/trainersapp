@@ -9,6 +9,7 @@ import { flush, load, runOp, save, view, type Op, type Stored } from "@/lib/tour
 import { WIDE } from "../../wide";
 import { TournamentBracket } from "@/components/tournament-bracket";
 import { useBracketLabels } from "@/components/use-bracket-labels";
+import { TournamentSearchResults, type SearchT } from "@/components/tournament-search-results";
 
 type Tab = "playing" | "ready" | "done" | "groups" | "knockout";
 const TABS: Tab[] = ["playing", "ready", "done", "groups", "knockout"];
@@ -27,6 +28,7 @@ const setsWon = (m: e.MatchView) => {
  */
 export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: string; initial: e.State }) {
   const t = useTranslations("tournaments.play");
+  const st = useTranslations("tournaments.search") as unknown as SearchT;
   const labels = useBracketLabels();
   const id = initial.tournament.id;
   const supabase = useMemo(() => createBrowserClient(url, anonKey), [url, anonKey]);
@@ -216,28 +218,8 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
       })}
 
       {found && (
-        <section className="card flex flex-col gap-2">
-          <h2>{t("searchResults")}</h2>
-          {found.matches.map((m) => (
-            <MatchRow key={m.id} m={m} t={t} onEnter={() => setEntry(m)} />
-          ))}
-          {found.players.map((p) => (
-            <div key={p.id} className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-2 text-sm">
-              <span><b>{p.name}</b> · {p.series}{p.group && ` · ${t("group", { n: p.group.number })}`}{p.group?.table_no ? ` · ${t("table", { n: p.group.table_no })}` : ""}</span>
-              <span className="text-slate-600">
-                {p.playing ? t("nowAtTable", { n: p.playing.table_no ?? 0 }) : p.next.length ? t("nextMatch", { number: p.next[0].number }) : ""}
-                {p.umpire[0] && <span className="block text-xs">{umpireDuty(p.umpire[0], t)}</span>}
-              </span>
-            </div>
-          ))}
-          {found.umpires.map((u) => (
-            <div key={u.name} className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-2 text-sm">
-              <span><b>{u.name}</b> · {t("official")}</span>
-              <span className="text-slate-600">{u.umpire.slice(0, 3).map((m) => <span key={m.id} className="block text-xs">{umpireDuty(m, t)} · {m.series}</span>)}</span>
-            </div>
-          ))}
-          {!found.matches.length && !found.players.length && !found.umpires.length && <p className="text-sm text-slate-600">{t("nothingFound")}</p>}
-        </section>
+        <TournamentSearchResults people={found.people} matches={found.matches} t={st} onEnter={(m) => setEntry(m)}
+          onSeries={(id) => { setSeriesFilter(id); setTab("groups"); setQuery(""); }} onClose={() => setQuery("")} />
       )}
 
       <nav className="flex flex-wrap gap-1" aria-label={t("tabs")}>
@@ -382,11 +364,6 @@ export function PlayBoard({ url, anonKey, initial }: { url: string; anonKey: str
 }
 
 type T = ReturnType<typeof useTranslations<"tournaments.play">>;
-
-/** What an umpire does for a match: umpiring now at a table, or next. */
-function umpireDuty(m: e.MatchView, t: T) {
-  return m.status === "playing" ? t("umpireAtTable", { n: m.table_no ?? 0, number: m.number }) : t("umpireOf", { number: m.number });
-}
 
 function MatchRow({ m, t, onEnter, small }: { m: e.MatchView; t: T; onEnter: () => void; small?: boolean }) {
   const can = !!m.player1 && !!m.player2;
