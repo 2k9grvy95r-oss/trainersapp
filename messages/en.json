@@ -3175,9 +3175,39 @@
       "set": "Set {n}",
       "save": "Save",
       "cancel": "Cancel",
-      "reason": "Reason for the walkover"
+      "reason": "Reason for the walkover",
+      "livePage": "Live page"
     },
     "playTile": "Results and tables",
-    "playSub": "Enter results, also offline"
+    "playSub": "Enter results, also offline",
+    "liveTitle": "Live page for players and spectators",
+    "liveHelp": "Put this QR code up in the hall. Everyone follows tables, results and groups on their phone, without logging in.",
+    "livePublished": "{count} of {total} series are live. Put a series live under Series.",
+    "live": {
+      "title": "Tournament live",
+      "notFound": "This tournament does not exist (any more). Check the link or QR code.",
+      "updated": "Updated at {time}",
+      "search": "Search your name",
+      "inGroup": "Group {n}",
+      "table": "Table {n}",
+      "rank": "{n} in the group",
+      "playingNow": "Playing at table {n} against {opponent}",
+      "next": "Next match against {opponent}",
+      "umpire": "Umpire of match {number}",
+      "nothingFound": "Nothing found.",
+      "nav": "Choose what to see",
+      "now": "At the tables",
+      "results": "Results",
+      "nothingPublished": "No series are live yet.",
+      "nonePlaying": "No table is playing right now.",
+      "noResults": "No results yet.",
+      "walkover": "walkover",
+      "podium": "Podium",
+      "player": "Player",
+      "won": "Won",
+      "sets": "Sets",
+      "knockout": "Knockout",
+      "notDrawn": "This series is not drawn yet."
+    }
   }
 }

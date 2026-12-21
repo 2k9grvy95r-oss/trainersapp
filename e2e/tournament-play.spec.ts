@@ -100,3 +100,25 @@ test("twee laptops geven een andere uitslag: kiezen welke juist is", async ({ br
   await a.getByRole("button", { name: /Gespeeld/ }).click();
   await expect(a.getByText("3-0 (11-1 11-2 11-3)")).toBeVisible();
 });
+
+test("live-pagina: niets zichtbaar tot de reeks gepubliceerd is, daarna zonder inloggen", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await login(page, "tornooi@e2e.test");
+  const base = await tournament(page);
+  await page.goto(base);
+  const liveUrl = (await page.getByRole("link", { name: /\/t\// }).getAttribute("href"))!;
+  const guest = await browser.newPage();
+  await guest.goto(new URL(liveUrl).pathname);
+  await expect(guest.getByText("Er staan nog geen reeksen live.")).toBeVisible();
+
+  await page.goto(`${base}?tab=series`);
+  await page.getByRole("link", { name: /Dames E2E/ }).click();
+  await submitWith(page, "Publiceer live");
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+
+  await guest.reload();
+  await guest.getByRole("button", { name: "Dames E2E" }).click();
+  await expect(guest.getByRole("heading", { name: "Poule 1" })).toBeVisible();
+  await guest.getByPlaceholder("Zoek je naam").fill("Aerts");
+  await expect(guest.getByText("Poule 1 · ")).toBeVisible();
+});
