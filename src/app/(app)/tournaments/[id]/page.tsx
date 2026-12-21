@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { TournamentSearchResults, type SearchT } from "@/components/tournament-search-results";
 import QRCode from "qrcode";
 import { siteUrl } from "@/lib/site";
 import { requireUser } from "@/lib/supabase/server";
@@ -503,17 +504,13 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
   );
 }
 
-/** What an umpire does for a match: umpiring now at a table, or next. */
-function umpireDuty(m: { number: number; status: string; table_no: number | null }, t: (k: string, v?: Record<string, string | number>) => string) {
-  return m.status === "playing" ? t("umpireAtTable", { n: m.table_no ?? 0, number: m.number }) : t("umpireOf", { number: m.number });
-}
-
 /**
  * Search a player or an umpire (in which series, group, at which table) or a match number. On every tournament screen;
  * a new screen gets it too. Sent as ?q= so it also works on the server-rendered Beheer pages.
  */
 async function SearchBox({ state, q, keep, path }: { state: State; q: string; keep: Record<string, string | undefined>; path: string }) {
   const t = await getTranslations("tournaments.play");
+  const st = (await getTranslations("tournaments.search")) as unknown as SearchT;
   const found = q.trim() ? search(state, q) : null;
   const clear = `${path}?${new URLSearchParams(Object.entries(keep).filter((x): x is [string, string] => !!x[1])).toString()}`;
   return (
@@ -524,39 +521,8 @@ async function SearchBox({ state, q, keep, path }: { state: State; q: string; ke
         <button className="btn-secondary px-3 py-1 text-sm">{t("searchButton")}</button>
       </form>
       {found && (
-        <section className="card flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <h2>{t("searchResults")}</h2>
-            <Link href={clear} className="text-sm text-slate-500 hover:text-brand">✕</Link>
-          </div>
-          {found.matches.map((m) => (
-            <div key={m.id} className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-2 text-sm">
-              <span><b>{m.player1?.name ?? "…"} – {m.player2?.name ?? "…"}</b> · {m.series} · {m.stage} · {t("matchNo", { number: m.number })}</span>
-              <span className="text-slate-600">
-                {m.status === "done" ? (m.walkover === 1 ? t("walkover") : m.sets.map((x) => x.join("-")).join(" ")) : m.status === "playing" ? t("table", { n: m.table_no ?? 0 }) : ""}
-                {m.umpire && <span className="block text-xs text-slate-500">{t("umpire", { name: m.umpire.name })}</span>}
-              </span>
-            </div>
-          ))}
-          {found.players.map((p) => (
-            <div key={p.id} className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-2 text-sm">
-              <Link href={`${path}?tab=series&s=${p.series_id}`} className="hover:text-brand">
-                <b>{p.name}</b> · {p.series}{p.group && ` · ${t("group", { n: p.group.number })}`}{p.group?.table_no ? ` · ${t("table", { n: p.group.table_no })}` : ""}
-              </Link>
-              <span className="text-slate-600">
-                {p.playing ? t("nowAtTable", { n: p.playing.table_no ?? 0 }) : p.next.length ? t("nextMatch", { number: p.next[0].number }) : ""}
-                {p.umpire[0] && <span className="block text-xs">{umpireDuty(p.umpire[0], t)}</span>}
-              </span>
-            </div>
-          ))}
-          {found.umpires.map((u) => (
-            <div key={u.name} className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-2 text-sm">
-              <span><b>{u.name}</b> · {t("official")}</span>
-              <span className="text-slate-600">{u.umpire.slice(0, 3).map((m) => <span key={m.id} className="block text-xs">{umpireDuty(m, t)} · {m.series}</span>)}</span>
-            </div>
-          ))}
-          {!found.matches.length && !found.players.length && !found.umpires.length && <p className="text-sm text-slate-600">{t("nothingFound")}</p>}
-        </section>
+        <TournamentSearchResults people={found.people} matches={found.matches} t={st} closeHref={clear}
+          seriesHref={(id) => `${path}?tab=series&s=${id}`} />
       )}
     </div>
   );

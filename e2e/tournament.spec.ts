@@ -57,5 +57,6 @@ test("tornooileider maakt een tornooi, loot een reeks en zet ze live", async ({ 
   await page.getByLabel("Zoek speler, scheids of wedstrijdnr").fill("Peeters");
   await page.getByRole("button", { name: "Zoeken" }).click();
   await expect(page.getByRole("heading", { name: "Gevonden" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Peeters.*Poule \d · Tafel \d/ }).first()).toBeVisible();
+  await expect(page.getByText(/PEETERS JAN|Peeters Jan/i).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /· Poule \d$/ }).first()).toBeVisible();
 });
