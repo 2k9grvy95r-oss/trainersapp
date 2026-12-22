@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { FitnessHistory } from "@/components/fitness-history";
+import { SelfCompare } from "@/components/self-rating";
 import { siteUrl } from "@/lib/site";
 import { Flash } from "@/components/flash";
 import { CONSENT_TYPES, RELATIONSHIPS } from "@/lib/consent";
@@ -32,8 +34,9 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
   const sp = await searchParams;
   const invite = typeof sp.invite === "string" ? sp.invite : null;
   const inviteGuardian = typeof sp.guardian === "string" ? sp.guardian : null;
-  const tab = invite ? "details" : await pickTab(sp, `/players/${id}`, ["numbers", "tracking", "analysis", "goals", "details", "privacy"]);
+  const tab = invite ? "details" : await pickTab(sp, `/players/${id}`, ["numbers", "tracking", "analysis", "goals", "tests", "details", "privacy"]);
   const t = await getTranslations("player");
+  const ttg = await getTranslations("together");
   const tc = await getTranslations("consentTypes");
   const trel = await getTranslations("relationship");
   const format = await getFormatter();
@@ -84,6 +87,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
             details && { href: `/players/${id}?tab=tracking`, title: t("trackingTile"), sub: t("trackingSub"), icon: "star", tone: "amber" },
             details && { href: `/players/${id}?tab=analysis`, title: t("analysisTile"), sub: t("analysisSub"), icon: "target", tone: "teal" },
             details && { href: `/players/${id}?tab=goals`, title: t("goalsTile"), icon: "target", tone: "violet" },
+            details && { href: `/players/${id}?tab=tests`, title: ttg("tests"), sub: ttg("testsPlayerSub"), icon: "chart", tone: "rose" },
             details && { href: `/players/${id}/stats`, title: t("stats"), icon: "trophy", tone: "amber" },
             details && { href: `/players/${id}/h2h`, title: t("h2h"), icon: "groups", tone: "violet" },
             details && { href: `/players/${id}/report`, title: t("report"), icon: "print", tone: "slate" },
@@ -99,6 +103,8 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
       {tab === "numbers" && <RankingHistory supabase={supabase} playerId={id} />}
       {tab === "analysis" && details && <PlayerAnalysis supabase={supabase} playerId={id} staff={access === "staff"} />}
       {tab === "goals" && details && <PlayerGoals supabase={supabase} playerId={id} staff={access === "staff"} />}
+      {tab === "tests" && details && <FitnessHistory supabase={supabase} playerId={id} staff={access === "staff"} />}
+      {tab === "tracking" && details && <SelfCompare supabase={supabase} playerId={id} />}
       {tab === "tracking" && details && <PlayerTracking supabase={supabase} playerId={id} access={access as string | null} />}
 
       {tab === "details" && access === "staff" && (

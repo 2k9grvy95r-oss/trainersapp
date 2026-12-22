@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { Flash } from "@/components/flash";
+import { RsvpButtons } from "@/components/training-rsvp";
+import { SelfRatingCard } from "@/components/self-rating";
 import { getCurrentContext } from "@/lib/context";
 import { MyTournaments } from "@/components/my-tournaments";
 import { AvailabilityCard } from "@/components/availability-card";
@@ -17,7 +20,9 @@ type EventRow = { id: string; name: string; date: string; kind: string };
 // Agenda of a player (or a parent for their child): the coming trainings, matches and
 // club activities (with the free-play moments one signed up for),
 // with "Kan je spelen?" for interclub on top.
-export default async function AgendaPage() {
+export default async function AgendaPage({ searchParams }: PageProps<"/agenda">) {
+  const { msg } = await searchParams;
+  const tt = await getTranslations("together");
   const t = await getTranslations("agenda");
   const tm = await getTranslations("matches");
   const format = await getFormatter();
@@ -27,6 +32,7 @@ export default async function AgendaPage() {
   const day = today();
 
   let trainings: TrainingRow[] = [];
+  const answers = new Map<string, boolean>();
   if (playerId) {
     const { data: members } = await supabase.from("group_member").select("group_id").eq("player_id", playerId);
     const ids = ((members ?? []) as { group_id: string }[]).map((m) => m.group_id);
@@ -35,6 +41,10 @@ export default async function AgendaPage() {
         .in("group_id", ids).gte("date", day).in("status", ["planned", "given", "cancelled"])
         .order("date").order("start_time").limit(12);
       trainings = (data ?? []) as unknown as TrainingRow[];
+    }
+    if (trainings.length) {
+      const { data } = await supabase.from("training_rsvp").select("training_id, coming").eq("player_id", playerId).in("training_id", trainings.map((r) => r.id));
+      for (const r of data ?? []) answers.set(r.training_id as string, r.coming as boolean);
     }
   }
   const [{ data: ev }, { data: cl }] = await Promise.all([
@@ -49,15 +59,19 @@ export default async function AgendaPage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="page-title">{t("title")}</h1>
+      <Flash msg={msg} />
       {playerId && <MyTournaments supabase={supabase} all />}
       {playerId && <AvailabilityCard supabase={supabase} playerId={playerId} />}
 
-      <section className="flex flex-col gap-2">
+      {playerId && <SelfRatingCard supabase={supabase} playerId={playerId} />}
+
+      <section id="trainings" className="flex flex-col gap-2">
         <h2 className="section-title">{t("trainings")}</h2>
         {trainings.length ? (
           <ul className="flex flex-col gap-2">
             {trainings.map((r) => (
-              <li key={r.id} className={`card flex items-center justify-between gap-2 py-2.5 ${r.status === "cancelled" ? "opacity-60" : ""}`}>
+              <li key={r.id} className={`card flex flex-col gap-2 py-2.5 ${r.status === "cancelled" ? "opacity-60" : ""}`}>
+                <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold">
                   {date(r.date)}
                   {r.start_time ? ` · ${r.start_time.slice(0, 5)}` : ""}
@@ -65,6 +79,13 @@ export default async function AgendaPage() {
                 <span className="truncate text-sm text-slate-500">
                   {r.status === "cancelled" ? t("cancelled") : r.training_group?.name}
                 </span>
+                </div>
+                {r.status === "planned" && playerId && (
+                  <div className="flex items-center gap-3">
+                    <RsvpButtons trainingId={r.id} playerId={playerId} coming={answers.get(r.id) ?? null} />
+                    <Link href={`/rides/training/${r.id}`} className="shrink-0 text-sm text-brand hover:underline">🚗 {tt("ridesShort")}</Link>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

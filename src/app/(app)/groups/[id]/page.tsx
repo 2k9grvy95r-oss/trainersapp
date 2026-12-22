@@ -53,6 +53,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const tab = await pickTab(sp, `/groups/${id}`, ["players", "trainers", "invite", "requests", "settings", "closed"]);
   const t = await getTranslations("group");
+  const ttg = await getTranslations("together");
   const tk = await getTranslations("groupKind");
   const tr = await getTranslations("roles");
   const { supabase } = await requireUser();
@@ -234,6 +235,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
             invite && { href: `/groups/${id}?tab=invite`, title: t("invite"), sub: t("inviteSub"), icon: "qr", tone: "slate" },
             canPlan && requests.length > 0 && { href: `/groups/${id}?tab=requests`, title: t("requestsTile"), sub: t("pendingShort", { count: requests.length }), icon: "groups", tone: "amber", badge: requests.length },
             { title: t("chat"), icon: "chat", tone: "blue", form: { action: openGroupChat, fields: { group_id: id } } },
+            canPlan && { href: `/groups/${id}/tests`, title: ttg("tests"), sub: ttg("testsSub"), icon: "target", tone: "rose" },
             canPlan && { href: `/groups/${id}/report`, title: t("report"), icon: "chart", tone: "slate" },
             { href: `/groups/${id}?tab=closed`, title: t("closedDays"), icon: "trainings", tone: "amber" },
             canManage && { href: `/groups/${id}?tab=settings`, title: t("settings"), icon: "gear", tone: "slate" },
