@@ -141,6 +141,21 @@ export async function setCampParticipant(fd: FormData) {
   done(back, errMsg(error) ?? "saved");
 }
 
+// A part paid by hand for a meal order, clothing or a camp; the database works out what is still open.
+export async function addPartPayment(fd: FormData) {
+  const supabase = await client();
+  const back = backTo(fd, "/club");
+  const cents = parseCents(str(fd, "amount"));
+  if (!cents || cents <= 0) done(back, "missing");
+  const kind = str(fd, "kind");
+  const table = kind === "camp" ? "camp_participant" : kind === "apparel" ? "apparel_order" : "event_order";
+  const key = kind === "camp" ? { camp_id: uuid(fd, "id"), player_id: uuid(fd, "player_id") } : { id: uuid(fd, "id") };
+  const { data: row } = await supabase.from(table).select("paid_hand_cents").match(key).maybeSingle();
+  if (!row) done(back, "notAllowed");
+  const { data, error } = await supabase.from(table).update({ paid_hand_cents: row!.paid_hand_cents + cents! }).match(key).select("paid_cents");
+  done(back, errMsg(error) ?? (data?.length ? "saved" : "notAllowed"));
+}
+
 // --- Criminal-record extracts --------------------------------------------------------------
 
 export async function addCertificate(fd: FormData) {

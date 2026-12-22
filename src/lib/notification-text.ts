@@ -44,6 +44,7 @@ export const NOTE_KINDS = [
   "fee_reminder",
   "training_rsvp",
   "ride",
+  "board_action",
   "camp_spot",
   "camp_place",
   "apparel_open",
@@ -81,6 +82,7 @@ export const PREF_KINDS = [
   "fee_reminder",
   "training_rsvp",
   "ride",
+  "board_action",
   "camp_spot",
   "camp_place",
   "apparel_open",
@@ -118,6 +120,7 @@ export const DEFAULT_EMAIL = new Set([
   "fee_reminder",
   "training_rsvp",
   "ride",
+  "board_action",
   "camp_spot",
   "camp_place",
   "apparel_open",
@@ -200,6 +203,8 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
       return `/t/${p.token}`;
     case "weekdigest":
       return `/club/${p.club_id}/digest?from=${p.from}`;
+    case "board_action":
+      return `/org/${p.org_type}/${p.org_id}/board?tab=actions`;
     case "board_meeting":
       return `/org/${p.org_type}/${p.org_id}/board/${p.meeting_id}`;
     default:

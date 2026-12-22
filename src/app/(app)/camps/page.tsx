@@ -12,7 +12,7 @@ import { answerCamp, saveCamp } from "../club/work-actions";
 type MyCamp = {
   camp_id: string; title: string; details: string | null; starts_on: string; ends_on: string; location: string | null;
   price_cents: number; deadline: string | null; organiser: string; player_id: string; player: string; status: string;
-  reference: string | null; paid_at: string | null; iban: string | null; account_name: string | null;
+  reference: string | null; paid_at: string | null; iban: string | null; account_name: string | null; paid_cents: number;
 };
 type Org = { org_kind: "club" | "province" | "wing"; org_id: string; name: string };
 
@@ -21,6 +21,7 @@ type Org = { org_kind: "club" | "province" | "wing"; org_id: string; name: strin
 export default async function CampsPage({ searchParams }: PageProps<"/camps">) {
   const sp = await searchParams;
   const t = await getTranslations("work");
+  const te = await getTranslations("clubExtra");
   const format = await getFormatter();
   const locale = await getLocale();
   const { supabase } = await requireUser();
@@ -75,7 +76,8 @@ export default async function CampsPage({ searchParams }: PageProps<"/camps">) {
               <p className="rounded bg-slate-50 p-2 text-xs">
                 {c.paid_at
                   ? t("paid")
-                  : t("payCamp", { amount: euro(c.price_cents, locale), iban: c.iban ?? "—", name: c.account_name ?? c.organiser, ref: c.reference })}
+                  : t("payCamp", { amount: euro(c.price_cents - c.paid_cents, locale), iban: c.iban ?? "—", name: c.account_name ?? c.organiser, ref: c.reference })}
+                {!c.paid_at && c.paid_cents > 0 && <span className="block font-semibold">{te("alreadyPaid", { amount: euro(c.paid_cents, locale) })}</span>}
               </p>
             )}
             {c.status !== "cancelled" && (

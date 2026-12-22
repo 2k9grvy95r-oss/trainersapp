@@ -675,7 +675,9 @@
     "badNumber": "Entrez un nombre, p. ex. 3,85 ou 185. Rien n'a été enregistré.",
     "enrolled": "Vous êtes inscrit.",
     "unenrolled": "Vous êtes désinscrit.",
-    "enrolClosed": "L'inscription n'est plus possible pour cette série."
+    "enrolClosed": "L'inscription n'est plus possible pour cette série.",
+    "memberCreated": "Le membre a été créé.",
+    "memberLinked": "Ce membre était déjà dans le club. L'inscription y est liée."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -1114,7 +1116,8 @@
       "tournament_umpire": "{player} arbitre maintenant à la table {table} : {opponent} ({series}, match {number}).",
       "fee_reminder": "Rappel de {club} : {event} pour {player} n'est pas encore payé. Reste à payer : {amount}, communication {reference}.",
       "training_rsvp": "{player} vient à l'entraînement de {group} le {date} {time} ? Répondez dans votre agenda.",
-      "ride": "{status, select, join {{author} fait le trajet avec vous} take {{author} vous emmène} leave {{author} ne fait finalement pas le trajet} other {Le trajet de {author} est annulé}} : {event} le {date}."
+      "ride": "{status, select, join {{author} fait le trajet avec vous} take {{author} vous emmène} leave {{author} ne fait finalement pas le trajet} other {Le trajet de {author} est annulé}} : {event} le {date}.",
+      "board_action": "Action pour {club} : {event}, pour le {date}."
     },
     "kindLabel": {
       "absence": "Absence d'un joueur",
@@ -1149,7 +1152,8 @@
       "tournament_umpire": "Tournoi : arbitrer à une table",
       "fee_reminder": "Rappel de cotisation",
       "training_rsvp": "Question : venez-vous à l'entraînement ?",
-      "ride": "Covoiturage"
+      "ride": "Covoiturage",
+      "board_action": "Action du comité"
     },
     "pushTitle": "Tafeltennis App",
     "emailGreeting": "Bonjour {name},",
@@ -3720,5 +3724,28 @@
     "signupNote": "Explication pour les joueurs (facultatif)",
     "save": "Enregistrer",
     "signupFailed": "L'enregistrement a échoué."
+  },
+  "clubExtra": {
+    "partPaid": "{paid} payé, reste {open}",
+    "partAdd": "Payé en partie ?",
+    "partAmount": "Montant reçu",
+    "partSave": "Noter",
+    "alreadyPaid": "Déjà reçu : {amount}. Ci-dessus figure ce qui reste à payer.",
+    "minutesPdf": "Imprimer le PV ou PDF",
+    "print": "Imprimer ou PDF",
+    "printHelp": "Choisissez « Enregistrer au format PDF » dans la fenêtre d'impression pour garder ou envoyer le PV.",
+    "minutesOf": "Procès-verbal : {title}",
+    "approvedYes": "PV approuvé",
+    "approvedNo": "Pas encore approuvé",
+    "actionsOf": "Actions convenues",
+    "actionReminder": "Si vous choisissez un membre du comité, il reçoit un rappel 3 jours avant la date, et un autre une fois la date passée.",
+    "welcomeText": "Texte du mail de bienvenue (vide : un court texte standard)",
+    "makeMember": "Devenu membre",
+    "toMember": "Vers le membre",
+    "birthDate": "Date de naissance (facultatif)",
+    "isParent": "{email} est l'adresse d'un parent",
+    "parentFirst": "Prénom du parent",
+    "parentLast": "Nom du parent",
+    "sendWelcome": "Envoyer un mail de bienvenue"
   }
 }

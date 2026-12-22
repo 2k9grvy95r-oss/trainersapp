@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PartPayment } from "@/components/part-payment";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
@@ -33,7 +34,7 @@ const TABS = ["event", "tasks", "slots", "roster", "todos", "call", "orders", "e
 type Orders = {
   orders: {
     id: string; name: string; email: string | null; phone: string | null; note: string | null; shift: string | null;
-    total_cents: number; reference: string; paid: boolean; cancelled: boolean; created_at: string;
+    total_cents: number; reference: string; paid: boolean; paid_cents: number; cancelled: boolean; created_at: string;
     lines: { item: string; quantity: number }[] | null;
   }[];
   totals: { shift: string; item: string; quantity: number }[];
@@ -573,7 +574,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
                   {t("ordersSummary", {
                     count: orders.orders.filter((o) => !o.cancelled).length,
                     total: euro(orders.orders.filter((o) => !o.cancelled).reduce((s, o) => s + o.total_cents, 0), locale),
-                    open: euro(orders.orders.filter((o) => !o.cancelled && !o.paid).reduce((s, o) => s + o.total_cents, 0), locale),
+                    open: euro(orders.orders.filter((o) => !o.cancelled && !o.paid).reduce((s, o) => s + o.total_cents - o.paid_cents, 0), locale),
                   })}
                 </p>
               </section>
@@ -598,6 +599,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
                             {back("orders")}
                             <button className={`chip text-xs ${o.paid ? "bg-emerald-600 text-white" : ""}`}>{o.paid ? t("paid") : t("markPaid")}</button>
                           </form>
+                          <PartPayment kind="meal" id={o.id} total={o.total_cents} paid={o.paid_cents} back={`/volunteer/${id}?tab=orders`} />
                           <form action={cancelOrder}>
                             <input type="hidden" name="id" value={o.id} />
                             {back("orders")}

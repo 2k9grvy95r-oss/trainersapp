@@ -475,6 +475,7 @@ export async function addAction(fd: FormData) {
     ...o,
     title,
     owner: str(fd, "owner") || null,
+    owner_user_id: str(fd, "owner_user_id") || null,
     due_date: str(fd, "due_date") || null,
     meeting_id: str(fd, "meeting_id") || null,
   });
@@ -690,7 +691,7 @@ export async function saveSignupSettings(fd: FormData) {
   const back = backTo(fd, `/club/${club}/applications`);
   const { error } = await supabase
     .from("club_signup")
-    .upsert({ club_id: club, open: fd.get("open") === "on", intro: str(fd, "intro") || null }, { onConflict: "club_id" });
+    .upsert({ club_id: club, open: fd.get("open") === "on", intro: str(fd, "intro") || null, welcome: str(fd, "welcome") || null }, { onConflict: "club_id" });
   done(back, errMsg(error) ?? "saved");
 }
 
@@ -708,6 +709,20 @@ export async function setApplicationStatus(fd: FormData) {
     .update({ status, staff_note: str(fd, "staff_note") || null, updated_at: new Date().toISOString() })
     .eq("id", uuid(fd, "id"));
   done(back, errMsg(error) ?? "saved");
+}
+
+// "Lid geworden": the member (and a parent, when the address is theirs) and the welcome mail.
+export async function acceptApplication(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const parent = fd.get("is_parent") === "on";
+  if (parent && (!str(fd, "parent_first") || !str(fd, "parent_last"))) done(back, "missing");
+  const { data, error } = await supabase.rpc("accept_application", {
+    p_application: uuid(fd, "id"), p_birth_date: str(fd, "birth_date") || null,
+    p_parent_first: parent ? str(fd, "parent_first") : null, p_parent_last: parent ? str(fd, "parent_last") : null,
+    p_mail: fd.get("mail") === "on",
+  });
+  done(back, errMsg(error) ?? (data === "created" ? "memberCreated" : "memberLinked"));
 }
 
 export async function saveTag(fd: FormData) {

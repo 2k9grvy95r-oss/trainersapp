@@ -4,7 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
-import { isOrgType } from "@/lib/club";
+import { isOrgType, uniquePeople } from "@/lib/club";
 import { dayDate } from "@/lib/volunteer";
 import {
   addAction,
@@ -24,6 +24,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
   const sp = await searchParams;
   const path = `/org/${type}/${id}/board/${meeting}`;
   const t = await getTranslations("boardRoom");
+  const te = await getTranslations("clubExtra");
   const tf = await getTranslations("clubFunctions");
   const format = await getFormatter();
   const { supabase } = await requireUser();
@@ -40,7 +41,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
   const back = <input type="hidden" name="back" value={path} />;
   const day = format.dateTime(dayDate(m.meeting_date), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const attendance = new Map(((att ?? []) as { user_id: string; status: string }[]).map((a) => [a.user_id, a.status]));
-  const people = (members ?? []) as { user_id: string; name: string; function: string }[];
+  const people = uniquePeople((members ?? []) as { user_id: string; name: string; function: string }[]);
   const agenda = (items ?? []) as { id: string; sort: number; title: string; presenter: string | null; decision: string | null }[];
 
   return (
@@ -51,6 +52,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
       </div>
       <TabBack href={`/org/${type}/${id}/board?tab=meetings`} label={t("meetings")} tab={null} />
       <Flash msg={sp.msg} />
+      <Link href={`${path}/print`} className="btn-secondary self-start">{te("minutesPdf")}</Link>
 
       {admin && (
         <form action={inviteMeeting} className="card flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -133,7 +135,14 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
           <input type="hidden" name="meeting_id" value={m.id} />
           {back}
           <input name="title" required className="input min-w-48 flex-1" placeholder={t("action")} aria-label={t("action")} />
-          <input name="owner" className="input w-32" placeholder={t("owner")} aria-label={t("owner")} />
+          {people.length > 0 ? (
+            <select name="owner_user_id" defaultValue="" className="input w-44" aria-label={t("owner")}>
+              <option value="">{t("owner")}</option>
+              {people.map((p) => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}
+            </select>
+          ) : (
+            <input name="owner" className="input w-32" placeholder={t("owner")} aria-label={t("owner")} />
+          )}
           <input name="due_date" type="date" className="input" aria-label={t("due")} />
           <button className="btn-secondary">{t("add")}</button>
         </form>

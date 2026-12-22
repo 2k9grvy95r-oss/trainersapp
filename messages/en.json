@@ -675,7 +675,9 @@
     "badNumber": "Enter a number, e.g. 3.85 or 185. Nothing was saved.",
     "enrolled": "You are enrolled.",
     "unenrolled": "You have withdrawn.",
-    "enrolClosed": "Enrolment for this series is closed."
+    "enrolClosed": "Enrolment for this series is closed.",
+    "memberCreated": "The member has been created.",
+    "memberLinked": "This member was already in the club. The application is linked."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -1114,7 +1116,8 @@
       "tournament_umpire": "{player} umpires now at table {table}: {opponent} ({series}, match {number}).",
       "fee_reminder": "Reminder from {club}: {event} for {player} has not been paid yet. Still to pay: {amount}, reference {reference}.",
       "training_rsvp": "Is {player} coming to the training of {group} on {date} {time}? Answer in your calendar.",
-      "ride": "{status, select, join {{author} rides with you} take {{author} gives you a lift} leave {{author} no longer shares the ride} other {The ride of {author} is cancelled}}: {event} on {date}."
+      "ride": "{status, select, join {{author} rides with you} take {{author} gives you a lift} leave {{author} no longer shares the ride} other {The ride of {author} is cancelled}}: {event} on {date}.",
+      "board_action": "Action for {club}: {event}, by {date}."
     },
     "kindLabel": {
       "absence": "Player absence",
@@ -1149,7 +1152,8 @@
       "tournament_umpire": "Tournament: umpiring at a table",
       "fee_reminder": "Membership fee reminder",
       "training_rsvp": "Asking if you come to training",
-      "ride": "Lifts"
+      "ride": "Lifts",
+      "board_action": "Board action"
     },
     "pushTitle": "Tafeltennis App",
     "emailGreeting": "Hello {name},",
@@ -3720,5 +3724,28 @@
     "signupNote": "Information for the players (optional)",
     "save": "Save",
     "signupFailed": "Saving failed."
+  },
+  "clubExtra": {
+    "partPaid": "{paid} paid, {open} to go",
+    "partAdd": "Partly paid?",
+    "partAmount": "Amount received",
+    "partSave": "Record",
+    "alreadyPaid": "Already received: {amount}. The amount above is what is still open.",
+    "minutesPdf": "Print minutes or PDF",
+    "print": "Print or PDF",
+    "printHelp": "Choose \"Save as PDF\" in the print window to keep or send the minutes.",
+    "minutesOf": "Minutes: {title}",
+    "approvedYes": "Approved minutes",
+    "approvedNo": "Not approved yet",
+    "actionsOf": "Agreed actions",
+    "actionReminder": "If you choose a board member, they get a reminder 3 days before the date, and one more once the date has passed.",
+    "welcomeText": "Text of the welcome mail (empty: a short standard text)",
+    "makeMember": "Became a member",
+    "toMember": "To the member",
+    "birthDate": "Date of birth (optional)",
+    "isParent": "{email} is a parent's address",
+    "parentFirst": "Parent's first name",
+    "parentLast": "Parent's last name",
+    "sendWelcome": "Send a welcome mail"
   }
 }
