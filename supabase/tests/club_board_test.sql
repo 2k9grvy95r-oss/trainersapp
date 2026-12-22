@@ -473,3 +473,52 @@ select pg_temp.expect('public page has no player names', (public.public_club_pag
 reset role;
 
 \echo 'Club board tests passed.'
+-- ===== Notifications: waiting list, clothing order, extracts (2026-12-22) =====================
+select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
+select pg_temp.expect('player gives up the place', public.answer_camp('c9000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000099', false, null), 'declined');
+reset role;
+select pg_temp.expect('organiser hears of the free place',
+  (select string_agg(user_id::text || ':' || (payload ->> 'number'), ',') from public.notification where kind = 'camp_spot'),
+  '00000000-0000-0000-0000-000000000001:1');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+update public.camp_participant set status = 'registered'
+where camp_id = 'c9000000-0000-0000-0000-000000000002' and player_id = '20000000-0000-0000-0000-000000000001';
+reset role;
+select pg_temp.expect('parent hears of the place',
+  (select count(*)::text from public.notification where kind = 'camp_place' and user_id = '00000000-0000-0000-0000-000000000006'), '1');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+delete from public.camp where id = 'c9000000-0000-0000-0000-000000000002';
+reset role;
+select pg_temp.expect('deleting a camp notifies nobody', (select count(*)::text from public.notification where kind = 'camp_spot'), '1');
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+do $$ begin
+  perform public.announce_apparel('cb000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: parent announced a clothing order';
+exception when insufficient_privilege then raise notice 'ok: only the club announces a clothing order';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('clothing order announced', (public.announce_apparel('cb000000-0000-0000-0000-000000000001') > 0)::text, 'true');
+do $$ begin
+  perform public.announce_apparel('cb000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: announced twice';
+exception when unique_violation then raise notice 'ok: announced once';
+end $$;
+reset role;
+select pg_temp.expect('parent hears of the clothing order',
+  (select count(*)::text from public.notification where kind = 'apparel_open' and user_id = '00000000-0000-0000-0000-000000000006'), '1');
+
+select pg_temp.expect('expired extract is reported', public.queue_certificate_reminders()::text, '1');
+select pg_temp.expect('and only once', public.queue_certificate_reminders()::text, '0');
+select pg_temp.expect('trainer is asked for a new extract',
+  (select string_agg(user_id::text || ':' || (payload ->> 'status'), ',') from public.notification where kind = 'certificate_renew'),
+  '00000000-0000-0000-0000-000000000002:expired');
+select pg_temp.expect('club hears of the extract', (select (count(*) > 0)::text from public.notification where kind = 'certificate_expiring'), 'true');
+insert into public.trainer_certificate (club_id, user_id, issued_on)
+values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', (current_date - interval '3 years' + interval '30 days')::date);
+select pg_temp.expect('extract that expires soon', public.queue_certificate_reminders()::text, '1');
+insert into public.trainer_certificate (club_id, user_id, issued_on)
+values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', current_date - 10);
+select pg_temp.expect('new extract: no reminder', public.queue_certificate_reminders()::text, '0');
+select pg_temp.expect('mail by default', public.default_email('camp_place')::text || public.default_email('survey')::text || public.default_email('chat_message')::text, 'truetruefalse');
