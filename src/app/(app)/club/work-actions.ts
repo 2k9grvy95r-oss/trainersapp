@@ -244,6 +244,14 @@ export async function saveApparelProject(fd: FormData) {
   done(back, errMsg(error) ?? "saved");
 }
 
+// Tell all players and parents of the club, once per order round.
+export async function announceApparel(fd: FormData) {
+  const supabase = await client();
+  const back = backTo(fd, "/club");
+  const { error } = await supabase.rpc("announce_apparel", { p_project: uuid(fd, "id") });
+  done(back, errMsg(error) ?? "membersNotified");
+}
+
 export async function deleteApparelProject(fd: FormData) {
   const supabase = await client();
   const back = backTo(fd, "/club");
