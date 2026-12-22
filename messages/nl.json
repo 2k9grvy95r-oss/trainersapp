@@ -2568,6 +2568,8 @@
     "feesHelp": "Maak per seizoen een lidgeld (bv. Jeugd, Senioren competitie, Recreant) en zet er spelers op. Elk lidgeld krijgt een eigen gestructureerde mededeling; spelers en ouders zien het bij Mijn lidgeld. Rekeningnummer:",
     "bankAccount": "instellen",
     "feesPaid": "{paid} van {total} betaald",
+    "partPaid": "{paid} van {total} betaald.",
+    "stillToPay": "Nog te betalen: {amount}.",
     "paid": "Betaald",
     "markPaid": "Betaald?",
     "addPlayers": "Spelers toevoegen",
@@ -2592,7 +2594,7 @@
     "ordersPaid": "Bestellingen betaald ({count} bestellingen)",
     "ordersOpen": "Bestellingen nog niet betaald",
     "otherIncome": "Andere inkomsten (kassa, bar, sponsoring)",
-    "settlementNote": "Koppel boekingen aan de activiteit in het dagboek. Betaalde bestellingen boek je best ook in het dagboek wanneer het geld op de rekening staat."
+    "settlementNote": "Betaalde bestellingen tellen hier al mee. Koppel andere inkomsten en uitgaven aan de activiteit in het dagboek, maar geen bestellingen: die zouden dan dubbel tellen."
   },
   "boardRoom": {
     "title": "Titel",

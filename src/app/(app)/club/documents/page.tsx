@@ -1,7 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { TabBack } from "@/components/tiles";
-import { supabaseEnv } from "@/lib/env";
 
 type Doc = { id: string; org: string; title: string; category: string; url: string | null; storage_path: string | null };
 
@@ -14,9 +13,7 @@ export default async function DocumentsPage() {
     supabase.rpc("public_documents"),
     supabase.from("board_document").select("id, org_type, org_id, title, category, url, storage_path").eq("visibility", "members").order("title"),
   ]);
-  const { url: base } = supabaseEnv();
-  const href = (d: { url: string | null; storage_path: string | null }) =>
-    d.url ?? `${base.replace(/\/$/, "")}/storage/v1/object/public/regulations/${d.storage_path}`;
+  const href = (d: { id: string; url: string | null }) => d.url ?? `/club/documents/${d.id}`;
   const groups = new Map<string, Doc[]>();
   for (const d of (pub ?? []) as Doc[]) groups.set(d.org, [...(groups.get(d.org) ?? []), d]);
   const own = (mine ?? []) as unknown as (Doc & { org_type: string })[];

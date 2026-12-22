@@ -198,36 +198,9 @@ export async function addFees(fd: FormData) {
 export async function setFeePaid(fd: FormData) {
   const { supabase } = await client();
   const back = backTo(fd, "/club");
-  const paid = str(fd, "paid") === "1";
-  const { data: fee, error } = await supabase
-    .from("member_fee")
-    .update({ paid_at: paid ? brusselsToday() : null })
-    .eq("id", str(fd, "id"))
-    .select("club_id, amount_cents, reference")
-    .maybeSingle();
-  if (error) done(back, errMsg(error) ?? "error");
-  // Book the payment in the journal under "Lidgelden" when asked.
-  if (paid && fee && str(fd, "book") === "1" && fee.amount_cents > 0) {
-    const { data: cat } = await supabase
-      .from("fin_category")
-      .select("id")
-      .eq("org_type", "club")
-      .eq("org_id", fee.club_id)
-      .eq("kind", "income")
-      .ilike("name", "lidgeld%")
-      .maybeSingle();
-    await supabase.from("fin_entry").insert({
-      org_type: "club",
-      org_id: fee.club_id,
-      entry_date: brusselsToday(),
-      description: `Lidgeld ${str(fd, "player")} ${fee.reference}`.slice(0, 300),
-      kind: "income",
-      amount_cents: fee.amount_cents,
-      category_id: cat?.id ?? null,
-      account: "bank",
-    });
-  }
-  done(back, "saved");
+  // The database books what is still open, or takes the bookings of this fee out again.
+  const { error } = await supabase.rpc("set_fee_paid", { p_fee: str(fd, "id"), p_paid: str(fd, "paid") === "1" });
+  done(back, errMsg(error) ?? "saved");
 }
 
 export async function deleteFee(fd: FormData) {
