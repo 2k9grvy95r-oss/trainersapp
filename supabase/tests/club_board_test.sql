@@ -100,6 +100,11 @@ select public.set_interclub_lineup('c0000000-0000-0000-0000-000000000001',
   array['20000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003']::uuid[], null);
 select pg_temp.expect('answers kept on change',
   (select string_agg(position || ':' || status, ',' order by position) from public.interclub_lineup), '1:yes,2:pending');
+-- An empty place (null) keeps the places after it.
+select public.set_interclub_lineup('c0000000-0000-0000-0000-000000000001',
+  array[null, '20000000-0000-0000-0000-000000000001']::uuid[], null);
+select pg_temp.expect('empty first place',
+  (select string_agg(position || ':' || status, ',' order by position) from public.interclub_lineup), '2:yes');
 select pg_temp.expect('interclubleider sees weekday rule',
   (select (p -> 'weekdays')::text from jsonb_array_elements(public.interclub_board('10000000-0000-0000-0000-000000000001', current_date, current_date + 7) -> 'players') p
    where p ->> 'id' = '20000000-0000-0000-0000-000000000099'), '[5]');

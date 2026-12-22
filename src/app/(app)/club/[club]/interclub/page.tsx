@@ -3,14 +3,12 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
+import { LineupBoard } from "@/components/lineup-board";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { addDaysIso, dayDate, todayBrussels } from "@/lib/volunteer";
-import {
-  byRanking, canLineUp, lineupWarnings, mondayOf, playedCount, playerProblem, reserves, weekProgress,
-  type BoardMatch, type InterclubBoard, type Warning,
-} from "@/lib/club";
-import { deleteTeam, importTabtTeams, publishWeek, saveLineup, saveTeam, setTeamPlayers } from "../../actions";
+import { byRanking, mondayOf, type InterclubBoard } from "@/lib/club";
+import { deleteTeam, importTabtTeams, saveTeam, setTeamPlayers } from "../../actions";
 
 const TABS = ["week", "teams"] as const;
 
@@ -19,19 +17,6 @@ type Published = {
   event_id: string; date: string; start_time: string | null; team: string | null; opponent: string | null;
   is_home: boolean | null; note: string | null; lineup_position: number; player: string; status: string;
 };
-
-// A progress bar with its label, like the MyXNet week status.
-function Bar({ label, done, total }: { label: string; done: number; total: number }) {
-  const pct = total ? Math.round((done / total) * 100) : 0;
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs text-slate-600">{label}</span>
-      <div className="h-2 overflow-hidden rounded-full bg-slate-200">
-        <div className={`h-full ${pct === 100 ? "bg-emerald-600" : "bg-amber-500"}`} style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-}
 
 // Interclub of one club. The interclubleider makes the lineups per week; everybody of the
 // club sees the published lineups.
@@ -47,7 +32,6 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
   const today = todayBrussels();
   const from = mondayOf(typeof sp.from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : today);
   const to = addDaysIso(from, 6);
-  const showAll = sp.all === "1";
 
   const [{ data: clubRow }, { data: manage }] = await Promise.all([
     supabase.from("club").select("id, name").eq("id", club).maybeSingle(),
@@ -57,9 +41,9 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
   const day = (d: string) => format.dateTime(dayDate(d), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   const weekNav = (tabName: string) => (
     <div className="flex items-center justify-between text-sm">
-      <Link href={`${path}?tab=${tabName}&from=${addDaysIso(from, -7)}`} className="chip">← {t("prevWeek")}</Link>
+      <Link href={`${path}?tab=${tabName}&from=${addDaysIso(from, -7)}`} aria-label={t("prevWeek")} className="chip">←<span className="hidden sm:inline">{t("prevWeek")}</span></Link>
       <span className="font-medium">{day(from)} – {day(to)}</span>
-      <Link href={`${path}?tab=${tabName}&from=${addDaysIso(from, 7)}`} className="chip">{t("nextWeek")} →</Link>
+      <Link href={`${path}?tab=${tabName}&from=${addDaysIso(from, 7)}`} aria-label={t("nextWeek")} className="chip"><span className="hidden sm:inline">{t("nextWeek")}</span>→</Link>
     </div>
   );
 
@@ -116,85 +100,6 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
   const tp = (teamPlayers ?? []) as { team_id: string; player_id: string; sort: number }[];
   const back = (name: string) => <input type="hidden" name="back" value={`${path}?tab=${name}${name === "week" ? `&from=${from}` : ""}`} />;
 
-  const byId = new Map(players.map((p) => [p.id, p]));
-  const progress = board ? weekProgress(board) : null;
-  const toPublish = board ? board.matches.filter((m) => !m.published && m.lineup.length >= m.size) : [];
-  const editMatch = board && typeof sp.edit === "string" ? board.matches.find((m) => m.id === sp.edit) ?? null : null;
-  const warnText = (w: Warning) =>
-    t(`warn_${w.kind}`, { player: "player" in w ? w.player : "", have: "have" in w ? w.have : 0, need: "need" in w ? w.need : 0, other: "other" in w ? w.other : "" });
-
-  // The form for one match: a select per position, the reserves and how often each player played.
-  const editForm = (m: BoardMatch) => {
-    if (!board) return null;
-    const warnings = lineupWarnings(board, m);
-    const inTeam = new Set(tp.filter((x) => x.team_id === m.team_id).map((x) => x.player_id));
-    const chosen = new Set(m.lineup.map((l) => l.player));
-    const ordered = [...players]
-      .filter((p) => showAll || chosen.has(p.id) || canLineUp(p, m))
-      .sort((a, b) => Number(inTeam.has(b.id)) - Number(inTeam.has(a.id)) || byRanking(a, b));
-    const slots = Math.max(m.size, m.lineup.length);
-    const res = reserves(board, m);
-    return (
-      <form action={saveLineup} className="card flex flex-col gap-2 text-sm">
-        <input type="hidden" name="event_id" value={m.id} />
-        <input type="hidden" name="back" value={`${path}?tab=week&from=${from}`} />
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="font-semibold">{m.team} – {m.opponent}</div>
-          <span className={`chip text-xs ${m.published ? "bg-emerald-600 text-white" : ""}`}>{m.published ? t("published") : t("draft")}</span>
-        </div>
-        <div className="text-xs text-slate-500">
-          {day(m.date)} {m.time ?? ""} · {m.is_home ? t("home") : t("away")}{m.division ? ` · ${m.division}` : ""}{m.score ? ` · ${m.score}` : ""}
-        </div>
-        {!m.team_id && <p className="text-xs text-amber-700">{t("noTeam")}</p>}
-        {Array.from({ length: slots }, (_, i) => {
-          const cur = m.lineup.find((l) => l.position === i + 1);
-          return (
-            <label key={i} className="flex items-center gap-2">
-              <span className="w-5 text-right text-slate-500">{i + 1}.</span>
-              <select name="pos" defaultValue={cur?.player ?? ""} className="input flex-1 py-1" aria-label={t("position", { n: i + 1 })}>
-                <option value="">–</option>
-                {ordered.map((p) => {
-                  const problem = playerProblem(p, m);
-                  const pc = playedCount(p, m.team);
-                  const can = p.availability[m.id] === "yes" ? ` · ${t("canPlay")}` : "";
-                  return (
-                    <option key={p.id} value={p.id}>
-                      {problem ? "⚠ " : ""}{p.name}{p.ranking ? ` (${p.ranking})` : ""}{can} · {t("playedShort", { team: pc.team, total: pc.total })}
-                      {problem ? ` · ${t(`problem_${problem}`)}` : ""}
-                    </option>
-                  );
-                })}
-              </select>
-              {cur && <span className="w-6 text-center">{cur.status === "yes" ? "✓" : cur.status === "no" ? "✗" : "…"}</span>}
-            </label>
-          );
-        })}
-        {warnings.length > 0 && (
-          <ul className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            {warnings.map((w, i) => <li key={i}>⚠ {warnText(w)}</li>)}
-          </ul>
-        )}
-        {res.length > 0 && (
-          <div className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-            <div className="font-medium">{t("reservesHelp")}</div>
-            <ul>
-              {res.map((p) => {
-                const pc = playedCount(p, m.team);
-                return <li key={p.id}>{p.name}{p.ranking ? ` (${p.ranking})` : ""} · {t("playedShort", { team: pc.team, total: pc.total })}</li>;
-              })}
-            </ul>
-          </div>
-        )}
-        <input name="note" className="input" defaultValue={m.note ?? ""} placeholder={t("notePlaceholder")} aria-label={t("note")} />
-        <div className="flex flex-wrap gap-2">
-          <button className="btn-secondary" name="publish" value="0">{t("saveDraft")}</button>
-          <button className="btn-primary" name="publish" value="1">{m.published ? t("republish") : t("publish")}</button>
-        </div>
-        <p className="text-xs text-slate-500">{t("playedLegend")}</p>
-      </form>
-    );
-  };
-
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -220,86 +125,12 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
       {tab === "week" && board && (
         <>
           {weekNav("week")}
-          {editMatch ? (
-            <>
-              <Link href={`${path}?tab=week&from=${from}${showAll ? "&all=1" : ""}`} className="text-sm text-brand">← {t("weekOverview")}</Link>
-              <p className="text-xs text-slate-500">
-                {t("weekHelp")}{" "}
-                <Link href={`${path}?tab=week&from=${from}&edit=${editMatch.id}${showAll ? "" : "&all=1"}`} className="text-brand">{showAll ? t("onlyEligible") : t("showAll")}</Link>
-              </p>
-              {editForm(editMatch)}
-            </>
+          {board.matches.length === 0 ? (
+            <p className="card text-sm text-slate-600">{t("noMatches")}</p>
           ) : (
             <>
-              {progress && board.matches.length > 0 && (
-                <section className="card flex flex-col gap-3 text-sm">
-                  <Bar label={t("progressLineup", { done: progress.full, total: progress.matches })} done={progress.full} total={progress.matches} />
-                  <Bar
-                    label={t("progressConfirm", { done: progress.yes, total: progress.slots, no: progress.no })}
-                    done={progress.yes}
-                    total={progress.slots}
-                  />
-                  {toPublish.length > 0 && (
-                    <form action={publishWeek}>
-                      {toPublish.map((m) => <input key={m.id} type="hidden" name="event_id" value={m.id} />)}
-                      {back("week")}
-                      <button className="btn-primary">{t("publishWeek", { count: toPublish.length })}</button>
-                    </form>
-                  )}
-                </section>
-              )}
-              {board.matches.length === 0 && <p className="card text-sm text-slate-600">{t("noMatches")}</p>}
-              {board.matches.map((m) => {
-                const warnings = lineupWarnings(board, m);
-                const res = reserves(board, m);
-                const ok = warnings.length === 0;
-                return (
-                  <section key={m.id} className="card flex flex-col gap-2 text-sm">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <div className="font-semibold">{m.team} – {m.opponent}</div>
-                      <div className="flex gap-1">
-                        <span className={`chip text-xs ${m.published ? "bg-emerald-600 text-white" : ""}`}>{m.published ? t("published") : t("draft")}</span>
-                        <span className={`chip text-xs ${ok ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{ok ? t("statusOk") : t("statusWarn")}</span>
-                      </div>
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      {m.week ? `${t("weekNr", { week: m.week })} · ` : ""}{day(m.date)} {m.time ?? ""} · {m.is_home ? t("home") : t("away")}{m.score ? ` · ${m.score}` : ""}
-                    </div>
-                    {m.lineup.length ? (
-                      <ol className="flex flex-col gap-0.5">
-                        {m.lineup.map((l) => {
-                          const p = byId.get(l.player);
-                          const tone = l.status === "yes" ? "text-emerald-700" : l.status === "no" ? "text-red-700 line-through" : "text-slate-800";
-                          return (
-                            <li key={l.position} className={tone}>
-                              <span className="inline-block w-5 text-right text-slate-400">{l.position}.</span> {p?.name ?? "?"}
-                              {p?.ranking ? <span className="text-slate-500"> ({p.ranking})</span> : null}{" "}
-                              {l.status === "yes" ? "✓" : l.status === "no" ? "✗" : ""}
-                            </li>
-                          );
-                        })}
-                      </ol>
-                    ) : (
-                      <p className="text-slate-500">{t("noLineupYet")}</p>
-                    )}
-                    {!ok && (
-                      <ul className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                        {warnings.map((w, i) => <li key={i}>⚠ {warnText(w)}</li>)}
-                      </ul>
-                    )}
-                    {res.length > 0 && (
-                      <p className="text-xs text-slate-600">
-                        <span className="font-medium">{t("reserves")}:</span> {res.map((p) => `${p.name}${p.ranking ? ` (${p.ranking})` : ""}`).join(", ")}
-                      </p>
-                    )}
-                    <Link href={`${path}?tab=week&from=${from}&edit=${m.id}`} className="btn-secondary self-start">
-                      {m.lineup.length ? t("editLineup") : t("makeLineup")}
-                    </Link>
-                  </section>
-                );
-              })}
-              {board.matches.length > 0 && <Link href={`${path}/print?from=${from}`} className="btn-secondary self-start">{t("printWeek")}</Link>}
-              <p className="text-xs text-slate-500">{t("legend")}</p>
+              <LineupBoard key={from} club={club} server={board} fixed={tp} />
+              <Link href={`${path}/print?from=${from}`} className="btn-secondary self-start">{t("printWeek")}</Link>
             </>
           )}
         </>

@@ -80,6 +80,11 @@ export function playerProblem(p: BoardPlayer | undefined, m: BoardMatch): "absen
   return null;
 }
 
+// Two matches of the same competition week or the same day: a player can only play one of them.
+export function sameRound(a: BoardMatch, b: BoardMatch) {
+  return (!!a.week && a.week === b.week) || a.date === b.date;
+}
+
 // Obvious errors in one match's lineup, looking at the other matches of the same day or week.
 export function lineupWarnings(board: InterclubBoard, m: BoardMatch): Warning[] {
   const out: Warning[] = [];
@@ -93,8 +98,7 @@ export function lineupWarnings(board: InterclubBoard, m: BoardMatch): Warning[] 
     if (l.status === "no") out.push({ kind: "declined", player: name });
     for (const o of board.matches) {
       if (o.id === m.id) continue;
-      const sameWeek = (o.week && m.week && o.week === m.week) || o.date === m.date;
-      if (sameWeek && o.lineup.some((x) => x.player === l.player)) {
+      if (sameRound(o, m) && o.lineup.some((x) => x.player === l.player)) {
         out.push({ kind: "double", player: name, other: o.team ?? "" });
       }
     }
@@ -156,7 +160,7 @@ export function weekProgress(board: InterclubBoard) {
 export function reserves(board: InterclubBoard, m: BoardMatch) {
   const used = new Set(
     board.matches
-      .filter((o) => (o.week && m.week && o.week === m.week) || o.date === m.date || o.id === m.id)
+      .filter((o) => sameRound(o, m) || o.id === m.id)
       .flatMap((o) => o.lineup.map((l) => l.player)),
   );
   return board.players.filter((p) => p.availability[m.id] === "yes" && !used.has(p.id) && canLineUp(p, m)).sort(byRanking);

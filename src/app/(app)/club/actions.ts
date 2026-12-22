@@ -108,36 +108,33 @@ export async function importTabtTeams(fd: FormData) {
   done(back, errMsg(insError) ?? "saved");
 }
 
-export async function saveLineup(fd: FormData) {
+// The lineups of a week from the board: stores the changed matches (null = empty place), then
+// publishes the given ones. Returns a flash key; the board stays on screen.
+export async function saveWeekLineups(input: {
+  club: string;
+  lineups: { event: string; players: (string | null)[]; note: string }[];
+  publish: string[];
+}) {
   const { supabase } = await client();
-  const event = str(fd, "event_id");
-  const back = backTo(fd, "/club");
-  const players = fd
-    .getAll("pos")
-    .map(String)
-    .filter((p) => /^[0-9a-f-]{36}$/.test(p));
-  const { error } = await supabase.rpc("set_interclub_lineup", { p_event: event, p_players: players, p_note: str(fd, "note") || null });
-  if (error) done(back, errMsg(error) ?? "error");
-  if (str(fd, "publish") === "1") {
-    const { error: pubError } = await supabase.rpc("publish_interclub_lineup", { p_event: event });
-    done(back, errMsg(pubError) ?? "lineupPublished");
+  const isId = (v: unknown) => typeof v === "string" && /^[0-9a-f-]{36}$/.test(v);
+  let failed: string | null = null;
+  // One by one: a failure leaves the matches before it stored, and those are saved again unchanged.
+  for (const l of input.lineups) {
+    if (!isId(l.event) || !l.players.every((p) => p === null || isId(p))) return "error";
+    const { error } = await supabase.rpc("set_interclub_lineup", { p_event: l.event, p_players: l.players, p_note: l.note.trim() || null });
+    failed = errMsg(error);
+    if (failed) break;
   }
-  done(back, "saved");
-}
-
-// Publish every full, unpublished lineup of the week at once (MyXNet "mail all").
-export async function publishWeek(fd: FormData) {
-  const { supabase } = await client();
-  const back = backTo(fd, "/club");
-  const events = fd
-    .getAll("event_id")
-    .map(String)
-    .filter((e) => /^[0-9a-f-]{36}$/.test(e));
-  for (const event of events) {
-    const { error } = await supabase.rpc("publish_interclub_lineup", { p_event: event });
-    if (error) done(back, errMsg(error) ?? "error");
+  if (!failed) {
+    for (const event of input.publish) {
+      if (!isId(event)) return "error";
+      const { error } = await supabase.rpc("publish_interclub_lineup", { p_event: event });
+      failed = errMsg(error);
+      if (failed) break;
+    }
   }
-  done(back, "lineupPublished");
+  if (isId(input.club)) revalidatePath(`/club/${input.club}/interclub`);
+  return failed ?? (input.publish.length ? "lineupPublished" : "saved");
 }
 
 export async function answerLineup(fd: FormData) {
