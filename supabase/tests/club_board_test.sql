@@ -55,6 +55,12 @@ insert into public.interclub_team_player (team_id, player_id) values
   ('c1000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001');
 select public.set_interclub_lineup('c0000000-0000-0000-0000-000000000001',
   array['20000000-0000-0000-0000-000000000099', '20000000-0000-0000-0000-000000000001']::uuid[], 'Samenkomst 19u15');
+select pg_temp.expect('kinds of competition', (select string_agg(public.interclub_category(x), ',' order by n) from unnest(array[
+  'Afdeling 2B - Prov. Limburg - Heren', 'Afdeling 1 - Prov. Limburg - Veteranen', 'Afdeling 1A - RegionIWB - Dames',
+  'Afdeling 1 -12 NOORD - Prov. West-Vl. - Jeugd', 'Division 3A - Prov. Liège - Hommes', 'Division 1 - Prov. Namur - Vétérans', null]) with ordinality u(x, n)),
+  'men,veterans,women,youth,men,veterans,men');
+select pg_temp.expect('season matches with complete lineup: 2 of 3 players',
+  (select complete::text from public.interclub_season_matches('10000000-0000-0000-0000-000000000001') where event_id = 'c0000000-0000-0000-0000-000000000001'), 'false');
 select pg_temp.expect('board shows the match and team',
   (select m ->> 'team_id' from jsonb_array_elements(public.interclub_board('10000000-0000-0000-0000-000000000001', current_date, current_date + 7) -> 'matches') m
    where m ->> 'id' = 'c0000000-0000-0000-0000-000000000001'),

@@ -4,10 +4,11 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { LineupBoard } from "@/components/lineup-board";
+import { RoundNav } from "@/components/round-nav";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
-import { addDaysIso, dayDate, todayBrussels } from "@/lib/volunteer";
-import { byRanking, mondayOf, type InterclubBoard } from "@/lib/club";
+import { dayDate, todayBrussels } from "@/lib/volunteer";
+import { byRanking, pickRound, seasonRounds, type InterclubBoard, type SeasonMatch } from "@/lib/club";
 import { deleteTeam, importTabtTeams, saveTeam, setTeamPlayers } from "../../actions";
 
 const TABS = ["week", "teams"] as const;
@@ -18,7 +19,7 @@ type Published = {
   is_home: boolean | null; note: string | null; lineup_position: number; player: string; status: string;
 };
 
-// Interclub of one club. The interclubleider makes the lineups per week; everybody of the
+// Interclub of one club. The interclubleider makes the lineups per competition week; everybody of the
 // club sees the published lineups.
 export default async function InterclubPage({ params, searchParams }: PageProps<"/club/[club]/interclub">) {
   const { club } = await params;
@@ -30,27 +31,24 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
   const format = await getFormatter();
   const { supabase } = await requireUser();
   const today = todayBrussels();
-  const from = mondayOf(typeof sp.from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : today);
-  const to = addDaysIso(from, 6);
+  // Notifications link to a day ("from"); the screen itself links to a competition week ("round").
+  const from = typeof sp.from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : undefined;
 
-  const [{ data: clubRow }, { data: manage }] = await Promise.all([
+  const [{ data: clubRow }, { data: manage }, { data: seasonMatches }] = await Promise.all([
     supabase.from("club").select("id, name").eq("id", club).maybeSingle(),
     supabase.rpc("can_manage_interclub", { p_club: club }),
+    supabase.rpc("interclub_season_matches", { p_club: club }),
   ]);
   if (!clubRow) notFound();
+  const rounds = seasonRounds((seasonMatches ?? []) as SeasonMatch[]);
+  const round = pickRound(rounds, today, typeof sp.round === "string" ? sp.round : undefined, from);
+  const inRound = new Set(round?.matches.map((m) => m.event_id));
   const day = (d: string) => format.dateTime(dayDate(d), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-  const weekNav = (tabName: string) => (
-    <div className="flex items-center justify-between text-sm">
-      <Link href={`${path}?tab=${tabName}&from=${addDaysIso(from, -7)}`} aria-label={t("prevWeek")} className="chip">←<span className="hidden sm:inline">{t("prevWeek")}</span></Link>
-      <span className="font-medium">{day(from)} – {day(to)}</span>
-      <Link href={`${path}?tab=${tabName}&from=${addDaysIso(from, 7)}`} aria-label={t("nextWeek")} className="chip"><span className="hidden sm:inline">{t("nextWeek")}</span>→</Link>
-    </div>
-  );
 
   // --- Not the interclubleider: published lineups of the week ---
   if (!manage) {
-    const { data } = await supabase.rpc("club_published_lineups", { p_club: club, p_from: from, p_to: to });
-    const rows = (data ?? []) as Published[];
+    const { data } = round ? await supabase.rpc("club_published_lineups", { p_club: club, p_from: round.from, p_to: round.to }) : { data: null };
+    const rows = ((data ?? []) as Published[]).filter((r) => inRound.has(r.event_id));
     const matches = [...new Map(rows.map((r) => [r.event_id, r])).values()];
     return (
       <div className="flex flex-col gap-4">
@@ -59,7 +57,7 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
           <p className="page-sub">{clubRow.name}</p>
         </div>
         <TabBack href="/club" label={t("club")} tab={null} />
-        {weekNav("week")}
+        {round && <RoundNav rounds={rounds} current={round} href={`${path}?tab=week`} showComplete={false} />}
         {matches.length ? (
           matches.map((m) => (
             <section key={m.event_id} className="card flex flex-col gap-1 text-sm">
@@ -77,7 +75,7 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
           <p className="card text-sm text-slate-600">{t("noPublished")}</p>
         )}
         <div className="flex flex-wrap gap-2">
-          {matches.length > 0 && <Link href={`${path}/print?from=${from}`} className="btn-secondary">{t("printWeek")}</Link>}
+          {matches.length > 0 && round && <Link href={`${path}/print?round=${encodeURIComponent(round.key)}`} className="btn-secondary">{t("printWeek")}</Link>}
           <Link href="/club/lineups" className="btn-secondary">{t("myLineups")}</Link>
           <Link href={`/club/${club}/digest`} className="btn-secondary">{tc("digestTitle")}</Link>
         </div>
@@ -87,18 +85,24 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
 
   // --- The interclubleider ---
   const [{ data: boardData }, { data: teamsData }, { data: teamPlayers }, { data: season }] = await Promise.all([
-    tab === "week" ? supabase.rpc("interclub_board", { p_club: club, p_from: from, p_to: to }) : Promise.resolve({ data: null }),
+    tab === "week" && round ? supabase.rpc("interclub_board", { p_club: club, p_from: round.from, p_to: round.to }) : Promise.resolve({ data: null }),
     supabase.from("interclub_team").select("id, name, division, size, captain_player_id, sort").eq("club_id", club).order("sort").order("name"),
     supabase.from("interclub_team_player").select("team_id, player_id, sort"),
     supabase.from("season").select("id").eq("is_current", true).maybeSingle(),
   ]);
   const teams = (teamsData ?? []) as Team[];
-  const board = boardData as InterclubBoard | null;
+  const all = boardData as InterclubBoard | null;
+  // Only this competition week; other matches on the same days stay in the background.
+  const board = all && {
+    ...all,
+    matches: all.matches.filter((m) => inRound.has(m.id)),
+    elsewhere: all.matches.filter((m) => !inRound.has(m.id)),
+  };
   const { data: allPlayers } =
     tab === "teams" ? await supabase.rpc("interclub_board", { p_club: club, p_from: today, p_to: today }) : { data: null };
   const players = [...((board ?? (allPlayers as InterclubBoard | null))?.players ?? [])].sort(byRanking);
   const tp = (teamPlayers ?? []) as { team_id: string; player_id: string; sort: number }[];
-  const back = (name: string) => <input type="hidden" name="back" value={`${path}?tab=${name}${name === "week" ? `&from=${from}` : ""}`} />;
+  const back = (name: string) => <input type="hidden" name="back" value={`${path}?tab=${name}`} />;
 
   return (
     <div className="flex flex-col gap-4">
@@ -122,17 +126,12 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
         />
       )}
 
-      {tab === "week" && board && (
+      {tab === "week" && !round && <p className="card text-sm text-slate-600">{t("noSeasonMatches")}</p>}
+      {tab === "week" && round && board && (
         <>
-          {weekNav("week")}
-          {board.matches.length === 0 ? (
-            <p className="card text-sm text-slate-600">{t("noMatches")}</p>
-          ) : (
-            <>
-              <LineupBoard key={from} club={club} server={board} fixed={tp} />
-              <Link href={`${path}/print?from=${from}`} className="btn-secondary self-start">{t("printWeek")}</Link>
-            </>
-          )}
+          <RoundNav rounds={rounds} current={round} href={`${path}?tab=week`} showComplete />
+          <LineupBoard key={round.key} club={club} server={board} fixed={tp} category={round.category} />
+          <Link href={`${path}/print?round=${encodeURIComponent(round.key)}`} className="btn-secondary self-start">{t("printWeek")}</Link>
         </>
       )}
 

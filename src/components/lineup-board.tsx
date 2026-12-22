@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { useFormatter, useTranslations } from "next-intl";
 import { saveWeekLineups } from "@/app/(app)/club/actions";
 import {
-  byRanking, canLineUp, lineupWarnings, playedCount, playerProblem, reserves, sameRound, weekProgress,
-  type BoardMatch, type BoardPlayer, type InterclubBoard, type Warning,
+  byIndex, canLineUp, indexOf, lineupWarnings, playedCount, playerProblem, reserves, ruleProblem, ruleWarnings, sameRound, weekProgress,
+  type BoardMatch, type BoardPlayer, type Category, type InterclubBoard, type Warning,
 } from "@/lib/club";
 
 type Edit = { players: (string | null)[]; note: string };
@@ -32,10 +32,12 @@ function Bar({ label, done, total }: { label: string; done: number; total: numbe
   );
 }
 
-// The lineups of one week on one screen. With a mouse the interclubleider drags players from the
+// The lineups of one competition week on one screen. With a mouse the interclubleider drags players from the
 // list to a place, or from place to place (they swap). On a phone, or with the keyboard, a tap on
 // a place opens the list of players for that place. Nothing is stored until "Opslaan".
-export function LineupBoard({ club, server, fixed }: { club: string; server: InterclubBoard; fixed: { team_id: string; player_id: string }[] }) {
+export function LineupBoard({ club, server, fixed, category }: {
+  club: string; server: InterclubBoard; fixed: { team_id: string; player_id: string }[]; category: Category;
+}) {
   const t = useTranslations("interclub");
   const tf = useTranslations("flash");
   const format = useFormatter();
@@ -62,7 +64,7 @@ export function LineupBoard({ club, server, fixed }: { club: string; server: Int
       };
     }),
   }), [server, edits]);
-  const players = useMemo(() => [...board.players].sort(byRanking), [board.players]);
+  const players = useMemo(() => [...board.players].sort(byIndex(category)), [board.players, category]);
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const matchOf = (id: string) => board.matches.find((m) => m.id === id)!;
   const placedIn = (player: string) => board.matches.filter((m) => m.lineup.some((l) => l.player === player));
@@ -126,17 +128,31 @@ export function LineupBoard({ club, server, fixed }: { club: string; server: Int
     const busyElsewhere = new Set(board.matches.filter((o) => o.id !== m.id && sameRound(m, o)).flatMap((o) => o.lineup.map((l) => l.player)));
     const here = new Set(m.lineup.map((l) => l.player));
     const list = players.filter((p) => fixed.some((f) => f.team_id === m.team_id && f.player_id === p.id) && canLineUp(p, m) && !busyElsewhere.has(p.id) && !here.has(p.id));
+    // Strongest first; a player whose index does not allow the place is skipped.
     change((places) => {
       const target = places.get(m.id)!;
-      target.forEach((p, i) => { if (!p) target[i] = list.shift()?.id ?? null; });
+      target.forEach((p, i) => {
+        if (p) return;
+        const k = list.findIndex((x) => !ruleProblem(board, m, i + 1, x));
+        if (k >= 0) target[i] = list.splice(k, 1)[0].id;
+      });
     });
   };
   const canFill = (m: BoardMatch) => m.lineup.length < m.size && fixed.some((f) => {
     const p = f.team_id === m.team_id ? byId.get(f.player_id) : undefined;
-    return !!p && canLineUp(p, m) && !placedIn(p.id).some((o) => o.id === m.id || sameRound(m, o));
+    return !!p && canLineUp(p, m) && !placedIn(p.id).some((o) => o.id === m.id || sameRound(m, o))
+      && (edits[m.id]?.players ?? placesOf(m)).some((x, i) => !x && !ruleProblem(board, m, i + 1, p));
+  });
+  // Within the team from strong to weak, empty places last.
+  const sortTeam = (m: BoardMatch) => change((places) => {
+    const target = places.get(m.id)!;
+    const sorted = target.flatMap((id) => byId.get(id ?? "") ?? []).sort(byIndex(category)).map((p) => p.id);
+    target.forEach((_, i) => { target[i] = sorted[i] ?? null; });
   });
 
   const save = (ids: string[], publish: string[]) => {
+    const wrong = publish.map(matchOf).filter((m) => ruleWarnings(board, m).length > 0).map((m) => m.team ?? "");
+    if (wrong.length && !window.confirm(t("publishWrong", { teams: wrong.join(", ") }))) return;
     const lineups = ids.filter((id) => edits[id]).map((id) => ({ event: id, players: edits[id].players, note: edits[id].note }));
     startTransition(async () => {
       const key = await saveWeekLineups({ club, lineups, publish }).catch(() => "error");
@@ -230,7 +246,11 @@ export function LineupBoard({ club, server, fixed }: { club: string; server: Int
   }, [unsaved, leaveText]);
 
   const warnText = (w: Warning) =>
-    t(`warn_${w.kind}`, { player: "player" in w ? w.player : "", have: "have" in w ? w.have : 0, need: "need" in w ? w.need : 0, other: "other" in w ? w.other : "" });
+    w.kind === "place" ? t("warn_place", w)
+      : w.kind === "higher" ? t("warn_higher", w)
+      : w.kind === "order" ? t("warn_order", w)
+      : w.kind === "noIndex" ? t("warn_noIndex", w)
+      : t(`warn_${w.kind}`, { player: "player" in w ? w.player : "", have: "have" in w ? w.have : 0, need: "need" in w ? w.need : 0, other: "other" in w ? w.other : "" });
   const label = (p: BoardPlayer | undefined) => (p ? `${p.name}${p.ranking ? ` (${p.ranking})` : ""}` : "?");
   const matchesSearch = (p: BoardPlayer, q: string) => label(p).toLowerCase().includes(q.trim().toLowerCase());
   const pool = players.filter((p) => p.affiliated !== false && matchesSearch(p, search) && (!onlyFree || placedIn(p.id).length === 0));
@@ -284,7 +304,7 @@ export function LineupBoard({ club, server, fixed }: { club: string; server: Int
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate font-medium">{p.name}</span>
-                    <span className="shrink-0 text-xs font-semibold text-slate-500">{p.ranking}</span>
+                    <span className="shrink-0 text-xs font-semibold text-slate-500">{p.ranking}{indexOf(p, category) !== null && ` · ${t("index", { n: indexOf(p, category)! })}`}</span>
                   </div>
                   <div className="text-xs text-slate-500">
                     {reason ? t(`problem_${reason}`) : at.length ? t("nowAt", { team: at.map((m) => m.team ?? "").join(", ") }) : t("playedTotal", { n: playedCount(p).total })}
@@ -303,9 +323,14 @@ export function LineupBoard({ club, server, fixed }: { club: string; server: Int
             const places = edits[m.id]?.players ?? placesOf(m);
             const changed = !!edits[m.id];
             const problem = dragged ? playerProblem(dragged, m) : null;
-            const ok = warnings.length === 0;
+            // While dragging: which places the index does not allow for this player.
+            const barred = places.map((_, i) => (dragged ? ruleProblem(board, m, i + 1, dragged) : null));
+            const barredAll = barred.every(Boolean) ? barred[0] : null;
+            const rules = new Set<Warning["kind"]>(["place", "higher", "order", "noIndex"]);
+            const wrong = warnings.filter((w) => rules.has(w.kind));
+            const notes = warnings.filter((w) => !rules.has(w.kind));
             return (
-              <section key={m.id} aria-label={m.team ?? ""} className={`card flex flex-col gap-2 text-sm ${dragged ? (problem ? "ring-2 ring-amber-400" : "ring-2 ring-emerald-400") : ""}`}>
+              <section key={m.id} aria-label={m.team ?? ""} className={`card flex flex-col gap-2 text-sm ${dragged ? (problem || barredAll ? "ring-2 ring-amber-400" : "ring-2 ring-emerald-400") : ""}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h2 className="truncate">{m.team}</h2>
@@ -316,9 +341,11 @@ export function LineupBoard({ club, server, fixed }: { club: string; server: Int
                   </span>
                 </div>
                 {/* While dragging, the reason replaces the date: an extra line would move the places under the mouse. */}
-                <div className={`truncate text-xs ${problem ? "font-medium text-amber-800" : "text-slate-500"}`}>
+                <div className={`truncate text-xs ${problem || barredAll ? "font-medium text-amber-800" : "text-slate-500"}`}>
                   {problem && dragged
                     ? t("dragProblem", { player: dragged.name, reason: t(`problem_${problem}`) })
+                    : barredAll && dragged
+                    ? t("dragProblem", { player: dragged.name, reason: t(`problem_${barredAll.kind}`) })
                     : `${day(m.date)} ${m.time ?? ""} · ${m.is_home ? t("home") : t("away")}${m.score ? ` · ${m.score}` : ""}`}
                 </div>
                 {!m.team_id && <p className="text-xs text-amber-700">{t("noTeam")}</p>}
@@ -335,7 +362,7 @@ export function LineupBoard({ club, server, fixed }: { club: string; server: Int
                         data-slot={name}
                         onPointerDown={(e) => { if (id && !(e.target as Element).closest("[data-remove]")) press(e, id, slot); }}
                         className={`flex items-center gap-2 rounded-lg px-2 ring-1 ${
-                          over === name ? "bg-brand/10 ring-2 ring-brand" : id ? "bg-white ring-slate-200 lg:cursor-grab" : "bg-slate-50 ring-slate-200"
+                          over === name ? (barred[i] ? "bg-amber-50 ring-2 ring-amber-500" : "bg-brand/10 ring-2 ring-brand") : barred[i] ? "bg-slate-100 ring-slate-200 opacity-60" : id ? "bg-white ring-slate-200 lg:cursor-grab" : "bg-slate-50 ring-slate-200"
                         } ${drag?.from && drag.from.match === m.id && drag.from.index === i ? "opacity-40" : ""}`}
                       >
                         <span className="w-4 shrink-0 text-right text-xs text-slate-400">{i + 1}</span>
@@ -348,8 +375,12 @@ export function LineupBoard({ club, server, fixed }: { club: string; server: Int
                         >
                           {id ? (
                             <>
-                              <span className={`truncate ${status === "no" ? "text-red-700 line-through" : status === "yes" ? "text-emerald-700" : ""}`}>{label(p)}</span>
-                              <span className="ml-auto shrink-0 text-xs text-slate-400">{pc && `${pc.team}/${pc.total}`}</span>
+                              <span className="flex min-w-0 flex-1 flex-col py-1">
+                                <span className={`truncate ${status === "no" ? "text-red-700 line-through" : status === "yes" ? "text-emerald-700" : ""}`}>{p?.name ?? "?"}</span>
+                                <span className="truncate text-xs text-slate-500">
+                                  {[p?.ranking, indexOf(p, category) !== null && t("index", { n: indexOf(p, category)! }), pc && t("playedShort", { team: pc.team, total: pc.total })].filter(Boolean).join(" · ")}
+                                </span>
+                              </span>
                               <span className="w-4 shrink-0 text-center">{status === "yes" ? "✓" : status === "no" ? "✗" : "…"}</span>
                             </>
                           ) : (
@@ -368,9 +399,17 @@ export function LineupBoard({ club, server, fixed }: { club: string; server: Int
                 {canFill(m) && (
                   <button type="button" disabled={busy} onClick={() => fillFixed(m)} className="self-start text-sm font-medium text-brand">{t("fillFixed")}</button>
                 )}
-                {!ok && m.lineup.length > 0 && (
+                {wrong.length > 0 && (
+                  <div className="flex flex-col gap-1 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-900">
+                    <ul>{wrong.map((w, i) => <li key={i}>✗ {warnText(w)}</li>)}</ul>
+                    {wrong.some((w) => w.kind === "order") && (
+                      <button type="button" disabled={busy} onClick={() => sortTeam(m)} className="self-start text-sm font-semibold text-brand">{t("sortTeam")}</button>
+                    )}
+                  </div>
+                )}
+                {notes.length > 0 && m.lineup.length > 0 && (
                   <ul className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                    {warnings.map((w, i) => <li key={i}>⚠ {warnText(w)}</li>)}
+                    {notes.map((w, i) => <li key={i}>⚠ {warnText(w)}</li>)}
                   </ul>
                 )}
                 {res.length > 0 && (
@@ -387,7 +426,7 @@ export function LineupBoard({ club, server, fixed }: { club: string; server: Int
           })}
         </div>
       </div>
-      <p className="text-xs text-slate-500">{t("legend")} · {t("playedLegend")}</p>
+      <p className="text-xs text-slate-500">{t("legend")} · {t("playedLegend")}{players.some((p) => indexOf(p, category) !== null) && ` ${t("legendIndex")}`}</p>
 
       {unsaved && (
         <div className="sticky bottom-24 z-20 flex flex-wrap items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg lg:bottom-4">
@@ -431,7 +470,7 @@ function Picker({ match, index, current, players, board, onPick, onClear, onClos
   const teamAt = (id: string) => board.matches.find((m) => (m.id === match.id || sameRound(m, match)) && m.lineup.some((l) => l.player === id));
   const list = players
     .filter((p) => p.id !== current && p.affiliated !== false && `${p.name} ${p.ranking ?? ""}`.toLowerCase().includes(q.trim().toLowerCase()))
-    .map((p) => ({ p, problem: playerProblem(p, match), at: teamAt(p.id) }));
+    .map((p) => ({ p, problem: playerProblem(p, match) ?? ruleProblem(board, match, index + 1, p)?.kind ?? null, at: teamAt(p.id) }));
   // Free players first, then those who already play in another team, then who cannot play.
   const group = (x: (typeof list)[number]) => (x.problem ? 2 : x.at ? 1 : 0);
   list.sort((a, b) => group(a) - group(b));
@@ -456,7 +495,7 @@ function Picker({ match, index, current, players, board, onPick, onClear, onClos
             return (
               <li key={p.id} className="border-t border-slate-100 first:border-0">
                 <button type="button" onClick={() => onPick(p.id)} className={`flex min-h-11 w-full items-center justify-between gap-2 px-1 text-left hover:bg-slate-50 ${problem ? "text-slate-400" : ""}`}>
-                  <span className="truncate font-medium">{p.name}{p.ranking ? ` (${p.ranking})` : ""}</span>
+                  <span className="truncate font-medium">{p.name}{p.ranking ? ` (${p.ranking})` : ""}{indexOf(p, match.category) !== null && <span className="font-normal text-slate-500"> · {t("index", { n: indexOf(p, match.category)! })}</span>}</span>
                   <span className="shrink-0 text-xs text-slate-500">
                     {problem
                       ? `⚠ ${t(`problem_${problem}`)}`

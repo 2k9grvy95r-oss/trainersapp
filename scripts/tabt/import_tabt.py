@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import os
 import re
 import sys
@@ -231,6 +232,7 @@ class TabT:
         self.credentials = {"Account": account, "Password": password} if account and password else None
         self.pause = pause
         self._women: list[int] | None = None
+        self._index_lists: dict[int, str] = {}  # player category -> strength list ("women", "veterans", "youth")
 
     def call(self, name: str, **params):
         if self.credentials:
@@ -260,8 +262,20 @@ class TabT:
                 res = self.call("GetPlayerCategories")
                 for c in as_list(get(res, "PlayerCategoryEntries")):
                     label = f"{get(c, 'Name') or ''} {get(c, 'ShortName') or ''}".lower()
-                    if re.search(r"dam|wom|fem|vrouw|lad", label) and get(c, "UniqueIndex") is not None:
-                        self._women.append(int(get(c, "UniqueIndex")))
+                    if get(c, "UniqueIndex") is None:
+                        continue
+                    number = int(get(c, "UniqueIndex"))
+                    short = str(get(c, "ShortName") or "").upper()
+                    women = bool(re.search(r"dam|wom|fem|vrouw|lad", label))
+                    if women:
+                        self._women.append(number)
+                    # The strength lists of the interclub, for the index (the men's list is the default list).
+                    if short == "SEN" and women:
+                        self._index_lists[number] = "women"
+                    elif short == "VET" and not women:
+                        self._index_lists[number] = "veterans"
+                    elif short == "YOU" and not women and not re.search(r"meisjes|fille", label):
+                        self._index_lists[number] = "youth"
             except Exception:  # noqa: BLE001 - men only if the categories cannot be read
                 pass
         return self._women
@@ -294,7 +308,8 @@ class TabT:
     def members(self, club: str, extended: bool):
         found = {}
         # Default category (men / general list), then the women's list(s).
-        lists = [None] + self.women_categories()
+        women = self.women_categories()
+        lists = [None] + women + [c for c in self._index_lists if c not in women]
         for category in lists:
             params = {"Club": club, "ExtendedInformation": extended}
             if category is not None:
@@ -304,11 +319,14 @@ class TabT:
                 idx = get(m, "UniqueIndex")
                 if idx is None:
                     continue
-                entry = found.setdefault(str(idx), {"member": m, "ranking": None, "ranking_women": None})
+                entry = found.setdefault(str(idx), {"member": m, "ranking": None, "ranking_women": None, "index": {}})
                 if category is None:
                     entry["ranking"] = get(m, "Ranking")
-                else:
+                elif category in women:
                     entry["ranking_women"] = get(m, "Ranking")
+                kind = "men" if category is None else self._index_lists.get(category)
+                if kind and get(m, "RankingIndex") is not None:
+                    entry["index"][kind] = int(get(m, "RankingIndex"))
         return found
 
 
@@ -699,13 +717,14 @@ def fetch_members(wsdl, account, password, pause, codes, workers):
 def save_club_players(cur, club_id, members: dict, season, report: Report):
     """Upsert all players of one club in one statement (one round trip instead of one per player).
     Rows that did not change are not rewritten."""
-    idx, firsts, lasts, rankings, births = [], [], [], [], []
+    idx, firsts, lasts, rankings, births, indexes = [], [], [], [], [], []
     for member_no, entry in members.items():
         m = entry["member"]
         idx.append(str(member_no))
         firsts.append((get(m, "FirstName") or "").strip().title() or "?")
         lasts.append((get(m, "LastName") or "").strip().title() or "?")
         rankings.append(entry["ranking"] or entry["ranking_women"])
+        indexes.append(json.dumps(entry["index"]) if entry["index"] else None)
         birth = get(m, "BirthDate")
         births.append(birth or None)
         if birth:
@@ -715,24 +734,25 @@ def save_club_players(cur, club_id, members: dict, season, report: Report):
     if idx:
         cur.execute(
             """
-            insert into public.player (club_id, first_name, last_name, member_number, ranking, birth_date)
-            select %s, t.f, t.l, t.m, t.r, t.b
-            from unnest(%s::text[], %s::text[], %s::text[], %s::text[], %s::date[]) as t(f, l, m, r, b)
+            insert into public.player (club_id, first_name, last_name, member_number, ranking, birth_date, list_index)
+            select %s, t.f, t.l, t.m, t.r, t.b, t.i::jsonb
+            from unnest(%s::text[], %s::text[], %s::text[], %s::text[], %s::date[], %s::text[]) as t(f, l, m, r, b, i)
             on conflict (member_number) do update set
               club_id = excluded.club_id,
               first_name = excluded.first_name,
               last_name = excluded.last_name,
               ranking = excluded.ranking,
               birth_date = coalesce(excluded.birth_date, public.player.birth_date),
+              list_index = excluded.list_index,
               active = true
             where (public.player.club_id, public.player.first_name, public.player.last_name,
-                   public.player.ranking, public.player.birth_date, public.player.active)
+                   public.player.ranking, public.player.birth_date, public.player.active, public.player.list_index)
               is distinct from
                   (excluded.club_id, excluded.first_name, excluded.last_name,
-                   excluded.ranking, coalesce(excluded.birth_date, public.player.birth_date), true)
+                   excluded.ranking, coalesce(excluded.birth_date, public.player.birth_date), true, excluded.list_index)
             returning (xmax = 0)
             """,
-            (club_id, firsts, lasts, idx, rankings, births),
+            (club_id, firsts, lasts, idx, rankings, births, indexes),
         )
         for (inserted,) in cur.fetchall():
             if inserted:
@@ -747,6 +767,10 @@ def save_club_players(cur, club_id, members: dict, season, report: Report):
                 (int(season), idx),
             )
             report.rankings_new += cur.rowcount
+    if idx:
+        # Who is no longer on a list of the club has no index there either.
+        cur.execute("update public.player set list_index = null where club_id = %s and list_index is not null "
+                    "and not (member_number = any(%s))", (club_id, idx))
     cur.execute(
         "select count(*) from public.player where club_id = %s and member_number is not null "
         "and active and not (member_number = any(%s))",

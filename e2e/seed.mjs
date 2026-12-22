@@ -109,6 +109,12 @@ if (!hasEvent) {
   await db.from("absence").delete().eq("player_id", ids[1]);
   must(await db.from("absence").insert({ player_id: ids[1], from_date: nextWeek, to_date: nextWeek, reason: "other" }).select());
   must(await db.from("event").insert({ club_id: ic.id, kind: "interclub", name: "Thuisploeg C - TTC Interclub C", date: new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10), is_home: false, home_team: "Thuisploeg C", away_team: "TTC Interclub C" }).select());
+  // Week 3 of the veterans, with the index of each player on the strength list: teams A and B, 3 players each.
+  for (const [i, veterans] of [1, 2, 4, 6].entries()) must(await db.from("player").update({ list_index: { veterans } }).eq("id", ids[i]).select());
+  const later = new Date(new Date(`${date}T12:00:00Z`).getTime() + 15 * 86400000).toISOString().slice(0, 10);
+  for (const team of ["A", "B"]) {
+    must(await db.from("event").insert({ club_id: ic.id, kind: "interclub", name: `TTC Interclub ${team} - Veteranen ${team}`, date: later, start_time: "20:00", is_home: true, home_team: `TTC Interclub ${team}`, away_team: `Veteranen ${team}`, week_name: "03", division: "Afdeling 1 - Prov. Test - Veteranen" }).select());
+  }
   for (const team of ["A", "B"]) {
     const e = must(await db.from("event").insert({ club_id: ic.id, kind: "interclub", name: `TTC Interclub ${team} - Bezoekers ${team}`, date, start_time: "19:30", is_home: true, home_team: `TTC Interclub ${team}`, away_team: `Bezoekers ${team}` }).select("id").single());
     const lineup = team === "A" ? ids : ids.slice(0, 2);
