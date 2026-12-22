@@ -108,7 +108,7 @@ export function MatchCard({ m, t, now, note, actions }: { m: MatchView; t: Cards
         <CardBox label={t("umpire")} tone={m.umpire ? "ump" : "plain"}>{m.umpire ? <b>{m.umpire.name}</b> : <span className="text-slate-400">–</span>}</CardBox>
         {m.status === "playing" ? (
           <CardBox label={t("since")} tone="plain">
-            <b>{m.called_at ? new Date(m.called_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : "–"}</b>
+            <b>{m.called_at ? new Date(m.called_at).toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Brussels" }) : "–"}</b>
             {now && m.called_at ? <span className="text-slate-500"> · {t("minutes", { n: minutes(m, now) })}</span> : null}
           </CardBox>
         ) : m.status === "done" ? (

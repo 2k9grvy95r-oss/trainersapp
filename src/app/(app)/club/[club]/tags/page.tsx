@@ -56,7 +56,7 @@ export default async function TagsPage({ params, searchParams }: PageProps<"/clu
                 <button className="btn-primary self-start">{t("save")}</button>
               </form>
             </details>
-            <form action={deleteTag} className="self-end">
+            <form action={deleteTag} data-confirm className="self-end">
               <input type="hidden" name="id" value={tag.id} />
               {back}
               <button className="text-xs text-red-700 hover:underline">{t("delete")}</button>

@@ -162,12 +162,12 @@ export default async function GroupReportPage({ params, searchParams }: PageProp
             <thead>
               <tr className="text-left text-xs text-slate-500">
                 <th className="py-1">{t("player")}</th>
-                <th className="py-1 text-right">%</th>
-                <th className="py-1 text-right">{t("present")}</th>
-                <th className="py-1 text-right">{t("excused")}</th>
-                <th className="py-1 text-right">{t("absent")}</th>
-                <th className="py-1 text-right">{t("injured")}</th>
-                <th className="py-1 text-right">★</th>
+                <th className="py-1 pl-3 text-right">%</th>
+                <th className="py-1 pl-3 text-right">{t("present")}</th>
+                <th className="py-1 pl-3 text-right">{t("excused")}</th>
+                <th className="py-1 pl-3 text-right">{t("absent")}</th>
+                <th className="py-1 pl-3 text-right">{t("injured")}</th>
+                <th className="py-1 pl-3 text-right">★</th>
               </tr>
             </thead>
             <tbody>
@@ -178,14 +178,14 @@ export default async function GroupReportPage({ params, searchParams }: PageProp
                       {p.name}
                     </Link>
                   </td>
-                  <td className={`py-1 text-right font-semibold ${(p.pct ?? 100) < 60 ? "text-red-700" : ""}`}>{p.pct == null ? "–" : `${p.pct}%`}</td>
-                  <td className="py-1 text-right">
+                  <td className={`py-1 pl-3 text-right font-semibold ${(p.pct ?? 100) < 60 ? "text-red-700" : ""}`}>{p.pct == null ? "–" : `${p.pct}%`}</td>
+                  <td className="py-1 pl-3 text-right">
                     {p.attended}/{p.total}
                   </td>
-                  <td className="py-1 text-right">{p.excused || ""}</td>
-                  <td className="py-1 text-right">{p.absent || ""}</td>
-                  <td className="py-1 text-right">{p.injured || ""}</td>
-                  <td className="py-1 text-right">{p.avg == null ? "–" : p.avg.toFixed(1)}</td>
+                  <td className="py-1 pl-3 text-right">{p.excused || ""}</td>
+                  <td className="py-1 pl-3 text-right">{p.absent || ""}</td>
+                  <td className="py-1 pl-3 text-right">{p.injured || ""}</td>
+                  <td className="py-1 pl-3 text-right">{p.avg == null ? "–" : p.avg.toFixed(1)}</td>
                 </tr>
               ))}
             </tbody>

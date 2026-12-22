@@ -177,7 +177,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
                         <button className={`chip text-xs ${a.status === s ? "bg-ink text-white" : ""}`}>{t(`status_${s}`)}</button>
                       </form>
                     ))}
-                    <form action={deleteAction}>
+                    <form action={deleteAction} data-confirm>
                       <input type="hidden" name="id" value={a.id} />
                       {back("actions")}
                       <button className="ml-1 text-xs text-red-700" aria-label={t("remove")}>×</button>
@@ -222,7 +222,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
                     <li key={c.id} className="flex items-center justify-between gap-2">
                       <span>{c.title}{c.owner ? <span className="text-xs text-slate-500"> · {c.owner}</span> : null}</span>
                       {admin && (
-                        <form action={deleteCalendarItem}>
+                        <form action={deleteCalendarItem} data-confirm>
                           <input type="hidden" name="id" value={c.id} />
                           {back("calendar")}
                           <button className="text-xs text-red-700" aria-label={t("remove")}>×</button>
@@ -263,7 +263,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
                     <span className="block text-xs text-slate-500">{t(`cat_${d.category}`)} · {t(`vis_${d.visibility}`)}</span>
                   </span>
                   {admin && (
-                    <form action={deleteDocument}>
+                    <form action={deleteDocument} data-confirm>
                       <input type="hidden" name="id" value={d.id} />
                       {back("documents")}
                       <button className="text-xs text-red-700 hover:underline">{t("remove")}</button>

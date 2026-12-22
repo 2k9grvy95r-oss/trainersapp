@@ -186,7 +186,7 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
                     <button className="btn-primary self-start">{t("save")}</button>
                   </form>
                 </details>
-                <form action={deleteTeam} className="self-end">
+                <form action={deleteTeam} data-confirm className="self-end">
                   <input type="hidden" name="id" value={team.id} />
                   {back("teams")}
                   <button className="text-xs text-red-700 hover:underline">{t("remove")}</button>

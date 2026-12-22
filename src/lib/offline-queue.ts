@@ -26,6 +26,11 @@ export async function send(kind: string, entries: [string, string][]) {
   return res;
 }
 
+/** The server could not handle it right now; the form itself is fine and must not be lost. */
+export function tryAgainLater(status: number) {
+  return status >= 500 || status === 408 || status === 429;
+}
+
 // Send what is waiting; returns how many were sent. Rejected forms (e.g. no access
 // any more) are dropped so they do not block the rest.
 let flushing = false;
@@ -37,7 +42,8 @@ export async function flushQueue(): Promise<number> {
     for (const item of readQueue()) {
       try {
         const res = await send(item.kind, item.entries);
-        if (res.status === 401) break; // logged out: keep for later
+        // Logged out, or the server is busy or down: keep it, and try again later.
+        if (res.status === 401 || tryAgainLater(res.status)) break;
         writeQueue(readQueue().filter((q) => q.id !== item.id));
         if (res.ok) sent++;
       } catch {

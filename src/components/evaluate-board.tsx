@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { enqueue, send } from "@/lib/offline-queue";
+import { enqueue, send, tryAgainLater } from "@/lib/offline-queue";
 import { CARD_COLORS } from "@/lib/exercises";
 
 // "Na de training", the quick way (Nico, 2026-12-04): every tap is saved on its own.
@@ -114,7 +114,7 @@ export function EvaluateBoard({ data, canRate = true }: { data: EvalData; canRat
         try {
           if (!navigator.onLine) throw new Error("offline");
           const res = await send(kind, entries);
-          if (res.status >= 500) throw new Error("offline");
+          if (tryAgainLater(res.status)) throw new Error("offline");
           setState(res.ok ? "saved" : "error");
         } catch {
           enqueue({ kind, entries, path: location.pathname });

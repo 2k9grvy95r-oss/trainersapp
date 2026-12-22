@@ -47,7 +47,6 @@ export default async function ApparelPage({ params, searchParams }: PageProps<"/
     ...((own ?? []) as P[]),
     ...((children ?? []) as unknown as { player: P | null }[]).map((c) => c.player).filter((p): p is P => !!p),
   ].filter((p, i, a) => p.club_id === club && a.findIndex((x) => x.id === p.id) === i);
-  if (!admin && !players.length) notFound();
   const projectIds = (projects ?? []).map((p) => p.id);
   const [{ data: itemsData }, { data: ordersData }, { data: names }] = projectIds.length
     ? await Promise.all([
@@ -74,6 +73,7 @@ export default async function ApparelPage({ params, searchParams }: PageProps<"/
       </div>
       <TabBack href="/club" label={t("club")} tab={null} />
       <Flash msg={sp.msg} />
+      {!admin && !players.length && <p className="card text-sm text-slate-600">{t("apparelMembersOnly")}</p>}
       {!(projects ?? []).length && <p className="card text-sm text-slate-600">{t("noApparel")}</p>}
 
       {(projects ?? []).map((pr) => {
@@ -95,7 +95,7 @@ export default async function ApparelPage({ params, searchParams }: PageProps<"/
                   <span>{i.name} · {euro(i.price_cents, locale)}</span>
                   {i.sizes.length > 0 && <span className="text-xs text-slate-500">{i.sizes.join(" ")}</span>}
                   {admin && !ords.length && (
-                    <form action={deleteApparelItem}>
+                    <form action={deleteApparelItem} data-confirm>
                       <input type="hidden" name="id" value={i.id} />
                       {back}
                       <button className="text-xs text-red-700 hover:underline">{t("delete")}</button>
@@ -217,7 +217,7 @@ export default async function ApparelPage({ params, searchParams }: PageProps<"/
                   <button className="btn-secondary">{pr.open ? t("closeOrders") : t("reopenOrders")}</button>
                 </form>
                 {!ords.length && (
-                  <form action={deleteApparelProject} className="mt-2">
+                  <form action={deleteApparelProject} data-confirm className="mt-2">
                     <input type="hidden" name="id" value={pr.id} />
                     {back}
                     <button className="text-xs text-red-700 hover:underline">{t("delete")}</button>

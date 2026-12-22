@@ -118,7 +118,7 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
                       allowFullScreen
                     />
                     {canEdit && (
-                      <form action={removeVideo} className="self-end">
+                      <form action={removeVideo} data-confirm className="self-end">
                         <input type="hidden" name="exercise_id" value={exercise.id} />
                         <input type="hidden" name="id" value={v.id} />
                         <button className="text-xs text-red-300 hover:underline">{t("removeVideo")}</button>

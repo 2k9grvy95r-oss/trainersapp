@@ -95,9 +95,7 @@ function EvolutionChart({ series, label, months }: { series: Report["series"]; l
               {pts.length > 1 && <polyline points={pts.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={COLORS[a]} strokeWidth="2.5" />}
               {pts.map((p, i) => (
                 <circle key={i} cx={p.x} cy={p.y} r="3.5" fill={COLORS[a]}>
-                  <title>
-                    {label(a)}: {p.v.toFixed(1)}
-                  </title>
+                  <title>{`${label(a)}: ${p.v.toFixed(1)}`}</title>
                 </circle>
               ))}
             </g>
@@ -140,6 +138,8 @@ export default async function PlayerReportPage({ params, searchParams }: PagePro
     supabase.rpc("player_access", { p_player: id }),
     supabase.from("profile").select("full_name, email").eq("id", user!.id).maybeSingle(),
   ]);
+  // Regional staff see the names in a group report, but a player's own report only with consent.
+  if (error?.code === "42501") return <p className="card text-sm text-slate-700">{t("notVisible")}</p>;
   if (error || !data) notFound();
   if (access === "staff") await supabase.rpc("log_view", { p_action: "VIEW_REPORT", p_player: id });
   const r = data as Report;

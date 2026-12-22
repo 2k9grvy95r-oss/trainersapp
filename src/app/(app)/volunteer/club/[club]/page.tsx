@@ -181,7 +181,7 @@ export default async function VolunteerClubPage({ params, searchParams }: PagePr
                   <div className="text-xs text-slate-500">{[g.email, g.phone].filter(Boolean).join(" · ") || "–"}</div>
                   <div className="break-all text-xs text-slate-400">{site}/v/{g.token}</div>
                 </div>
-                <form action={removeRow}>
+                <form action={removeRow} data-confirm>
                   <input type="hidden" name="table" value="volunteer_guest" />
                   <input type="hidden" name="id" value={g.id} />
                   {back("guests")}
@@ -258,7 +258,7 @@ export default async function VolunteerClubPage({ params, searchParams }: PagePr
             {((interests ?? []) as { id: string; name: string }[]).map((i) => (
               <li key={i.id} className="flex items-center justify-between py-2 text-sm">
                 <span>{i.name}</span>
-                <form action={removeInterest}>
+                <form action={removeInterest} data-confirm>
                   <input type="hidden" name="id" value={i.id} />
                   {back("interests")}
                   <button className="text-xs text-red-700 hover:underline">{t("remove")}</button>

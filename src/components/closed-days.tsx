@@ -49,7 +49,7 @@ export async function ClosedDays({
                 {r.reason && <span className="text-slate-500"> · {r.reason}</span>}
               </span>
               {canEdit && (
-                <form action={removeClosedDay}>
+                <form action={removeClosedDay} data-confirm>
                   {hidden}
                   <input type="hidden" name="id" value={r.id} />
                   <button className="text-xs text-red-700 hover:underline">{t("remove")}</button>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { enqueue, flushQueue, readQueue, send } from "@/lib/offline-queue";
+import { enqueue, flushQueue, readQueue, send, tryAgainLater } from "@/lib/offline-queue";
 
 // Makes the forms with data-offline="<kind>" work without a connection: they are sent
 // through /api/offline-sync, and kept on the phone when the network is gone.
@@ -35,7 +35,7 @@ export function OfflineForms() {
       try {
         if (!navigator.onLine) throw new Error("offline");
         const res = await send(kind, entries);
-        if (!res.ok) throw new Error(res.status >= 500 ? "offline" : "rejected");
+        if (!res.ok) throw new Error(tryAgainLater(res.status) ? "offline" : "rejected");
         setNote({ text: t("saved"), tone: "ok" });
         router.refresh();
       } catch (err) {

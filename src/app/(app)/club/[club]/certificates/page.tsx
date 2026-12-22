@@ -63,7 +63,7 @@ export default async function CertificatesPage({ params, searchParams }: PagePro
                 {mine.map((c) => (
                   <li key={c.id} className="flex items-center gap-2">
                     {day(c.issued_on)} {c.note && `· ${c.note}`}
-                    <form action={deleteCertificate}>
+                    <form action={deleteCertificate} data-confirm>
                       <input type="hidden" name="id" value={c.id} />
                       {back}
                       <button className="text-red-700 hover:underline">{t("delete")}</button>

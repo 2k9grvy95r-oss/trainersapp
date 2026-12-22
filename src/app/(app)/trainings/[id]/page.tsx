@@ -547,7 +547,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
                     </label>
                     <button className="btn-primary sm:col-span-3">{t("save")}</button>
                   </form>
-                  <form action={deleteBlock} className="mt-2">
+                  <form action={deleteBlock} data-confirm className="mt-2">
                     {hidden}
                     <input type="hidden" name="block_id" value={b.id} />
                     <button className="text-red-700 hover:underline">{t("remove")}</button>

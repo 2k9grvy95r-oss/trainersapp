@@ -1,3 +1,5 @@
+import { centsInput } from "@/lib/money";
+
 // Form fields of a camp or stage, shared by the new-camp form and the camp page.
 type Camp = {
   title?: string; details?: string | null; starts_on?: string; ends_on?: string; location?: string | null; price_cents?: number;
@@ -26,7 +28,7 @@ export function CampFields({ t, c = {}, club = true }: { t: (k: string) => strin
         </label>
         <label className="flex flex-col gap-1">
           <span className="label">{t("price")}</span>
-          <input name="price" inputMode="decimal" className="input" defaultValue={c.price_cents ? (c.price_cents / 100).toFixed(2) : ""} />
+          <input name="price" inputMode="decimal" className="input" defaultValue={c.price_cents ? centsInput(c.price_cents) : ""} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="label">{t("max")}</span>

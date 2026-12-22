@@ -69,7 +69,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
               <div className="flex items-start justify-between gap-2">
                 <span className="font-medium">{i + 1}. {a.title}{a.presenter ? <span className="text-xs font-normal text-slate-500"> · {a.presenter}</span> : null}</span>
                 {admin && (
-                  <form action={deleteAgendaItem}>
+                  <form action={deleteAgendaItem} data-confirm>
                     <input type="hidden" name="id" value={a.id} />
                     {back}
                     <button className="text-xs text-red-700" aria-label={t("remove")}>×</button>
@@ -93,7 +93,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
           <form action={addAgendaItem} className="flex flex-wrap gap-2 border-t border-slate-100 pt-2">
             <input type="hidden" name="meeting_id" value={m.id} />
             {back}
-            <input name="title" required className="input flex-1" placeholder={t("agendaItem")} aria-label={t("agendaItem")} />
+            <input name="title" required className="input min-w-48 flex-1" placeholder={t("agendaItem")} aria-label={t("agendaItem")} />
             <input name="presenter" className="input w-36" placeholder={t("presenter")} aria-label={t("presenter")} />
             <button className="btn-secondary">{t("add")}</button>
           </form>
@@ -124,7 +124,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
         <h2 className="font-semibold">{t("openActions")}</h2>
         <ul className="list-disc pl-5">
           {((actions ?? []) as { id: string; title: string; owner: string | null; due_date: string | null; status: string }[]).map((a) => (
-            <li key={a.id}>{a.title}{a.owner ? ` (${a.owner})` : ""}{a.due_date ? ` · ${a.due_date}` : ""}</li>
+            <li key={a.id}>{a.title}{a.owner ? ` (${a.owner})` : ""}{a.due_date ? ` · ${format.dateTime(dayDate(a.due_date), { dateStyle: "medium" })}` : ""}</li>
           ))}
         </ul>
         <form action={addAction} className="flex flex-wrap gap-2 border-t border-slate-100 pt-2">
@@ -132,7 +132,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
           <input type="hidden" name="org_id" value={id} />
           <input type="hidden" name="meeting_id" value={m.id} />
           {back}
-          <input name="title" required className="input flex-1" placeholder={t("action")} aria-label={t("action")} />
+          <input name="title" required className="input min-w-48 flex-1" placeholder={t("action")} aria-label={t("action")} />
           <input name="owner" className="input w-32" placeholder={t("owner")} aria-label={t("owner")} />
           <input name="due_date" type="date" className="input" aria-label={t("due")} />
           <button className="btn-secondary">{t("add")}</button>
@@ -164,7 +164,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
         m.notes && <section className="card whitespace-pre-line text-sm">{m.notes}</section>
       )}
       {admin && (
-        <form action={deleteMeeting} className="self-start">
+        <form action={deleteMeeting} data-confirm className="self-start">
           <input type="hidden" name="org_type" value={type} />
           <input type="hidden" name="org_id" value={id} />
           <input type="hidden" name="meeting_id" value={m.id} />

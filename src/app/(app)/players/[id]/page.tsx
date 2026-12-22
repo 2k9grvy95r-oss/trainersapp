@@ -175,7 +175,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
                         <input type="hidden" name="guardian_id" value={g.id} />
                         <button className="text-brand hover:underline">{t("createInvite")}</button>
                       </form>
-                      <form action={removeGuardian}>
+                      <form action={removeGuardian} data-confirm>
                         <input type="hidden" name="player_id" value={id} />
                         <input type="hidden" name="guardian_id" value={g.id} />
                         <button className="text-red-700 hover:underline">{t("remove")}</button>

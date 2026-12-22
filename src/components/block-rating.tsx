@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { enqueue, send } from "@/lib/offline-queue";
+import { enqueue, send, tryAgainLater } from "@/lib/offline-queue";
 
 // Rating during the training (Nico, 2026-12-04): when a block ends in the timer, a short
 // sheet asks for the group score of its exercises and who stood out. The same rules as
@@ -23,6 +23,7 @@ export type RatingLabels = {
   done: string;
   saved: string;
   offline: string;
+  error: string;
   firstGroup: string;
 };
 
@@ -50,8 +51,8 @@ export function BlockRating({
       try {
         if (!navigator.onLine) throw new Error("offline");
         const res = await send(kind, entries);
-        if (res.status >= 500) throw new Error("offline");
-        setNote(labels.saved);
+        if (tryAgainLater(res.status)) throw new Error("offline");
+        setNote(res.ok ? labels.saved : labels.error);
       } catch {
         enqueue({ kind, entries, path: location.pathname });
         setNote(labels.offline);

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isOrgType } from "@/lib/club";
 import { brusselsToday } from "@/lib/live";
+import { parseCents } from "@/lib/money";
 
 // Club section, phases 2-4: interclub, fees and bookkeeping, board.
 // Every write runs as the logged-in user; the database decides who may do what.
@@ -13,8 +14,7 @@ function str(fd: FormData, name: string) {
   return String(fd.get(name) ?? "").trim();
 }
 function cents(fd: FormData, name: string) {
-  const n = Number(str(fd, name).replace(/\s/g, "").replace(",", "."));
-  return Number.isFinite(n) ? Math.round(n * 100) : NaN;
+  return parseCents(str(fd, name));
 }
 function backTo(fd: FormData, fallback: string) {
   const b = str(fd, "back");
@@ -282,8 +282,9 @@ export async function saveBudget(fd: FormData) {
       empty.push(m[1]);
       continue;
     }
-    const n = Math.round(Number(v.replace(/\s/g, "").replace(",", ".")) * 100);
-    if (Number.isFinite(n) && n >= 0) rows.push({ category_id: m[1], year, amount_cents: n });
+    const n = parseCents(v);
+    if (!Number.isFinite(n) || n < 0) done(back, "missing");
+    rows.push({ category_id: m[1], year, amount_cents: n });
   }
   if (rows.length) {
     const { error } = await supabase.from("fin_budget").upsert(rows, { onConflict: "category_id,year" });
@@ -299,6 +300,7 @@ export async function saveFinSetting(fd: FormData) {
   const back = backTo(fd, `/org/${o.org_type}/${o.org_id}/finance?tab=budget`);
   const bank = cents(fd, "opening_bank");
   const cash = cents(fd, "opening_cash");
+  if ((str(fd, "opening_bank") && Number.isNaN(bank)) || (str(fd, "opening_cash") && Number.isNaN(cash))) done(back, "missing");
   const month = Number(str(fd, "year_start_month"));
   const { error } = await supabase.from("fin_setting").upsert({
     ...o,
@@ -411,10 +413,10 @@ export async function addAgendaItem(fd: FormData) {
   const back = backTo(fd, "/club");
   const title = str(fd, "title");
   if (!title) done(back, "missing");
-  const { count } = await supabase.from("board_agenda_item").select("id", { count: "exact", head: true }).eq("meeting_id", id);
+  const { data: last } = await supabase.from("board_agenda_item").select("sort").eq("meeting_id", id).order("sort", { ascending: false }).limit(1).maybeSingle();
   const { error } = await supabase
     .from("board_agenda_item")
-    .insert({ meeting_id: id, title, presenter: str(fd, "presenter") || null, sort: (count ?? 0) + 1 });
+    .insert({ meeting_id: id, title, presenter: str(fd, "presenter") || null, sort: (last?.sort ?? 0) + 1 });
   done(back, errMsg(error) ?? "saved");
 }
 
@@ -590,7 +592,7 @@ export async function saveInterclubSetting(fd: FormData) {
   const { supabase } = await client();
   const club = uuid(fd, "club_id");
   const back = backTo(fd, "/club");
-  const rate = Math.round(Number(str(fd, "km_rate").replace(",", ".")) * 100);
+  const rate = cents(fd, "km_rate");
   const { error } = await supabase.from("interclub_setting").upsert({
     club_id: club,
     km_rate_cents: Number.isFinite(rate) ? Math.max(0, Math.min(500, rate)) : 25,

@@ -136,6 +136,10 @@ select pg_temp.expect('parent sees consent request', (select count(*) from publi
 update public.consent set status = 'approved', decided_by = auth.uid(), decided_at = now();
 select pg_temp.expect('parent sees child attendance', (select count(*) from public.attendance), 1);
 select pg_temp.expect('parent sees child aspect rating', (select count(*) from public.player_aspect_rating), 1);
+select pg_temp.expect('parent sees the trainer of the club by name', (
+  select count(*) from public.profile where id = '00000000-0000-0000-0000-000000000002'), 1);
+select pg_temp.expect('parent does not see staff of another club', (
+  select count(*) from public.profile where id = '00000000-0000-0000-0000-000000000003'), 0);
 reset role;
 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000004');

@@ -88,7 +88,7 @@ export default async function MailingsPage({ params, searchParams }: PageProps<"
                 {back}
                 <button className="chip bg-emerald-600 text-white">{t("sendNow")}</button>
               </form>
-              <form action={deleteMailing}>
+              <form action={deleteMailing} data-confirm>
                 <input type="hidden" name="id" value={m.id} />
                 {back}
                 <button className="chip text-red-700">{t("delete")}</button>

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { exerciseIdsByNumber } from "@/lib/exercise-number";
 import { readVisibility } from "@/lib/visibility";
 import { saveStaffNote } from "@/lib/evaluate";
 import { EVENT_KINDS as KINDS, MATCH_ASPECTS, MATCH_RATING_ASPECTS } from "@/lib/matches";
@@ -227,9 +228,12 @@ export async function addMatchNote(formData: FormData) {
   const kind = str(formData, "kind");
   const text = str(formData, "text");
   if (!text || !["good", "work_point"].includes(kind)) to(`/matches/${id}/m/${matchId}`, "missing", "#notes");
+  const number = str(formData, "exercise");
+  const [exercise] = number ? await exerciseIdsByNumber(supabase, number) : [];
+  if (number && !exercise) to(`/matches/${id}/m/${matchId}`, "exerciseNotFound", "#notes");
   const { error } = await supabase
     .from("match_note")
-    .insert({ match_id: matchId, kind, text, exercise_id: str(formData, "exercise_id") || null, created_by: userId, ...readVisibility(formData) });
+    .insert({ match_id: matchId, kind, text, exercise_id: exercise ?? null, created_by: userId, ...readVisibility(formData) });
   to(`/matches/${id}/m/${matchId}`, error ? "error" : "saved", "#notes");
 }
 

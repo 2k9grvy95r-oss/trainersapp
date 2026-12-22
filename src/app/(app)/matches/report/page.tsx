@@ -117,10 +117,10 @@ export default async function InterclubReportPage({ searchParams }: PageProps<"/
               <thead>
                 <tr className="text-left text-xs text-slate-500">
                   <th className="py-1">{t("player")}</th>
-                  <th className="py-1 text-right">{t("result")}</th>
-                  <th className="py-1 text-right">%</th>
+                  <th className="py-1 pl-3 text-right">{t("result")}</th>
+                  <th className="py-1 pl-3 text-right">%</th>
                   {MATCH_ASPECTS.map((a) => (
-                    <th key={a} className="py-1 text-right" title={tm(`aspect.${a}`)}>
+                    <th key={a} className="py-1 pl-3 text-right" title={tm(`aspect.${a}`)}>
                       {tm(`aspect.${a}`).slice(0, 4)}.
                     </th>
                   ))}
@@ -135,12 +135,12 @@ export default async function InterclubReportPage({ searchParams }: PageProps<"/
                       </Link>{" "}
                       <span className="font-mono text-xs text-slate-500">{p.ranking}</span>
                     </td>
-                    <td className="py-1 text-right">
+                    <td className="py-1 pl-3 text-right">
                       {p.won}/{p.played}
                     </td>
-                    <td className="py-1 text-right font-semibold">{p.pct == null ? "–" : `${p.pct}%`}</td>
+                    <td className="py-1 pl-3 text-right font-semibold">{p.pct == null ? "–" : `${p.pct}%`}</td>
                     {MATCH_ASPECTS.map((a) => (
-                      <td key={a} className="py-1 text-right">
+                      <td key={a} className="py-1 pl-3 text-right">
                         {p.aspects?.[a] != null ? Number(p.aspects[a]).toFixed(1) : ""}
                       </td>
                     ))}

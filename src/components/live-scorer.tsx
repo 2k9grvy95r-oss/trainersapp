@@ -196,7 +196,7 @@ export function LiveScorer({ url, anonKey, initial }: { url: string; anonKey: st
       {initial.can_enter && (
         <details className="text-center text-xs text-slate-400">
           <summary className="cursor-pointer">{t("deleteGame")}</summary>
-          <form action={deleteLiveGame} className="mt-2">
+          <form action={deleteLiveGame} data-confirm className="mt-2">
             <input type="hidden" name="game_id" value={initial.id} />
             <input type="hidden" name="event_id" value={initial.event_id} />
             <button className="rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white">{t("deleteConfirm")}</button>
