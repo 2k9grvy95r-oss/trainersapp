@@ -10,7 +10,14 @@ test("trainer bekijkt een oefenkaart als animatie", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("img", { name: /Animatie van de balwegen/ })).toBeVisible();
   await expect(dialog.getByRole("button", { name: /Pauze/ })).toBeVisible();
+  // The two 3D players come first; the drawing from above is one tap away.
+  await expect(dialog.getByRole("button", { name: "Camera draait" })).toBeVisible();
+  await expect(dialog.getByText("3D laden…")).toBeHidden({ timeout: 30_000 });
   await page.waitForTimeout(1500);
+  await page.screenshot({ path: "test-results/animatie-3d.png" });
+  await dialog.getByRole("button", { name: "Tekening van boven" }).click();
+  await expect(dialog.getByRole("button", { name: "Camera draait" })).toBeHidden();
+  await expect(dialog.getByRole("img", { name: /Animatie van de balwegen/ })).toBeVisible();
   await page.screenshot({ path: "test-results/animatie.png" });
   await dialog.getByRole("button", { name: /Pauze/ }).click();
   await expect(dialog.getByRole("button", { name: /Afspelen/ })).toBeVisible();

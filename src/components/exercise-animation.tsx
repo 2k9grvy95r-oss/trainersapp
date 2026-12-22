@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { ExerciseAnimation3D } from "@/components/exercise-animation-3d";
 import {
   FEET,
   NET_Y,
@@ -131,10 +132,14 @@ export function ExerciseAnimation({
   const [playing, setPlaying] = useState(() => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   const [speed, setSpeed] = useState(1);
   const [clock, setClock] = useState(0);
-  const ref = useRef({ playing, speed, loop: anim?.loop ?? 1 });
+  // 3D players first; the drawing from above for who prefers it, and when the device cannot show 3D.
+  const [mode, setMode] = useState<"3d" | "flat">("3d");
+  const [no3d, setNo3d] = useState(false);
+  const [step3d, setStep3d] = useState(0);
+  const ref = useRef({ playing: false, speed, loop: anim?.loop ?? 1 });
   useEffect(() => {
-    ref.current = { playing, speed, loop: anim?.loop ?? 1 };
-  }, [playing, speed, anim]);
+    ref.current = { playing: playing && mode === "flat", speed, loop: anim?.loop ?? 1 };
+  }, [playing, speed, anim, mode]);
 
   useEffect(() => {
     let last = performance.now();
@@ -154,6 +159,7 @@ export function ExerciseAnimation({
   const time = clock - 0.4; // short pause before the serve
   let current = anim.shots[0].n;
   for (const s of anim.shots) if (s.t <= time) current = s.n;
+  if (mode === "3d" && step3d) current = step3d;
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-3">
@@ -179,7 +185,7 @@ export function ExerciseAnimation({
             <button
               key={s ?? "-"}
               type="button"
-              onClick={() => { setSection(s); setClock(0); }}
+              onClick={() => { setSection(s); setClock(0); setStep3d(0); }}
               aria-pressed={s === section}
               className={`rounded-full px-3 py-1.5 text-sm font-semibold ${s === section ? "bg-teal-100 text-brand ring-2 ring-brand" : "bg-white/90 text-slate-800"}`}
             >
@@ -188,9 +194,36 @@ export function ExerciseAnimation({
           ))}
         </div>
       )}
-      <div className="rounded-2xl bg-white p-2">
-        <Table anim={anim} t={time} label={label} />
-      </div>
+      {!no3d && (
+        <div className="grid grid-cols-2 gap-2">
+          {(["3d", "flat"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => { setMode(m); setStep3d(0); }}
+              aria-pressed={mode === m}
+              className={`rounded-full px-3 py-2 text-sm font-semibold ${mode === m ? "bg-teal-100 text-brand ring-2 ring-brand" : "bg-white/90 text-slate-800"}`}
+            >
+              {t(`mode_${m}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === "3d" ? (
+        <ExerciseAnimation3D
+          key={section ?? "-"}
+          anim={anim}
+          playing={playing}
+          speed={speed}
+          label={label}
+          onStep={setStep3d}
+          onFail={() => { setNo3d(true); setMode("flat"); }}
+        />
+      ) : (
+        <div className="rounded-2xl bg-white p-2">
+          <Table anim={anim} t={time} label={label} />
+        </div>
+      )}
       <p className="text-xs text-slate-300">{t("legend")}</p>
       <ol className="flex flex-col gap-1">
         {anim.steps.map((n) => (

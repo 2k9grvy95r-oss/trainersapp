@@ -1,5 +1,5 @@
 // Service worker: keeps the training of today usable without wifi in the sports hall.
-// - app files (/_next/static) are kept after the first visit;
+// - app files (/_next/static, and the 3D players in /3d) are kept after the first visit;
 // - training pages (live timer, evaluate, print) and the start page are kept each time
 //   they load, and shown from the phone when there is no connection;
 // - "Klaar voor offline" on a training stores its pages in advance.
@@ -52,7 +52,7 @@ self.addEventListener("fetch", (event) => {
     event.waitUntil(caches.delete(PAGES));
     return;
   }
-  if (url.pathname.startsWith("/_next/static/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/3d/")) {
     event.respondWith(
       caches.open(STATIC).then(async (cache) => {
         const hit = await cache.match(req);
