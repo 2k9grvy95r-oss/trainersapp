@@ -11,7 +11,7 @@ const page = (id: string) => `/tournaments/rankings/${id}`;
 
 export async function createRanking(fd: FormData) {
   const { supabase } = await client();
-  const [org_type, org_id] = str(fd, "org").split(":");
+  const [org_type, org_id] = str(fd, "owner").split(":");
   const { data, error } = await supabase.from("tournament_ranking").insert({ org_type, org_id, name: str(fd, "name").slice(0, 120) }).select("id").single();
   revalidatePath("/tournaments");
   redirect(error ? `/tournaments?err=${encodeURIComponent(error.message.slice(0, 200))}` : `${page(data.id)}?msg=saved`);

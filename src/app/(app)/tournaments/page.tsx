@@ -135,9 +135,9 @@ async function Rankings({ supabase, orgs }: { supabase: SupabaseClient; orgs: (r
       )}
       <form action={createRanking} className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
         {orgs.length > 1 ? (
-          <select name="org" className="input w-full" aria-label={t("organiser")}>{orgs.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+          <select name="owner" className="input w-full" aria-label={t("organiser")}>{orgs.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
         ) : (
-          <input type="hidden" name="org" value={orgs[0][0]} />
+          <input type="hidden" name="owner" value={orgs[0][0]} />
         )}
         <input name="name" required maxLength={120} placeholder={t("namePlaceholder")} aria-label={t("name")} className="input min-w-48 flex-1" />
         <button className="btn-secondary">{t("create")}</button>
