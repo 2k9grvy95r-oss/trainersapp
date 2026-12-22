@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { MatchView, SearchPerson } from "@/lib/tournament/engine.ts";
+import { Handicap } from "./tournament-cards";
 
 // Search results of a tournament as compact cards, the same on every tournament screen (Beheer,
 // entering results, live page): one card per person with three boxes, "Plays", "Umpires" and
@@ -138,7 +139,7 @@ function MatchCard({ m, t, onEnter }: { m: MatchView; t: SearchT; onEnter?: (m: 
         <span className="text-xs text-slate-500">{m.series} · {m.stage}</span>
       </div>
       <div className="grid gap-2 sm:grid-cols-3">
-        <Box label={t("players")} tone="plain"><b>{m.player1?.name ?? "…"} – {m.player2?.name ?? "…"}</b></Box>
+        <Box label={t("players")} tone="plain"><b>{m.player1?.name ?? "…"} – {m.player2?.name ?? "…"}</b>{m.status !== "done" && <> <Handicap m={m} t={t} /></>}</Box>
         <Box label={t("status")} tone={m.status === "playing" ? "play" : "plain"}>
           {m.status === "playing" ? <b>{t("now")} <Table n={m.table_no} /></b> : score ? <b>{score}</b> : <span className="text-slate-600">{t("toPlay")}</span>}
         </Box>

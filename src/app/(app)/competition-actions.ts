@@ -24,7 +24,9 @@ export async function enrolTournament(fd: FormData) {
   const { error } = await supabase.rpc("tournament_enrol", { p_series: str(fd, "series_id"), p_player: str(fd, "player_id"), p_on: on });
   const back = str(fd, "back") === "/" ? "/" : "/agenda";
   revalidatePath(back);
-  redirect(`${back}?msg=${error ? (error.code === "42501" ? "notAllowed" : error.code === "22023" ? "enrolClosed" : "error") : on ? "enrolled" : "unenrolled"}#enrol`);
+  // P0001: the regulations do not allow it, with the reason as text (tournament_entry_reason in the database).
+  const refused = error?.code === "P0001" && /^[a-zA-Z]+$/.test(error.message) ? `enrol_${error.message}` : null;
+  redirect(`${back}?msg=${error ? refused ?? (error.code === "42501" ? "notAllowed" : error.code === "22023" ? "enrolClosed" : "error") : on ? "enrolled" : "unenrolled"}#enrol`);
 }
 
 export async function saveTournamentSignup(fd: FormData) {
@@ -32,7 +34,7 @@ export async function saveTournamentSignup(fd: FormData) {
   const id = str(fd, "tournament_id");
   if (!UUID.test(id)) redirect("/tournaments");
   const { error } = await supabase.from("tournament_signup").upsert({
-    tournament_id: id, is_open: fd.get("is_open") === "on", until_date: str(fd, "until_date") || null, note: str(fd, "note").slice(0, 1000) || null,
+    tournament_id: id, is_open: fd.get("is_open") === "on", until_date: str(fd, "until_date") || null, check_rules: fd.get("check_rules") === "on", note: str(fd, "note").slice(0, 1000) || null,
   });
   revalidatePath(`/tournaments/${id}`);
   if (error) {

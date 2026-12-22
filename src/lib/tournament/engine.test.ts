@@ -419,3 +419,33 @@ test("knockout: the next round goes to a table only when the whole round is play
   for (const m of qf().filter((x) => x.status !== "done")) play(s, m);
   assert.equal(e.playQueue(s, later).find((m) => m.id === semi.id)!.wait, null);
 });
+
+test("final places: losers of a round share a place, then the groups", () => {
+  const { s, seriesId } = setup(10);
+  act(s, (tx) => e.drawSeries(tx, seriesId, 1));
+  assert.equal(e.finalPlaces(s, seriesId).size, 0);
+  playAll(s, seriesId);
+  // 3 groups (4, 3, 3), 6 players go on, 2 of them with a bye in the first round.
+  assert.deepEqual([...e.finalPlaces(s, seriesId).values()].sort((a, b) => a - b), [1, 2, 3, 3, 5, 5, 7, 7, 7, 10]);
+});
+
+test("handicap series: points on the board, checked in the result, not in the CSV", () => {
+  const { s, seriesId } = setup(3);
+  act(s, (tx) => e.updateSeries(tx, seriesId, { handicap: true }));
+  act(s, (tx) => e.drawSeries(tx, seriesId, 1));
+  const m = sv(s, seriesId).groups[0].matches.find((x) => x.player1!.ranking !== x.player2!.ranking)!;
+  const start = m.handicap!;
+  assert.equal(Math.min(...start), 0);
+  assert.equal(Math.max(...start), 1); // C0-C2-C4: one point
+  const loserAtZero: [number, number][] = Array.from({ length: 3 }, () => (start[0] ? [0, 11] : [11, 0]));
+  assert.throws(() => act(s, (tx) => e.recordResult(tx, m.id, { sets: loserAtZero }, m.version)), /handicap/);
+  playAll(s, seriesId);
+  assert.equal(e.resultsCsv(s), "");
+  assert.throws(() => act(s, (tx) => e.updateSeries(tx, seriesId, { handicap: false })), /geloot/);
+});
+
+test("rankings of a series from its name", () => {
+  for (const [name, want] of [["Heren C", "C"], ["Reeks D/E", "D,E"], ["E-NG", "E,NG"], ["C6-reeks", "C"], ["Dames B2", "B"], ["Dubbel C", ""], ["Jeugd -12", ""], ["Dagtornooi", ""], ["Reeks NC", "NG"]]) {
+    assert.equal(e.rankingsInName(name).join(","), want, name);
+  }
+});

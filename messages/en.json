@@ -677,7 +677,14 @@
     "unenrolled": "You have withdrawn.",
     "enrolClosed": "Enrolment for this series is closed.",
     "memberCreated": "The member has been created.",
-    "memberLinked": "This member was already in the club. The application is linked."
+    "memberLinked": "This member was already in the club. The application is linked.",
+    "enrol_two": "You are already in two series that day.",
+    "enrol_age": "This series is for another age.",
+    "enrol_tooLow": "This series is below your ranking.",
+    "enrol_tooHigh": "This series is too high for your ranking.",
+    "enrol_ownFirst": "Enrol in the series of your own ranking first.",
+    "enrol_ownLast": "Leave the higher series first.",
+    "enrol_full": "The tournament is full."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -3347,7 +3354,8 @@
       "umpireOf": "Umpire of match {number}",
       "umpireAtTable": "Umpiring now at table {n} (match {number})",
       "official": "Official",
-      "helperIntro": "Hello {name}, you enter the results here."
+      "helperIntro": "Hello {name}, you enter the results here.",
+      "handicapHelp": "Handicap: every set starts at {a}-{b}. Enter the score as on the scoreboard."
     },
     "playTile": "Results and tables",
     "playSub": "Enter results, also offline",
@@ -3458,7 +3466,9 @@
       "absent": "absent",
       "groups": "Groups",
       "knockout": "Knockout",
-      "struck": "withdrawn"
+      "struck": "withdrawn",
+      "startsAt": "Starts every set at {n}",
+      "handicap": "every set starts at {a}-{b}"
     },
     "drawDone": "Drawn. Matches have started, so the draw stays as it is.",
     "bracket": {
@@ -3496,7 +3506,8 @@
       "absent": "Absent",
       "notDrawn": "Not drawn yet",
       "walkover": "Walkover",
-      "toPlay": "To play"
+      "toPlay": "To play",
+      "handicap": "start {a}-{b}"
     },
     "favorites": {
       "tab": "Favourites",
@@ -3541,7 +3552,8 @@
       "won": "W",
       "sets": "Sets",
       "umpireName": "Umpire: {name}",
-      "struck": "withdrawn"
+      "struck": "withdrawn",
+      "handicap": "start {a}-{b}"
     },
     "helpers": "Helpers",
     "helpersSub": "Enter results without account",
@@ -3557,7 +3569,13 @@
     "helperShow": "Show link and QR code",
     "noHelpers": "No helpers yet.",
     "helperTitle": "Enter results",
-    "helperInvalid": "This link no longer works. Ask the tournament leader for a new one."
+    "helperInvalid": "This link no longer works. Ask the tournament leader for a new one.",
+    "handicap": "With handicap",
+    "handicapHelp": "The weaker player starts every set with points from the official handicap table. The app shows them at every match and on the match sheets. These results do not count for the ranking.",
+    "forRankings": "For which rankings",
+    "forRankingsHelp": "Nothing ticked: the series is for everybody.",
+    "forAge": "For which age",
+    "allAges": "All ages"
   },
   "hats": {
     "label": "Choose your hat",
@@ -3626,7 +3644,8 @@
     "save": "Save",
     "saved": "The result is saved. Thank you!",
     "notUmpire": "You are not the umpire of this match now, or the result has been entered already.",
-    "toAgenda": "To the agenda"
+    "toAgenda": "To the agenda",
+    "handicapHelp": "Handicap: every set starts at {a}-{b}. In a fifth set, change ends when a player has scored 5 points themselves."
   },
   "common": {
     "route": "Directions"
@@ -3737,10 +3756,27 @@
     "signupHelp": "Players of your organisation (or their parent) see this tournament in their Agenda and choose their series. They go straight into the player list. After the draw a series is closed.",
     "signupOpen": "Enrolment is open",
     "signupUntil": "Last day to enrol",
-    "signupUntilHelp": "Empty: until the day before the tournament.",
+    "signupUntilHelp": "Empty: until the day before the tournament, or four days before it when the app checks the regulations.",
     "signupNote": "Information for the players (optional)",
     "save": "Save",
-    "signupFailed": "Saving failed."
+    "signupFailed": "Saving failed.",
+    "handicap": "with handicap",
+    "rulesHelp": "You choose at most two series a day: the one of your own ranking and, if you like, the series just above it.",
+    "reason_two": "Already in two series",
+    "reason_age": "Not your age",
+    "reason_tooLow": "Below your ranking",
+    "reason_tooHigh": "Too high for your ranking",
+    "reason_ownFirst": "Your own series first",
+    "reason_full": "Full",
+    "checkRules": "Check by the regulations",
+    "checkRulesHelp": "Own series and the one just above, at most two a day, enrolling until four days before the tournament, and at most three entries per table per hour until 20:00 (articles E.11 and E.15).",
+    "room": "{day}: {entries} entries, room for {room} (3 per table per hour, until 20:00).",
+    "wrongEntries": "{count, plural, one {# entry does} other {# entries do}} not follow the regulations. Open the series to see who and why.",
+    "wrong_two": "In more than two series on one day",
+    "wrong_age": "Age does not fit this series",
+    "wrong_tooLow": "Ranking is too strong for this series",
+    "wrong_tooHigh": "Series is too high for this ranking",
+    "wrong_ownFirst": "Not in the series of the own ranking"
   },
   "clubExtra": {
     "partPaid": "{paid} paid, {open} to go",
@@ -3989,5 +4025,40 @@
     "age_v75": "Veteran 75+",
     "age_v80": "Veteran 80+",
     "age_v85": "Veteran 85+"
+  },
+  "seasonRanking": {
+    "title": "Ranking over several tournaments",
+    "intro": "Add up the points of a whole season, like the regularity criterium. The app works it out again after every closed series.",
+    "tournaments": "{count, plural, =0 {no tournaments yet} one {# tournament} other {# tournaments}}",
+    "organiser": "Who organises",
+    "name": "Name of the ranking",
+    "namePlaceholder": "e.g. Club criterium 2026-2027",
+    "create": "Create a ranking",
+    "back": "Tournaments",
+    "settings": "Settings",
+    "which": "Which tournaments count",
+    "noTournaments": "There are no tournaments yet.",
+    "split": "Split",
+    "splitSeries": "A ranking per series",
+    "splitNone": "All series together",
+    "splitHelp": "Series with the same name go together, e.g. Men C in every tournament.",
+    "best": "How many best results count",
+    "scheme": "Points",
+    "schemeTable": "Official table (H.4): more players, more points",
+    "schemeOwn": "Own points per place",
+    "ownPoints": "Own points: place 1, 2, 3 …",
+    "ownPointsHelp": "Only needed for own points. Put a comma between the numbers.",
+    "save": "Save",
+    "delete": "Delete the ranking",
+    "share": "For everybody",
+    "shareHelp": "This link shows the ranking without logging in. Players of your organisation also see their place in their Agenda.",
+    "player": "Player",
+    "total": "Total",
+    "placed": "Place {place}",
+    "empty": "No points yet. They come as soon as a series is fully played.",
+    "bestOf": "{count, plural, one {the best result counts} other {the best # results count}}",
+    "updated": "Updated on {at}",
+    "notFound": "This ranking no longer exists.",
+    "myPlace": "place {place} · {points} pts"
   }
 }

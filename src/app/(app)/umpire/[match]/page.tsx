@@ -38,6 +38,7 @@ export default async function UmpirePage({ params, searchParams }: PageProps<"/u
           <span />
           {names.map((n, i) => <span key={i} className="leading-tight">{n}</span>)}
         </div>
+        {m.handicap && <p className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">{t("handicapHelp", { a: m.handicap[0], b: m.handicap[1] })}</p>}
         {Array.from({ length: m.best_of }, (_, i) => (
           <div key={i} className="grid grid-cols-[3rem_1fr_1fr] items-center gap-2">
             <span className="text-sm text-slate-500">{t("set", { n: i + 1 })}</span>

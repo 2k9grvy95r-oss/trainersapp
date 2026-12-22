@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/supabase/server";
 import * as e from "@/lib/tournament/engine.ts";
 import { runAction } from "@/lib/tournament/server.ts";
 import { getTabtTournament } from "@/lib/tournament/tabt.ts";
+import { refreshRankings } from "@/lib/tournament/season-server.ts";
 
 // Tournament program, Beheer. Every form posts an `op` with its fields; the rules are in
 // src/lib/tournament/engine.ts and the database checks who may run the tournament.
@@ -135,6 +136,8 @@ export async function tournamentAction(fd: FormData) {
             table_from: num(fd, "table_from"), table_to: num(fd, "table_to"),
             format: str(fd, "format"), group_size: num(fd, "group_size"), qualifiers: num(fd, "qualifiers"),
             best_of: num(fd, "best_of"), umpire_mode: str(fd, "umpire_mode"),
+            ...(fd.has("category") && { category: str(fd, "category"), handicap: str(fd, "handicap") === "on",
+              rankings: e.RANKING_LETTERS.filter((l) => fd.getAll("rankings").includes(l)) }),
           });
           return;
         }
@@ -198,5 +201,6 @@ export async function tournamentAction(fd: FormData) {
   } catch (x) {
     result = { err: message(x) };
   }
+  if (!result.err && (op === "close" || op === "reopen")) await refreshRankings(supabase, { tournament: id });
   done(back, result);
 }

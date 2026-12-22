@@ -6,7 +6,7 @@ import { RsvpButtons } from "@/components/training-rsvp";
 import { SelfRatingCard } from "@/components/self-rating";
 import { getCurrentContext } from "@/lib/context";
 import { MyTournaments } from "@/components/my-tournaments";
-import { OpenTournaments } from "@/components/open-tournaments";
+import { MyRankings, OpenTournaments } from "@/components/open-tournaments";
 import { AvailabilityCard } from "@/components/availability-card";
 
 // Today's date in Belgium (the server runs in UTC).
@@ -63,6 +63,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
       <Flash msg={msg} />
       {playerId && <MyTournaments supabase={supabase} all />}
       {playerId && <OpenTournaments supabase={supabase} playerId={playerId} back="/agenda" />}
+      {playerId && <MyRankings supabase={supabase} playerId={playerId} />}
       {playerId && <AvailabilityCard supabase={supabase} playerId={playerId} />}
 
       {playerId && <SelfRatingCard supabase={supabase} playerId={playerId} />}

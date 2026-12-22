@@ -11,7 +11,8 @@ import { requireUser } from "@/lib/supabase/server";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { loadState } from "@/lib/tournament/server.ts";
-import { FORFEIT_REASONS, search, seriesView, tournamentView, type State } from "@/lib/tournament/engine.ts";
+import { FORFEIT_REASONS, RANKING_LETTERS, search, seriesView, tournamentView, type State } from "@/lib/tournament/engine.ts";
+import { AGE_CATEGORIES } from "@/lib/member-status";
 import { supabaseEnv } from "@/lib/env";
 import { PhotoUpload } from "./photo-upload";
 import { TournamentBracket } from "@/components/tournament-bracket";
@@ -34,6 +35,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
   if (!state) notFound();
   const tv = tournamentView(state);
   const openSeries = one(sp.s) && state.series.some((x) => x.id === one(sp.s)) ? one(sp.s)! : null;
+  const check = tab === "series" && !tv.tabt_id ? ((await supabase.rpc("tournament_entry_check", { p_tournament: id })).data as EntryCheck | null) : null;
   const back = openSeries ? `${path}?tab=series&s=${openSeries}` : tab ? `${path}?tab=${tab}` : path;
   const hidden = (
     <>
@@ -173,6 +175,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
       {tab === "series" && !openSeries && (
         <section className="card flex flex-col gap-3">
           <h2>{t("series")}</h2>
+          <EntryRoom check={check} />
           {tv.series.length ? (
             <ul className="flex flex-col divide-y divide-slate-100">
               {tv.series.map((s) => (
@@ -180,7 +183,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
                   <Link href={`${path}?tab=series&s=${s.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-brand">
                     <span className="font-medium">{s.name}</span>
                     <span className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
-                      {t("playersCount", { count: s.players - s.absent })} · {t(`stage.${s.stage}`)}
+                      {t("playersCount", { count: s.players - s.absent })} · {t(`stage.${s.stage}`)}{s.handicap && ` · ${t("handicap")}`}
                       {s.matches > 0 && ` · ${s.done}/${s.matches}`}
                       {s.published && <span className="rounded-full bg-emerald-100 px-2 text-xs font-semibold text-emerald-800">{t("published")}</span>}
                       {s.closed_at && <span className="rounded-full bg-slate-200 px-2 text-xs font-semibold text-slate-700">{t("closed")}</span>}
@@ -205,7 +208,28 @@ export default async function TournamentPage({ params, searchParams }: PageProps
         </section>
       )}
 
-      {tab === "series" && openSeries && <SeriesPanel state={state} seriesId={openSeries} hidden={hidden} path={path} back={back} />}
+      {tab === "series" && openSeries && <SeriesPanel state={state} seriesId={openSeries} hidden={hidden} path={path} back={back} check={check} />}
+    </div>
+  );
+}
+
+type Reason = "two" | "age" | "tooLow" | "tooHigh" | "ownFirst";
+type EntryCheck = { days: { day: string | null; entries: number; room: number }[]; reasons: Record<string, Reason> };
+
+// How many entries the tournament may take (three per table per hour until 20:00), and what does not follow the rules.
+async function EntryRoom({ check }: { check: EntryCheck | null }) {
+  if (!check?.days.some((d) => d.entries)) return null;
+  const t = await getTranslations("competitionExtra");
+  const format = await getFormatter();
+  const wrong = Object.keys(check.reasons).length;
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      {check.days.map((d) => (
+        <p key={d.day ?? ""} className={d.entries > d.room ? "font-semibold text-red-700" : "text-slate-600"}>
+          {t("room", { day: d.day ? format.dateTime(new Date(`${d.day}T12:00:00Z`), { weekday: "long", day: "numeric", month: "long" }) : "", entries: d.entries, room: d.room })}
+        </p>
+      ))}
+      {wrong > 0 && <p className="font-semibold text-amber-800">{t("wrongEntries", { count: wrong })}</p>}
     </div>
   );
 }
@@ -213,7 +237,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
 // Players of the organising club, province or wing enrol themselves (Agenda of the player).
 async function SignupSettings({ supabase, id, date }: { supabase: SupabaseClient; id: string; date: string | null }) {
   const t = await getTranslations("competitionExtra");
-  const { data } = await supabase.from("tournament_signup").select("is_open, until_date, note").eq("tournament_id", id).maybeSingle();
+  const { data } = await supabase.from("tournament_signup").select("is_open, until_date, note, check_rules").eq("tournament_id", id).maybeSingle();
   return (
     <section className="card flex flex-col gap-3">
       <h2>{t("signupTitle")}</h2>
@@ -221,6 +245,10 @@ async function SignupSettings({ supabase, id, date }: { supabase: SupabaseClient
       <form action={saveTournamentSignup} className="flex flex-col gap-3">
         <input type="hidden" name="tournament_id" value={id} />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_open" defaultChecked={data?.is_open ?? false} />{t("signupOpen")}</label>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="check_rules" defaultChecked={data?.check_rules ?? true} className="mt-1" />
+          <span>{t("checkRules")}<span className="block text-xs text-slate-500">{t("checkRulesHelp")}</span></span>
+        </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("signupUntil")}
           <input type="date" name="until_date" max={date ?? undefined} defaultValue={data?.until_date ?? ""} className="input" />
@@ -236,10 +264,12 @@ async function SignupSettings({ supabase, id, date }: { supabase: SupabaseClient
   );
 }
 
-async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: State; seriesId: string; hidden: ReactNode; path: string; back: string }) {
+async function SeriesPanel({ state, seriesId, hidden, path, back, check }: { state: State; seriesId: string; hidden: ReactNode; path: string; back: string; check: EntryCheck | null }) {
   const t = await getTranslations("tournaments");
   const tb = await getTranslations("tournaments.bracket");
   const tc = await getTranslations("tournaments.cards");
+  const te = await getTranslations("competitionExtra");
+  const ta = await getTranslations("memberStatus");
   const s = seriesView(state, seriesId);
   const tables = state.tournament.tables;
   const drawn = s.stage !== "registration";
@@ -316,8 +346,35 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
               </select>
             </label>
           </div>
+          {s.tabt_id === null && (
+            <>
+              <fieldset className="flex flex-col gap-1 text-sm">
+                <legend>{t("forRankings")}</legend>
+                <span className="flex flex-wrap gap-x-4 gap-y-1">
+                  {RANKING_LETTERS.map((l) => (
+                    <label key={l} className="flex items-center gap-1.5"><input type="checkbox" name="rankings" value={l} defaultChecked={s.rankings.includes(l)} />{l}</label>
+                  ))}
+                </span>
+                <span className="text-xs text-slate-500">{t("forRankingsHelp")}</span>
+              </fieldset>
+              <label className="flex flex-col gap-1 text-sm">
+                {t("forAge")}
+                <select name="category" defaultValue={s.category} className="input">
+                  <option value="SEN">{t("allAges")}</option>
+                  {AGE_CATEGORIES.filter((a) => a !== "senior").map((a) => <option key={a} value={a}>{ta(`age_${a}`)}</option>)}
+                </select>
+              </label>
+            </>
+          )}
+          {s.tabt_id === null && (
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="handicap" defaultChecked={s.handicap} disabled={drawn} className="mt-1" />
+              <span>{t("handicap")}<span className="block text-xs text-slate-500">{t("handicapHelp")}</span></span>
+            </label>
+          )}
           {drawn && (
             <>
+              {s.handicap && <input type="hidden" name="handicap" value="on" />}
               <input type="hidden" name="format" value={s.format} />
               <input type="hidden" name="best_of" value={s.best_of} />
               <input type="hidden" name="group_size" value={s.group_size} />
@@ -338,6 +395,7 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
                 <span>
                   <span className="font-medium">{p.name}</span>
                   <span className="text-slate-500"> · {[p.ranking, p.club].filter(Boolean).join(" · ")}</span>
+                  {check?.reasons[p.id] && <span className="block text-xs font-semibold text-amber-800">{te(`wrong_${check.reasons[p.id]}`)}</span>}
                 </span>
                 {!drawn && (
                   <span className="flex gap-2">

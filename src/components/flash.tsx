@@ -8,7 +8,7 @@ export async function Flash({ msg }: { msg?: string | string[] }) {
   if (!key) return null;
   const t = await getTranslations("flash");
   if (!t.has(key)) return null;
-  const isError = ERRORS.has(key);
+  const isError = ERRORS.has(key) || key.startsWith("enrol_");
   return (
     <p
       role={isError ? "alert" : "status"}

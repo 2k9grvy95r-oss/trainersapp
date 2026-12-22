@@ -3,7 +3,9 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { listTabtTournaments, type TabtListItem } from "@/lib/tournament/tabt.ts";
 import { TournamentFlash, WIDE } from "./flash";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createTournament } from "./actions";
+import { createRanking } from "./ranking-actions";
 
 // Tournament program: the tournaments of the club, province, wing or federation you organise for (admin: all).
 export default async function TournamentsPage({ searchParams }: PageProps<"/tournaments">) {
@@ -102,7 +104,44 @@ export default async function TournamentsPage({ searchParams }: PageProps<"/tour
       ) : (
         <p className="text-sm text-slate-600">{t("noRole")}</p>
       )}
+      {orgs.length > 0 && <Rankings supabase={supabase} orgs={orgs} />}
       </div>
     </div>
+  );
+}
+
+// Rankings over several tournaments of a season.
+async function Rankings({ supabase, orgs }: { supabase: SupabaseClient; orgs: (readonly [string, string])[] }) {
+  const t = await getTranslations("seasonRanking");
+  const { data } = await supabase.from("tournament_ranking").select("id, name, org_type, org_id, tournament_ranking_tournament(count)").order("created_at", { ascending: false });
+  const orgName = new Map(orgs);
+  return (
+    <section className="card flex flex-col gap-3">
+      <h2>{t("title")}</h2>
+      <p className="text-sm text-slate-600">{t("intro")}</p>
+      {!!data?.length && (
+        <ul className="flex flex-col divide-y divide-slate-100">
+          {data.map((r) => (
+            <li key={r.id}>
+              <Link href={`/tournaments/rankings/${r.id}`} className="flex flex-wrap justify-between gap-2 py-2 hover:text-brand">
+                <span className="font-medium">{r.name}</span>
+                <span className="text-sm text-slate-500">
+                  {[t("tournaments", { count: (r.tournament_ranking_tournament as unknown as { count: number }[])[0]?.count ?? 0 }), orgs.length > 1 && orgName.get(`${r.org_type}:${r.org_id}`)].filter(Boolean).join(" · ")}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form action={createRanking} className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+        {orgs.length > 1 ? (
+          <select name="owner" className="input w-full" aria-label={t("organiser")}>{orgs.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+        ) : (
+          <input type="hidden" name="owner" value={orgs[0][0]} />
+        )}
+        <input name="name" required maxLength={120} placeholder={t("namePlaceholder")} aria-label={t("name")} className="input min-w-48 flex-1" />
+        <button className="btn-secondary">{t("create")}</button>
+      </form>
+    </section>
   );
 }
