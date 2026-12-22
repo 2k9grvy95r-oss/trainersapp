@@ -62,6 +62,8 @@ function gridTexture(base: string, line: string, w = 3) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+/** 0 in the ready position, 1 during the stroke itself. */
+const inStroke = (ph: number) => ease(clamp((ph + 0.62) / 0.34)) * (1 - ease(clamp((ph - 0.24) / 0.34)));
 function reach(a: V, c: V, l1: number, l2: number, pole: V): [V, V] {
   const d = c.clone().sub(a);
   const len = clamp(d.length(), Math.abs(l1 - l2) + 0.02, l1 + l2 - 0.004);
@@ -97,7 +99,7 @@ class Body {
   bat = racket();
   palm = v(); // free hand in world space (holds the ball before the serve)
   label: THREE.Sprite;
-  constructor(public p: Player, private shots: S3[], private partAt: (t: number) => number, shirt: string, shorts: string, tag: string, hair: string) {
+  constructor(public p: Player, private shots: S3[], private partAt: (t: number) => number, shirt: string, shorts: string, tag: string, hair: string, private solo = false) {
     this.man = new Human(shirt, shorts, hair);
     this.root.add(this.man.group, this.bat);
     this.bat.matrixAutoUpdate = false;
@@ -135,7 +137,12 @@ class Body {
         feet[k].lerpVectors(spot(prev, k), spot(next, k), fr[k]);
       }
       base.lerpVectors(p0, p1, (fr.L + fr.R) / 2);
-    } else { base.copy(stand(near)); feet.L.copy(spot(near, "L")); feet.R.copy(spot(near, "R")); }
+    } else { base.copy(stand(near)); feet.L.copy(spot(near, "L")); feet.R.copy(spot(near, "R"));
+      if (this.solo && near.stroke.fwd) { // short ball: show the step in with the right foot, and the step back
+        const k = inStroke(t - near.t), away = (1 - k) * flip;
+        feet.R.z += (feet.L.z - feet.R.z) * (1 - k); lift.R = Math.sin(Math.PI * k) * 0.05; base.z += 0.14 * away;
+      }
+    }
 
     // a light hop when the other player hits: ready to move either way
     let hop = 0;
@@ -173,7 +180,7 @@ class Body {
     const q = curve(st.keys, ph), lead = curve(st.keys, ph + 0.05), mid = curve(st.keys, ph + 0.025);
     const O = (x: number, y: number, z: number) => W(x, y, z).add(base);
     const yaw = (mid[10] * Math.PI) / 180, hipYaw = ((lead[10] * Math.PI) / 180) * 0.6, face = flip === 1 ? 0 : Math.PI, low = clamp((0.83 - q[12]) / 0.06);
-    const w = ease(clamp((ph + 0.62) / 0.34)) * (1 - ease(clamp((ph - 0.24) / 0.34)));
+    const w = inStroke(ph);
     const pelvis = O(lead[11], q[12] + hop, 0.14 - (st.fwd ?? 0) * w);
     const chR = W(1, 0, 0).applyAxisAngle(v(0, 1, 0), yaw), chF = v(0, 1, 0).cross(chR);
     const l0 = 0.34 + 0.1 * low + (st.lean ?? 0) * w, pitch = [l0, l0 + 0.06, l0 + 0.14, l0 + 0.2, l0 + 0.25, l0 + 0.28, l0 + 0.2];
@@ -232,12 +239,16 @@ class Body {
 }
 
 // ------------------------------------------------------------------ hall
-export type View = "auto" | "behind" | "side" | "top";
+export type View = "auto" | "behind" | "side" | "top" | "front";
 /** Call after loadHuman(). Needs WebGL; throws when the phone or browser cannot do it (the caller then shows the drawing from above). */
 export function createScene(canvas: HTMLCanvasElement, line: Timeline) {
-  const { parts, loop: LOOP } = line;
+  const { parts, loop: LOOP, solo } = line;
   const partAt = (t: number) => Math.max(0, parts.findIndex((x) => t < x.to));
-  const shots: S3[] = line.shots.map((s) => ({ ...s, id: idOf(s), stroke: strokeAt(s.kind, s.stepIn), c: vec(s.c), land: vec(s.land), next: vec(s.next), own: s.own && vec(s.own) }));
+  const strokeOf = (s: Shot3) => {
+    const x = strokeAt(s.kind, s.stepIn), rest = x.keys[x.keys.length - 1];
+    return solo && s.own ? { ...x, keys: [[-2.4, ...rest.slice(1)] as Key, ...x.keys] } : x; // one serve over and over: begin and end the same
+  };
+  const shots: S3[] = line.shots.map((s) => ({ ...s, id: idOf(s), stroke: strokeOf(s), c: vec(s.c), land: vec(s.land), next: vec(s.next), own: s.own && vec(s.own) }));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -272,8 +283,9 @@ export function createScene(canvas: HTMLCanvasElement, line: Timeline) {
   net.position.set(0, TOP + 0.0725, 0); scene.add(net);
   box(1.83, 0.012, 0.008, 0, TOP + 0.1465, 0, white); box(0.02, 0.17, 0.02, -0.915, TOP + 0.07, 0, steel); box(0.02, 0.17, 0.02, 0.915, TOP + 0.07, 0, steel);
 
-  const A = new Body("A", shots, partAt, "#0fa394", "#12202c", "#7ff0e2", "#6b4a32"), B = new Body("B", shots, partAt, "#ef7d1a", "#1b2233", "#ffd08a", "#2b221d");
-  scene.add(A.root, B.root);
+  const A = new Body("A", shots, partAt, "#0fa394", "#12202c", "#7ff0e2", "#6b4a32", !!solo), B = new Body("B", shots, partAt, "#ef7d1a", "#1b2233", "#ffd08a", "#2b221d");
+  scene.add(A.root);
+  if (solo) A.label.visible = false; else scene.add(B.root);
   A.measure(); B.measure();
   shots.forEach((s, i) => { s.c.y = (s.p === "A" ? A : B).hit[s.id].y; if (i && shots[i - 1].rally === s.rally) shots[i - 1].next.y = s.c.y; });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(R * 1.25, 24, 16), new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 0.55 }));
@@ -292,16 +304,39 @@ export function createScene(canvas: HTMLCanvasElement, line: Timeline) {
   const path = new THREE.Line(pathG, new THREE.LineDashedMaterial({ color: "#ffe066", dashSize: 0.05, gapSize: 0.035, transparent: true, opacity: 0.65 })); path.frustumCulled = false; scene.add(path);
   const mark = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.062, 40), new THREE.MeshBasicMaterial({ color: "#ffe066", transparent: true, side: THREE.DoubleSide })); mark.rotation.x = -Math.PI / 2; scene.add(mark);
 
+  // one stroke from close by: the way of the bat from the backswing to the end
+  const focus = v();
+  if (solo) {
+    const pts: V[] = [];
+    for (let i = 0; i <= 40; i++) { A.update(mix(solo.from, solo.to, i / 40), shots[0].c); pts.push(v().setFromMatrixPosition(A.bat.matrix)); }
+    const way = new THREE.MeshBasicMaterial({ color: "#ff9d2e", transparent: true, opacity: 0.75 });
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.07, 16), way);
+    tip.position.copy(pts[40]); tip.quaternion.setFromUnitVectors(v(0, 1, 0), pts[40].clone().sub(pts[37]).normalize());
+    const curve = new THREE.CatmullRomCurve3(pts);
+    if (curve.getLength() > 0.15) scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.007, 8), way), tip); // a drop shot hardly moves
+    focus.copy(A.man.at("pelvis", v(0, 0.9, 0)));
+    path.material.color.set("#4cc3ff"); path.material.opacity = 1; mark.material.color.set("#4cc3ff");
+    const fill = new THREE.DirectionalLight("#ffffff", 1.2); fill.position.set(1.5, 2.5, -3); scene.add(fill);
+    ctl.enableZoom = false;
+    canvas.style.touchAction = "pan-y"; // on a page: up and down scrolls, sideways turns
+  }
+
   let view: View = "auto", dirty = true;
   const target = v(0, 0.93, 0), deep = shots.some((s) => Math.abs(s.c.z) > 1.85); // defence far from the table
   const place = (t: number) => {
     const wide = clamp(cam.aspect, 0.5, 1.8), k = Math.max(1, 1.25 / wide);
-    if (view === "auto") {
+    if (solo) {
+      if (view !== "auto" && !dirty) return;
+      const side = shots[0].stroke.back || shots[0].own ? -1 : 1; // the side where the bat and the free hand are best seen
+      const a = { auto: 1.15 * side + Math.sin((t / LOOP) * Math.PI * 2) * 0.5, side: Math.PI / 2, front: 2.55 * side, behind: 0.45, top: 0.001 }[view], d = 2.85 * Math.max(1, 1.05 / cam.aspect);
+      ctl.target.set(focus.x, 0.82, focus.z - 0.24);
+      cam.position.set(Math.sin(a) * d, view === "top" ? d : 0.55, Math.cos(a) * d).add(ctl.target);
+    } else if (view === "auto") {
       const tall = clamp((1.35 - cam.aspect) / 0.45); // on an upright phone: more from behind, so both players fit
       const a = mix(0.72, 0.1, tall) + Math.sin((t / LOOP) * Math.PI * 2) * mix(0.5, -0.2, tall), d = mix(5.7, 8.0, tall) * (deep ? 1.15 : 1);
       cam.position.set(Math.sin(a) * d, 1.5 + 0.15 * d, Math.cos(a) * d); ctl.target.copy(target); ctl.target.x -= 0.2 * tall;
     } else if (dirty) {
-      const p = { behind: v(0.75, 2.35, 5.2), side: v(6.3, 1.7, 0.001), top: v(0, 8.6, 0.35) }[view];
+      const p = { behind: v(0.75, 2.35, 5.2), front: v(0.75, 2.35, -5.2), side: v(6.3, 1.7, 0.001), top: v(0, 8.6, 0.35) }[view];
       ctl.target.copy(target); cam.position.copy(p.sub(target).multiplyScalar(view === "side" ? k : Math.min(k, 1.25)).add(target));
     }
     dirty = false;
@@ -311,7 +346,7 @@ export function createScene(canvas: HTMLCanvasElement, line: Timeline) {
   const firstAt = (t: number) => shots.find((s) => s.rally === partAt(t))!;
   const shotAt = (t: number) => { let s = firstAt(t); for (const x of shots) if (x.rally === s.rally && x.t <= t) s = x; return s; };
   // a rally that does not start with a serve: the ball is played in from the other side
-  const feeds = parts.map((_, i) => { const s = shots.find((x) => x.rally === i)!; return s.feed && ({ ...s, c: vec(s.feed.c), land: vec(s.feed.land), next: s.c, d: s.feed.d, own: undefined, net: 0.12, up: 0.06 }); });
+  const feeds = parts.map((_, i) => { const s = shots.find((x) => x.rally === i)!; return s.feed && ({ ...s, c: vec(s.feed.c), land: vec(s.feed.land), next: s.c, d: s.feed.d, own: undefined, net: s.feed.net ?? 0.12, up: s.feed.up ?? 0.06 }); });
   const ballPos = (t: number, out: V) => {
     const s0 = firstAt(t), feed = feeds[s0.rally];
     if (t < s0.t) {
@@ -345,10 +380,10 @@ export function createScene(canvas: HTMLCanvasElement, line: Timeline) {
     step(t: number) { return shotAt(t + 0.02).n; },
     render(t: number) {
       const s = shotAt(t), s0 = firstAt(t), eye = eyes(t);
-      ballPos(t, p); A.update(t, eye); B.update(t, eye);
+      ballPos(t, p); A.update(t, eye); if (!solo) B.update(t, eye);
       if (!s0.feed && t < s0.t - TOSS) p.copy((s0.p === "A" ? A : B).palm);
       ball.position.copy(p);
-            const flying = t >= s0.t;
+      const flying = t >= s0.t;
       trail.forEach((m, i) => { const tt = t - (i + 1) * 0.0055; m.visible = flying && tt >= s0.t; if (m.visible) m.position.copy(ballPos(tt, p2)); });
       path.visible = mark.visible = spinHolder.visible = flying;
       if (flying) {

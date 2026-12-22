@@ -3757,8 +3757,8 @@
   },
   "technique": {
     "title": "Stroke technique",
-    "intro": "Every stroke in four still pictures. Look at them at your own pace, from the ready position to the follow-through.",
-    "rightHanded": "The pictures show a right-handed player. If you are left-handed, swap left and right.",
+    "intro": "Every stroke played by a 3D player. Watch in slow motion, turn around the player, or stop at one of the four moments.",
+    "rightHanded": "The player is right-handed. If you are left-handed, swap left and right.",
     "phase": {
       "ready": "1. Ready",
       "back": "2. Backswing",
@@ -3883,7 +3883,7 @@
         "goal": "Finishing a high ball with full power.",
         "back": "Turn far and bring the bat high and back. Your weight is on your right foot.",
         "contact": "Hit the ball in front of your body, at its highest point. Hit flat, forward and down.",
-        "follow": "Swing all the way through. Your right foot comes forward too.",
+        "follow": "Swing all the way through. Your weight is now on your left foot.",
         "mistake1": "Hitting too early, while the ball is still rising.",
         "mistake2": "Leaning back, so the ball goes long.",
         "tip": "Choose a spot first, then hit hard. A well placed smash does not need full power."
@@ -3929,6 +3929,15 @@
         "tip": "A good drop shot would bounce twice on the other side."
       }
     },
-    "toGuide": "Guide"
+    "toGuide": "Guide",
+    "viewFront": "From the front",
+    "viewBehind": "From behind",
+    "viewSide": "From the side",
+    "pick": "Tap a moment to stop the player there.",
+    "scene": "3D view: {stroke}",
+    "serveLong": "Long serve",
+    "serveShort": "Short serve",
+    "forehand": "Forehand",
+    "backhand": "Backhand"
   }
 }

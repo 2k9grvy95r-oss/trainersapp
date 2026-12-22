@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
-import { TechniqueFigure } from "@/components/technique-figure";
-import { drawing, isStroke, PHASES, STROKES } from "@/lib/technique";
+import { TechniquePlayer } from "@/components/technique-player";
+import { isStroke, STROKES } from "@/lib/technique";
 import { embedUrl } from "@/lib/video";
 import { addTechniqueVideo, removeTechniqueVideo } from "../actions";
 
-// One stroke explained: four still pictures with what to do, the usual mistakes and how to practise.
+// One stroke explained: a 3D player, the four moments with what to do, the usual mistakes and how to practise.
 export default async function StrokePage({ params, searchParams }: PageProps<"/guide/technique/[stroke]">) {
   const { stroke } = await params;
   if (!isStroke(stroke)) notFound();
@@ -20,7 +20,6 @@ export default async function StrokePage({ params, searchParams }: PageProps<"/g
     supabase.rpc("is_admin"),
   ]);
   const name = t(`stroke.${stroke}.name`);
-  const pictures = drawing(stroke);
   const text = { ready: t(stroke === "serve" ? "readyServe" : "readyText"), back: t(`stroke.${stroke}.back`), contact: t(`stroke.${stroke}.contact`), follow: t(`stroke.${stroke}.follow`) };
   const at = STROKES.indexOf(stroke);
   const next = STROKES[(at + 1) % STROKES.length];
@@ -33,16 +32,7 @@ export default async function StrokePage({ params, searchParams }: PageProps<"/g
         <p className="text-slate-700">{t(`stroke.${stroke}.goal`)}</p>
       </div>
       <Flash msg={msg} />
-      <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {PHASES.map((p) => (
-          <li key={p} className="card flex flex-col gap-2 p-3">
-            <TechniqueFigure drawing={pictures} phase={p} id={stroke} label={t("figure", { stroke: name, phase: t(`phase.${p}`) })} />
-            <h2 className="font-semibold">{t(`phase.${p}`)}</h2>
-            <p className="text-sm">{text[p]}</p>
-            {p === "contact" && <p className="text-xs text-slate-500">{t("legend")}</p>}
-          </li>
-        ))}
-      </ol>
+      <TechniquePlayer key={stroke} stroke={stroke} name={name} text={text} />
       <div className="grid gap-3 sm:grid-cols-2">
         <section className="card flex flex-col gap-2">
           <h2 className="font-semibold">{t("mistakes")}</h2>

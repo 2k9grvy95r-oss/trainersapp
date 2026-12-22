@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { drawing, joint, PHASES, STROKES, strokesOf } from "./technique.ts";
+import { existsSync } from "node:fs";
+import { momentsOf } from "./exercise-3d/strokes.ts";
+import { buildStroke } from "./exercise-3d/timeline.ts";
+import { PHASES, pictureOf, shownOf, STROKES, strokesOf } from "./technique.ts";
 
 test("strokes on a card are recognised", () => {
   assert.deepEqual(strokesOf(["voorhand topspin", "rughand block", "korte opslag"]), ["fhTopspin", "bhBlock", "serve"]);
@@ -10,17 +13,14 @@ test("strokes on a card are recognised", () => {
   assert.deepEqual(strokesOf(["vrij spel (punt uitspelen)"]), []);
 });
 
-test("bones keep their length and nobody stands through the floor", () => {
-  const { mid, end } = joint([0, 0], [30, 10], 29, 27, 1);
-  assert.ok(Math.abs(Math.hypot(...mid) - 29) < 0.01);
-  assert.ok(Math.abs(Math.hypot(end[0] - mid[0], end[1] - mid[1]) - 27) < 0.01);
-  for (const s of STROKES) {
-    const d = drawing(s);
-    for (const p of PHASES) {
-      const f = d.figures[p];
-      for (const [x, y] of [f.head, f.hip, f.elbow, f.hand, f.blade, f.knee]) {
-        assert.ok(x > -72 && x < 140 && y > 2 && y < 176, `${s} ${p}: ${x}, ${y}`);
-      }
-    }
+test("every stroke has its pictures and a ball that suits it", () => {
+  for (const { kind, stepIn = false } of STROKES.flatMap(shownOf)) {
+    for (const p of PHASES) assert.ok(existsSync(`public${pictureOf(kind, p)}`), `${kind} ${p}`);
+    const m = momentsOf(kind), { shots, loop, solo } = buildStroke(kind, stepIn, m), [s] = shots;
+    assert.ok(m.ready < m.back && m.back < m.contact && m.contact < m.follow, kind);
+    assert.ok(s.t + m.ready > 0 && s.t + m.follow < loop && solo, kind);
+    assert.equal(!!s.own, kind.startsWith("serve"), "only a serve bounces on the own side first");
+    assert.ok(s.own ? !s.feed : s.feed && s.feed.d < s.t, `${kind}: the ball comes in time`);
+    assert.equal(s.c[2] < 1.37, stepIn, `${kind}: above the table only when stepping in`);
   }
 });

@@ -11,9 +11,12 @@ export type Shot3 = {
   t: number; d: number; // moment of contact, seconds until the other player hits
   c: P3; land: P3; next: P3; own?: P3; // contact, bounce, next contact, first bounce of a serve
   net: number; up: number; spin: number; // height over the net, arc after the bounce, + = topspin
-  feed?: { c: P3; land: P3; d: number }; // the ball that starts a rally without a serve
+  feed?: { c: P3; land: P3; d: number; net?: number; up?: number }; // the ball that starts a rally without a serve
 };
-export type Timeline = { shots: Shot3[]; parts: { from: number; to: number }[]; loop: number };
+export type Timeline = {
+  shots: Shot3[]; parts: { from: number; to: number }[]; loop: number;
+  solo?: { from: number; to: number }; // one stroke of one player, seen from close by; the way of the bat is drawn between these moments
+};
 
 export const TOP = 0.76, R = 0.02; // table height, ball radius
 export const TOSS = 0.78; // seconds between toss and contact
@@ -87,4 +90,25 @@ export function buildTimeline(anim: Animation): Timeline {
   function endRally() {
     parts[parts.length - 1].to = shots[shots.length - 1].t + 1;
   }
+}
+
+/** One stroke on its own, over and over, to explain the technique: player A, with a ball that suits the stroke. */
+export function buildStroke(kind: Kind, stepIn: boolean, moments: { back: number; follow: number }): Timeline {
+  const serve = kind === "serveLong" || kind === "serveShort", bh = kind.startsWith("bh"), short = kind === "serveShort" || kind.endsWith("Drop");
+  const move = serve ? "serve" : (Object.keys(KIND) as Move[]).find((m) => KIND[m].includes(kind))!;
+  const [d, net, spin] = kind === "serveShort" ? [1.3, 0.05, -1] : FLIGHT[move];
+  const t = serve ? 2.5 : 1.4; // a serve starts with a moment of rest
+  const c: P3 = [serve ? -0.5 : bh ? -0.35 : 0.4, 1, serve ? 1.5 : meetAt(move, stepIn, "topspin")];
+  const land: P3 = [serve ? 0.3 : bh ? 0.35 : -0.4, TOP + R, short ? -0.45 : -1];
+  const along = (z: number, y: number): P3 => [c[0] + ((land[0] - c[0]) * (z - c[2])) / (land[2] - c[2]), y, z];
+  const shot: Shot3 = { n: 1, rally: 0, p: "A", kind, stepIn, t, d, c, land, next: along(short ? -1 : -1.7, 1), net, up: short ? 0.16 : 0.06, spin };
+  if (serve) shot.own = along(short ? 0.72 : 1.12, TOP + R);
+  else {
+    shot.feed = { c: [-c[0] * 0.6, 1.05, -1.6], land: [c[0] * 0.75, TOP + R, stepIn ? 0.5 : 0.9], d: 1.05 };
+    if (move === "smash") Object.assign(shot.feed, { d: 1.35, net: 0.3, up: 0.5 });
+    else if (move === "chop") Object.assign(shot.feed, { d: 1.15, up: 0.35 });
+    else if (stepIn) Object.assign(shot.feed, { d: 1.3, net: 0.07, up: 0.16 });
+  }
+  const loop = t + Math.max(1, d);
+  return { shots: [shot], parts: [{ from: 0, to: loop }], loop, solo: { from: t + moments.back, to: t + moments.follow } };
 }

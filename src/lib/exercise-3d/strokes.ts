@@ -141,6 +141,12 @@ export const STROKES = {
 } satisfies Record<string, Stroke>;
 export type Kind = keyof typeof STROKES;
 
+/** The four moments of a stroke, in seconds from the contact. */
+export function momentsOf(kind: Kind) {
+  const k = STROKES[kind].keys;
+  return kind.startsWith("serve") ? { ready: -1.4, back: -0.3, contact: 0, follow: 0.13 } : { ready: k[0][0], back: k[2][0], contact: 0, follow: k[5][0] };
+}
+
 /**
  * A stroke in the two places where it can be played: at the table, or stepping in with the right foot
  * under the table for a short ball. Each stroke is written for one of the two; the other is derived.
