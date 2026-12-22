@@ -209,6 +209,26 @@ export async function sendSurvey(fd: FormData) {
   done(back, errMsg(error) ?? "mailingSent");
 }
 
+// After sending: title, introduction and last day can change, the questions stay.
+export async function editSentSurvey(fd: FormData) {
+  const supabase = await client();
+  const back = backTo(fd, "/club");
+  const { error } = await supabase.rpc("edit_sent_survey", {
+    p_survey: uuid(fd, "id"), p_title: str(fd, "title"), p_intro: str(fd, "intro"), p_open_until: date(fd, "open_until"),
+  });
+  done(back, errMsg(error) ?? "saved");
+}
+
+// Close, reopen, remind or delete a survey that was sent.
+export async function manageSurvey(fd: FormData) {
+  const supabase = await client();
+  const back = backTo(fd, "/club");
+  const action = str(fd, "do");
+  const { data, error } = await supabase.rpc("manage_survey", { p_survey: uuid(fd, "id"), p_action: action });
+  if (action === "remind") done(back, error?.code === "22023" ? "surveyRemindWait" : (errMsg(error) ?? (data ? "remindersSent" : "surveyAllAnswered")));
+  done(back, errMsg(error) ?? (action === "delete" ? "removed" : "saved"));
+}
+
 export async function deleteSurvey(fd: FormData) {
   const supabase = await client();
   const back = backTo(fd, "/club");

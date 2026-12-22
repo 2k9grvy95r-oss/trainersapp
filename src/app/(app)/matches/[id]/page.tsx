@@ -2,6 +2,7 @@ import Link from "next/link";
 import { StarInput } from "@/components/star-input";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { RouteLink } from "@/components/route-link";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack, Tiles } from "@/components/tiles";
@@ -131,7 +132,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
         <p className="text-slate-600">
           {t(`kind.${event.kind}`)} · {format.dateTime(new Date(event.date), { dateStyle: "full" })}
           {event.start_time ? ` · ${String(event.start_time).slice(0, 5)}` : ""}
-          {event.location ? ` · ${event.location}` : ""} · {club?.name}
+          {event.location ? ` · ${event.location}` : ""} · {club?.name} <RouteLink to={event.location} />
         </p>
         {(event.country || event.level || event.age_category) && (
           <p className="mt-1 flex flex-wrap gap-2 text-sm">

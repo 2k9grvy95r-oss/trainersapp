@@ -41,6 +41,7 @@ export const NOTE_KINDS = [
   "club_mailing",
   "camp_invite",
   "survey",
+  "fee_reminder",
   "camp_spot",
   "camp_place",
   "apparel_open",
@@ -75,6 +76,7 @@ export const PREF_KINDS = [
   "club_mailing",
   "camp_invite",
   "survey",
+  "fee_reminder",
   "camp_spot",
   "camp_place",
   "apparel_open",
@@ -109,6 +111,7 @@ export const DEFAULT_EMAIL = new Set([
   "club_mailing",
   "camp_invite",
   "survey",
+  "fee_reminder",
   "camp_spot",
   "camp_place",
   "apparel_open",
@@ -177,6 +180,8 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
       return `/club/${p.club_id}/certificates`;
     case "certificate_renew":
       return "/club";
+    case "fee_reminder":
+      return "/club/fees";
     case "survey":
       return `/survey/${p.survey_id}`;
     case "tournament_umpire":
@@ -213,6 +218,8 @@ export function noteText(t: T, date: (v: unknown) => string, n: Pick<Note, "kind
     days: Number(p.days_left ?? 0),
     path: String(p.path ?? "/"),
     message: String(p.message ?? ""),
+    amount: String(p.amount ?? ""),
+    reference: String(p.reference ?? ""),
     call: String(p.call ?? "call"),
     task: String(p.note ?? ""),
     status: String(p.status ?? ""),

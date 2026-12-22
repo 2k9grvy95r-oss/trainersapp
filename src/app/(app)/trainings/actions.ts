@@ -170,15 +170,29 @@ export async function updateTraining(formData: FormData) {
   // of the series that are not given or cancelled yet (a whole series from Klad to Gepland).
   const status = oneOf(str(formData, "status"), TRAINING_STATUS) ?? "draft";
   if (!error && formData.get("status_series") === "on" && current?.series_id && ["draft", "planned"].includes(status)) {
-    const { error: seriesError } = await supabase
-      .from("training")
-      .update({ status })
-      .eq("series_id", current.series_id)
-      .gt("date", date || current.date)
-      .in("status", ["draft", "planned"]);
+    // Planning goes through the database: one notification for the whole series.
+    const { error: seriesError } =
+      status === "planned"
+        ? await supabase.rpc("plan_training", { p_training: id, p_series: true })
+        : await supabase
+            .from("training")
+            .update({ status })
+            .eq("series_id", current.series_id)
+            .gt("date", date || current.date)
+            .eq("status", "planned");
     if (seriesError) back(id, "error");
   }
   back(id, error ? "error" : "saved");
+}
+
+// "Zet op de agenda": a draft becomes planned, so players and parents see it. With "series" the
+// later drafts of the same series too; the group gets one notification.
+export async function planTraining(formData: FormData) {
+  const { supabase } = await client();
+  const id = str(formData, "training_id");
+  const { error } = await supabase.rpc("plan_training", { p_training: id, p_series: formData.get("series") === "1" });
+  revalidatePath("/trainings");
+  back(id, error ? "error" : "trainingPlanned");
 }
 
 export async function deleteTraining(formData: FormData) {

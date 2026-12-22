@@ -41,7 +41,7 @@ export default async function ClubReportPage({ params, searchParams }: PageProps
   if (!club) notFound();
   const [{ data, error }, { data: me }] = await Promise.all([
     supabase.rpc("club_report", { p_club: id, p_from: period.from, p_to: period.to }),
-    supabase.from("profile").select("full_name, email").eq("id", user!.id).maybeSingle(),
+    supabase.from("profile").select("full_name:display_name").eq("id", user!.id).maybeSingle(),
   ]);
   // Not allowed (other profile) is "not found"; anything else is a real error, so it is
   // logged and shown instead of hiding behind "not found".
@@ -241,7 +241,7 @@ export default async function ClubReportPage({ params, searchParams }: PageProps
       </section>
 
       <p className="text-xs text-slate-500">
-        {tr("footer", { name: me?.full_name || me?.email || "", date: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}
+        {tr("footer", { name: me?.full_name || "", date: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}
       </p>
     </div>
   );

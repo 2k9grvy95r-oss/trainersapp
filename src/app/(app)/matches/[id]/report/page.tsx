@@ -65,7 +65,7 @@ export default async function MatchDayReportPage({ params }: PageProps<"/matches
       .from("event_review")
       .select("player_id, technique, tactics, physical, mental, behaviour, went_well, work_points, report, show_player, show_parents, player(first_name, last_name)")
       .eq("event_id", id),
-    supabase.from("profile").select("full_name, email").eq("id", user!.id).maybeSingle(),
+    supabase.from("profile").select("full_name:display_name").eq("id", user!.id).maybeSingle(),
   ]);
   const matches = (matchRows ?? []) as unknown as Match[];
   const reviews = (reviewRows ?? []) as unknown as Review[];
@@ -206,7 +206,7 @@ export default async function MatchDayReportPage({ params }: PageProps<"/matches
         ))}
 
       <p className="text-xs text-slate-500">
-        {tr("footer", { name: me?.full_name || me?.email || "", date: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}
+        {tr("footer", { name: me?.full_name || "", date: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}
       </p>
     </div>
   );

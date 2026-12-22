@@ -14,7 +14,7 @@ const ROLES = {
   wing: ["technical_director"],
 } as const;
 
-type Staff = { id: string; role: string; profile: { full_name: string | null; email: string | null } | null };
+type Staff = { id: string; user_id: string; role: string; profile: { full_name: string | null } | null };
 
 // One province or wing: its selection groups and the people with a role there.
 export default async function RegionPage({ params, searchParams }: PageProps<"/regions/[kind]/[id]">) {
@@ -45,7 +45,7 @@ export default async function RegionPage({ params, searchParams }: PageProps<"/r
       .eq(column, id)
       .eq("season.is_current", true)
       .order("name"),
-    supabase.from("role_assignment").select("id, role, profile(full_name, email)").eq(column, id).order("role"),
+    supabase.from("role_assignment").select("id, user_id, role, profile(full_name:display_name)").eq(column, id).order("role"),
     ...ROLES[kind].map((role) =>
       supabase.rpc("can_assign_role", {
         p_role: role,
@@ -56,6 +56,10 @@ export default async function RegionPage({ params, searchParams }: PageProps<"/r
       }),
     ),
   ]);
+  // E-mail addresses of staff: only other staff get them.
+  const { data: emailRows } = await supabase.rpc("staff_emails", { p_users: (staff ?? []).map((s) => s.user_id) });
+  const emails = new Map(((emailRows ?? []) as { user_id: string; email: string | null }[]).map((r) => [r.user_id, r.email]));
+
   const assignable = ROLES[kind].filter((_, i) => allowed[i]?.data === true);
   const hidden = (
     <>
@@ -127,9 +131,9 @@ export default async function RegionPage({ params, searchParams }: PageProps<"/r
             {(staff as unknown as Staff[]).map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2 py-2">
                 <div>
-                  <div className="font-medium">{s.profile?.full_name || s.profile?.email}</div>
+                  <div className="font-medium">{s.profile?.full_name}</div>
                   <div className="text-sm text-slate-500">
-                    {tr(s.role)} · {s.profile?.email}
+                    {tr(s.role)}{emails.get(s.user_id) ? ` · ${emails.get(s.user_id)}` : ""}
                   </div>
                 </div>
               </li>

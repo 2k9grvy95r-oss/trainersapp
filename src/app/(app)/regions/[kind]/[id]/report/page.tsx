@@ -61,7 +61,7 @@ export default async function RegionReportPage({ params, searchParams }: PagePro
           .select("id, name, wing_id, province_id, season!inner(is_current), group_member(count), province(name, wing_id)")
           .eq("season.is_current", true)
           .order("name"),
-    supabase.from("profile").select("full_name, email").eq("id", user!.id).maybeSingle(),
+    supabase.from("profile").select("full_name:display_name").eq("id", user!.id).maybeSingle(),
   ]);
   const stats = ((rows ?? []) as unknown as Stats[]).filter((s) => s.club);
   if (sort === "name") stats.sort((a, b) => a.club!.name.localeCompare(b.club!.name));
@@ -217,7 +217,7 @@ export default async function RegionReportPage({ params, searchParams }: PagePro
       )}
 
       <p className="text-xs text-slate-500">
-        {tr("footer", { name: me?.full_name || me?.email || "", date: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}
+        {tr("footer", { name: me?.full_name || "", date: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}
       </p>
     </div>
   );

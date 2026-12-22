@@ -201,7 +201,8 @@ export async function addSlot(fd: FormData) {
   const from = str(fd, "starts_at");
   const to = str(fd, "ends_at");
   if (!day || !from || !to) done(back, "missing");
-  if (to <= from) done(back, "volunteerBadTime");
+  // An end before the start is after midnight (20:00-01:00).
+  if (to === from) done(back, "volunteerBadTime");
   const { error } = await supabase.from("volunteer_slot").insert({ event_id: id, day, starts_at: from, ends_at: to });
   done(back, errMsg(error) ?? "saved");
 }

@@ -22,7 +22,7 @@ export default async function NewTrainingPage({ searchParams }: PageProps<"/trai
     supabase.rpc("my_plannable_groups"),
     supabase.from("template").select("id, name, duration_min, owner_id, code").order("name"),
     supabase.from("theme").select("id, name_nl, name_fr, name_en").order("name_nl"),
-    supabase.from("profile").select("full_name, email").eq("id", user!.id).maybeSingle(),
+    supabase.from("profile").select("full_name:display_name").eq("id", user!.id).maybeSingle(),
   ]);
   const [holidays, defaultUntil, recLabels] = await Promise.all([
     loadHolidays(supabase, locale),
@@ -105,7 +105,7 @@ export default async function NewTrainingPage({ searchParams }: PageProps<"/trai
           </label>
           <TrainingTrainers
             groupId={preGroup || groupList[0].id}
-            me={{ id: user!.id, name: me?.full_name || me?.email || "" }}
+            me={{ id: user!.id, name: me?.full_name || "" }}
             labels={{
               trainer1: t("trainer1"),
               trainer2: t("trainer2"),

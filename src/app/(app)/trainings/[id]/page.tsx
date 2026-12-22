@@ -24,6 +24,7 @@ import {
   deleteBlock,
   deleteTraining,
   moveBlock,
+  planTraining,
   removeExercise,
   saveAsTemplate,
   setExecution,
@@ -191,6 +192,18 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
       </div>
       {tab && <TabBack href={`/trainings/${id}`} label={t("overview")} tab={tab} />}
       <Flash msg={sp.msg} />
+      {canEdit && training.status === "draft" && tab !== "settings" && (
+        <section className="card flex flex-col gap-2 border-amber-300 bg-amber-50 text-sm">
+          <p>{t("draftHelp")}</p>
+          <form action={planTraining} className="flex flex-wrap gap-2">
+            {hidden}
+            <button className="btn-primary">{t("planIt")}</button>
+            {training.series_id && (
+              <button name="series" value="1" className="btn-secondary">{t("planSeries")}</button>
+            )}
+          </form>
+        </section>
+      )}
       {!tab && (
         <>
           <Link href={`/trainings/${id}/live`} className="flex items-center gap-3 rounded-2xl bg-brand p-4 text-white shadow-sm">

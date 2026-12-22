@@ -237,7 +237,10 @@
     "guideTips": "{count, plural, one {# tip} other {# tips}}",
     "copySub": "Kopiëren, reeks, sjabloon",
     "statusSeries": "Ook voor de volgende trainingen van deze reeks",
-    "toClose": "Nog afsluiten"
+    "toClose": "Nog afsluiten",
+    "draftHelp": "Deze training staat op Klad: spelers en ouders zien ze nog niet.",
+    "planIt": "Zet op de agenda",
+    "planSeries": "Ook de volgende van deze reeks"
   },
   "groups": {
     "title": "Groepen",
@@ -646,7 +649,7 @@
     "holidaysFetchFailed": "Ophalen lukte niet. Probeer later opnieuw.",
     "volunteerFull": "Dat vakje is al volzet.",
     "unknownUser": "Niemand gevonden met dat e-mailadres. Die persoon moet eerst eens inloggen.",
-    "volunteerBadTime": "Het einduur moet na het beginuur liggen.",
+    "volunteerBadTime": "Het begin- en einduur mogen niet hetzelfde zijn.",
     "volunteerSignedUp": "Ingeschreven. Bedankt!",
     "volunteerCancelled": "Afgemeld.",
     "volunteerEventCreated": "Activiteit aangemaakt.",
@@ -662,7 +665,12 @@
     "membersNotified": "De leden zijn verwittigd.",
     "badCsv": "Dit CSV-bestand kon niet gelezen worden. Kies de export van de verrichtingen (met kolommen datum en bedrag).",
     "bankImported": "Bankafschrift ingelezen.",
-    "ownTask": "Je kan jezelf niet verwijderen als clubverantwoordelijke. Vraag het aan een andere clubverantwoordelijke of de admin."
+    "ownTask": "Je kan jezelf niet verwijderen als clubverantwoordelijke. Vraag het aan een andere clubverantwoordelijke of de admin.",
+    "trainingPlanned": "De training staat op de agenda. Spelers en ouders krijgen een melding.",
+    "remindersSent": "De herinneringen zijn verstuurd.",
+    "remindersNone": "Er is niemand om nu te herinneren: iedereen kreeg de voorbije 7 dagen al een herinnering, of heeft nog geen account.",
+    "surveyRemindWait": "Je kan maar één keer per dag herinneren, en enkel zolang de enquête open is.",
+    "surveyAllAnswered": "Iedereen heeft al geantwoord."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -1097,7 +1105,8 @@
       "certificate_expiring": "{status, select, expired {Het uittreksel strafregister van {player} is vervallen sinds {date}.} other {Het uittreksel strafregister van {player} vervalt op {date}.}} Vraag een nieuw uittreksel (model 2).",
       "certificate_renew": "{status, select, expired {Je uittreksel strafregister voor {club} is vervallen sinds {date}.} other {Je uittreksel strafregister voor {club} vervalt op {date}.}} Vraag een nieuw uittreksel aan (model 2) en toon het aan je club.",
       "tournament_call": "{player} speelt nu aan tafel {table} tegen {opponent} ({series}, wedstrijd {number}).",
-      "tournament_umpire": "{player} is nu scheids aan tafel {table}: {opponent} ({series}, wedstrijd {number})."
+      "tournament_umpire": "{player} is nu scheids aan tafel {table}: {opponent} ({series}, wedstrijd {number}).",
+      "fee_reminder": "Herinnering van {club}: {event} voor {player} is nog niet betaald. Nog te betalen: {amount}, mededeling {reference}."
     },
     "kindLabel": {
       "absence": "Afmelding van een speler",
@@ -1129,7 +1138,8 @@
       "certificate_expiring": "Uittreksel strafregister van trainers vervalt",
       "certificate_renew": "Mijn uittreksel strafregister vervalt",
       "tournament_call": "Tornooi: spelen aan tafel",
-      "tournament_umpire": "Tornooi: scheids aan tafel"
+      "tournament_umpire": "Tornooi: scheids aan tafel",
+      "fee_reminder": "Herinnering lidgeld"
     },
     "pushTitle": "Tafeltennis App",
     "emailGreeting": "Hallo {name},",
@@ -1481,7 +1491,10 @@
     "cards": "{n} kaarten",
     "noTrainings": "Geen trainingen in deze periode.",
     "exercises": "Gebruikte oefeningen",
-    "usedTimes": "{n}× gebruikt"
+    "usedTimes": "{n}× gebruikt",
+    "late": "Te laat",
+    "attendanceExcel": "Aanwezigheid naar Excel",
+    "attendanceSheet": "Aanwezigheid"
   },
   "interclubReport": {
     "title": "Seizoensoverzicht",
@@ -2307,7 +2320,7 @@
     "taskPlaceholder": "bv. Toog",
     "taskName": "Taak",
     "add": "Toevoegen",
-    "slotsHelp": "De rijen van het rooster: dag met begin- en einduur.",
+    "slotsHelp": "De rijen van het rooster: dag met begin- en einduur. Een blok mag voorbij middernacht lopen, bv. van 20:00 tot 01:00.",
     "day": "Dag",
     "needsTitle": "Hoeveel mensen per vakje?",
     "needsHelp": "Leeg of 0 = niemand nodig.",
@@ -2647,7 +2660,16 @@
     "ordersPaid": "Bestellingen betaald ({count} bestellingen)",
     "ordersOpen": "Bestellingen nog niet betaald",
     "otherIncome": "Andere inkomsten (kassa, bar, sponsoring)",
-    "settlementNote": "Betaalde bestellingen tellen hier al mee. Koppel andere inkomsten en uitgaven aan de activiteit in het dagboek, maar geen bestellingen: die zouden dan dubbel tellen."
+    "settlementNote": "Betaalde bestellingen tellen hier al mee. Koppel andere inkomsten en uitgaven aan de activiteit in het dagboek, maar geen bestellingen: die zouden dan dubbel tellen.",
+    "remindFees": "Herinnering sturen",
+    "remindHelp": "Naar iedereen die nog moet betalen, met bedrag en mededeling. Hoogstens één keer per week.",
+    "remindedOn": "Laatste herinnering op {date}",
+    "yearReport": "Jaarverslag",
+    "exportExcel": "Dagboek naar Excel",
+    "printPdf": "Afdrukken of PDF",
+    "moneyYear": "Bank en kas",
+    "yearBegin": "Begin van het boekjaar",
+    "yearEnd": "Einde van het boekjaar"
   },
   "boardRoom": {
     "title": "Titel",
@@ -3106,7 +3128,14 @@
     "noMatches": "Geen wedstrijden in deze periode.",
     "editActivity": "Wijzigen",
     "skippedDates": "Deze keer niet (vink uit om de datum terug te zetten)",
-    "editActivityHint": "Een wijziging geldt voor alle komende keren."
+    "editActivityHint": "Een wijziging geldt voor alle komende keren.",
+    "editSurvey": "Aanpassen",
+    "editSentHelp": "De enquête is al verstuurd: de vragen kunnen niet meer veranderen.",
+    "closeSurvey": "Enquête sluiten",
+    "reopenSurvey": "Terug openen",
+    "remindSurvey": "Herinner wie nog niet antwoordde ({n})",
+    "surveyReminded": "Laatste herinnering op {date}",
+    "surveyClosed": "Deze enquête is gesloten."
   },
   "tournaments": {
     "title": "Tornooien",
@@ -3567,5 +3596,8 @@
     "saved": "De uitslag is bewaard. Bedankt!",
     "notUmpire": "Je bent nu geen scheidsrechter van deze wedstrijd, of de uitslag is al ingegeven.",
     "toAgenda": "Naar de agenda"
+  },
+  "common": {
+    "route": "Route"
   }
 }

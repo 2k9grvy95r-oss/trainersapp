@@ -200,6 +200,14 @@ export async function setFeePaid(fd: FormData) {
   done(back, errMsg(error) ?? "saved");
 }
 
+// Notification to players and parents with an open fee; the database skips who had one this week.
+export async function remindFees(fd: FormData) {
+  const { supabase } = await client();
+  const back = backTo(fd, "/club");
+  const { data, error } = await supabase.rpc("remind_fees", { p_plan: str(fd, "plan_id") });
+  done(back, errMsg(error) ?? (data ? "remindersSent" : "remindersNone"));
+}
+
 export async function deleteFee(fd: FormData) {
   const { supabase } = await client();
   const back = backTo(fd, "/club");

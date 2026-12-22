@@ -92,7 +92,7 @@ export default async function PrintTrainingPage({ params }: PageProps<"/training
                 {training.duration_min ? ` (${training.duration_min} min)` : ""}
               </div>
               <div>
-                <b>{t("trainer").toUpperCase()}:</b> {training.trainer?.full_name ?? training.trainer?.email ?? ""}
+                <b>{t("trainer").toUpperCase()}:</b> {training.trainer?.full_name ?? ""}
               </div>
             </div>
             <div className="flex flex-col gap-2 p-2">

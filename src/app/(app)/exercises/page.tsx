@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { getCurrentContext } from "@/lib/context";
 import { Flash } from "@/components/flash";
 import {
   ATTACK_DEFENSE, CARD_COLORS, CARD_TYPES, exerciseLabel, FORMS, REGULARITY, SERVES, withTranslations, type ExerciseRow,
@@ -56,7 +57,9 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
   if (baseOnly) query = query.is("variant", null);
   if (mine) query = query.not("owner_id", "is", null);
 
-  const { data, count, error } = await query;
+  const [{ data, count, error }, { current }] = await Promise.all([query, getCurrentContext(supabase)]);
+  // Players and parents look cards up; making new ones is for who gives or plans training.
+  const mayAdd = !!current && current.hat !== "player" && current.hat !== "parent";
   const rows = await withTranslations(supabase, (data ?? []) as ExerciseRow[], locale);
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
 
@@ -95,7 +98,7 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
           <h1 className="page-title">{t("title")}</h1>
           <p className="page-sub">{t("count", { count: count ?? 0 })}</p>
         </div>
-        <Link href="/exercises/new" className="btn-primary shrink-0">＋ {t("new")}</Link>
+        {mayAdd && <Link href="/exercises/new" className="btn-primary shrink-0">＋ {t("new")}</Link>}
       </div>
 
       <form className="flex flex-col gap-2" action="/exercises">

@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0 # fixed: looking up "latest" hits GitHub's rate limit
       - name: Apply migrations
         run: supabase db push --db-url "$SUPABASE_DB_URL" --include-all --yes
         env:

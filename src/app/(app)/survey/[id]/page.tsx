@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
+import { todayBrussels } from "@/lib/volunteer";
 import { answerSurvey } from "../../club/work-actions";
 
 type Question = { q: string; type: "scale" | "yesno" | "text" };
@@ -15,7 +16,7 @@ export default async function SurveyPage({ params, searchParams }: PageProps<"/s
   const { supabase, user } = await requireUser();
 
   const [{ data: survey }, { data: invite }] = await Promise.all([
-    supabase.from("survey").select("id, title, intro, questions, anonymous, open_until, club(name)").eq("id", id).maybeSingle(),
+    supabase.from("survey").select("id, title, intro, questions, anonymous, open_until, closed_at, club(name)").eq("id", id).maybeSingle(),
     supabase.from("survey_invite").select("answered").eq("survey_id", id).eq("user_id", user.id).maybeSingle(),
   ]);
   if (!survey || !invite) notFound();
@@ -32,6 +33,8 @@ export default async function SurveyPage({ params, searchParams }: PageProps<"/s
       <Flash msg={sp.msg} />
       {invite.answered ? (
         <p className="card text-sm text-emerald-800">{t("thanks")}</p>
+      ) : survey.closed_at || (survey.open_until && survey.open_until < todayBrussels()) ? (
+        <p className="card text-sm text-slate-600">{t("surveyClosed")}</p>
       ) : (
         <form action={answerSurvey} className="card flex flex-col gap-4 text-sm">
           <input type="hidden" name="survey_id" value={id} />

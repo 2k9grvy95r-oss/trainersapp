@@ -3,9 +3,13 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
-import { deleteSurvey, saveSurvey, sendSurvey } from "../../work-actions";
+import { todayBrussels } from "@/lib/volunteer";
+import { deleteSurvey, editSentSurvey, manageSurvey, saveSurvey, sendSurvey } from "../../work-actions";
 
 type Question = { q: string; type: "scale" | "yesno" | "text" };
+type Draft = { title: string; intro: string | null; questions: Question[]; tag_ids: string[] | null; anonymous: boolean; open_until: string | null };
+// How a question of each type starts in the text field.
+const MARK = { scale: "* ", yesno: "? ", text: "" } as const;
 
 // Surveys (e.g. the motivation survey of Ledenbeheer): the club asks its members, or the members
 // with some tags, a few questions; answers can be anonymous.
@@ -34,6 +38,45 @@ export default async function SurveysPage({ params, searchParams }: PageProps<"/
   const back = <input type="hidden" name="back" value={path} />;
   const tagName = (id: string) => (tags ?? []).find((x) => x.id === id)?.name ?? "";
 
+  const today = todayBrussels();
+  // The form of a new survey, or of one that is not sent yet.
+  const fields = (v?: Draft) => (
+    <>
+      <label className="flex flex-col gap-1">
+        <span className="label">{t("title")}</span>
+        <input name="title" required maxLength={150} className="input" defaultValue={v?.title} placeholder={t("surveyPlaceholder")} />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="label">{t("intro")}</span>
+        <textarea name="intro" rows={2} maxLength={2000} className="input" defaultValue={v?.intro ?? ""} />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="label">{t("questions")}</span>
+        <textarea name="questions" rows={6} required className="input font-mono text-xs" defaultValue={v ? v.questions.map((q) => `${MARK[q.type]}${q.q}`).join("\n") : t("questionsExample")} />
+        <span className="text-xs text-slate-500">{t("questionsHelp")}</span>
+      </label>
+      {(tags ?? []).length > 0 && (
+        <fieldset className="flex flex-wrap gap-3">
+          <legend className="label">{t("onlyTags")}</legend>
+          {(tags ?? []).map((tag) => (
+            <label key={tag.id} className="flex items-center gap-1">
+              <input type="checkbox" name="tag" value={tag.id} defaultChecked={v?.tag_ids?.includes(tag.id)} /> {tag.name}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <div className="flex flex-wrap items-end gap-4">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="anonymous" value="1" defaultChecked={v?.anonymous ?? true} /> {t("anonymous")}
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="label">{t("openUntil")}</span>
+          <input type="date" name="open_until" className="input" defaultValue={v?.open_until ?? ""} />
+        </label>
+      </div>
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -47,6 +90,16 @@ export default async function SurveysPage({ params, searchParams }: PageProps<"/
         const qs = (s.questions ?? []) as Question[];
         const rows = (answers ?? []).filter((a) => a.survey_id === s.id).map((a) => (a.answers ?? []) as string[]);
         const inv = (invites ?? []).filter((i) => i.survey_id === s.id);
+        const closed = !!s.sent_at && (!!s.closed_at || (!!s.open_until && s.open_until < today));
+        const waiting = inv.filter((i) => !i.answered).length;
+        const manage = (action: string, label: string, danger = false) => (
+          <form action={manageSurvey} data-confirm={danger ? "" : undefined}>
+            <input type="hidden" name="id" value={s.id} />
+            <input type="hidden" name="do" value={action} />
+            {back}
+            <button className={danger ? "py-2 text-xs text-red-700 hover:underline" : "btn-secondary"}>{label}</button>
+          </form>
+        );
         return (
           <section key={s.id} className="card flex flex-col gap-2 text-sm">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -55,11 +108,13 @@ export default async function SurveysPage({ params, searchParams }: PageProps<"/
                 {s.sent_at
                   ? t("answered", { n: inv.filter((i) => i.answered).length, total: inv.length })
                   : t("notSent")}
+                {closed ? ` · ${t("closed")}` : s.sent_at && s.open_until ? ` · ${t("openUntil").toLowerCase()} ${format.dateTime(new Date(s.open_until), { day: "numeric", month: "short", timeZone: "UTC" })}` : ""}
                 {s.anonymous && ` · ${t("anonymous")}`}
                 {s.tag_ids?.length ? ` · ${s.tag_ids.map(tagName).join(", ")}` : ""}
               </span>
             </div>
             {s.sent_at ? (
+              <>
               <ol className="flex list-decimal flex-col gap-2 pl-5">
                 {qs.map((q, i) => {
                   const vals = rows.map((r) => (r[i] ?? "").trim()).filter(Boolean);
@@ -88,6 +143,28 @@ export default async function SurveysPage({ params, searchParams }: PageProps<"/
                   );
                 })}
               </ol>
+              <div className="flex flex-wrap items-center gap-2">
+                {!closed && waiting > 0 && manage("remind", t("remindSurvey", { n: waiting }))}
+                {manage(closed ? "reopen" : "close", closed ? t("reopenSurvey") : t("closeSurvey"))}
+                {manage("delete", t("delete"), true)}
+              </div>
+              {s.reminded_at && <p className="text-xs text-slate-500">{t("surveyReminded", { date: format.dateTime(new Date(s.reminded_at), { day: "numeric", month: "short" }) })}</p>}
+              <details>
+                <summary className="cursor-pointer text-brand">{t("editSurvey")}</summary>
+                <form action={editSentSurvey} className="mt-2 flex flex-col gap-2">
+                  <input type="hidden" name="id" value={s.id} />
+                  {back}
+                  <p className="text-xs text-slate-500">{t("editSentHelp")}</p>
+                  <input name="title" required maxLength={150} className="input" defaultValue={s.title} aria-label={t("title")} />
+                  <textarea name="intro" rows={2} maxLength={2000} className="input" defaultValue={s.intro ?? ""} placeholder={t("intro")} aria-label={t("intro")} />
+                  <label className="flex flex-col gap-1 self-start">
+                    <span className="label">{t("openUntil")}</span>
+                    <input type="date" name="open_until" className="input" defaultValue={s.open_until ?? ""} />
+                  </label>
+                  <button className="btn-secondary self-start">{t("save")}</button>
+                </form>
+              </details>
+              </>
             ) : (
               <>
                 <ol className="list-decimal pl-5 text-slate-700">
@@ -105,6 +182,16 @@ export default async function SurveysPage({ params, searchParams }: PageProps<"/
                     <button className="text-xs text-red-700 hover:underline">{t("delete")}</button>
                   </form>
                 </div>
+                <details>
+                  <summary className="cursor-pointer text-brand">{t("editSurvey")}</summary>
+                  <form action={saveSurvey} className="mt-2 flex flex-col gap-2">
+                    <input type="hidden" name="id" value={s.id} />
+                    <input type="hidden" name="club_id" value={club} />
+                    {back}
+                    {fields(s as Draft)}
+                    <button className="btn-primary self-start">{t("save")}</button>
+                  </form>
+                </details>
               </>
             )}
           </section>
@@ -116,38 +203,7 @@ export default async function SurveysPage({ params, searchParams }: PageProps<"/
         <form action={saveSurvey} className="mt-2 flex flex-col gap-2">
           <input type="hidden" name="club_id" value={club} />
           {back}
-          <label className="flex flex-col gap-1">
-            <span className="label">{t("title")}</span>
-            <input name="title" required maxLength={150} className="input" placeholder={t("surveyPlaceholder")} />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="label">{t("intro")}</span>
-            <textarea name="intro" rows={2} maxLength={2000} className="input" />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="label">{t("questions")}</span>
-            <textarea name="questions" rows={6} required className="input font-mono text-xs" defaultValue={t("questionsExample")} />
-            <span className="text-xs text-slate-500">{t("questionsHelp")}</span>
-          </label>
-          {(tags ?? []).length > 0 && (
-            <fieldset className="flex flex-wrap gap-3">
-              <legend className="label">{t("onlyTags")}</legend>
-              {(tags ?? []).map((tag) => (
-                <label key={tag.id} className="flex items-center gap-1">
-                  <input type="checkbox" name="tag" value={tag.id} /> {tag.name}
-                </label>
-              ))}
-            </fieldset>
-          )}
-          <div className="flex flex-wrap items-end gap-4">
-            <label className="flex items-center gap-2">
-              <input type="checkbox" name="anonymous" value="1" defaultChecked /> {t("anonymous")}
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="label">{t("openUntil")}</span>
-              <input type="date" name="open_until" className="input" />
-            </label>
-          </div>
+          {fields()}
           <button className="btn-primary self-start">{t("save")}</button>
         </form>
       </details>
