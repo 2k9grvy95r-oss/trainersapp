@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
-import { TechniqueFigure } from "@/components/technique-figure";
-import { drawing, STROKES } from "@/lib/technique";
+import { pictureOf, shownOf, STROKES } from "@/lib/technique";
 
 // All strokes, each with the picture of the contact.
 export default async function TechniqueListPage() {
@@ -19,7 +18,8 @@ export default async function TechniqueListPage() {
         {STROKES.map((s) => (
           <li key={s}>
             <Link href={`/guide/technique/${s}`} className="card flex h-full flex-col gap-1 p-2 hover:border-brand">
-              <TechniqueFigure drawing={drawing(s)} phase="contact" id={s} label="" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={pictureOf(shownOf(s)[0].kind, "contact")} width={480} height={400} loading="lazy" alt="" className="w-full rounded-xl bg-[#070d14]" />
               <span className="px-1 pb-1 font-semibold">{t(`stroke.${s}.name`)}</span>
             </Link>
           </li>

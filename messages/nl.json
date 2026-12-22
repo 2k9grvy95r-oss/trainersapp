@@ -3757,8 +3757,8 @@
   },
   "technique": {
     "title": "Slagtechniek",
-    "intro": "Elke slag in vier stilstaande beelden. Bekijk ze op je eigen tempo, van klaarstaan tot uitzwaaien.",
-    "rightHanded": "De beelden tonen een rechtshandige speler. Ben je linkshandig, draai links en rechts dan om.",
+    "intro": "Elke slag door een 3D-speler. Kijk traag mee, draai rond de speler, of zet hem stil op een van de vier momenten.",
+    "rightHanded": "De speler is rechtshandig. Ben je linkshandig, draai links en rechts dan om.",
     "phase": {
       "ready": "1. Klaarstaan",
       "back": "2. Uithalen",
@@ -3883,7 +3883,7 @@
         "goal": "Een hoge bal afmaken met volle kracht.",
         "back": "Draai ver in en breng het bat hoog naar achter. Je gewicht staat op je rechtervoet.",
         "contact": "Raak de bal voor je lichaam, op zijn hoogste punt. Sla vlak, naar voren en omlaag.",
-        "follow": "Zwaai volledig door. Je rechtervoet komt mee naar voren.",
+        "follow": "Zwaai volledig door. Je gewicht staat nu op je linkervoet.",
         "mistake1": "Te vroeg slaan, terwijl de bal nog stijgt.",
         "mistake2": "Naar achter leunen, waardoor de bal te lang wordt.",
         "tip": "Kies eerst een plaats en sla dan pas hard. Een juiste smash hoeft niet op volle kracht."
@@ -3929,6 +3929,15 @@
         "tip": "Een goede stopbal zou twee keer stuiten op de tafel van de ander."
       }
     },
-    "toGuide": "Leidraad"
+    "toGuide": "Leidraad",
+    "viewFront": "Van voren",
+    "viewBehind": "Van achter",
+    "viewSide": "Opzij",
+    "pick": "Tik op een moment om de speler daar stil te zetten.",
+    "scene": "3D-beeld: {stroke}",
+    "serveLong": "Lange opslag",
+    "serveShort": "Korte opslag",
+    "forehand": "Voorhand",
+    "backhand": "Rughand"
   }
 }

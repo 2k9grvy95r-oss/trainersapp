@@ -3757,8 +3757,8 @@
   },
   "technique": {
     "title": "Technique des coups",
-    "intro": "Chaque coup en quatre images fixes. Regardez-les à votre rythme, de la position de base à la fin du geste.",
-    "rightHanded": "Les images montrent un joueur droitier. Si vous êtes gaucher, inversez la gauche et la droite.",
+    "intro": "Chaque coup joué par un joueur en 3D. Regardez au ralenti, tournez autour du joueur ou arrêtez-le à l'un des quatre moments.",
+    "rightHanded": "Le joueur est droitier. Si vous êtes gaucher, inversez la gauche et la droite.",
     "phase": {
       "ready": "1. Position",
       "back": "2. Préparation",
@@ -3883,7 +3883,7 @@
         "goal": "Conclure sur une balle haute, à pleine puissance.",
         "back": "Tournez bien et amenez la raquette haut vers l'arrière. Le poids est sur le pied droit.",
         "contact": "Touchez la balle devant vous, au sommet. Frappez à plat, vers l'avant et le bas.",
-        "follow": "Allez au bout du geste. Le pied droit suit vers l'avant.",
+        "follow": "Terminez entièrement le geste. Votre poids est maintenant sur le pied gauche.",
         "mistake1": "Frapper trop tôt, quand la balle monte encore.",
         "mistake2": "Se pencher en arrière : la balle est trop longue.",
         "tip": "Choisissez d'abord une zone, puis frappez fort. Un bon smash n'a pas besoin de toute la puissance."
@@ -3929,6 +3929,15 @@
         "tip": "Un bon amorti rebondirait deux fois sur la table adverse."
       }
     },
-    "toGuide": "Guide"
+    "toGuide": "Guide",
+    "viewFront": "De face",
+    "viewBehind": "De derrière",
+    "viewSide": "De côté",
+    "pick": "Touchez un moment pour y arrêter le joueur.",
+    "scene": "Image 3D : {stroke}",
+    "serveLong": "Service long",
+    "serveShort": "Service court",
+    "forehand": "Coup droit",
+    "backhand": "Revers"
   }
 }
