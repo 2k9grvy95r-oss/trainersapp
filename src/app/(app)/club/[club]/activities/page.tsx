@@ -11,6 +11,83 @@ import { deleteActivity, saveActivity, savePublicPage, skipActivityDate } from "
 type Occurrence = { activity_id: string; title: string; details: string | null; location: string | null; day: string; start_time: string | null; end_time: string | null };
 type Birthday = { player_id: string; name: string; day: string; age: number };
 
+type Activity = {
+  id: string; title: string; details: string | null; location: string | null; starts_on: string; ends_on: string | null;
+  every_weeks: number | null; start_time: string | null; end_time: string | null; skip_dates: string[]; tag_ids: string[]; public: boolean;
+};
+
+// The form for a new activity, or for a change to an existing one.
+function ActivityForm({ club, back, today, tags, t, activity: a, day }: {
+  club: string; back: string; today: string; tags: { id: string; name: string }[];
+  t: Awaited<ReturnType<typeof getTranslations<"work">>>; activity?: Activity; day?: (d: string) => string;
+}) {
+  const weeks = [...new Set([1, 2, 3, 4, ...(a?.every_weeks ? [a.every_weeks] : [])])];
+  const skipped = [...(a?.skip_dates ?? [])].filter((d) => d >= today).sort();
+  return (
+    <form action={saveActivity} className="mt-2 flex flex-col gap-2">
+      <input type="hidden" name="club_id" value={club} />
+      <input type="hidden" name="back" value={back} />
+      {a && <input type="hidden" name="id" value={a.id} />}
+      {a?.every_weeks && <p className="text-xs text-slate-500">{t("editActivityHint")}</p>}
+      <input name="title" required maxLength={150} className="input" defaultValue={a?.title ?? ""} aria-label={t("activityPlaceholder")} placeholder={t("activityPlaceholder")} />
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <label className="flex flex-col gap-1">
+          <span className="label">{t("firstDate")}</span>
+          <input type="date" name="starts_on" required defaultValue={a?.starts_on ?? today} className="input" />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="label">{t("repeat")}</span>
+          <select name="every_weeks" className="input" defaultValue={a ? (a.every_weeks ?? "") : "1"}>
+            <option value="">{t("once")}</option>
+            {weeks.map((n) => <option key={n} value={n}>{t("everyWeeks", { n })}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="label">{t("from")}</span>
+          <input type="time" name="start_time" className="input" defaultValue={a?.start_time?.slice(0, 5) ?? ""} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="label">{t("to")}</span>
+          <input type="time" name="end_time" className="input" defaultValue={a?.end_time?.slice(0, 5) ?? ""} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="label">{t("lastDate")}</span>
+          <input type="date" name="ends_on" className="input" defaultValue={a?.ends_on ?? ""} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="label">{t("location")}</span>
+          <input name="location" maxLength={200} className="input" defaultValue={a?.location ?? ""} />
+        </label>
+      </div>
+      <textarea name="details" rows={2} maxLength={2000} className="input" defaultValue={a?.details ?? ""} placeholder={t("details")} aria-label={t("details")} />
+      {tags.length > 0 && (
+        <fieldset className="flex flex-wrap gap-3">
+          <legend className="label">{t("onlyTags")}</legend>
+          {tags.map((tag) => (
+            <label key={tag.id} className="flex items-center gap-1">
+              <input type="checkbox" name="tag" value={tag.id} defaultChecked={a?.tag_ids.includes(tag.id)} /> {tag.name}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {skipped.length > 0 && day && (
+        <fieldset className="flex flex-wrap gap-3">
+          <legend className="label">{t("skippedDates")}</legend>
+          {skipped.map((d) => (
+            <label key={d} className="flex items-center gap-1">
+              <input type="checkbox" name="skip" value={d} defaultChecked /> {day(d)}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <label className="flex items-center gap-2">
+        <input type="checkbox" name="public" value="1" defaultChecked={a?.public} /> {t("showPublic")}
+      </label>
+      <button className="btn-primary self-start">{a ? t("save") : t("create")}</button>
+    </form>
+  );
+}
+
 // Club calendar: recurring and one-off club activities for the next 8 weeks, birthdays for the
 // staff, and (for the administration) the public club page with teams and matches.
 export default async function ActivitiesPage({ params, searchParams }: PageProps<"/club/[club]/activities">) {
@@ -87,74 +164,32 @@ export default async function ActivitiesPage({ params, searchParams }: PageProps
         <>
           <section className="flex flex-col gap-2">
             <h2 className="section-title">{t("manageActivities")}</h2>
-            {(activities ?? []).map((a) => (
-              <div key={a.id} className="card flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                <span>
-                  <span className="font-medium">{a.title}</span>{" "}
-                  <span className="text-xs text-slate-500">
-                    {a.every_weeks ? t("everyWeeks", { n: a.every_weeks }) : t("once")} · {t("fromDate", { date: day(a.starts_on) })}
-                    {a.ends_on && ` · ${t("untilDate", { date: day(a.ends_on) })}`}
-                    {a.public && ` · ${t("public")}`}
+            {((activities ?? []) as Activity[]).map((a) => (
+              <div key={a.id} className="card flex flex-col gap-2 text-sm">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span>
+                    <span className="font-medium">{a.title}</span>{" "}
+                    <span className="text-xs text-slate-500">
+                      {a.every_weeks ? t("everyWeeks", { n: a.every_weeks }) : t("once")} · {t("fromDate", { date: day(a.starts_on) })}
+                      {a.ends_on && ` · ${t("untilDate", { date: day(a.ends_on) })}`}
+                      {a.public && ` · ${t("public")}`}
+                    </span>
                   </span>
-                </span>
-                <form action={deleteActivity}>
-                  <input type="hidden" name="id" value={a.id} />
-                  {back}
-                  <button className="text-xs text-red-700 hover:underline">{t("delete")}</button>
-                </form>
+                  <form action={deleteActivity}>
+                    <input type="hidden" name="id" value={a.id} />
+                    {back}
+                    <button className="text-xs text-red-700 hover:underline">{t("delete")}</button>
+                  </form>
+                </div>
+                <details>
+                  <summary className="cursor-pointer text-xs text-brand">{t("editActivity")}</summary>
+                  <ActivityForm club={club} back={path} today={today} tags={tags ?? []} t={t} activity={a} day={day} />
+                </details>
               </div>
             ))}
             <details className="card text-sm">
               <summary className="cursor-pointer font-semibold">{t("newActivity")}</summary>
-              <form action={saveActivity} className="mt-2 flex flex-col gap-2">
-                <input type="hidden" name="club_id" value={club} />
-                {back}
-                <input name="title" required maxLength={150} className="input" placeholder={t("activityPlaceholder")} />
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1">
-                    <span className="label">{t("firstDate")}</span>
-                    <input type="date" name="starts_on" required defaultValue={today} className="input" />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="label">{t("repeat")}</span>
-                    <select name="every_weeks" className="input" defaultValue="1">
-                      <option value="">{t("once")}</option>
-                      {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{t("everyWeeks", { n })}</option>)}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="label">{t("from")}</span>
-                    <input type="time" name="start_time" className="input" />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="label">{t("to")}</span>
-                    <input type="time" name="end_time" className="input" />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="label">{t("lastDate")}</span>
-                    <input type="date" name="ends_on" className="input" />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="label">{t("location")}</span>
-                    <input name="location" maxLength={200} className="input" />
-                  </label>
-                </div>
-                <textarea name="details" rows={2} maxLength={2000} className="input" placeholder={t("details")} />
-                {(tags ?? []).length > 0 && (
-                  <fieldset className="flex flex-wrap gap-3">
-                    <legend className="label">{t("onlyTags")}</legend>
-                    {(tags ?? []).map((tag) => (
-                      <label key={tag.id} className="flex items-center gap-1">
-                        <input type="checkbox" name="tag" value={tag.id} /> {tag.name}
-                      </label>
-                    ))}
-                  </fieldset>
-                )}
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" name="public" value="1" /> {t("showPublic")}
-                </label>
-                <button className="btn-primary self-start">{t("create")}</button>
-              </form>
+              <ActivityForm club={club} back={path} today={today} tags={tags ?? []} t={t} />
             </details>
           </section>
 

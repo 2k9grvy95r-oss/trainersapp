@@ -558,4 +558,92 @@ select pg_temp.expect('public page lists the public activity',
 select pg_temp.expect('public page has no player names', (public.public_club_page('10000000-0000-0000-0000-000000000001')::text like '%first_name%')::text, 'false');
 reset role;
 
+-- ===== Club activities and free play in the member's own agenda =================================
+insert into public.club_tag (id, club_id, name) values ('cc000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Agendatest');
+insert into public.club_activity (club_id, title, starts_on, tag_ids)
+values ('10000000-0000-0000-0000-000000000001', 'Enkel met tag', current_date + 4, array['cc000000-0000-0000-0000-000000000001'::uuid]);
+insert into public.club_playtime (id, club_id, name, weekday, start_time, end_time)
+values ('cd000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Agenda vrij spelen', extract(isodow from current_date + 2)::int, '19:00', '21:00');
+insert into public.playtime_attendance (playtime_id, date, player_id) values
+  ('cd000000-0000-0000-0000-000000000001', current_date + 2, '20000000-0000-0000-0000-000000000001');
+insert into public.calendar_token (user_id, token) values ('00000000-0000-0000-0000-000000000006', repeat('a', 40))
+on conflict (user_id) do update set token = excluded.token;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('parent: agenda of the child', (select string_agg(distinct title, ',' order by title)
+  from public.player_club_agenda('20000000-0000-0000-0000-000000000001') where title in ('Clubavond', 'Etentje', 'Enkel met tag', 'Agenda vrij spelen')),
+  'Agenda vrij spelen,Clubavond,Etentje');
+select pg_temp.expect('agenda leaves out the skipped day', (select count(*)::text
+  from public.player_club_agenda('20000000-0000-0000-0000-000000000001') where title = 'Clubavond' and day = current_date + 14), '0');
+do $$ begin
+  perform * from public.player_club_days('20000000-0000-0000-0000-000000000001', current_date, current_date + 7);
+  raise exception 'FAILED: internal function is open';
+exception when insufficient_privilege then raise notice 'ok: internal function closed';
+end $$;
+reset role;
+insert into public.player_tag (tag_id, player_id) values ('cc000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+select pg_temp.expect('with the tag the activity shows', (select count(*)::text
+  from public.player_club_agenda('20000000-0000-0000-0000-000000000001') where title = 'Enkel met tag'), '1');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
+select pg_temp.expect('someone else sees nothing', (select count(*)::text
+  from public.player_club_agenda('20000000-0000-0000-0000-000000000001')), '0');
+reset role;
+select pg_temp.act_as(null);
+select pg_temp.expect('iCal feed has activity and free play', (select string_agg(distinct kind, ',' order by kind)
+  from public.calendar_feed(repeat('a', 40)) where kind in ('activity', 'playtime')), 'activity,playtime');
+select pg_temp.expect('iCal feed: every uid once', (select (count(*) - count(distinct uid))::text from public.calendar_feed(repeat('a', 40))), '0');
+reset role;
+
+
+-- ===== Notifications: waiting list, clothing order, extracts (2026-12-22) =====================
+select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
+select pg_temp.expect('player gives up the place', public.answer_camp('c9000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000099', false, null), 'declined');
+reset role;
+select pg_temp.expect('organiser hears of the free place',
+  (select string_agg(user_id::text || ':' || (payload ->> 'number'), ',') from public.notification where kind = 'camp_spot'),
+  '00000000-0000-0000-0000-000000000001:1');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+update public.camp_participant set status = 'registered'
+where camp_id = 'c9000000-0000-0000-0000-000000000002' and player_id = '20000000-0000-0000-0000-000000000001';
+reset role;
+select pg_temp.expect('parent hears of the place',
+  (select count(*)::text from public.notification where kind = 'camp_place' and user_id = '00000000-0000-0000-0000-000000000006'), '1');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+delete from public.camp where id = 'c9000000-0000-0000-0000-000000000002';
+reset role;
+select pg_temp.expect('deleting a camp notifies nobody', (select count(*)::text from public.notification where kind = 'camp_spot'), '1');
+
+select pg_temp.act_as('00000000-0000-0000-0000-000000000006');
+do $$ begin
+  perform public.announce_apparel('cb000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: parent announced a clothing order';
+exception when insufficient_privilege then raise notice 'ok: only the club announces a clothing order';
+end $$;
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('clothing order announced', (public.announce_apparel('cb000000-0000-0000-0000-000000000001') > 0)::text, 'true');
+do $$ begin
+  perform public.announce_apparel('cb000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: announced twice';
+exception when unique_violation then raise notice 'ok: announced once';
+end $$;
+reset role;
+select pg_temp.expect('parent hears of the clothing order',
+  (select count(*)::text from public.notification where kind = 'apparel_open' and user_id = '00000000-0000-0000-0000-000000000006'), '1');
+
+select pg_temp.expect('expired extract is reported', public.queue_certificate_reminders()::text, '1');
+select pg_temp.expect('and only once', public.queue_certificate_reminders()::text, '0');
+select pg_temp.expect('trainer is asked for a new extract',
+  (select string_agg(user_id::text || ':' || (payload ->> 'status'), ',') from public.notification where kind = 'certificate_renew'),
+  '00000000-0000-0000-0000-000000000002:expired');
+select pg_temp.expect('club hears of the extract', (select (count(*) > 0)::text from public.notification where kind = 'certificate_expiring'), 'true');
+insert into public.trainer_certificate (club_id, user_id, issued_on)
+values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', (current_date - interval '3 years' + interval '30 days')::date);
+select pg_temp.expect('extract that expires soon', public.queue_certificate_reminders()::text, '1');
+insert into public.trainer_certificate (club_id, user_id, issued_on)
+values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', current_date - 10);
+select pg_temp.expect('new extract: no reminder', public.queue_certificate_reminders()::text, '0');
+select pg_temp.expect('mail by default', public.default_email('camp_place')::text || public.default_email('survey')::text || public.default_email('chat_message')::text, 'truetruefalse');
+
 \echo 'Club board tests passed.'

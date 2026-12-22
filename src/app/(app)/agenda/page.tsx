@@ -11,9 +11,11 @@ function today() {
 }
 
 type TrainingRow = { id: string; date: string; start_time: string | null; status: string; training_group: { name: string } | null };
+type ClubRow = { ref_id: string; club_id: string; kind: "activity" | "playtime"; title: string; location: string | null; day: string; start_time: string | null };
 type EventRow = { id: string; name: string; date: string; kind: string };
 
-// Agenda of a player (or a parent for their child): the coming trainings and matches,
+// Agenda of a player (or a parent for their child): the coming trainings, matches and
+// club activities (with the free-play moments one signed up for),
 // with "Kan je spelen?" for interclub on top.
 export default async function AgendaPage() {
   const t = await getTranslations("agenda");
@@ -35,7 +37,11 @@ export default async function AgendaPage() {
       trainings = (data ?? []) as unknown as TrainingRow[];
     }
   }
-  const { data: ev } = await supabase.rpc("my_events");
+  const [{ data: ev }, { data: cl }] = await Promise.all([
+    supabase.rpc("my_events"),
+    playerId ? supabase.rpc("player_club_agenda", { p_player: playerId }) : { data: [] },
+  ]);
+  const clubDays = ((cl ?? []) as ClubRow[]).slice(0, 8);
   const events = ((ev ?? []) as EventRow[]).filter((e) => e.date >= day).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);
 
   const date = (v: string) => format.dateTime(new Date(`${v}T12:00:00Z`), { weekday: "short", day: "numeric", month: "short" });
@@ -86,6 +92,31 @@ export default async function AgendaPage() {
           <p className="text-sm text-slate-600">{t("noMatches")}</p>
         )}
       </section>
+
+      {playerId && (
+        <section className="flex flex-col gap-2">
+          <h2 className="section-title">{t("clubActivities")}</h2>
+          {clubDays.length ? (
+            <ul className="flex flex-col gap-2">
+              {clubDays.map((c) => (
+                <li key={`${c.ref_id}-${c.day}`}>
+                  <Link href={`/club/${c.club_id}/${c.kind === "activity" ? "activities" : "playtimes"}`} className="card flex items-center justify-between gap-2 py-2.5">
+                    <span className="shrink-0 font-semibold">
+                      {date(c.day)}
+                      {c.start_time ? ` · ${c.start_time.slice(0, 5)}` : ""}
+                    </span>
+                    <span className="truncate text-sm text-slate-500">
+                      {c.title}{c.kind === "playtime" ? ` · ${t("playtime")}` : ""}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-slate-600">{t("noClubActivities")}</p>
+          )}
+        </section>
+      )}
 
       <p className="text-xs text-slate-500">
         {t("calendarHint")}{" "}

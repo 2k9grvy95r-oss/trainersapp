@@ -50,7 +50,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
 
   const { data: ev } = await supabase
     .from("volunteer_event")
-    .select("id, club_id, title, details, starts_on, ends_on, is_template, registration_open, allow_when_full, orders_open, order_token, order_info, manager_id, eval_strengths, eval_improvements, club(name)")
+    .select("id, club_id, title, details, starts_on, ends_on, is_template, registration_open, allow_when_full, orders_open, order_token, order_info, manager_id, eval_strengths, eval_improvements, prev_strengths, prev_improvements, club(name)")
     .eq("id", id)
     .maybeSingle();
   if (!ev) notFound();
@@ -197,7 +197,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
                 { href: `${path}?tab=todos`, title: t("tabTodos"), sub: lateTodos ? t("late", { count: lateTodos }) : t("count", { count: todoList.length }), icon: "list", tone: lateTodos ? "rose" : "violet", badge: lateTodos },
                 { href: `${path}?tab=call`, title: t("tabCall"), icon: "mail", tone: "teal" },
                 { href: `${path}?tab=orders`, title: t("tabOrders"), sub: ev.orders_open ? t("open") : t("closed"), icon: "tag", tone: "amber" },
-                { href: `${path}?tab=evaluation`, title: t("tabEvaluation"), icon: "star", tone: "violet" },
+                { href: `${path}?tab=evaluation`, title: t("tabEvaluation"), sub: ev.prev_strengths || ev.prev_improvements ? t("prevEvaluationSub") : null, icon: "star", tone: "violet" },
                 { href: `${path}?tab=copy`, title: t("tabCopy"), icon: "copy", tone: "slate" },
               ]}
             />
@@ -612,6 +612,23 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
         </>
       )}
 
+      {tab === "evaluation" && manage && (ev.prev_strengths || ev.prev_improvements) && (
+        <section className="card flex flex-col gap-3 text-sm">
+          <h2 className="text-base font-semibold">{t("prevEvaluation")}</h2>
+          {ev.prev_strengths && (
+            <div>
+              <div className="label">{t("strengths")}</div>
+              <p className="whitespace-pre-line">{ev.prev_strengths}</p>
+            </div>
+          )}
+          {ev.prev_improvements && (
+            <div>
+              <div className="label">{t("improvements")}</div>
+              <p className="whitespace-pre-line">{ev.prev_improvements}</p>
+            </div>
+          )}
+        </section>
+      )}
       {tab === "evaluation" && manage && (
         <form action={saveEvaluation} className="card flex flex-col gap-3">
           {hiddenId}
