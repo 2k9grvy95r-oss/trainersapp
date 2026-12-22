@@ -257,11 +257,21 @@ async function Todo({ supabase, ctx }: { supabase: SupabaseClient; ctx: AppConte
   );
 }
 
+// Loads next to "Vandaag" and "Te doen", so the blocks do not wait for each other.
+async function HomeTiles({ supabase, ctx }: { supabase: SupabaseClient; ctx: AppContext | null }) {
+  const blocks = await homeTiles(supabase, ctx);
+  return blocks.filter((b) => b.tiles.length > 0).map((b, i) => (
+    <section key={i} className="flex flex-col gap-2">
+      {b.title && <h2 className="section-title">{b.title}</h2>}
+      <Tiles items={b.tiles} />
+    </section>
+  ));
+}
+
 export default async function HomePage() {
   const t = await getTranslations("home");
   const { supabase, user } = await requireUser();
   const [{ contexts, current }, profile] = await Promise.all([getCurrentContext(supabase, user!.id), getHeaderInfo()]);
-  const blocks = await homeTiles(supabase, current);
   const office = current?.hat === "club" || current?.hat === "board";
   // A club manager who also gives trainings but has no trainer hat keeps "Vandaag" here.
   const today = current && (!office || (hasTask(current, TRAINING_ROLES) && !contexts.some((c) => c.hat === "trainer")));
@@ -277,12 +287,7 @@ export default async function HomePage() {
       {current && office && <Todo supabase={supabase} ctx={current} />}
       {current?.player_id && <MyTournaments supabase={supabase} />}
       {today && <Today supabase={supabase} userId={user!.id} ctx={current} />}
-      {blocks.filter((b) => b.tiles.length > 0).map((b, i) => (
-        <section key={i} className="flex flex-col gap-2">
-          {b.title && <h2 className="section-title">{b.title}</h2>}
-          <Tiles items={b.tiles} />
-        </section>
-      ))}
+      <HomeTiles supabase={supabase} ctx={current} />
     </div>
   );
 }

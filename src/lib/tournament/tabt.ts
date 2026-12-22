@@ -76,8 +76,19 @@ function tournamentFrom(t: Xml): TabtTournament {
 
 export type TabtListItem = { tabt_id: number; name: string; date_from: string | null; venue: string | null; series_count: number };
 
+// The list changes a few times a week and VTTL needs half a second or more: keep it 10 minutes.
+const LIST_TTL_MS = 10 * 60_000;
+let kept: { at: number; items: TabtListItem[] } | null = null;
+
 /** All tournaments of the current season (without registrations). */
 export async function listTabtTournaments(): Promise<TabtListItem[]> {
+  if (kept && Date.now() - kept.at < LIST_TTL_MS) return kept.items;
+  const items = await fetchTabtTournaments();
+  if (items.length) kept = { at: Date.now(), items };
+  return items;
+}
+
+async function fetchTabtTournaments(): Promise<TabtListItem[]> {
   const res = await call("GetTournaments", "");
   return list(res?.TournamentEntries as Xml | Xml[] | undefined).map(tournamentFrom)
     .map(({ tabt_id, name, date_from, venue, series }) => ({ tabt_id, name, date_from, venue, series_count: series.length }));

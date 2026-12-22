@@ -44,5 +44,12 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|3d/|_next/image|favicon.ico|manifest.webmanifest|sw\\.js|icon.*|.*\\.(?:png|jpg|svg|webp)$).*)"],
+  matcher: [
+    {
+      source: "/((?!_next/static|3d/|_next/image|favicon.ico|manifest.webmanifest|sw\\.js|icon.*|.*\\.(?:png|jpg|svg|webp)$).*)",
+      // Links on the screen are fetched in advance: only the empty frame of the page, no data.
+      // That needs no login check (the page itself does one), so those 30 requests stay light.
+      missing: [{ type: "header", key: "next-router-prefetch" }],
+    },
+  ],
 };

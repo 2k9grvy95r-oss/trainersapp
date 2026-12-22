@@ -1032,6 +1032,7 @@
     "recent": "Laatste wedstrijden",
     "intro": "Interclubwedstrijden komen elke nacht automatisch uit TabT. Tornooien en wedstrijden in het buitenland voeg je zelf toe.",
     "ratedCount": "{count} beoordeeld",
+    "showAll": "Toon alle {count} wedstrijden",
     "week": "speeldag {week}",
     "fromTabt": "uit TabT",
     "tabtHelp": "Uitslag en partijen komen uit TabT en worden elke nacht bijgewerkt. Tik op een partij om commentaar en sterren te geven.",

@@ -26,9 +26,12 @@ type EventRow = {
   age_category: string | null;
 };
 
+// How many coming and how many past match days show at first.
+const FIRST = 30;
+
 // Interclub and tournament days: upcoming first, then the recent past.
 export default async function MatchesPage({ searchParams }: PageProps<"/matches">) {
-  const { msg } = await searchParams;
+  const { msg, all } = await searchParams;
   const t = await getTranslations("matches");
   const format = await getFormatter();
   const { supabase, user } = await requireUser();
@@ -41,8 +44,12 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
   const contexts = current ? [current] : [];
   const reportClub = contexts.find((c) => c.scope_type === "club" && c.scope_id && hasTask(c, ["club_manager", "head_trainer", "coach", "trainer"]));
   const today = brusselsToday();
-  const upcoming = list.filter((e) => e.date >= today).reverse();
-  const past = list.filter((e) => e.date < today);
+  // A club with many teams has hundreds of match days: first the nearest ones, the rest on request.
+  const allUpcoming = list.filter((e) => e.date >= today).reverse();
+  const allPast = list.filter((e) => e.date < today);
+  const upcoming = all ? allUpcoming : allUpcoming.slice(0, FIRST);
+  const past = all ? allPast : allPast.slice(0, FIRST);
+  const hidden = list.length - upcoming.length - past.length;
   // Seasons run from 1 July to 30 June: the past list is split per season, so the same
   // day of two seasons (5 Dec 2025 and 5 Dec 2026) is never mixed up.
   const seasonOf = (d: string) => {
@@ -128,6 +135,11 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
           <ul className="flex flex-col gap-2">{past.filter((e) => seasonOf(e.date) === season).map(row)}</ul>
         </section>
       ))}
+      {hidden > 0 && (
+        <Link href="/matches?all=1" className="btn-secondary self-center">
+          {t("showAll", { count: list.length })}
+        </Link>
+      )}
     </div>
   );
 }

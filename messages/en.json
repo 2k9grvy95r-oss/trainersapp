@@ -1032,6 +1032,7 @@
     "recent": "Recent matches",
     "intro": "Interclub matches arrive automatically from TabT every night. You add tournaments and matches abroad yourself.",
     "ratedCount": "{count} rated",
+    "showAll": "Show all {count} matches",
     "week": "week {week}",
     "fromTabt": "from TabT",
     "tabtHelp": "Result and games come from TabT and are updated every night. Tap a game to comment and give stars.",
