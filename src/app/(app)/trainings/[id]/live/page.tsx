@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { LiveTimer } from "@/components/live-timer";
 import { groupPlayers, loadTraining } from "@/lib/trainings";
 import { drawingUrl } from "@/lib/env";
+import { animatableSections, type AnimPath } from "@/lib/exercise-animation";
 import type { RatingData } from "@/components/block-rating";
 
 // Giving the training on the phone: a timer per block with the exercises of that block.
@@ -30,6 +31,39 @@ export default async function LiveTrainingPage({ params }: PageProps<"/trainings
     return drawingUrl(path && ex.card_type !== "warmup" ? `crop/${path}` : path);
   };
 
+  // The ball paths of the cards, for the same animation as on the exercise page.
+  const cards = blocks.flatMap((b) => b.exercises.flatMap((e) => (e.exercise && e.exercise.card_type !== "warmup" ? [e.exercise] : [])));
+  const { data: paths } = cards.length
+    ? await supabase
+        .from("ball_path")
+        .select("exercise_id, section, step, player, stroke, direction, parsed")
+        .in("exercise_id", [...new Set(cards.map((c) => c.id))])
+        .order("position")
+    : { data: [] };
+  const pathsOf = Map.groupBy((paths ?? []) as (AnimPath & { exercise_id: string })[], (p) => p.exercise_id);
+  const tx = await getTranslations("exercise");
+  const animationOf = (ex: (typeof cards)[number], label: string) => {
+    const own = pathsOf.get(ex.id) ?? [];
+    const repeatFromStep = (ex as { repeat_from_step?: number | null }).repeat_from_step ?? null;
+    const sections = animatableSections(own, repeatFromStep);
+    if (!sections.length) return null;
+    // When translated, the Dutch strokes are left out (as on the exercise page).
+    const dutch = locale === "nl" || ex.untranslated;
+    return {
+      paths: own,
+      repeatFromStep,
+      sections,
+      stepText: Object.fromEntries(
+        own.map((p) => [
+          `${p.section ?? ""}|${p.step}`,
+          dutch ? `${p.step}. ${p.player}: ${p.stroke} → ${p.direction}` : tx("animationStep", { step: p.step ?? 0, player: p.player ?? "" }),
+        ]),
+      ),
+      title: tx("animationTitle", { label }),
+      alt: tx("animationAlt", { label }),
+    };
+  };
+
   const timerBlocks = blocks.map((b) => ({
     id: b.id,
     name: b.name,
@@ -41,8 +75,13 @@ export default async function LiveTrainingPage({ params }: PageProps<"/trainings
       ),
     ],
     drawings: b.exercises
-      .map((e) => ({ label: e.label, url: e.exercise ? drawingOf(e.exercise) : null }))
-      .filter((d): d is { label: string; url: string } => !!d.url),
+      .map((e) => ({
+        id: e.id,
+        label: e.label,
+        url: e.exercise ? drawingOf(e.exercise) : null,
+        animation: e.exercise && e.exercise.card_type !== "warmup" ? animationOf(e.exercise, e.label) : null,
+      }))
+      .filter((d) => d.url || d.animation),
   }));
   // Only the trainer who enters the scores gets the rating sheet after each block.
   const { data: canEdit } = await supabase.rpc("can_rate_training", { p_training: id });
@@ -104,6 +143,8 @@ export default async function LiveTrainingPage({ params }: PageProps<"/trainings
           finished: t("finished"),
           blockOf: raw("blockOf"),
           nextBlock: raw("nextBlock"),
+          animation: tx("animation"),
+          close: tx("closeDrawing"),
         }}
         rating={rating}
         ratingLabels={{

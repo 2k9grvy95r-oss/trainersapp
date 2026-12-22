@@ -19,7 +19,9 @@ const DEPTH: Record<Player, { long: number; short: number }> = { A: { long: 212,
 const CONTACT_Y: Record<Player, number> = { A: 250, B: 50 };
 export const T = 1.35; // seconds per ball at normal speed
 
-export type Shot = { n: number; player: Player; kind: StrokeKind; t: number; contact: Pt; land: Pt; next: Pt; short: boolean };
+/** What is done with the ball, for the 3D players. */
+export type Move = "serve" | "counter" | "topspin" | "push" | "short" | "block" | "flick" | "smash" | "chop" | "drop";
+export type Shot = { n: number; player: Player; kind: StrokeKind; move: Move; anyHand: boolean; t: number; contact: Pt; land: Pt; next: Pt; short: boolean };
 export type Animation = { shots: Shot[]; loop: number; steps: number[]; arrows: { n: number; from: Pt; to: Pt }[] };
 
 const other = (p: Player): Player => (p === "A" ? "B" : "A");
@@ -44,7 +46,26 @@ function kinds(stroke: string): StrokeKind[] {
   return words.map((w) => (w === "rughand" ? "BH" : "FH"));
 }
 
-type Step = { n: number; player: Player; kinds: StrokeKind[]; dirs: { zone: Zone; short: boolean }[]; shortStroke: boolean };
+const MOVES: Record<string, Move> = {
+  opslag: "serve", contra: "counter", topspin: "topspin", snijden: "push", terugleggen: "short", block: "block", blok: "block",
+  flip: "flick", smash: "smash", verdediging: "chop", stopbal: "drop",
+};
+/** The stroke for each hand named, in the order of kinds(): "rughand of voorhand topspin" -> topspin, topspin. */
+export function moves(stroke: string): Move[] {
+  const s = stroke.toLowerCase();
+  if (s.includes("opslag")) return ["serve"];
+  const out: (Move | null)[] = [];
+  let last: Move | null = null;
+  for (const w of s.match(/voorhand|rughand|contra|topspin|snijden|terugleggen|block|blok|flip|smash|verdediging|stopbal/g) ?? []) {
+    if (w === "voorhand" || w === "rughand") { out.push(null); continue; }
+    last = MOVES[w];
+    for (let i = out.length - 1; i >= 0 && !out[i]; i--) out[i] = last;
+  }
+  if (!out.length) return [last ?? "counter"];
+  return out.map((m) => m ?? last ?? "counter");
+}
+
+type Step = { n: number; player: Player; kinds: StrokeKind[]; moves: Move[]; anyHand: boolean; dirs: { zone: Zone; short: boolean }[]; shortStroke: boolean };
 
 /**
  * Builds the animation for one section of a card, or null when the ball paths cannot be animated
@@ -61,7 +82,7 @@ export function buildAnimation(paths: AnimPath[], repeatFromStep: number | null,
     const dirs = directions(p.direction);
     if (!dirs) return null;
     if (steps.length && steps[steps.length - 1].player === p.player) return null;
-    steps.push({ n: p.step, player: p.player, kinds: kinds(p.stroke), dirs, shortStroke: /kort|stopbal/i.test(p.stroke) });
+    steps.push({ n: p.step, player: p.player, kinds: kinds(p.stroke), moves: moves(p.stroke), anyHand: !/voorhand|rughand|opslag/i.test(p.stroke), dirs, shortStroke: /kort|stopbal/i.test(p.stroke) });
   }
   if (steps.length < 2) return null;
 
@@ -91,7 +112,7 @@ export function buildAnimation(paths: AnimPath[], repeatFromStep: number | null,
     const dx = land[0] - contact[0];
     const nextY = short ? (to === "A" ? 236 : 64) : CONTACT_Y[to];
     const next: Pt = [Math.max(40, Math.min(160, land[0] + dx * 0.18)), nextY];
-    shots.push({ n: st.n, player: st.player, kind, t: i * T, contact, land, next, short });
+    shots.push({ n: st.n, player: st.player, kind, move: st.moves[round % st.kinds.length] ?? "counter", anyHand: st.anyHand, t: i * T, contact, land, next, short });
   });
   // Arrows as on the card: the first time through each step
   const arrows = shots.slice(0, steps.length).map((s) => ({ n: s.n, from: [s.contact[0], s.contact[1] + (s.player === "A" ? -14 : 14)] as Pt, to: s.land }));

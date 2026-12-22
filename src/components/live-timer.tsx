@@ -2,9 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BlockRating, type RatingData, type RatingLabels } from "@/components/block-rating";
+import { ExerciseAnimation } from "@/components/exercise-animation";
+import { PopupButton } from "@/components/popup-button";
+import type { AnimPath } from "@/lib/exercise-animation";
 
-type Block = { id: string; name: string; minutes: number; lines: string[]; drawings?: { label: string; url: string }[] };
-type Labels = { start: string; pause: string; next: string; prev: string; reset: string; finished: string; blockOf: string; nextBlock: string };
+type CardAnimation = {
+  paths: AnimPath[];
+  repeatFromStep: number | null;
+  sections: (string | null)[];
+  stepText: Record<string, string>;
+  title: string;
+  alt: string;
+};
+type Drawing = { id: string; label: string; url: string | null; animation: CardAnimation | null };
+type Block = { id: string; name: string; minutes: number; lines: string[]; drawings?: Drawing[] };
+type Labels = { start: string; pause: string; next: string; prev: string; reset: string; finished: string; blockOf: string; nextBlock: string; animation: string; close: string };
 type State = { index: number; left: number };
 
 function signal() {
@@ -131,10 +143,23 @@ export function LiveTimer({
         </ul>
       )}
       {(block.drawings ?? []).map((d) => (
-        <figure key={d.url + d.label} className="card flex flex-col items-center gap-1">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={d.url} alt={d.label} className="max-h-[50vh] w-full object-contain" />
+        <figure key={d.id} className="card flex flex-col items-center gap-1">
+          {d.url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={d.url} alt={d.label} className="max-h-[50vh] w-full object-contain" />
+          )}
           <figcaption className="text-sm font-semibold">{d.label}</figcaption>
+          {d.animation && (
+            <PopupButton title={d.animation.title} closeLabel={labels.close} className="btn-secondary h-12 w-full" label={<>▶ {labels.animation}</>}>
+              <ExerciseAnimation
+                paths={d.animation.paths}
+                repeatFromStep={d.animation.repeatFromStep}
+                sections={d.animation.sections}
+                stepText={d.animation.stepText}
+                label={d.animation.alt}
+              />
+            </PopupButton>
+          )}
         </figure>
       ))}
       {blocks[index + 1] && <p className="text-sm text-slate-500">{labels.nextBlock.replace("{name}", blocks[index + 1].name)}</p>}

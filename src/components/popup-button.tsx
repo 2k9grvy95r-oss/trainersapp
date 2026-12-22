@@ -42,7 +42,7 @@ export function PopupButton({ label, title, closeLabel, className, children }: {
               ✕
             </button>
           </div>
-          <div className="flex flex-1 flex-col justify-center gap-4 overflow-y-auto">{children}</div>
+          <div className="flex flex-1 flex-col justify-center-safe gap-4 overflow-y-auto">{children}</div>
         </div>
       )}
     </>
