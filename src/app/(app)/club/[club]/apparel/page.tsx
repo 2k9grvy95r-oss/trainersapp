@@ -6,6 +6,7 @@ import { TabBack } from "@/components/tiles";
 import { dayDate, euro } from "@/lib/volunteer";
 import { brusselsToday } from "@/lib/live";
 import {
+  announceApparel,
   deleteApparelItem,
   deleteApparelProject,
   placeApparelOrder,
@@ -180,6 +181,19 @@ export default async function ApparelPage({ params, searchParams }: PageProps<"/
                 </div>
               </details>
             )}
+
+            {admin && pr.notified_at && (
+              <p className="text-xs text-slate-500">{t("membersNotified", { date: format.dateTime(new Date(pr.notified_at), { day: "numeric", month: "short", timeZone: "Europe/Brussels" }) })}</p>
+            )}
+            {admin && open && !pr.notified_at && (its.length > 0 ? (
+              <form action={announceApparel}>
+                <input type="hidden" name="id" value={pr.id} />
+                {back}
+                <button className="btn-primary">{t("notifyMembers")}</button>
+              </form>
+            ) : (
+              <p className="text-xs text-slate-500">{t("notifyHelp")}</p>
+            ))}
 
             {admin && (
               <details>
