@@ -2767,6 +2767,13 @@
     "deleteMeeting": "Delete meeting"
   },
   "animation": {
+    "loading3d": "Loading 3D…",
+    "mode_3d": "3D players",
+    "mode_flat": "Drawing from above",
+    "view_auto": "Moving camera",
+    "view_behind": "Behind A",
+    "view_side": "From the side",
+    "view_top": "From above",
     "play": "Play",
     "pause": "Pause",
     "slow": "Slow",

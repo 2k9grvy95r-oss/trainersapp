@@ -2767,6 +2767,13 @@
     "deleteMeeting": "Vergadering verwijderen"
   },
   "animation": {
+    "loading3d": "3D laden…",
+    "mode_3d": "3D-spelers",
+    "mode_flat": "Tekening van boven",
+    "view_auto": "Camera draait",
+    "view_behind": "Achter A",
+    "view_side": "Opzij",
+    "view_top": "Van boven",
     "play": "Afspelen",
     "pause": "Pauze",
     "slow": "Traag",
