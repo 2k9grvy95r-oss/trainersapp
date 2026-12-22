@@ -25,6 +25,8 @@ import {
   setFeePaid,
   submitClaim,
 } from "../../../../club/actions";
+import { addFeesByStatus } from "../../../../club/member-actions";
+import { MEMBERSHIPS } from "@/lib/member-status";
 
 const TABS = ["overview", "journal", "budget", "fees", "claims", "settlement"] as const;
 
@@ -51,6 +53,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
   const tab = await pickTab(sp, path, TABS);
   const t = await getTranslations("finance");
   const tm = await getTranslations("members");
+  const ts = await getTranslations("memberStatus");
   const tg = await getTranslations("money");
   const tc = await getTranslations("clubHub");
   const format = await getFormatter();
@@ -441,6 +444,14 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                         ))}
                       </div>
                       <button className="btn-primary self-start">{t("add")}</button>
+                    </form>
+                    <form action={addFeesByStatus} className="mt-2 flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="plan_id" value={plan.id} />
+                      {back("fees")}
+                      <select name="status" className="input flex-1 py-1" aria-label={ts("byStatus")}>
+                        {MEMBERSHIPS.map((m) => <option key={m} value={m}>{ts("byStatusOption", { status: ts(m) })}</option>)}
+                      </select>
+                      <button className="btn-secondary">{t("add")}</button>
                     </form>
                     {(feeTags ?? []).length > 0 && (
                       <form action={addFeesByTag} className="mt-2 flex flex-wrap items-center gap-2">

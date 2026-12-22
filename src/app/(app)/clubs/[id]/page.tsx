@@ -1,4 +1,6 @@
-import { rankingStrength } from "@/lib/club";
+import { bookYear, rankingStrength } from "@/lib/club";
+import { ageCategory, type Membership } from "@/lib/member-status";
+import { todayBrussels } from "@/lib/volunteer";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -25,6 +27,7 @@ type Player = {
   birth_date: string | null;
   ranking: string | null;
   member_number: string | null;
+  membership: Membership | null;
   active: boolean;
 };
 
@@ -37,6 +40,8 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
   const tr = await getTranslations("roles");
   const tp = await getTranslations("people");
   const tk = await getTranslations("groupKind");
+  const ts = await getTranslations("memberStatus");
+  const ageOf = (birth: string | null) => { const c = ageCategory(birth, bookYear(todayBrussels())); return c && ts(`age_${c}`); };
   const format = await getFormatter();
   const { supabase } = await requireUser();
 
@@ -61,7 +66,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
     supabase.from("role_assignment").select("id, user_id, role, profile(full_name:display_name)").eq("club_id", id).order("role"),
     supabase
       .from("player")
-      .select("id, first_name, last_name, birth_date, ranking, member_number, active")
+      .select("id, first_name, last_name, birth_date, ranking, member_number, membership, active")
       .eq("club_id", id)
       .order("last_name")
       .order("first_name"),
@@ -252,7 +257,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
                     {p.last_name} {p.first_name}
                   </Link>
                   <div className="text-sm text-slate-500">
-                    {[p.ranking, p.birth_date?.slice(0, 4), p.member_number].filter(Boolean).join(" · ")}
+                    {[p.ranking, p.birth_date?.slice(0, 4), ageOf(p.birth_date), p.membership && ts(p.membership), p.member_number].filter(Boolean).join(" · ")}
                   </div>
                 </div>
                 {canManage && (

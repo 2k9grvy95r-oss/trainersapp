@@ -19,6 +19,9 @@ import { RankingHistory } from "@/components/ranking-history";
 import { PointsHistory } from "@/components/points-history";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
+import { bookYear } from "@/lib/club";
+import { ageCategory, type Membership } from "@/lib/member-status";
+import { todayBrussels } from "@/lib/volunteer";
 
 type Guardian = {
   id: string;
@@ -45,7 +48,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
 
   const { data: player } = await supabase
     .from("player")
-    .select("id, first_name, last_name, birth_date, ranking, member_number, left_handed, login_email, user_id, club_id, club(name)")
+    .select("id, first_name, last_name, birth_date, ranking, member_number, membership, left_handed, login_email, user_id, club_id, club(name)")
     .eq("id", id)
     .maybeSingle();
   if (!player) notFound();
@@ -58,6 +61,9 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
     supabase.rpc("player_access", { p_player: id }),
   ]);
   const consentByType = new Map((consents ?? []).map((c) => [c.consent_type as string, c]));
+  const ts = await getTranslations("memberStatus");
+  const age = details ? ageCategory(player.birth_date, bookYear(todayBrussels())) : null;
+  const membership = player.membership as Membership | null;
   const club = player.club as unknown as { name: string } | null;
   const base = await siteUrl();
   const inviteUrl = invite ? `${base}/consent/${invite}` : null;
@@ -73,7 +79,8 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
           {player.first_name} {player.last_name}
         </h1>
         <p className="page-sub">
-          {[player.ranking, player.member_number, details && player.birth_date ? format.dateTime(new Date(player.birth_date), { dateStyle: "medium" }) : null]
+          {[player.ranking, player.member_number, details && player.birth_date ? format.dateTime(new Date(player.birth_date), { dateStyle: "medium" }) : null,
+            age && ts(`age_${age}`), details && membership && ts(membership)]
             .filter(Boolean)
             .join(" · ")}
         </p>

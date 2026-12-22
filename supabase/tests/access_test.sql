@@ -526,7 +526,7 @@ select pg_temp.expect('consent changes are in the audit log',
      and player_id = '20000000-0000-0000-0000-000000000003'), 1);
 select pg_temp.act_as('00000000-0000-0000-0000-000000000010');
 select pg_temp.expect('guardian exports the data',
-  (select count(*) from jsonb_object_keys(public.personal_data_export('20000000-0000-0000-0000-000000000003'))), 19);
+  (select count(*) from jsonb_object_keys(public.personal_data_export('20000000-0000-0000-0000-000000000003'))), 20);
 select pg_temp.expect('guardian sees the audit trail incl. the export',
   (select count(*) from public.audit_log where action = 'EXPORT_PERSONAL_DATA'), 1);
 reset role;

@@ -773,7 +773,7 @@ def fetch_members(wsdl, account, password, pause, codes, workers):
 def save_club_players(cur, club_id, members: dict, season, report: Report):
     """Upsert all players of one club in one statement (one round trip instead of one per player).
     Rows that did not change are not rewritten."""
-    idx, firsts, lasts, rankings, births, indexes = [], [], [], [], [], []
+    idx, firsts, lasts, rankings, births, indexes, statuses = [], [], [], [], [], [], []
     for member_no, entry in members.items():
         m = entry["member"]
         idx.append(str(member_no))
@@ -781,6 +781,7 @@ def save_club_players(cur, club_id, members: dict, season, report: Report):
         lasts.append((get(m, "LastName") or "").strip().title() or "?")
         rankings.append(entry["ranking"] or entry["ranking_women"])
         indexes.append(json.dumps(entry["index"]) if entry["index"] else None)
+        statuses.append(str(get(m, "Status") or "").strip()[:5] or None)  # A, R, V, D, ...
         birth = get(m, "BirthDate")
         births.append(birth or None)
         if birth:
@@ -790,9 +791,9 @@ def save_club_players(cur, club_id, members: dict, season, report: Report):
     if idx:
         cur.execute(
             """
-            insert into public.player (club_id, first_name, last_name, member_number, ranking, birth_date, list_index)
-            select %s, t.f, t.l, t.m, t.r, t.b, t.i::jsonb
-            from unnest(%s::text[], %s::text[], %s::text[], %s::text[], %s::date[], %s::text[]) as t(f, l, m, r, b, i)
+            insert into public.player (club_id, first_name, last_name, member_number, ranking, birth_date, list_index, tabt_status)
+            select %s, t.f, t.l, t.m, t.r, t.b, t.i::jsonb, t.s
+            from unnest(%s::text[], %s::text[], %s::text[], %s::text[], %s::date[], %s::text[], %s::text[]) as t(f, l, m, r, b, i, s)
             on conflict (member_number) do update set
               club_id = excluded.club_id,
               first_name = excluded.first_name,
@@ -800,15 +801,16 @@ def save_club_players(cur, club_id, members: dict, season, report: Report):
               ranking = excluded.ranking,
               birth_date = coalesce(excluded.birth_date, public.player.birth_date),
               list_index = excluded.list_index,
+              tabt_status = excluded.tabt_status,
               active = true
             where (public.player.club_id, public.player.first_name, public.player.last_name,
-                   public.player.ranking, public.player.birth_date, public.player.active, public.player.list_index)
+                   public.player.ranking, public.player.birth_date, public.player.active, public.player.list_index, public.player.tabt_status)
               is distinct from
                   (excluded.club_id, excluded.first_name, excluded.last_name,
-                   excluded.ranking, coalesce(excluded.birth_date, public.player.birth_date), true, excluded.list_index)
+                   excluded.ranking, coalesce(excluded.birth_date, public.player.birth_date), true, excluded.list_index, excluded.tabt_status)
             returning (xmax = 0)
             """,
-            (club_id, firsts, lasts, idx, rankings, births, indexes),
+            (club_id, firsts, lasts, idx, rankings, births, indexes, statuses),
         )
         for (inserted,) in cur.fetchall():
             if inserted:

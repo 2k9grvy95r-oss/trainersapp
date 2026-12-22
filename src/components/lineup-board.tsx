@@ -246,6 +246,7 @@ export function LineupBoard({ club, server, fixed, category }: {
   }, [unsaved, leaveText]);
 
   const warnText = (w: Warning) =>
+    w.kind === "recreational" || w.kind === "reserveLimit" || w.kind === "dual" ? t(`warn_${w.kind}`, w) :
     w.kind === "place" ? t("warn_place", w)
       : w.kind === "higher" ? t("warn_higher", w)
       : w.kind === "order" ? t("warn_order", w)
@@ -327,7 +328,7 @@ export function LineupBoard({ club, server, fixed, category }: {
             // While dragging: which places the index does not allow for this player.
             const barred = places.map((_, i) => (dragged ? ruleProblem(board, m, i + 1, dragged) : null));
             const barredAll = barred.every(Boolean) ? barred[0] : null;
-            const rules = new Set<Warning["kind"]>(["tooFew", "place", "higher", "order", "noIndex"]);
+            const rules = new Set<Warning["kind"]>(["tooFew", "recreational", "reserveLimit", "dual", "place", "higher", "order", "noIndex"]);
             const wrong = warnings.filter((w) => rules.has(w.kind));
             const notes = warnings.filter((w) => !rules.has(w.kind));
             return (
