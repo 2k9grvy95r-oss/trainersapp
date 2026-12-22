@@ -1122,17 +1122,23 @@ function buildPeople(s: State, match: (p: Entry) => boolean, limit: number): Sea
   });
 }
 
+/** The matches in the CSV for VTTL: really played, so no byes and no forfeits. */
+export function csvMatches(s: State) {
+  return s.matches.filter((m) => m.status === "done" && m.walkover === 0 && m.player1_id && m.player2_id);
+}
+
 /** Results as CSV in the same format as "Results (CSV)" on tornooien.vttl.be. */
 export function resultsCsv(s: State) {
   const ser = new Map(s.series.map((x) => [x.id, x]));
-  return s.matches
-    .filter((m) => m.status === "done" && m.walkover === 0 && m.player1_id && m.player2_id)
+  // Names and member numbers can be typed by hand: they may not break the columns.
+  const field = (v: string | number | null | undefined) => String(v ?? "").replace(/\s*[;\r\n]+\s*/g, " ").trim();
+  return csvMatches(s)
     .sort((a, b) => ser.get(a.series_id)!.name.localeCompare(ser.get(b.series_id)!.name) || a.number - b.number)
     .map((m) => {
       const x = ser.get(m.series_id)!;
       const a = m.sets.filter(([p, q]) => p > q).length;
-      return ["T", s.tournament.season ?? "", s.tournament.tabt_id ?? "", x.category, x.gender, x.name, "", m.number,
-        entry(s, m.player1_id)?.member_id ?? "", entry(s, m.player2_id)?.member_id ?? "", `${a}-${m.sets.length - a}`].join(";");
+      return ["T", s.tournament.season ?? "", s.tournament.tabt_id ?? "", x.category, x.gender, field(x.name), "", m.number,
+        field(entry(s, m.player1_id)?.member_id), field(entry(s, m.player2_id)?.member_id), `${a}-${m.sets.length - a}`].join(";");
     })
     .map((l) => `${l}\r\n`).join("");
 }

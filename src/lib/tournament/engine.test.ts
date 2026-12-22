@@ -107,6 +107,10 @@ test("full series: groups, knockout created automatically, final, CSV", () => {
   const lines = e.resultsCsv(s).split("\r\n").filter(Boolean);
   assert.equal(lines.length, 9 + 5);
   assert.match(lines[0], /^T;27;9001;SEN;H;Heren C;;1;\d+;\d+;3-1$/);
+
+  // A name typed by hand cannot add columns.
+  s.series[0].name = "Heren; C";
+  assert.match(e.resultsCsv(s), /^T;27;9001;SEN;H;Heren C;;1;\d+;\d+;3-1\r\n/);
 });
 
 test("set scores are checked", () => {

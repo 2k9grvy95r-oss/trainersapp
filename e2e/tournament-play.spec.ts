@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { login, submitWith } from "./helpers";
 
@@ -74,6 +75,14 @@ test("uitslagen ingeven aan tafel, ook zonder internet", async ({ page, context 
   await page.getByPlaceholder("Zoek speler, scheids of wedstrijdnr").fill("3");
   await expect(page.getByRole("heading", { name: "Gevonden" })).toBeVisible();
   await expect(page.getByText("wedstr. 3", { exact: true }).first()).toBeVisible();
+
+  // Both results are in the CSV for VTTL.
+  await page.goto(base);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "CSV downloaden (2 uitslagen)" }).click()]);
+  expect(file.suggestedFilename()).toMatch(/_VTTL\.csv$/);
+  const lines = (await readFile(await file.path(), "utf8")).split("\r\n").filter(Boolean);
+  expect(lines).toHaveLength(2);
+  for (const line of lines) expect(line).toMatch(/^T;;;SEN;H;Dames E2E;;\d+;;;3-[01]$/);
 });
 
 test("twee laptops geven een andere uitslag: kiezen welke juist is", async ({ browser }) => {
