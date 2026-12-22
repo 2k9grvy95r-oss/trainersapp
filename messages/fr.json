@@ -1032,6 +1032,7 @@
     "recent": "Derniers matchs",
     "intro": "Les interclubs arrivent chaque nuit automatiquement depuis TabT. Les tournois et matchs à l’étranger, vous les ajoutez vous-même.",
     "ratedCount": "{count} évalués",
+    "showAll": "Afficher les {count} rencontres",
     "week": "journée {week}",
     "fromTabt": "de TabT",
     "tabtHelp": "Le résultat et les parties viennent de TabT et sont mis à jour chaque nuit. Touchez une partie pour commenter et donner des étoiles.",

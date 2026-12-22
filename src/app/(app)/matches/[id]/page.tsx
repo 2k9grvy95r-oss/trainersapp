@@ -58,7 +58,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
   const fromTabt = !!event.tabt_unique_id;
   // TabT tournaments: games come from TabT, the coach still gives the overall review per player.
   const reviewable = !fromTabt || event.kind === "tournament";
-  const [{ data: mayReview }, { data: mayEdit }, { data: selected }, { data: matches }, { data: reviewRows }] = await Promise.all([
+  const [{ data: mayReview }, { data: mayEdit }, { data: selected }, { data: matches }, { data: reviewRows }, { data: mayPrepare }, { data: commentable }] = await Promise.all([
     reviewable ? supabase.rpc("can_review_event", { p_event: id }) : Promise.resolve({ data: false }),
     supabase.rpc("can_edit_event", { p_event: id }),
     supabase.from("event_player").select("final_result, player(id, first_name, last_name, ranking)").eq("event_id", id),
@@ -74,8 +74,9 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
           .from("event_review")
           .select("player_id, coach_id, technique, tactics, physical, mental, behaviour, went_well, work_points, report, show_player, show_parents, profile(full_name)")
           .eq("event_id", id),
+    event.kind === "interclub" ? supabase.rpc("can_prepare_event", { p_event: id }) : Promise.resolve({ data: false }),
+    supabase.rpc("commentable_matches", { p_event: id }),
   ]);
-  const { data: mayPrepare } = event.kind === "interclub" ? await supabase.rpc("can_prepare_event", { p_event: id }) : { data: false };
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Brussels" }).format(new Date());
   const upcoming = event.date >= today;
   const canEdit = !!mayEdit && !fromTabt;
@@ -100,13 +101,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
   const hidden = <input type="hidden" name="event_id" value={id} />;
   const label = "flex flex-col gap-1 text-sm font-medium";
   // Which matches may this user rate (coach, or a trainer of the player for TabT interclub)?
-  const rateable = new Set(
-    (
-      await Promise.all(
-        (matches ?? []).map(async (m) => ((await supabase.rpc("can_comment_match", { p_match: m.id })).data ? m.id : null)),
-      )
-    ).filter((x): x is string => !!x),
-  );
+  const rateable = new Set((commentable ?? []) as string[]);
   const te = await getTranslations("evaluate");
   const byPlayer = new Map<string, NonNullable<typeof matches>>();
   for (const m of matches ?? []) byPlayer.set(m.player_id, [...(byPlayer.get(m.player_id) ?? []), m]);

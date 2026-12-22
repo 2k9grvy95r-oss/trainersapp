@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { getLocale, getMessages } from "next-intl/server";
 import { APP_NAME } from "@/components/app-logo";
 import { ErrorReporter } from "@/components/error-reporter";
 import { ServiceWorker } from "@/components/service-worker";
+import { pickMessages } from "@/i18n/client-messages";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,11 +21,11 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const locale = await getLocale();
+  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
   return (
     <html lang={locale} className="h-full antialiased">
       <body className="flex min-h-full flex-col bg-canvas text-slate-900 print:bg-white">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={pickMessages(messages)}>{children}</NextIntlClientProvider>
         <ErrorReporter />
         <ServiceWorker />
       </body>
