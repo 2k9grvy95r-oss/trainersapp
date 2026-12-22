@@ -2523,7 +2523,11 @@
     "makeLineup": "Composer",
     "canPlay": "peut participer",
     "playedShort": "{team}/{total} joués",
-    "playedLegend": "x/y joués = matchs cette saison dans cette équipe / au total (de TabT)."
+    "playedLegend": "x/y joués = matchs cette saison dans cette équipe / au total (de TabT).",
+    "printTitle": "Compositions de la semaine",
+    "printWeek": "Imprimer les compositions de la semaine",
+    "print": "Imprimer",
+    "printHelp": "Les brouillons sont aussi repris. Les numéros sont les numéros d'affiliation pour la feuille de match."
   },
   "finance": {
     "myFeesHelp": "Payez par virement avec la communication structurée ; le trésorier indique quand c'est payé.",

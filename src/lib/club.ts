@@ -40,6 +40,7 @@ export type BoardPlayer = {
   name: string;
   ranking: string | null;
   affiliated?: boolean;
+  number?: string | null; // TabT member number
   teams: string[];
   weekdays: number[];
   absences: { from: string; to: string }[];
@@ -62,6 +63,13 @@ export type Warning =
   | { kind: "unavailable"; player: string }
   | { kind: "declined"; player: string }
   | { kind: "double"; player: string; other: string };
+
+// Monday of the week of a plain date.
+export function mondayOf(d: string) {
+  const day = new Date(`${d}T12:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + 1 - isoWeekday(d));
+  return day.toISOString().slice(0, 10);
+}
 
 // Why a player cannot (or should not) play this match; null when fine.
 export function playerProblem(p: BoardPlayer | undefined, m: BoardMatch): "absent" | "weekday" | "unavailable" | null {

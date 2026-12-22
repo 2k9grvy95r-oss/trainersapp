@@ -2523,7 +2523,11 @@
     "makeLineup": "Make lineup",
     "canPlay": "can play",
     "playedShort": "{team}/{total} played",
-    "playedLegend": "x/y played = matches this season in this team / in total (from TabT)."
+    "playedLegend": "x/y played = matches this season in this team / in total (from TabT).",
+    "printTitle": "Lineups of the week",
+    "printWeek": "Print this week's lineups",
+    "print": "Print",
+    "printHelp": "Drafts are included. The numbers are the member numbers for the match sheet."
   },
   "finance": {
     "myFeesHelp": "Pay by bank transfer with the structured reference; the treasurer marks it as paid.",

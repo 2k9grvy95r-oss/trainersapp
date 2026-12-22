@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
 import { PrintButton } from "@/components/print-button";
+import { mondayOf } from "@/lib/club";
 import { addDaysIso, dayDate, todayBrussels } from "@/lib/volunteer";
 import { sendDigest } from "../../actions";
 
@@ -12,11 +13,6 @@ type DigestMatch = {
   id: string; date: string; week: string | null; team: string | null; opponent: string | null; is_home: boolean | null;
   score: string | null; division: string | null; players: { name: string; ranking: string | null; won: number; played: number }[];
 };
-
-function monday(d: string) {
-  const day = dayDate(d).getUTCDay();
-  return addDaysIso(d, day === 0 ? -6 : 1 - day);
-}
 
 // Weekdigest (as in MyXNet): the club's interclub results of one week, with the games of our
 // players. Every member can read and print it; the interclubleider sends it to all members.
@@ -28,7 +24,7 @@ export default async function DigestPage({ params, searchParams }: PageProps<"/c
   const format = await getFormatter();
   const { supabase } = await requireUser();
   // Default: last week (the digest goes out after the weekend).
-  const from = monday(typeof sp.from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : addDaysIso(todayBrussels(), -7));
+  const from = mondayOf(typeof sp.from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : addDaysIso(todayBrussels(), -7));
   const to = addDaysIso(from, 6);
 
   const [{ data: clubRow }, { data: manage }, { data }] = await Promise.all([

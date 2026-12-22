@@ -79,6 +79,33 @@ if (!hasEvent) {
   must(await db.from("event_player").insert({ event_id: event.id, player_id: lien.id }).select());
   must(await db.from("match").insert({ event_id: event.id, player_id: lien.id, opponent_name: "Tegenstander", sets: ["11-8", "9-11", "11-6", "11-4"], won: true }).select());
 }
+// An interclub week with one published lineup and one draft, in its own club, for the printed lineups.
+{
+  const leaderId = await user("interclub@e2e.test", "Ines Interclub");
+  let ic = (await db.from("club").select("id").eq("name", "TTC Interclub").maybeSingle()).data;
+  if (!ic) ic = must(await db.from("club").insert({ name: "TTC Interclub", province_id: province.id }).select("id").single());
+  await db.from("club_function").delete().eq("club_id", ic.id);
+  must(await db.from("club_function").insert({ club_id: ic.id, user_id: leaderId, function: "interclub_manager" }).select());
+  const now = new Date();
+  const seasonYear = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1; // starts in July
+  const ids = [];
+  for (const [i, first] of ["Wout", "Fien", "Seppe", "Nina"].entries()) {
+    const last = "Interclub";
+    let p = (await db.from("player").select("id").eq("first_name", first).eq("last_name", last).maybeSingle()).data;
+    if (!p) p = must(await db.from("player").insert({ first_name: first, last_name: last, birth_date: "1990-01-01", club_id: ic.id, ranking: `C${i * 2}`, member_number: `99000${i}` }).select("id").single());
+    ids.push(p.id);
+  }
+  must(await db.from("interclub_preference").upsert({ player_id: ids[0], season: `${seasonYear + 1}-${seasonYear + 2}`, wants: "yes" }).select());
+  const date = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" });
+  await db.from("event").delete().eq("club_id", ic.id);
+  must(await db.from("event").insert({ club_id: ic.id, kind: "interclub", name: "Thuisploeg C - TTC Interclub C", date: new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10), is_home: false, home_team: "Thuisploeg C", away_team: "TTC Interclub C" }).select());
+  for (const team of ["A", "B"]) {
+    const e = must(await db.from("event").insert({ club_id: ic.id, kind: "interclub", name: `TTC Interclub ${team} - Bezoekers ${team}`, date, start_time: "19:30", is_home: true, home_team: `TTC Interclub ${team}`, away_team: `Bezoekers ${team}` }).select("id").single());
+    const lineup = team === "A" ? ids : ids.slice(0, 2);
+    must(await db.from("interclub_lineup").insert(lineup.map((player_id, i) => ({ event_id: e.id, player_id, position: i + 1, status: i ? "pending" : "yes" }))).select());
+    must(await db.from("interclub_lineup_state").insert({ event_id: e.id, published_at: team === "A" ? new Date().toISOString() : null, note: `Samenkomst ploeg ${team}` }).select());
+  }
+}
 // Club numbers for the regional report (normally computed every night).
 await db.rpc("refresh_club_stats");
 console.log("Seed klaar:", { club: club.id, group: group.id });

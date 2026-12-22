@@ -3,7 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
-import { bookYear, rankingStrength } from "@/lib/club";
+import { bookYear, byRanking, type InterclubBoard } from "@/lib/club";
 import { todayBrussels } from "@/lib/volunteer";
 import { saveInterclubSetting } from "../../actions";
 
@@ -21,24 +21,26 @@ export default async function PrefsPage({ params, searchParams }: PageProps<"/cl
   const t = await getTranslations("competition");
   const format = await getFormatter();
   const { supabase } = await requireUser();
-  const y = bookYear(todayBrussels()) + 1;
+  const today = todayBrussels();
+  const y = bookYear(today) + 1;
   const nextSeason = `${y}-${y + 1}`;
 
-  const [{ data: clubRow }, { data: manage }, { data: setting }, { data: players }] = await Promise.all([
+  const [{ data: clubRow }, { data: manage }, { data: setting }, { data: board }] = await Promise.all([
     supabase.from("club").select("id, name").eq("id", club).maybeSingle(),
     supabase.rpc("can_manage_interclub", { p_club: club }),
     supabase.from("interclub_setting").select("km_rate_cents, prefs_open, prefs_season").eq("club_id", club).maybeSingle(),
-    supabase.from("player").select("id, first_name, last_name, ranking").eq("club_id", club).eq("active", true).is("deleted_at", null),
+    // Through the board: the interclubleider may not read the player table itself.
+    supabase.rpc("interclub_board", { p_club: club, p_from: today, p_to: today }),
   ]);
   if (!clubRow || !manage) notFound();
+  const list = [...((board as InterclubBoard | null)?.players ?? [])].sort(byRanking);
   const season = setting?.prefs_season ?? nextSeason;
   const { data: prefsData } = await supabase
     .from("interclub_preference")
     .select("player_id, wants, team_wish, per_month, veterans, note, updated_at")
     .eq("season", season)
-    .in("player_id", (players ?? []).map((p) => p.id));
+    .in("player_id", list.map((p) => p.id));
   const prefs = new Map(((prefsData ?? []) as Pref[]).map((p) => [p.player_id, p]));
-  const list = [...(players ?? [])].sort((a, b) => rankingStrength(a.ranking) - rankingStrength(b.ranking) || a.last_name.localeCompare(b.last_name));
   const count = (w: string) => [...prefs.values()].filter((p) => p.wants === w).length;
 
   return (
@@ -78,7 +80,7 @@ export default async function PrefsPage({ params, searchParams }: PageProps<"/cl
             return (
               <li key={p.id} className="border-b border-slate-100 py-1.5 last:border-0">
                 <div className="flex justify-between gap-2">
-                  <span>{p.first_name} {p.last_name}{p.ranking ? <span className="text-slate-500"> ({p.ranking})</span> : null}</span>
+                  <span>{p.name}{p.ranking ? <span className="text-slate-500"> ({p.ranking})</span> : null}</span>
                   <span className={pr ? (pr.wants === "yes" ? "text-emerald-700" : pr.wants === "no" ? "text-red-700" : "text-amber-700") : "text-slate-400"}>
                     {pr ? t(`wants_${pr.wants}`) : t("noAnswer")}
                   </span>
