@@ -41,6 +41,11 @@ export const NOTE_KINDS = [
   "club_mailing",
   "camp_invite",
   "survey",
+  "camp_spot",
+  "camp_place",
+  "apparel_open",
+  "certificate_expiring",
+  "certificate_renew",
   "tournament_call",
   "tournament_umpire",
 ] as const;
@@ -70,6 +75,11 @@ export const PREF_KINDS = [
   "club_mailing",
   "camp_invite",
   "survey",
+  "camp_spot",
+  "camp_place",
+  "apparel_open",
+  "certificate_expiring",
+  "certificate_renew",
   "tournament_call",
   "tournament_umpire",
 ] as const;
@@ -99,6 +109,11 @@ export const DEFAULT_EMAIL = new Set([
   "club_mailing",
   "camp_invite",
   "survey",
+  "camp_spot",
+  "camp_place",
+  "apparel_open",
+  "certificate_expiring",
+  "certificate_renew",
 ]);
 
 export function noteTarget(n: Pick<Note, "kind" | "payload">) {
@@ -152,6 +167,16 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
       return `/club/mail/${p.mailing_id}`;
     case "camp_invite":
       return `/camps#c${p.camp_id}`;
+    case "camp_spot":
+      return `/camps/${p.camp_id}`;
+    case "camp_place":
+      return `/camps#c${p.camp_id}`;
+    case "apparel_open":
+      return `/club/${p.club_id}/apparel`;
+    case "certificate_expiring":
+      return `/club/${p.club_id}/certificates`;
+    case "certificate_renew":
+      return "/club";
     case "survey":
       return `/survey/${p.survey_id}`;
     case "tournament_umpire":
