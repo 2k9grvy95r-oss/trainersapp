@@ -62,7 +62,7 @@ function Table({ anim, t, label }: { anim: Animation; t: number; label: string }
   const toLand = Math.hypot(bx - cur.land[0], by - cur.land[1]);
   const small = { fontSize: 7, fontWeight: 600, fill: "#94a3b8", fontFamily: "system-ui, sans-serif" };
   return (
-    <svg viewBox="0 0 200 300" className="mx-auto block max-h-[62vh] w-full bg-white" role="img" aria-label={label}>
+    <svg viewBox="0 0 200 300" className="mx-auto block max-h-[46vh] w-full bg-white" role="img" aria-label={label}>
       <defs>
         {[["off", "#94a3b8"], ["on", BRAND]].map(([id, c]) => (
           <marker key={id} id={`anim-${id}`} viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto">

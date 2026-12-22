@@ -25,7 +25,8 @@ test("trainer toont de animatie tijdens de training", async ({ page }) => {
   await page.getByRole("button", { name: /Animatie/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("img", { name: /Animatie van de balwegen/ })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: /Pauze/ })).toBeVisible();
+  // The controls must not be cut off at the top of a phone screen.
+  await expect(dialog.getByRole("button", { name: /Pauze/ })).toBeInViewport({ ratio: 1 });
   await dialog.getByRole("button", { name: "Sluiten" }).click();
   await expect(dialog).toBeHidden();
   // The timer is still there, and a block without cards has no button.
