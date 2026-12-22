@@ -2335,6 +2335,8 @@
     "markPaid": "Betaald?",
     "cancelOrder": "Annuleren",
     "evaluationHelp": "Wat ging goed en wat kan beter? Bij kopiëren naar volgend jaar zie je dit terug.",
+    "prevEvaluation": "Evaluatie van de vorige editie",
+    "prevEvaluationSub": "Met nota's van vorige keer",
     "strengths": "Wat ging goed",
     "improvements": "Wat kan beter",
     "copyHelp": "Maakt een nieuwe activiteit met dezelfde taken, tijdsblokken, rooster, draaiboek en menu, verschoven naar de nieuwe datum. Inschrijvingen en bestellingen gaan niet mee.",

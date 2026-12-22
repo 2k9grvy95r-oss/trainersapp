@@ -2335,6 +2335,8 @@
     "markPaid": "Payé ?",
     "cancelOrder": "Annuler",
     "evaluationHelp": "Ce qui a bien marché et ce qui peut s'améliorer. Visible quand vous copiez pour l'année suivante.",
+    "prevEvaluation": "Évaluation de l'édition précédente",
+    "prevEvaluationSub": "Avec les notes de la dernière fois",
     "strengths": "Points forts",
     "improvements": "À améliorer",
     "copyHelp": "Crée une nouvelle activité avec les mêmes tâches, créneaux, planning, check-list et menu, décalés à la nouvelle date. Sans inscriptions ni commandes.",

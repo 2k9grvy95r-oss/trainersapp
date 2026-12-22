@@ -2335,6 +2335,8 @@
     "markPaid": "Paid?",
     "cancelOrder": "Cancel",
     "evaluationHelp": "What went well and what can be better? You'll see it again when you copy to next year.",
+    "prevEvaluation": "Evaluation of the previous edition",
+    "prevEvaluationSub": "With notes from last time",
     "strengths": "What went well",
     "improvements": "What can be better",
     "copyHelp": "Creates a new event with the same tasks, time blocks, roster, checklist and menu, moved to the new date. Sign-ups and orders are not copied.",

@@ -128,9 +128,19 @@ select pg_temp.expect('board for coordinator shows contact',
    where s ->> 'contact' is not null), '2');
 
 -- Copy as next year's edition: everything moves with the date.
+update public.volunteer_event set eval_strengths = 'Vlotte keuken', eval_improvements = 'Meer volk aan de afwas'
+  where id = '50000000-0000-0000-0000-000000000001';
 select public.copy_volunteer_event('50000000-0000-0000-0000-000000000001', current_date + 375, 'Eetdag 2', false) as copy_id \gset
 select pg_temp.expect('copy keeps the roster',
   (select count(*) from public.volunteer_need where event_id = :'copy_id') || '/' || (select min(day) - current_date from public.volunteer_slot where event_id = :'copy_id'), '2/375');
+select pg_temp.expect('copy brings the evaluation along as notes of the previous edition',
+  (select concat_ws('/', prev_strengths, prev_improvements, coalesce(eval_strengths, eval_improvements, 'empty'))
+   from public.volunteer_event where id = :'copy_id'), 'Vlotte keuken/Meer volk aan de afwas/empty');
+-- Through a template (which has no evaluation of its own) the notes stay.
+select public.copy_volunteer_event(:'copy_id', current_date + 375, 'Eetdag (sjabloon)', true) as template_id \gset
+select public.copy_volunteer_event(:'template_id', current_date + 740, 'Eetdag 3', false) as copy2_id \gset
+select pg_temp.expect('notes survive a template',
+  (select prev_improvements from public.volunteer_event where id = :'copy2_id'), 'Meer volk aan de afwas');
 reset role;
 
 -- Meal orders: the treasurer sets the account; anyone with the link orders.
