@@ -317,6 +317,69 @@ select pg_temp.expect('same lines skipped next time',
     jsonb_build_object('date', current_date, 'amount_cents', -4500, 'counterparty', 'Sporthal', 'message', 'huur december'))) ->> 'new'), '0');
 select public.book_bank_line(id, null, null, false) from public.bank_line where status = 'open';
 select pg_temp.expect('open line booked as expense', (select kind || ':' || amount_cents from public.fin_entry where description like 'Sporthal%'), 'expense:4500');
+
+-- Fees: ticked by hand and then on the bank statement = one booking; part payments; unticking.
+insert into public.fee_plan (id, club_id, season, name, amount_cents)
+values ('c2000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', '2026-2027', 'Extra', 12000);
+select public.add_member_fees('c2000000-0000-0000-0000-000000000002', array['20000000-0000-0000-0000-000000000001']::uuid[]);
+create temp table fee2 as select id, reference from public.member_fee where plan_id = 'c2000000-0000-0000-0000-000000000002';
+create function pg_temp.fee2_state() returns text language sql as $$
+  select m.paid_cents || '/' || (m.paid_at is not null) || '/' || (select count(*) || ':' || coalesce(sum(amount_cents), 0) from public.fin_entry e where e.member_fee_id = m.id)
+  from public.member_fee m where m.id = (select id from fee2) $$;
+create function pg_temp.pay(amount integer, days integer) returns text language sql as $$
+  select public.import_bank_lines('club', '10000000-0000-0000-0000-000000000001', jsonb_build_array(
+    jsonb_build_object('date', current_date - days, 'amount_cents', amount, 'counterparty', 'Ouder', 'message', (select reference from fee2)))) ->> 'matched' $$;
+select public.set_fee_paid(id, true) from fee2;
+select pg_temp.expect('ticked by hand: booked once', pg_temp.fee2_state(), '12000/true/1:12000');
+select pg_temp.expect('bank line of a ticked fee is matched', pg_temp.pay(12000, 3), '1');
+select pg_temp.expect('and not booked twice', pg_temp.fee2_state(), '12000/true/1:12000');
+select public.set_fee_paid(id, false) from fee2;
+select pg_temp.expect('unticked: booking gone', pg_temp.fee2_state(), '0/false/0:0');
+select pg_temp.expect('the bank line is to book again', (select count(*)::text from public.bank_line where status = 'open'), '1');
+select public.set_fee_paid(id, true) from fee2;
+select pg_temp.expect('ticked again: uses the waiting bank line',
+  pg_temp.fee2_state() || ' ' || (select count(*) from public.bank_line where status = 'open'), '12000/true/1:12000 0');
+select public.set_fee_paid(id, false) from fee2;
+select public.book_bank_line(id, null, null, true) from public.bank_line where status = 'open';
+select pg_temp.pay(5000, 2);
+select pg_temp.expect('part payment: not fully paid', pg_temp.fee2_state(), '5000/false/1:5000');
+select pg_temp.pay(7000, 1);
+select pg_temp.expect('the rest came in: paid', pg_temp.fee2_state(), '12000/true/2:12000');
+delete from public.fin_entry where member_fee_id = (select id from fee2) and amount_cents = 7000;
+select pg_temp.expect('booking removed in the journal: open again', pg_temp.fee2_state(), '5000/false/1:5000');
+do $$ begin
+  insert into public.fin_entry (org_type, org_id, entry_date, description, kind, amount_cents, member_fee_id)
+  select 'club', '10000000-0000-0000-0000-000000000001', current_date, 'x', 'income', 100, gen_random_uuid();
+  raise exception 'FAILED: entry on an unknown fee';
+exception when insufficient_privilege then raise notice 'ok: entry only on a fee of the own club';
+end $$;
+select public.book_bank_line(id, null, null, true) from public.bank_line where status = 'open';
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000002');
+do $$ begin
+  perform public.set_fee_paid((select id from public.member_fee limit 1), true);
+  raise exception 'FAILED: trainer ticked a fee';
+exception when insufficient_privilege then raise notice 'ok: only the treasurer ticks fees';
+end $$;
+reset role;
+
+-- A meal order paid through the bank counts once in the settlement, for what came in.
+insert into public.volunteer_event (id, club_id, title, starts_on, ends_on)
+values ('cb000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Eetdag', current_date, current_date);
+insert into public.event_order (id, event_id, name, total_cents) values
+  ('cb000000-0000-0000-0000-000000000011', 'cb000000-0000-0000-0000-000000000001', 'An', 3000),
+  ('cb000000-0000-0000-0000-000000000012', 'cb000000-0000-0000-0000-000000000001', 'Bo', 2000);
+create temp table order_ref as select reference from public.event_order where id = 'cb000000-0000-0000-0000-000000000011';
+grant select on order_ref to authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+select public.import_bank_lines('club', '10000000-0000-0000-0000-000000000001', jsonb_build_array(
+  jsonb_build_object('date', current_date, 'amount_cents', 3000, 'counterparty', 'An', 'message', (select reference from order_ref))));
+insert into public.fin_entry (org_type, org_id, entry_date, description, kind, amount_cents, volunteer_event_id) values
+  ('club', '10000000-0000-0000-0000-000000000001', current_date, 'Bar', 'income', 1500, 'cb000000-0000-0000-0000-000000000001'),
+  ('club', '10000000-0000-0000-0000-000000000001', current_date, 'Inkoop', 'expense', 1000, 'cb000000-0000-0000-0000-000000000001');
+select pg_temp.expect('settlement counts the order once',
+  (select concat_ws('/', s ->> 'orders_paid', s ->> 'orders_open', s ->> 'income', s ->> 'expense', jsonb_array_length(s -> 'entries'))
+   from public.event_settlement('cb000000-0000-0000-0000-000000000001') s), '3000/2000/1500/1000/2');
 insert into public.sponsor (id, org_type, org_id, name) values ('c8000000-0000-0000-0000-000000000001', 'club', '10000000-0000-0000-0000-000000000001', 'Bakkerij');
 insert into public.sponsor_deal (sponsor_id, season, amount_cents, status) values ('c8000000-0000-0000-0000-000000000001', '2026-2027', 25000, 'agreed');
 reset role;
