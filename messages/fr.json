@@ -3747,5 +3747,181 @@
     "parentFirst": "Prénom du parent",
     "parentLast": "Nom du parent",
     "sendWelcome": "Envoyer un mail de bienvenue"
+  },
+  "technique": {
+    "title": "Technique des coups",
+    "intro": "Chaque coup en quatre images fixes. Regardez-les à votre rythme, de la position de base à la fin du geste.",
+    "rightHanded": "Les images montrent un joueur droitier. Si vous êtes gaucher, inversez la gauche et la droite.",
+    "phase": {
+      "ready": "1. Position",
+      "back": "2. Préparation",
+      "contact": "3. Contact",
+      "follow": "4. Fin du geste"
+    },
+    "readyText": "Pieds un peu plus larges que les épaules, genoux pliés, poids sur l'avant des pieds. La raquette est devant le corps.",
+    "readyServe": "Placez-vous derrière le bord de la table. La balle repose sur la paume plate, visible au-dessus et derrière la table.",
+    "legend": "Orange : le trajet de la raquette. Bleu : la balle après le coup.",
+    "mistakes": "Erreurs fréquentes",
+    "tip": "Comment s'entraîner",
+    "inCard": "La technique expliquée",
+    "fromGuide": "La technique en images",
+    "videos": "Vidéos",
+    "addVideo": "Lien d'une vidéo YouTube",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "figure": "{stroke}, {phase}",
+    "stroke": {
+      "fhCounter": {
+        "name": "Contre coup droit",
+        "goal": "Le coup de base en coup droit : un échange à plat et fluide.",
+        "back": "Tournez légèrement les hanches et les épaules vers la droite. Le bras suit, la raquette reste à hauteur de table.",
+        "contact": "Touchez la balle devant vous, au sommet du rebond. La raquette est presque droite, légèrement inclinée vers l'avant.",
+        "follow": "L'avant-bras continue jusque devant le visage. Le poids passe sur le pied gauche.",
+        "mistake1": "Frapper seulement avec le bras, sans rotation des hanches.",
+        "mistake2": "Toucher la balle trop tard, à côté ou derrière le corps.",
+        "tip": "Jouez d'abord lentement et comptez les échanges à deux. Accélérez ensuite."
+      },
+      "bhCounter": {
+        "name": "Contre revers",
+        "goal": "Le coup de base en revers : court, à plat et rapide.",
+        "back": "Ramenez brièvement la raquette vers le ventre. Le coude reste devant le corps.",
+        "contact": "Touchez la balle juste devant vous, au sommet du rebond. La raquette est légèrement inclinée vers l'avant.",
+        "follow": "Tendez l'avant-bras vers l'avant, dans la direction voulue.",
+        "mistake1": "Le coude part derrière le corps ou colle au flanc.",
+        "mistake2": "Un geste trop ample, qui vous met en retard sur la balle suivante.",
+        "tip": "Gardez le coude immobile et faites travailler l'avant-bras seul, comme un essuie-glace."
+      },
+      "fhTopspin": {
+        "name": "Topspin coup droit",
+        "goal": "Le coup d'attaque avec beaucoup d'effet vers l'avant : la balle plonge et accélère après le rebond.",
+        "back": "Pliez les genoux et tournez vers la droite. Le poids est sur le pied droit, le bras pend près de la jambe.",
+        "contact": "Poussez avec la jambe droite et tournez la hanche. Frottez la balle de bas en haut et vers l'avant.",
+        "follow": "La raquette finit devant le front. Le poids est maintenant sur le pied gauche.",
+        "mistake1": "Tirer seulement avec le bras : la force vient des jambes et des hanches.",
+        "mistake2": "Frapper la balle en plein au lieu de la frotter.",
+        "tip": "Faites-vous servir beaucoup de balles coupées et écoutez : la balle doit frotter, pas claquer."
+      },
+      "bhTopspin": {
+        "name": "Topspin revers",
+        "goal": "Attaquer en revers avec beaucoup d'effet vers l'avant.",
+        "back": "Pliez les genoux et amenez la raquette bas, entre les jambes. Le poignet tourne vers l'intérieur.",
+        "contact": "Remontez et frottez la balle devant vous. L'avant-bras et le poignet accélèrent le plus.",
+        "follow": "La raquette finit devant vous, à hauteur d'épaule. Le bras est presque tendu.",
+        "mistake1": "Le coude descend ou part vers l'arrière.",
+        "mistake2": "Rester droit : la balle finit dans le filet.",
+        "tip": "Travaillez d'abord la rotation de l'avant-bras et du poignet sans balle, le coude à une place fixe."
+      },
+      "fhPush": {
+        "name": "Poussette coup droit",
+        "goal": "Rendre une balle basse et coupée côté coup droit, surtout sur une balle courte ou basse.",
+        "back": "Avancez le pied droit sous la table. La raquette est ouverte, un peu au-dessus de la balle.",
+        "contact": "Touchez la balle dessous et derrière, et glissez la raquette vers l'avant et le bas.",
+        "follow": "Accompagnez brièvement vers l'avant, puis revenez tout de suite.",
+        "mistake1": "Hacher vers le bas : la balle monte trop ou va dans le filet.",
+        "mistake2": "Tendre le bras sans avancer.",
+        "tip": "Tendez une corde 15 cm au-dessus du filet et jouez dessous."
+      },
+      "bhPush": {
+        "name": "Poussette revers",
+        "goal": "La balle sûre et coupée côté revers.",
+        "back": "Amenez la raquette ouverte vers la poitrine, un peu plus haut que la balle.",
+        "contact": "Tendez l'avant-bras vers l'avant et le bas. Touchez la balle dessous, devant vous.",
+        "follow": "La raquette glisse brièvement au-dessus de la table. Puis revenez en position.",
+        "mistake1": "Travailler seulement du poignet : la balle devient incertaine.",
+        "mistake2": "Toucher la balle trop tard, quand elle descend déjà.",
+        "tip": "Alternez court et long avec le même geste."
+      },
+      "fhBlock": {
+        "name": "Bloc coup droit",
+        "goal": "Arrêter un topspin adverse avec sa propre vitesse.",
+        "back": "Presque pas de préparation. Placez la raquette là où la balle arrive.",
+        "contact": "Touchez la balle tôt, juste après le rebond. La raquette est inclinée vers l'avant : plus il y a de topspin, plus vous fermez.",
+        "follow": "Un geste très court vers l'avant. Vous êtes prêt pour la balle suivante.",
+        "mistake1": "Frapper soi-même : la balle sort de la table.",
+        "mistake2": "Garder la raquette trop ouverte contre une balle très liftée.",
+        "tip": "Tenez la raquette sans serrer. Une main souple amortit la balle."
+      },
+      "bhBlock": {
+        "name": "Bloc revers",
+        "goal": "Remettre un topspin côté revers, court et vite.",
+        "back": "Placez la raquette devant le ventre. Le coude reste devant le corps.",
+        "contact": "Touchez la balle juste après le rebond, droit devant vous. La raquette est inclinée vers l'avant.",
+        "follow": "Poussez de quelques centimètres, puis arrêtez.",
+        "mistake1": "Reculer au lieu de rester près de la table.",
+        "mistake2": "Un grand geste vers la balle.",
+        "tip": "Changez de direction avec le poignet et l'avant-bras, pas avec tout le corps."
+      },
+      "fhFlick": {
+        "name": "Flip coup droit",
+        "goal": "Attaquer tout de suite une balle courte au-dessus de la table, en coup droit.",
+        "back": "Avancez le pied droit sous la table. Amenez la raquette, bras souple, derrière la balle.",
+        "contact": "Touchez la balle au sommet. L'avant-bras et le poignet tournent vite vers le haut et l'avant.",
+        "follow": "Arrêtez devant le visage et reculez aussitôt.",
+        "mistake1": "Rester trop loin et tendre le bras.",
+        "mistake2": "Laisser descendre la balle avant de la toucher.",
+        "tip": "Commencez lentement et avec précision, sur des balles courtes sans effet. La vitesse viendra après."
+      },
+      "bhFlick": {
+        "name": "Flip revers",
+        "goal": "Attaquer la balle courte en revers, avec une rotation rapide du poignet.",
+        "back": "Avancez le pied droit. Levez le coude et tournez la raquette vers vous.",
+        "contact": "Touchez la balle au sommet, sur le côté ou derrière. Le poignet s'ouvre vite.",
+        "follow": "La raquette pointe vers l'autre côté. Revenez à votre place.",
+        "mistake1": "Le coude reste bas et le poignet ne peut pas tourner.",
+        "mistake2": "Trop de force de l'épaule.",
+        "tip": "Lâchez une balle et donnez-lui du topspin avec le poignet seul. Si cela marche, essayez sur un service court."
+      },
+      "smash": {
+        "name": "Smash",
+        "goal": "Conclure sur une balle haute, à pleine puissance.",
+        "back": "Tournez bien et amenez la raquette haut vers l'arrière. Le poids est sur le pied droit.",
+        "contact": "Touchez la balle devant vous, au sommet. Frappez à plat, vers l'avant et le bas.",
+        "follow": "Allez au bout du geste. Le pied droit suit vers l'avant.",
+        "mistake1": "Frapper trop tôt, quand la balle monte encore.",
+        "mistake2": "Se pencher en arrière : la balle est trop longue.",
+        "tip": "Choisissez d'abord une zone, puis frappez fort. Un bon smash n'a pas besoin de toute la puissance."
+      },
+      "serve": {
+        "name": "Service",
+        "goal": "Le début de chaque point, et le seul coup que vous décidez entièrement.",
+        "back": "Lancez la balle de la paume plate, à la verticale, d'au moins 16 cm. Tournez et amenez la raquette vers l'arrière.",
+        "contact": "Touchez la balle quand elle descend, derrière la table et juste au-dessus de sa hauteur. Frottez dessous pour couper, sur le côté pour l'effet latéral.",
+        "follow": "Un geste court, puis revenez tout de suite en position.",
+        "mistake1": "Frapper la balle dans la main ou la cacher : c'est une faute.",
+        "mistake2": "Toucher la balle trop haut : elle rebondit haut.",
+        "tip": "Service court : premier rebond au milieu de votre côté. Service long : près de votre bord de table."
+      },
+      "fhChop": {
+        "name": "Défense coup droit",
+        "goal": "Ramener une attaque avec de l'effet coupé, loin de la table.",
+        "back": "Reculez d'un grand pas et tournez vers la droite. La raquette monte à côté de la tête.",
+        "contact": "Laissez descendre la balle à hauteur de hanche. Coupez de haut en bas, derrière la balle.",
+        "follow": "La raquette continue vers l'avant et le bas. Le poids vient vers l'avant.",
+        "mistake1": "Toucher la balle trop tôt, à hauteur de poitrine.",
+        "mistake2": "Rester droit : pliez les genoux avec le geste.",
+        "tip": "Regardez la hauteur au-dessus du filet. Bas et profond vaut mieux que beaucoup d'effet."
+      },
+      "bhChop": {
+        "name": "Défense revers",
+        "goal": "Ramener une attaque sur le revers avec de l'effet coupé, derrière la table.",
+        "back": "Reculez le pied gauche et montez la raquette jusqu'à l'épaule gauche.",
+        "contact": "Laissez descendre la balle à hauteur de hanche. Coupez vers le bas et vers l'avant.",
+        "follow": "Le bras se tend vers l'avant et le bas. Revenez ensuite derrière le milieu de la table.",
+        "mistake1": "Hacher avec le bras raide au lieu de frotter.",
+        "mistake2": "Rester trop près de la table contre une attaque forte.",
+        "tip": "Travaillez sur des topspins lents et ne reculez davantage que si la balle va plus vite."
+      },
+      "drop": {
+        "name": "Amorti",
+        "goal": "L'adversaire est loin de la table : posez la balle le plus court possible derrière le filet.",
+        "back": "Avancez comme pour attaquer, mais gardez la main souple.",
+        "contact": "Touchez la balle juste après le rebond. Laissez la raquette céder un peu pour que la balle perde sa vitesse.",
+        "follow": "Presque pas d'accompagnement. Reculez vite : l'adversaire arrive.",
+        "mistake1": "Jouer un amorti quand l'adversaire est près de la table.",
+        "mistake2": "Pousser quand même : la balle est trop longue.",
+        "tip": "Un bon amorti rebondirait deux fois sur la table adverse."
+      }
+    },
+    "toGuide": "Guide"
   }
 }

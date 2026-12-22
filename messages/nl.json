@@ -3747,5 +3747,181 @@
     "parentFirst": "Voornaam ouder",
     "parentLast": "Naam ouder",
     "sendWelcome": "Stuur een welkomstmail"
+  },
+  "technique": {
+    "title": "Slagtechniek",
+    "intro": "Elke slag in vier stilstaande beelden. Bekijk ze op je eigen tempo, van klaarstaan tot uitzwaaien.",
+    "rightHanded": "De beelden tonen een rechtshandige speler. Ben je linkshandig, draai links en rechts dan om.",
+    "phase": {
+      "ready": "1. Klaarstaan",
+      "back": "2. Uithalen",
+      "contact": "3. Raken",
+      "follow": "4. Uitzwaaien"
+    },
+    "readyText": "Voeten iets breder dan je schouders, knieën gebogen, gewicht vooraan op je voeten. Het bat is voor je lichaam.",
+    "readyServe": "Sta achter je tafelrand. De bal ligt stil op je vlakke hand, die je ziet boven en achter de tafel.",
+    "legend": "Oranje: de weg van het bat. Blauw: de bal na de slag.",
+    "mistakes": "Veelgemaakte fouten",
+    "tip": "Zo oefen je het",
+    "inCard": "Slagtechniek uitgelegd",
+    "fromGuide": "Slagtechniek in beelden",
+    "videos": "Filmpjes",
+    "addVideo": "Link van een YouTube-filmpje",
+    "add": "Toevoegen",
+    "remove": "Weg",
+    "figure": "{stroke}, {phase}",
+    "stroke": {
+      "fhCounter": {
+        "name": "Voorhand contra",
+        "goal": "De basisslag met de voorhand: vlak en vlot heen en weer spelen.",
+        "back": "Draai je heup en schouders een beetje naar rechts. Je arm gaat mee, het bat blijft op tafelhoogte.",
+        "contact": "Raak de bal voor je lichaam, op zijn hoogste punt. Het bat staat bijna recht en helt licht naar voren.",
+        "follow": "Je onderarm zwaait door tot voor je gezicht. Je gewicht komt op je linkervoet.",
+        "mistake1": "Alleen met de arm slaan, zonder te draaien vanuit de heup.",
+        "mistake2": "De bal te laat raken, naast of achter je lichaam.",
+        "tip": "Speel eerst traag en tel samen hoe vaak de bal heen en weer gaat. Pas daarna sneller."
+      },
+      "bhCounter": {
+        "name": "Rughand contra",
+        "goal": "De basisslag met de rughand: kort, vlak en vlug.",
+        "back": "Breng het bat kort naar je buik. Je elleboog blijft voor je lichaam.",
+        "contact": "Raak de bal recht voor je lichaam, op zijn hoogste punt. Het bat helt licht naar voren.",
+        "follow": "Strek je onderarm naar voren, in de richting waar de bal heen moet.",
+        "mistake1": "De elleboog gaat achter het lichaam of plakt tegen de zij.",
+        "mistake2": "Een te grote zwaai, waardoor je te laat bent voor de volgende bal.",
+        "tip": "Houd je elleboog stil en laat enkel je onderarm werken, zoals een ruitenwisser."
+      },
+      "fhTopspin": {
+        "name": "Voorhand topspin",
+        "goal": "De aanvalsslag met veel effect naar voren: de bal duikt op tafel en springt vlug weg.",
+        "back": "Zak door je knieën en draai naar rechts. Je gewicht staat op je rechtervoet, je arm hangt laag naast je been.",
+        "contact": "Duw af met je rechterbeen en draai de heup in. Strijk met het bat langs de bal, van onder naar boven en naar voren.",
+        "follow": "Het bat eindigt voor je voorhoofd. Je gewicht staat nu op je linkervoet.",
+        "mistake1": "Enkel met de arm trekken: de kracht komt uit de benen en de heup.",
+        "mistake2": "De bal te vol raken in plaats van erlangs te strijken.",
+        "tip": "Laat iemand veel ballen met onderspin aanspelen en luister: je hoort de bal strijken, niet tikken."
+      },
+      "bhTopspin": {
+        "name": "Rughand topspin",
+        "goal": "Aanvallen met de rughand, met veel effect naar voren.",
+        "back": "Zak door je knieën en breng het bat laag tussen je benen. Je pols draait naar binnen.",
+        "contact": "Kom omhoog en strijk langs de bal, voor je lichaam. Onderarm en pols versnellen het meest.",
+        "follow": "Het bat eindigt voor je, op schouderhoogte. De arm is bijna gestrekt.",
+        "mistake1": "De elleboog zakt of gaat mee naar achter.",
+        "mistake2": "Rechtop blijven staan, waardoor de bal in het net gaat.",
+        "tip": "Oefen eerst de draai van onderarm en pols zonder bal, met je elleboog op een vaste plaats."
+      },
+      "fhPush": {
+        "name": "Voorhand snijden",
+        "goal": "Een lage bal met onderspin teruggeven aan de voorhandkant, vooral op een korte of lage bal.",
+        "back": "Stap in met je rechtervoet onder de tafel. Het bat staat open, iets boven de bal.",
+        "contact": "Raak de bal aan de onder- en achterkant en schuif het bat naar voren en omlaag.",
+        "follow": "Beweeg kort door naar voren en stap meteen terug naar je plaats.",
+        "mistake1": "Naar beneden hakken: de bal gaat dan te hoog of in het net.",
+        "mistake2": "Reiken met de arm zonder in te stappen.",
+        "tip": "Leg een touw 15 cm boven het net en speel er onderdoor."
+      },
+      "bhPush": {
+        "name": "Rughand snijden",
+        "goal": "De veilige bal met onderspin aan de rughandkant.",
+        "back": "Breng het bat open naar je borst, iets hoger dan de bal.",
+        "contact": "Strek je onderarm naar voren en omlaag. Raak de bal onderaan, voor je lichaam.",
+        "follow": "Het bat schuift kort door over de tafel. Daarna ga je terug naar klaarstaan.",
+        "mistake1": "Alleen met de pols werken: de bal wordt onzeker.",
+        "mistake2": "De bal te laat raken, als hij al zakt.",
+        "tip": "Speel afwisselend kort en lang met dezelfde beweging."
+      },
+      "fhBlock": {
+        "name": "Voorhand block",
+        "goal": "Een topspin van de ander tegenhouden met zijn eigen snelheid.",
+        "back": "Bijna geen uithaal. Zet het bat klaar op de plaats waar de bal komt.",
+        "contact": "Raak de bal vroeg, net na de stuit. Het bat helt naar voren: hoe meer topspin, hoe meer je het sluit.",
+        "follow": "Een heel korte beweging naar voren. Je bent meteen klaar voor de volgende bal.",
+        "mistake1": "Zelf nog slaan: de bal vliegt dan over de tafel.",
+        "mistake2": "Het bat te open houden tegen een bal met veel topspin.",
+        "tip": "Houd het bat losjes vast. Een ontspannen hand dempt de bal."
+      },
+      "bhBlock": {
+        "name": "Rughand block",
+        "goal": "Een topspin aan de rughandkant kort en vlug terugleggen.",
+        "back": "Breng het bat voor je buik. Je elleboog blijft voor je lichaam.",
+        "contact": "Raak de bal net na de stuit, recht voor je. Het bat helt naar voren.",
+        "follow": "Duw enkele centimeters mee en stop.",
+        "mistake1": "Achteruit gaan in plaats van dicht bij de tafel te blijven.",
+        "mistake2": "Een grote zwaai naar de bal.",
+        "tip": "Verander de richting met je pols en onderarm, niet met je hele lichaam."
+      },
+      "fhFlick": {
+        "name": "Voorhand flip",
+        "goal": "Een korte bal boven de tafel meteen aanvallen met de voorhand.",
+        "back": "Stap in met je rechtervoet onder de tafel. Breng het bat ontspannen achter de bal.",
+        "contact": "Raak de bal op zijn hoogste punt. Onderarm en pols draaien vlug omhoog en naar voren.",
+        "follow": "Stop kort voor je gezicht en stap meteen terug.",
+        "mistake1": "Te ver van de bal blijven en reiken.",
+        "mistake2": "De bal laten zakken voor je hem raakt.",
+        "tip": "Begin traag en juist, op korte ballen zonder effect. Snelheid komt later."
+      },
+      "bhFlick": {
+        "name": "Rughand flip",
+        "goal": "De korte bal aanvallen met de rughand, met een snelle draai van de pols.",
+        "back": "Stap in met je rechtervoet. Breng je elleboog omhoog en draai het bat naar je toe.",
+        "contact": "Raak de bal op zijn hoogste punt, aan de zijkant of achterkant. De pols draait vlug open.",
+        "follow": "Het bat wijst naar de overkant. Stap terug naar je plaats.",
+        "mistake1": "De elleboog blijft laag, waardoor de pols niet kan draaien.",
+        "mistake2": "Te veel kracht uit de schouder.",
+        "tip": "Laat een bal vallen en geef hem met enkel je pols topspin. Lukt dat, probeer het dan op een korte opslag."
+      },
+      "smash": {
+        "name": "Smash",
+        "goal": "Een hoge bal afmaken met volle kracht.",
+        "back": "Draai ver in en breng het bat hoog naar achter. Je gewicht staat op je rechtervoet.",
+        "contact": "Raak de bal voor je lichaam, op zijn hoogste punt. Sla vlak, naar voren en omlaag.",
+        "follow": "Zwaai volledig door. Je rechtervoet komt mee naar voren.",
+        "mistake1": "Te vroeg slaan, terwijl de bal nog stijgt.",
+        "mistake2": "Naar achter leunen, waardoor de bal te lang wordt.",
+        "tip": "Kies eerst een plaats en sla dan pas hard. Een juiste smash hoeft niet op volle kracht."
+      },
+      "serve": {
+        "name": "Opslag",
+        "goal": "Het begin van elk punt, en de enige slag die je volledig zelf bepaalt.",
+        "back": "Gooi de bal van je vlakke hand minstens 16 cm recht omhoog. Draai mee en breng het bat naar achter.",
+        "contact": "Raak de bal als hij zakt, achter de tafel en net boven tafelhoogte. Strijk onder de bal voor onderspin, langs de zijkant voor zijspin.",
+        "follow": "Zwaai kort door en ga meteen terug naar klaarstaan.",
+        "mistake1": "De bal uit de hand slaan of verbergen: dat is een fout.",
+        "mistake2": "De bal te hoog raken, waardoor hij hoog opspringt.",
+        "tip": "Korte opslag: laat de bal eerst in het midden van je eigen kant stuiten. Lange opslag: dicht bij je eigen tafelrand."
+      },
+      "fhChop": {
+        "name": "Voorhand verdediging",
+        "goal": "Van ver achter de tafel een aanval terugbrengen met onderspin.",
+        "back": "Ga een grote stap achteruit en draai naar rechts. Het bat gaat hoog, naast je hoofd.",
+        "contact": "Laat de bal zakken tot heuphoogte. Snij van boven naar onder, langs de achterkant van de bal.",
+        "follow": "Het bat gaat door naar voren en omlaag. Je gewicht komt naar voren.",
+        "mistake1": "De bal te vroeg raken, op borsthoogte.",
+        "mistake2": "Rechtop blijven staan: zak mee door je knieën.",
+        "tip": "Kijk naar de hoogte boven het net. Laag en diep is beter dan veel effect."
+      },
+      "bhChop": {
+        "name": "Rughand verdediging",
+        "goal": "Een aanval op je rughand terugbrengen met onderspin, van achter de tafel.",
+        "back": "Ga achteruit met je linkervoet en breng het bat hoog, tot naast je linkerschouder.",
+        "contact": "Laat de bal zakken tot heuphoogte. Snij naar onder en naar voren.",
+        "follow": "De arm strekt zich naar voren en omlaag. Kom daarna terug achter het midden van de tafel.",
+        "mistake1": "Met een stijve arm hakken in plaats van te strijken.",
+        "mistake2": "Te dicht bij de tafel blijven tegen een harde aanval.",
+        "tip": "Oefen met zachte topspins en ga pas verder achteruit als de bal vlugger komt."
+      },
+      "drop": {
+        "name": "Stopbal",
+        "goal": "De ander staat ver achteruit: leg de bal zo kort mogelijk achter het net.",
+        "back": "Stap in alsof je gaat aanvallen, maar houd je hand ontspannen.",
+        "contact": "Raak de bal net na de stuit. Laat het bat een beetje meegeven, zodat de bal zijn snelheid verliest.",
+        "follow": "Bijna geen doorzwaai. Ga vlug terug: de ander komt naar voren.",
+        "mistake1": "Een stopbal spelen als de ander dicht bij de tafel staat.",
+        "mistake2": "Toch nog duwen, waardoor de bal te lang wordt.",
+        "tip": "Een goede stopbal zou twee keer stuiten op de tafel van de ander."
+      }
+    },
+    "toGuide": "Leidraad"
   }
 }

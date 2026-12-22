@@ -8,6 +8,7 @@ type Section = { id: string; title: string; items: string[] };
 export default async function GuidePage() {
   await requireUser();
   const t = await getTranslations("guide");
+  const tt = await getTranslations("technique");
   const sections = t.raw("sections") as Section[];
   return (
     <div className="flex flex-col gap-4">
@@ -18,6 +19,10 @@ export default async function GuidePage() {
         <h1 className="page-title">📘 {t("title")}</h1>
         <p className="text-sm text-slate-600">{t("intro")}</p>
       </div>
+      <Link href="/guide/technique" className="card flex items-center justify-between gap-2 font-semibold hover:border-brand">
+        {tt("fromGuide")}
+        <span aria-hidden="true">→</span>
+      </Link>
       <nav className="card flex flex-wrap gap-2 text-sm">
         {sections.map((s) => (
           <a key={s.id} href={`#${s.id}`} className="rounded-full bg-slate-100 px-2 py-0.5 hover:bg-slate-200">

@@ -12,6 +12,7 @@ import { Flash } from "@/components/flash";
 import { embedUrl } from "@/lib/video";
 import { ZoomImage } from "@/components/zoom-image";
 import { PopupButton } from "@/components/popup-button";
+import { strokesOf } from "@/lib/technique";
 import { ExerciseAnimation } from "@/components/exercise-animation";
 import { animatableSections } from "@/lib/exercise-animation";
 
@@ -76,6 +77,8 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
   const drawingPath = exercise.drawing_path ?? (base as { drawing_path: string | null } | null)?.drawing_path;
   const drawing = drawingUrl(drawingPath && exercise.card_type !== "warmup" ? `crop/${drawingPath}` : drawingPath);
   const ballPaths = (paths ?? []) as BallPath[];
+  const strokes = exercise.card_type === "warmup" ? [] : strokesOf(ballPaths.map((p) => p.stroke));
+  const tk = await getTranslations("technique");
   // Exercises made in the app carry their drawing from the board (no image).
   const own = data as { board: unknown; source: string };
   const board = parseBoard(own.board);
@@ -230,6 +233,17 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
           </div>
         )}
       </div>
+
+      {strokes.length > 0 && (
+        <section className="card flex flex-col gap-2 p-3">
+          <h2 className="text-sm">{tk("inCard")}</h2>
+          <div className="flex flex-wrap gap-2">
+            {strokes.map((s) => (
+              <Link key={s} href={`/guide/technique/${s}`} className="chip">{tk(`stroke.${s}.name`)}</Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {exercise.variation_text && familyList.length <= 1 && (
         <section className="card p-3">

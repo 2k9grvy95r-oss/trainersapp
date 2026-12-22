@@ -3747,5 +3747,181 @@
     "parentFirst": "Parent's first name",
     "parentLast": "Parent's last name",
     "sendWelcome": "Send a welcome mail"
+  },
+  "technique": {
+    "title": "Stroke technique",
+    "intro": "Every stroke in four still pictures. Look at them at your own pace, from the ready position to the follow-through.",
+    "rightHanded": "The pictures show a right-handed player. If you are left-handed, swap left and right.",
+    "phase": {
+      "ready": "1. Ready",
+      "back": "2. Backswing",
+      "contact": "3. Contact",
+      "follow": "4. Follow-through"
+    },
+    "readyText": "Feet slightly wider than your shoulders, knees bent, weight on the front of your feet. The bat is in front of your body.",
+    "readyServe": "Stand behind your table edge. The ball rests on your flat hand, visible above and behind the table.",
+    "legend": "Orange: the path of the bat. Blue: the ball after the stroke.",
+    "mistakes": "Common mistakes",
+    "tip": "How to practise",
+    "inCard": "Stroke technique explained",
+    "fromGuide": "Stroke technique in pictures",
+    "videos": "Videos",
+    "addVideo": "Link to a YouTube video",
+    "add": "Add",
+    "remove": "Remove",
+    "figure": "{stroke}, {phase}",
+    "stroke": {
+      "fhCounter": {
+        "name": "Forehand counter",
+        "goal": "The basic forehand stroke: flat and smooth, back and forth.",
+        "back": "Turn your hips and shoulders slightly to the right. The arm follows, the bat stays at table height.",
+        "contact": "Hit the ball in front of your body, at its highest point. The bat is almost upright, tilted slightly forward.",
+        "follow": "Your forearm swings on until it is in front of your face. Your weight moves to your left foot.",
+        "mistake1": "Hitting with the arm only, without turning from the hips.",
+        "mistake2": "Hitting the ball too late, beside or behind your body.",
+        "tip": "Play slowly first and count the rally together. Speed up after that."
+      },
+      "bhCounter": {
+        "name": "Backhand counter",
+        "goal": "The basic backhand stroke: short, flat and quick.",
+        "back": "Bring the bat a little towards your stomach. Your elbow stays in front of your body.",
+        "contact": "Hit the ball right in front of you, at its highest point. The bat is tilted slightly forward.",
+        "follow": "Stretch your forearm forward, in the direction the ball has to go.",
+        "mistake1": "The elbow goes behind the body or sticks to the side.",
+        "mistake2": "Too big a swing, so you are late for the next ball.",
+        "tip": "Keep your elbow still and let only the forearm work, like a windscreen wiper."
+      },
+      "fhTopspin": {
+        "name": "Forehand topspin",
+        "goal": "The attacking stroke with a lot of forward spin: the ball dips and jumps off the table.",
+        "back": "Bend your knees and turn to the right. Your weight is on your right foot, your arm hangs low beside your leg.",
+        "contact": "Push off with your right leg and turn the hip in. Brush the ball with the bat, upwards and forwards.",
+        "follow": "The bat ends in front of your forehead. Your weight is now on your left foot.",
+        "mistake1": "Pulling with the arm only: the power comes from legs and hips.",
+        "mistake2": "Hitting the ball full instead of brushing it.",
+        "tip": "Have somebody feed many backspin balls and listen: the ball should brush, not click."
+      },
+      "bhTopspin": {
+        "name": "Backhand topspin",
+        "goal": "Attacking with the backhand, with a lot of forward spin.",
+        "back": "Bend your knees and bring the bat low between your legs. Your wrist turns inwards.",
+        "contact": "Come up and brush the ball in front of your body. Forearm and wrist accelerate most.",
+        "follow": "The bat ends in front of you at shoulder height. The arm is almost straight.",
+        "mistake1": "The elbow drops or moves back.",
+        "mistake2": "Staying upright, so the ball goes into the net.",
+        "tip": "Practise the turn of forearm and wrist without a ball first, with your elbow in one place."
+      },
+      "fhPush": {
+        "name": "Forehand push",
+        "goal": "Returning a low ball with backspin on the forehand side, mostly against a short or low ball.",
+        "back": "Step in with your right foot under the table. The bat is open, slightly above the ball.",
+        "contact": "Touch the ball at the bottom and back and slide the bat forward and down.",
+        "follow": "Move on briefly, then step straight back to your place.",
+        "mistake1": "Chopping down: the ball goes too high or into the net.",
+        "mistake2": "Reaching with the arm without stepping in.",
+        "tip": "Stretch a string 15 cm above the net and play under it."
+      },
+      "bhPush": {
+        "name": "Backhand push",
+        "goal": "The safe ball with backspin on the backhand side.",
+        "back": "Bring the open bat to your chest, slightly higher than the ball.",
+        "contact": "Stretch your forearm forward and down. Touch the ball at the bottom, in front of your body.",
+        "follow": "The bat slides on briefly over the table. Then go back to the ready position.",
+        "mistake1": "Using only the wrist: the ball becomes unreliable.",
+        "mistake2": "Hitting the ball too late, when it is already dropping.",
+        "tip": "Alternate short and long with the same movement."
+      },
+      "fhBlock": {
+        "name": "Forehand block",
+        "goal": "Stopping the other player's topspin with its own speed.",
+        "back": "Almost no backswing. Put the bat where the ball will come.",
+        "contact": "Hit the ball early, just after the bounce. The bat is tilted forward: the more topspin, the more you close it.",
+        "follow": "A very short movement forward. You are ready for the next ball at once.",
+        "mistake1": "Hitting as well: the ball flies off the table.",
+        "mistake2": "Keeping the bat too open against a lot of topspin.",
+        "tip": "Hold the bat loosely. A relaxed hand softens the ball."
+      },
+      "bhBlock": {
+        "name": "Backhand block",
+        "goal": "Returning a topspin on the backhand side, short and quick.",
+        "back": "Bring the bat in front of your stomach. Your elbow stays in front of your body.",
+        "contact": "Hit the ball just after the bounce, right in front of you. The bat is tilted forward.",
+        "follow": "Push along a few centimetres and stop.",
+        "mistake1": "Moving back instead of staying close to the table.",
+        "mistake2": "A big swing at the ball.",
+        "tip": "Change direction with your wrist and forearm, not with your whole body."
+      },
+      "fhFlick": {
+        "name": "Forehand flick",
+        "goal": "Attacking a short ball over the table at once with the forehand.",
+        "back": "Step in with your right foot under the table. Bring the bat, relaxed, behind the ball.",
+        "contact": "Hit the ball at its highest point. Forearm and wrist turn quickly up and forward.",
+        "follow": "Stop in front of your face and step straight back.",
+        "mistake1": "Staying too far from the ball and reaching.",
+        "mistake2": "Letting the ball drop before you hit it.",
+        "tip": "Start slowly and precisely, on short balls without spin. Speed comes later."
+      },
+      "bhFlick": {
+        "name": "Backhand flick",
+        "goal": "Attacking the short ball with the backhand, with a quick turn of the wrist.",
+        "back": "Step in with your right foot. Lift your elbow and turn the bat towards you.",
+        "contact": "Hit the ball at its highest point, on the side or back. The wrist opens quickly.",
+        "follow": "The bat points to the other side. Step back to your place.",
+        "mistake1": "The elbow stays low, so the wrist cannot turn.",
+        "mistake2": "Too much power from the shoulder.",
+        "tip": "Drop a ball and give it topspin with your wrist only. If that works, try it on a short serve."
+      },
+      "smash": {
+        "name": "Smash",
+        "goal": "Finishing a high ball with full power.",
+        "back": "Turn far and bring the bat high and back. Your weight is on your right foot.",
+        "contact": "Hit the ball in front of your body, at its highest point. Hit flat, forward and down.",
+        "follow": "Swing all the way through. Your right foot comes forward too.",
+        "mistake1": "Hitting too early, while the ball is still rising.",
+        "mistake2": "Leaning back, so the ball goes long.",
+        "tip": "Choose a spot first, then hit hard. A well placed smash does not need full power."
+      },
+      "serve": {
+        "name": "Serve",
+        "goal": "The start of every point, and the only stroke you decide completely yourself.",
+        "back": "Throw the ball from your flat hand at least 16 cm straight up. Turn along and bring the bat back.",
+        "contact": "Hit the ball as it falls, behind the table and just above table height. Brush under the ball for backspin, along the side for sidespin.",
+        "follow": "Swing on briefly and go straight back to the ready position.",
+        "mistake1": "Hitting the ball out of the hand or hiding it: that is a fault.",
+        "mistake2": "Hitting the ball too high, so it bounces high.",
+        "tip": "Short serve: first bounce in the middle of your own side. Long serve: close to your own table edge."
+      },
+      "fhChop": {
+        "name": "Forehand chop",
+        "goal": "Bringing back an attack with backspin, from well behind the table.",
+        "back": "Take a big step back and turn to the right. The bat goes high, beside your head.",
+        "contact": "Let the ball drop to hip height. Cut from top to bottom, along the back of the ball.",
+        "follow": "The bat moves on forward and down. Your weight comes forward.",
+        "mistake1": "Hitting the ball too early, at chest height.",
+        "mistake2": "Staying upright: bend your knees along with the stroke.",
+        "tip": "Watch the height over the net. Low and deep is better than a lot of spin."
+      },
+      "bhChop": {
+        "name": "Backhand chop",
+        "goal": "Bringing back an attack on your backhand with backspin, from behind the table.",
+        "back": "Step back with your left foot and bring the bat high, up to your left shoulder.",
+        "contact": "Let the ball drop to hip height. Cut down and forward.",
+        "follow": "The arm stretches forward and down. Then return behind the middle of the table.",
+        "mistake1": "Hacking with a stiff arm instead of brushing.",
+        "mistake2": "Staying too close to the table against a hard attack.",
+        "tip": "Practise with soft topspins and move further back only when the ball gets faster."
+      },
+      "drop": {
+        "name": "Drop shot",
+        "goal": "The other player is far back: put the ball as short as possible behind the net.",
+        "back": "Step in as if you will attack, but keep your hand relaxed.",
+        "contact": "Hit the ball just after the bounce. Let the bat give a little, so the ball loses its speed.",
+        "follow": "Almost no follow-through. Go back quickly: the other player is coming in.",
+        "mistake1": "Playing a drop shot when the other player is close to the table.",
+        "mistake2": "Pushing anyway, so the ball goes too long.",
+        "tip": "A good drop shot would bounce twice on the other side."
+      }
+    },
+    "toGuide": "Guide"
   }
 }
