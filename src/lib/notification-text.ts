@@ -42,6 +42,8 @@ export const NOTE_KINDS = [
   "camp_invite",
   "survey",
   "fee_reminder",
+  "training_rsvp",
+  "ride",
   "camp_spot",
   "camp_place",
   "apparel_open",
@@ -77,6 +79,8 @@ export const PREF_KINDS = [
   "camp_invite",
   "survey",
   "fee_reminder",
+  "training_rsvp",
+  "ride",
   "camp_spot",
   "camp_place",
   "apparel_open",
@@ -112,6 +116,8 @@ export const DEFAULT_EMAIL = new Set([
   "camp_invite",
   "survey",
   "fee_reminder",
+  "training_rsvp",
+  "ride",
   "camp_spot",
   "camp_place",
   "apparel_open",
@@ -180,6 +186,10 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
       return `/club/${p.club_id}/certificates`;
     case "certificate_renew":
       return "/club";
+    case "training_rsvp":
+      return "/agenda";
+    case "ride":
+      return String(p.path ?? "/agenda");
     case "fee_reminder":
       return "/club/fees";
     case "survey":

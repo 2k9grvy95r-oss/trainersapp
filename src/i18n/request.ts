@@ -15,6 +15,8 @@ export default getRequestConfig(async () => {
   }
   return {
     locale,
+    // The server runs in UTC: without this every time of day shows an hour or two early.
+    timeZone: "Europe/Brussels",
     messages: await loadMessages(locale),
   };
 });

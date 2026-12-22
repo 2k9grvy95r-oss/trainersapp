@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { todayBrussels } from "@/lib/volunteer";
+import { RsvpList } from "@/components/training-rsvp";
 import { Flash } from "@/components/flash";
 import { TabBack, Tiles } from "@/components/tiles";
 import { Icon } from "@/components/icons";
@@ -43,6 +45,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
   const type = one(sp.type);
   const tab = pick ? "blocks" : await pickTab(sp, `/trainings/${id}`, ["blocks", "settings", "guide", "copy"]);
   const t = await getTranslations("trainings");
+  const ttg = await getTranslations("together");
   const tgd = await getTranslations("guide");
   const te = await getTranslations("trainingEnums");
   const tc = await getTranslations("enums");
@@ -204,6 +207,9 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
           </form>
         </section>
       )}
+      {!tab && canEdit && training.status === "planned" && training.date >= todayBrussels() && (
+        <RsvpList supabase={supabase} training={{ id, date: training.date, group_id: training.group_id }} players={players} />
+      )}
       {!tab && (
         <>
           <Link href={`/trainings/${id}/live`} className="flex items-center gap-3 rounded-2xl bg-brand p-4 text-white shadow-sm">
@@ -221,6 +227,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
               canEdit && { href: `/trainings/${id}?tab=settings`, title: t("details"), sub: t("settingsSub"), icon: "gear", tone: "blue" },
               canEdit && { href: `/trainings/${id}?tab=guide`, title: tgd("boxTitle"), sub: tips.length ? t("guideTips", { count: tips.length }) : `✓ ${tgd("allGood")}`, icon: "book", tone: "teal", badge: tips.length || null },
               canEdit && { href: `/trainings/${id}?tab=copy`, title: t("copy"), sub: t("copySub"), icon: "copy", tone: "violet" },
+              { href: `/rides/training/${id}`, title: ttg("rides"), icon: "groups", tone: "slate" },
             ]}
           />
           <OfflineReady trainingId={id} />

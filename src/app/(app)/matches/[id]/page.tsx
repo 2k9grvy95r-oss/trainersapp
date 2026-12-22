@@ -45,6 +45,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
   const msg = sp.msg;
   const tab = await pickTab(sp, `/matches/${id}`, ["games", "reviews", "players", "availability", "edit"]);
   const t = await getTranslations("matches");
+  const ttg = await getTranslations("together");
   const tt = await getTranslations("trainings");
   const format = await getFormatter();
   const { supabase, user } = await requireUser();
@@ -163,6 +164,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
             mayPrepare && { href: `/matches/${id}/prepare`, title: t("prepare"), sub: t("prepareSub"), icon: "target", tone: "teal" },
             reviewable && canReview && chosen.length > 0 && { href: `/matches/${id}?tab=reviews`, title: t("reviewsTile"), sub: t("reviewsSub", { done: reviews.filter((r) => r.coach_id === user!.id).length, total: chosen.length }), icon: "star", tone: "amber" },
             canEdit && { href: `/matches/${id}?tab=players`, title: t("selection"), sub: t("playersCount", { count: chosen.length }), icon: "groups", tone: "violet" },
+            event.date >= today && { href: `/rides/event/${id}`, title: ttg("rides"), icon: "groups", tone: "blue" },
             { href: `/matches/${id}/report`, title: t("reportTile"), icon: "print", tone: "slate" },
             canEdit && { href: `/matches/${id}?tab=edit`, title: t("editEvent"), icon: "gear", tone: "slate" },
           ]}

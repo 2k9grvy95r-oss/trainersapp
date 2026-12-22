@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { SelfOfTraining } from "@/components/self-rating";
 import { OfflineForms } from "@/components/offline-forms";
 import { Flash } from "@/components/flash";
 import { EvaluateBoard, type EvalData, type EvalPlayerScore } from "@/components/evaluate-board";
@@ -41,6 +42,8 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
       supabase.from("player_aspect_rating").select("player_id, aspect, stars").eq("training_id", id).eq("rated_by", user!.id),
       supabase.from("training").select("eval_good, eval_next, status").eq("id", id).single(),
     ]);
+  // "Ik kom niet" counts as told beforehand.
+  const { data: rsvps } = await supabase.from("training_rsvp").select("player_id").eq("training_id", id).eq("coming", false);
   const { data: goalRows } = await supabase
     .from("player_goal")
     .select("player_id, title, progress, target_date")
@@ -51,6 +54,7 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
   const goals = (goalRows ?? []) as { player_id: string; title: string; progress: number | null; target_date: string | null }[];
   const att = new Map((attendance ?? []).map((a) => [a.player_id as string, a.status as string]));
   const abs = new Map((absences ?? []).map((a) => [a.player_id as string, a.reason as string]));
+  for (const r of rsvps ?? []) if (!abs.has(r.player_id)) abs.set(r.player_id as string, "rsvp");
   const exR = new Map((exRatings ?? []).map((r) => [r.training_exercise_id as string, r]));
   const internal = new Map((notes ?? []).map((n) => [`${n.training_exercise_id}:${n.player_id}`, n.text as string]));
 
@@ -140,6 +144,7 @@ export default async function EvaluatePage({ params, searchParams }: PageProps<"
           <p className="mt-2 text-xs text-slate-500">{tg("inTrainingHelp")}</p>
         </details>
       )}
+      <SelfOfTraining supabase={supabase} trainingId={id} players={players} />
       <EvaluateBoard data={data} canRate={!!canRate} />
     </div>
   );

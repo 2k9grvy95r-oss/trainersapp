@@ -53,6 +53,20 @@ for (const [first, last, birth] of names) {
 const player = await user("speler@e2e.test", "Pol Speler");
 const pol = (await db.from("player").select("id").eq("user_id", player).maybeSingle()).data;
 if (!pol) must(await db.from("player").insert({ first_name: "Pol", last_name: "Speler", birth_date: "1990-05-05", club_id: club.id, ranking: "E4", user_id: player }).select());
+// Pol's own group, with a training tomorrow and one given yesterday: agenda, self-evaluation, lifts.
+{
+  const polId = must(await db.from("player").select("id").eq("user_id", player).single()).id;
+  let b = (await db.from("training_group").select("id").eq("name", "Volwassenen B").eq("club_id", club.id).maybeSingle()).data;
+  if (!b) b = must(await db.from("training_group").insert({ name: "Volwassenen B", kind: "recreational", club_id: club.id, season_id: season.id }).select("id").single());
+  await db.from("group_member").upsert([{ group_id: b.id, player_id: polId, valid_from: "2026-01-01" }], { ignoreDuplicates: true });
+  await db.from("group_trainer").upsert([{ group_id: b.id, user_id: trainer }], { ignoreDuplicates: true });
+  await db.from("training").delete().eq("group_id", b.id);
+  const day = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" });
+  must(await db.from("training").insert([
+    { group_id: b.id, trainer_id: trainer, created_by: trainer, date: day(1), start_time: "20:00", status: "planned" },
+    { group_id: b.id, trainer_id: trainer, created_by: trainer, date: day(-1), start_time: "20:00", status: "given" },
+  ]).select());
+}
 // A school holiday two weeks from now, for the series test.
 {
   const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
