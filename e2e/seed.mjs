@@ -62,10 +62,19 @@ if (!pol) must(await db.from("player").insert({ first_name: "Pol", last_name: "S
   await db.from("group_trainer").upsert([{ group_id: b.id, user_id: trainer }], { ignoreDuplicates: true });
   await db.from("training").delete().eq("group_id", b.id);
   const day = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" });
-  must(await db.from("training").insert([
+  const own = must(await db.from("training").insert([
     { group_id: b.id, trainer_id: trainer, created_by: trainer, date: day(1), start_time: "20:00", status: "planned" },
     { group_id: b.id, trainer_id: trainer, created_by: trainer, date: day(-1), start_time: "20:00", status: "given" },
-  ]).select());
+  ]).select("id"));
+  // Exercise card 3 in the first block, for the animation on the training screen.
+  const card = (await db.from("exercise").select("id").eq("number", 3).is("variant", null).limit(1)).data?.[0];
+  for (const { id } of own) {
+    const [block] = must(await db.from("training_block").insert([
+      { training_id: id, position: 1, name: "Techniek", start_min: 0, end_min: 30 },
+      { training_id: id, position: 2, name: "Wedstrijd", start_min: 30, end_min: 60 },
+    ]).select("id, position").order("position"));
+    if (card) must(await db.from("training_exercise").insert({ block_id: block.id, exercise_id: card.id, position: 1 }).select());
+  }
 }
 // A school holiday two weeks from now, for the series test.
 {
