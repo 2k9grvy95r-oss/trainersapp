@@ -6,7 +6,6 @@ import { Flash } from "@/components/flash";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { isOrgType } from "@/lib/club";
-import { supabaseEnv } from "@/lib/env";
 import { addDaysIso, dayDate, todayBrussels } from "@/lib/volunteer";
 import {
   addAction,
@@ -73,8 +72,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
       <input type="hidden" name="org_id" value={id} />
     </>
   );
-  const { url: base } = supabaseEnv();
-  const docHref = (d: Doc) => d.url ?? `${base.replace(/\/$/, "")}/storage/v1/object/public/regulations/${d.storage_path}`;
+  const docHref = (d: Doc) => d.url ?? `/club/documents/${d.id}`;
   const thisMonthItems = cal.filter((c) => c.month === thisMonth || c.month === (thisMonth % 12) + 1);
 
   return (
