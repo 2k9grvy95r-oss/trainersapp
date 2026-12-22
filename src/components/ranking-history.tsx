@@ -1,14 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-// Strength of a ranking: A = 0 (strongest) ... E6 = 46, NG = 50 on the chart.
-function value(r: string) {
-  const x = r.trim().toUpperCase();
-  if (x === "NG" || x === "NC") return 50;
-  if (x.startsWith("A")) return 0;
-  const m = x.match(/^([B-E])(\d)$/);
-  return m ? (m[1].charCodeAt(0) - 65) * 10 + Number(m[2]) : null;
-}
+import { rankingStep } from "@/lib/ranking";
 
 // TabT season number → "2025-26" (season 26 runs from summer 2025 to summer 2026).
 const seasonLabel = (s: number) => `${1999 + s}-${String(s).padStart(2, "0")}`;
@@ -26,7 +18,7 @@ export async function RankingHistory({ supabase, playerId }: { supabase: Supabas
   const bySeason = new Map<number, string>();
   for (const r of rows) bySeason.set(r.season, r.ranking);
   const points = [...bySeason.entries()]
-    .map(([season, ranking]) => ({ season, ranking, v: value(ranking) }))
+    .map(([season, ranking]) => ({ season, ranking, v: rankingStep(ranking) }))
     .filter((p): p is { season: number; ranking: string; v: number } => p.v != null);
   if (!points.length) return null;
   const t = await getTranslations("rankingHistory");
@@ -35,8 +27,8 @@ export async function RankingHistory({ supabase, playerId }: { supabase: Supabas
   const H = 140;
   const pad = 28;
   const vs = points.map((p) => p.v);
-  const lo = Math.max(0, Math.min(...vs) - 3);
-  const hi = Math.min(50, Math.max(...vs) + 3);
+  const lo = Math.max(0, Math.min(...vs) - 1);
+  const hi = Math.min(18, Math.max(...vs) + 1);
   const x = (i: number) => (points.length === 1 ? W / 2 : pad + (i * (W - 2 * pad)) / (points.length - 1));
   const y = (v: number) => pad / 2 + ((v - lo) * (H - pad - pad / 2)) / Math.max(1, hi - lo);
   const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");

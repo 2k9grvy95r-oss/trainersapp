@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TrainingParams } from "@/components/training-params";
+import { TemplateFields } from "@/components/template-fields";
 import { TrainingTrainers } from "@/components/training-trainers";
 import { RecurrencePicker } from "@/components/recurrence-picker";
 import { recurrenceLabels } from "@/components/recurrence-labels";
@@ -75,34 +76,15 @@ export default async function NewTrainingPage({ searchParams }: PageProps<"/trai
             labels={recLabels}
             locale={locale}
           />
-          <label className={label}>
-            {t("template")}
-            <select name="template_id" defaultValue={defaultTemplate} className="input">
-              <option value="">{t("noTemplate")}</option>
-              {standard.length > 0 && (
-                <optgroup label={t("standardTemplates")}>
-                  {standard.map((tp) => (
-                    <option key={tp.id} value={tp.id}>
-                      {tp.name} ({tp.duration_min} min)
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {own.length > 0 && (
-                <optgroup label={t("ownTemplates")}>
-                  {own.map((tp) => (
-                    <option key={tp.id} value={tp.id}>
-                      {tp.name} ({tp.duration_min} min)
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </label>
-          <label className={label}>
-            {t("duration")}
-            <input name="duration_min" type="number" min={15} max={300} step={5} defaultValue={60} className="input" />
-          </label>
+          <TemplateFields
+            className={label}
+            defaultTemplate={defaultTemplate}
+            groups={[
+              { label: t("standardTemplates"), templates: standard },
+              { label: t("ownTemplates"), templates: own },
+            ]}
+            labels={{ template: t("template"), none: t("noTemplate"), duration: t("duration") }}
+          />
           <TrainingTrainers
             groupId={preGroup || groupList[0].id}
             me={{ id: user!.id, name: me?.full_name || "" }}
