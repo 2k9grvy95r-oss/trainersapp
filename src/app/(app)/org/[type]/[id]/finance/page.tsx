@@ -89,7 +89,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
     effectiveTab === "claims" || !tab ? supabase.rpc("expense_claims", { p_type: type, p_org: id }) : Promise.resolve({ data: null }),
     board && type === "club" && tab === "fees" ? supabase.from("fee_plan").select("id, season, name, amount_cents, due_date").eq("club_id", id).order("season", { ascending: false }).order("name") : Promise.resolve({ data: null }),
     board && type === "club" && tab === "fees"
-      ? supabase.from("member_fee").select("id, plan_id, player_id, amount_cents, reference, paid_at, player:player_id(first_name, last_name)").eq("club_id", id)
+      ? supabase.from("member_fee").select("id, plan_id, player_id, amount_cents, paid_cents, reference, paid_at, player:player_id(first_name, last_name)").eq("club_id", id)
       : Promise.resolve({ data: null }),
     board && type === "club" && (tab === "settlement" || tab === "journal")
       ? supabase.from("volunteer_event").select("id, title, starts_on").eq("club_id", id).eq("is_template", false).order("starts_on", { ascending: false }).limit(30)
@@ -366,7 +366,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
         <>
           <p className="text-xs text-slate-500">{t("feesHelp")} <Link href={`/volunteer/club/${id}?tab=account`} className="text-brand">{t("bankAccount")}</Link></p>
           {((plans ?? []) as { id: string; season: string; name: string; amount_cents: number; due_date: string | null }[]).map((plan) => {
-            const rows = ((fees ?? []) as unknown as { id: string; plan_id: string; player_id: string; amount_cents: number; reference: string; paid_at: string | null; player: { first_name: string; last_name: string } | null }[])
+            const rows = ((fees ?? []) as unknown as { id: string; plan_id: string; player_id: string; amount_cents: number; paid_cents: number; reference: string; paid_at: string | null; player: { first_name: string; last_name: string } | null }[])
               .filter((f) => f.plan_id === plan.id)
               .sort((a, b) => Number(!!a.paid_at) - Number(!!b.paid_at) || (a.player?.last_name ?? "").localeCompare(b.player?.last_name ?? ""));
             const has = new Set(rows.map((r) => r.player_id));
@@ -383,18 +383,21 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                     const pname = f.player ? `${f.player.first_name} ${f.player.last_name}` : "?";
                     return (
                       <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-1">
-                        <span>{pname} <span className="font-mono text-xs text-slate-500">{f.reference}</span></span>
+                        <span>
+                          {pname} <span className="font-mono text-xs text-slate-500">{f.reference}</span>
+                          {f.paid_cents > 0 && f.paid_cents !== f.amount_cents && (
+                            <span className="block text-xs font-medium text-amber-700">{t("partPaid", { paid: eur(f.paid_cents), total: eur(f.amount_cents) })}</span>
+                          )}
+                        </span>
                         {money && (
                           <span className="flex items-center gap-2">
                             <form action={setFeePaid}>
                               <input type="hidden" name="id" value={f.id} />
                               <input type="hidden" name="paid" value={f.paid_at ? "0" : "1"} />
-                              <input type="hidden" name="book" value="1" />
-                              <input type="hidden" name="player" value={pname} />
                               {back("fees")}
                               <button className={`chip text-xs ${f.paid_at ? "bg-emerald-600 text-white" : ""}`}>{f.paid_at ? t("paid") : t("markPaid")}</button>
                             </form>
-                            {!f.paid_at && (
+                            {!f.paid_at && !f.paid_cents && (
                               <form action={deleteFee}>
                                 <input type="hidden" name="id" value={f.id} />
                                 {back("fees")}

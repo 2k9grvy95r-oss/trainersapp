@@ -2577,6 +2577,8 @@
     "feesHelp": "Créez une cotisation par saison (p. ex. Jeunes, Seniors compétition, Récréant) et ajoutez-y des joueurs. Chaque cotisation reçoit sa communication structurée ; joueurs et parents la voient sous Ma cotisation. Numéro de compte :",
     "bankAccount": "configurer",
     "feesPaid": "{paid} sur {total} payés",
+    "partPaid": "{paid} payés sur {total}.",
+    "stillToPay": "Reste à payer : {amount}.",
     "paid": "Payé",
     "markPaid": "Payé ?",
     "addPlayers": "Ajouter des joueurs",
@@ -2601,7 +2603,7 @@
     "ordersPaid": "Commandes payées ({count} commandes)",
     "ordersOpen": "Commandes non payées",
     "otherIncome": "Autres recettes (caisse, bar, sponsoring)",
-    "settlementNote": "Liez les écritures à l'activité dans le journal. Inscrivez aussi les commandes payées au journal quand l'argent est sur le compte."
+    "settlementNote": "Les commandes payées sont déjà comptées ici. Liez les autres recettes et dépenses à l'activité dans le journal, mais pas les commandes : elles compteraient deux fois."
   },
   "boardRoom": {
     "title": "Titre",

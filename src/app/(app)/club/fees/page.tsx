@@ -5,7 +5,7 @@ import { dayDate, euro } from "@/lib/volunteer";
 
 type Fee = {
   id: string; club: string; player: string; plan: string; season: string; amount_cents: number; reference: string;
-  due_date: string | null; paid_at: string | null; iban: string | null; account_name: string;
+  due_date: string | null; paid_at: string | null; paid_cents: number; iban: string | null; account_name: string;
 };
 
 // My membership fees (and my children's) with the bank account and structured message.
@@ -38,6 +38,11 @@ export default async function MyFeesPage() {
               <div className="text-emerald-700">{t("paidOn", { date: day(f.paid_at) })}</div>
             ) : (
               <>
+                {f.paid_cents > 0 && (
+                  <div className="font-medium text-amber-700">
+                    {t("partPaid", { paid: euro(f.paid_cents, locale), total: euro(f.amount_cents, locale) })} {t("stillToPay", { amount: euro(f.amount_cents - f.paid_cents, locale) })}
+                  </div>
+                )}
                 {f.due_date && <div className="text-xs text-slate-600">{t("dueOn", { date: day(f.due_date) })}</div>}
                 {f.iban ? (
                   <div className="rounded-lg bg-slate-50 p-2">
