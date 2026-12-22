@@ -6,7 +6,7 @@
 
 import { byStrength, rankingValue } from "./ranking.ts";
 import { drawGroups, roundRobinOrder, standings, type StandingRow } from "./groups.ts";
-import { seededSlots, slotsFromGroups, knockoutMatches, nextMatch, roundName } from "./knockout.ts";
+import { seededSlots, separateClubs, slotsFromGroups, knockoutMatches, nextMatch, roundName } from "./knockout.ts";
 
 // ---------- rows (as in the database) ----------
 
@@ -385,7 +385,10 @@ export function drawSeries(tx: Tx, seriesId: string, seed?: number) {
   if (ser.format === "knockout") {
     ser.stage = "knockout";
     tx.touch("tournament_series", ser);
-    insertKnockout(tx, seriesId, seededSlots([...players].sort(byStrength).map((p) => p.id)), 1);
+    // A-players have their own order (E.13.4), so they keep their place.
+    const place = (p: Entry) => (rankingValue(p.ranking) === 0 ? -1 - players.indexOf(p) : rankingValue(p.ranking));
+    const slots = separateClubs(seededSlots([...players].sort(byStrength)), (p) => p.club_code, place);
+    insertKnockout(tx, seriesId, slots.map((p) => p?.id ?? null), 1);
   } else {
     drawGroups(players, ser.group_size, drawSeed).forEach((members, gi) => {
       const g = tx.insert("tournament_group", s.groups, { id: uuid(), tournament_id: s.tournament.id, series_id: seriesId, number: gi + 1, table_no: null });

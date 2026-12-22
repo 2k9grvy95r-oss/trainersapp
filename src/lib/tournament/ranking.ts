@@ -14,11 +14,18 @@ export function rankingValue(ranking: string | null | undefined): number {
   return i === -1 ? ORDER.length : i;
 }
 
+/** Number of an A-player on the Belgian list (A12 = 12): the rules seed an A series by it (E.13.4). */
+function aNumber(ranking: string | null | undefined): number {
+  const m = String(ranking ?? '').trim().toUpperCase().match(/^A[A-Z]?\s*(\d+)$/);
+  return m ? Number(m[1]) : 999;
+}
+
 /** Sort players strongest first; ties keep a stable order by member number. */
 export type Rankable = { ranking?: string | null; member_id?: string | null; seed_hint?: number };
 
 export function byStrength(a: Rankable, b: Rankable): number {
   return rankingValue(a.ranking) - rankingValue(b.ranking)
+    || (rankingValue(a.ranking) === 0 ? aNumber(a.ranking) - aNumber(b.ranking) : 0)
     || (a.seed_hint ?? 0) - (b.seed_hint ?? 0)
     || String(a.member_id ?? '').localeCompare(String(b.member_id ?? ''));
 }

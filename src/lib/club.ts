@@ -19,8 +19,9 @@ export type MyOrg = {
   interclub: boolean;
 };
 
-// Kind of competition: each has its own strength list, teams (A, B, ...) and week numbers.
-export const CATEGORIES = ["men", "women", "veterans", "youth"] as const;
+// Kind of competition: each has its own strength list, teams (A, B, ...) and week numbers. The cup and
+// the leisure competition ("Vrijetijd") have no strength list, so the index rules do not apply.
+export const CATEGORIES = ["men", "women", "veterans", "youth", "cup", "leisure"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export type BoardMatch = {
@@ -73,6 +74,7 @@ export type Warning =
   | RuleWarning;
 // Against the KBTTB rules (C.22): the match can be lost with the maximum score, or a fine follows.
 export type RuleWarning =
+  | { kind: "tooFew"; have: number; min: number }
   | { kind: "noIndex"; player: string }
   | { kind: "place"; player: string; index: number; place: number }
   | { kind: "higher"; player: string; ranking: string; other: string; otherRanking: string; nth: number; team: string }
@@ -94,10 +96,14 @@ export function playerProblem(p: BoardPlayer | undefined, m: BoardMatch): "absen
   return null;
 }
 
+// Every cup counts its rounds from 1, so "week 1" of two cups are different rounds: only the day counts.
+const weekOf = (m: { week: string | null; category: Category }) => (m.category === "cup" ? null : m.week);
+
 // Two matches of the same competition week or the same day: a player can only play one of them.
 // Week 3 of the veterans is not week 3 of the men.
 export function sameRound(a: BoardMatch, b: BoardMatch) {
-  return (!!a.week && a.week === b.week && a.category === b.category) || a.date === b.date;
+  const week = weekOf(a);
+  return (!!week && week === weekOf(b) && a.category === b.category) || a.date === b.date;
 }
 
 // Matches of the same competition week and strength list: their lineups depend on each other.
@@ -115,7 +121,7 @@ const teamRank = (m: BoardMatch) => {
 // per team) and 4 for the others (3 per team). Superdivisie does not count, it has its own list.
 export function placeNumber(board: InterclubBoard, m: BoardMatch, position: number) {
   const rank = teamRank(m);
-  if (rank === null || isSuper(m)) return null;
+  if (rank === null || isSuper(m) || m.category === "cup" || m.category === "leisure") return null;
   const above = board.matches.filter((o) => sameList(o, m) && isSuper(o) && (teamRank(o) ?? 99) < rank).length;
   return (rank - above) * (m.category === "men" ? 4 : 3) + position;
 }
@@ -126,8 +132,8 @@ const hasIndexes = (board: InterclubBoard, category: Category) => board.players.
 
 // May this player stand on this place, by the strength list? Null when it is fine.
 // - C.22.1.1: not lower than the index says: index 4 plays at most on place 4, so not in the B team.
-// - C.22.1.4: nobody may be stronger than the third player of a higher team (women, veterans and
-//   youth: the second).
+// - C.22.1.4: nobody may be stronger than the third player who really plays in a higher team (women,
+//   veterans and youth: the second). With an empty place that is not the player on place 3.
 export function ruleProblem(board: InterclubBoard, m: BoardMatch, position: number, p: BoardPlayer | undefined): RuleWarning | null {
   if (!p || isSuper(m) || !hasIndexes(board, m.category)) return null;
   const index = indexOf(p, m.category);
@@ -138,7 +144,7 @@ export function ruleProblem(board: InterclubBoard, m: BoardMatch, position: numb
   const nth = m.category === "men" ? 3 : 2;
   for (const o of board.matches) {
     if (o.id === m.id || !sameList(o, m) || isSuper(o) || (teamRank(o) ?? 99) >= teamRank(m)!) continue;
-    const id = o.lineup.find((l) => l.position === nth)?.player;
+    const id = [...o.lineup].sort((a, b) => a.position - b.position)[nth - 1]?.player;
     const other = id === p.id ? undefined : board.players.find((x) => x.id === id);
     const otherIndex = indexOf(other, m.category);
     if (other && otherIndex !== null && index < otherIndex) {
@@ -157,8 +163,16 @@ function orderProblem(board: InterclubBoard, m: BoardMatch): RuleWarning | null 
   return i < 0 ? null : { kind: "order", player: list[i].name, other: list[i - 1].name };
 }
 
+// C.25.6 and C.25.7: with fewer players than this the match may not be played. Null = no such rule.
+function minPlayers(m: BoardMatch) {
+  if (isSuper(m) || m.category === "cup" || m.category === "leisure") return null;
+  return m.category === "men" ? 3 : 2;
+}
+
 export function ruleWarnings(board: InterclubBoard, m: BoardMatch): RuleWarning[] {
   const out: RuleWarning[] = [];
+  const min = minPlayers(m);
+  if (min && m.lineup.length > 0 && m.lineup.length < min) out.push({ kind: "tooFew", have: m.lineup.length, min });
   for (const l of m.lineup) {
     const w = ruleProblem(board, m, l.position, board.players.find((p) => p.id === l.player));
     if (w) out.push(w);
@@ -270,12 +284,13 @@ export type Round = {
 export function seasonRounds(list: SeasonMatch[]): Round[] {
   const groups = new Map<string, SeasonMatch[]>();
   for (const m of list) {
-    const key = `${m.category}-${m.week ? m.week : `d${mondayOf(m.date)}`}`;
+    const key = `${m.category}-${weekOf(m) ?? `d${mondayOf(m.date)}`}`;
     groups.set(key, [...(groups.get(key) ?? []), m]);
   }
   const rounds = [...groups].map(([key, matches]) => {
     const dates = matches.map((m) => m.date).sort();
-    const { category, week } = matches[0];
+    const { category } = matches[0];
+    const week = weekOf(matches[0]) || null;
     return { key, category, week, from: dates[0], to: dates[dates.length - 1], main: dates[Math.floor((dates.length - 1) / 2)], matches };
   });
   return rounds.sort((a, b) =>

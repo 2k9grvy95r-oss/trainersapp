@@ -2,6 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as e from "./engine.ts";
+import { seededSlots, separateClubs } from "./knockout.ts";
+import { byStrength } from "./ranking.ts";
 
 const RANKS = ["C0", "C2", "C4", "C6", "D0", "D2", "D4", "D6", "E0", "E2"];
 
@@ -136,6 +138,23 @@ test("direct knockout with byes for the top seeds", () => {
   assert.equal(v.stage, "knockout");
   assert.equal(v.knockout.filter((m) => m.round === 8 && m.walkover === 2).length, 2);
   assert.ok(v.knockout.filter((m) => m.round === 4).some((m) => m.player1_id), "top seed already through to the semi-final");
+});
+
+test("direct knockout: clubmates apart in the first rounds, by swapping equal rankings only", () => {
+  // Without the rule 4 meets 5 and 3 meets 6, all from the same club.
+  const p = (id: number, club: string, rank: number) => ({ id, club, rank });
+  const list = [p(1, "W", 1), p(2, "Y", 2), p(3, "X", 3), p(4, "X", 3), p(5, "X", 4), p(6, "X", 4), p(7, "Z", 4), p(8, "Z", 4)];
+  const slots = separateClubs(seededSlots(list), (x) => x.club, (x) => x.rank);
+  for (let i = 0; i < 8; i += 2) assert.notEqual(slots[i]!.club, slots[i + 1]!.club);
+  assert.deepEqual(slots.map((x) => x!.rank), seededSlots(list).map((x) => x!.rank), "every place keeps its ranking");
+  // No other ranking to swap with: the draw stays as it is.
+  const fixed = [p(1, "X", 1), p(2, "X", 2)];
+  assert.deepEqual(separateClubs(seededSlots(fixed), (x) => x.club, (x) => x.rank), seededSlots(fixed));
+});
+
+test("A-players are seeded by their number on the Belgian list", () => {
+  const order = ["B0", "A12", "A", "A3"].map((ranking, i) => ({ ranking, member_id: String(i) })).sort(byStrength).map((x) => x.ranking);
+  assert.deepEqual(order, ["A3", "A12", "A", "B0"]);
 });
 
 test("fill tables: round by round over the groups, never a player twice, own tables only", () => {
