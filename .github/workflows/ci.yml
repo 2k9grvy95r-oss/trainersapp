@@ -56,7 +56,7 @@ jobs:
           python-version: "3.12"
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0 # fixed: looking up "latest" hits GitHub's rate limit
       - run: npm ci
       - name: Start local Supabase (applies all migrations)
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
