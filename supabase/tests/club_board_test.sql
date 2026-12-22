@@ -198,6 +198,29 @@ select pg_temp.expect('regulations for everybody', (select count(*)::text from p
 select pg_temp.expect('wing meeting hidden', (select count(*)::text from public.board_meeting), '0');
 reset role;
 
+-- Uploaded files: only who may read the document opens the file.
+select pg_temp.expect('bucket is private', (select public::text from storage.buckets where id = 'regulations'), 'false');
+grant usage on schema storage to anon, authenticated;
+grant select on storage.objects to anon, authenticated;
+insert into storage.objects (bucket_id, name)
+select 'regulations', 'wing/' || w.id || '/' || f from public.wing w, unnest(array['board.pdf', 'all.pdf', 'loose.pdf']) f where w.code = 'VTTL';
+insert into public.board_document (org_type, org_id, title, storage_path, visibility)
+select 'wing', w.id, 'Bestand ' || v, 'wing/' || w.id || '/' || f, v
+from public.wing w, (values ('board.pdf', 'board'), ('all.pdf', 'everyone')) x(f, v) where w.code = 'VTTL';
+create function pg_temp.files() returns text language sql as $$
+  select coalesce(string_agg(split_part(name, '/', 3), ',' order by name), '') from storage.objects where bucket_id = 'regulations'
+$$;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000004');
+select pg_temp.expect('secretary opens all files', pg_temp.files(), 'all.pdf,board.pdf,loose.pdf');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000003');
+select pg_temp.expect('others open only the shared file', pg_temp.files(), 'all.pdf');
+reset role;
+select pg_temp.act_as(null);
+select pg_temp.expect('without login no file', pg_temp.files(), '');
+reset role;
+delete from public.board_document where storage_path is not null;
+
 -- ===== Package 1 "Competitie": drives, digest, wishes =========================================
 select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
 select public.add_interclub_drive('c0000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000099', null, 42, null);
