@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { enrolTournament } from "@/app/(app)/competition-actions";
+import { RuleLink } from "@/components/rule-link";
 
 type Reason = "two" | "age" | "tooLow" | "tooHigh" | "ownFirst" | "full";
 type Series = { id: string; name: string; start: string | null; open: boolean; handicap: boolean; count: number; mine: boolean; listed: boolean; reason: Reason | null };
@@ -39,7 +40,7 @@ export async function OpenTournaments({ supabase, playerId, back }: { supabase: 
                 ) : !s.open ? (
                   <span className="text-sm text-slate-500">{s.mine ? t("isListed") : t("closed")}</span>
                 ) : s.reason && !s.mine ? (
-                  <span className="max-w-[50%] text-right text-xs text-slate-500">{t(`reason_${s.reason}`)}</span>
+                  <span className="max-w-[50%] text-right text-xs text-slate-500">{t(`reason_${s.reason}`)} <RuleLink rule={s.reason === "full" ? "enrolRoom" : "enrolSeries"} /></span>
                 ) : (
                   <form action={enrolTournament}>
                     <input type="hidden" name="series_id" value={s.id} />

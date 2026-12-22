@@ -16,6 +16,7 @@ import { AGE_CATEGORIES } from "@/lib/member-status";
 import { supabaseEnv } from "@/lib/env";
 import { PhotoUpload } from "./photo-upload";
 import { TournamentBracket } from "@/components/tournament-bracket";
+import { RuleLink } from "@/components/rule-link";
 import { TournamentFlash, WIDE } from "../flash";
 import { saveTournamentSignup } from "../../competition-actions";
 import { addHelper, deleteTournament, removeHelper, tournamentAction } from "../actions";
@@ -226,10 +227,10 @@ async function EntryRoom({ check }: { check: EntryCheck | null }) {
     <div className="flex flex-col gap-1 text-sm">
       {check.days.map((d) => (
         <p key={d.day ?? ""} className={d.entries > d.room ? "font-semibold text-red-700" : "text-slate-600"}>
-          {t("room", { day: d.day ? format.dateTime(new Date(`${d.day}T12:00:00Z`), { weekday: "long", day: "numeric", month: "long" }) : "", entries: d.entries, room: d.room })}
+          {t("room", { day: d.day ? format.dateTime(new Date(`${d.day}T12:00:00Z`), { weekday: "long", day: "numeric", month: "long" }) : "", entries: d.entries, room: d.room })}{d.entries > d.room && <> <RuleLink rule="enrolRoom" /></>}
         </p>
       ))}
-      {wrong > 0 && <p className="font-semibold text-amber-800">{t("wrongEntries", { count: wrong })}</p>}
+      {wrong > 0 && <p className="font-semibold text-amber-800">{t("wrongEntries", { count: wrong })} <RuleLink rule="enrolSeries" /></p>}
     </div>
   );
 }
@@ -247,7 +248,7 @@ async function SignupSettings({ supabase, id, date }: { supabase: SupabaseClient
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_open" defaultChecked={data?.is_open ?? false} />{t("signupOpen")}</label>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="check_rules" defaultChecked={data?.check_rules ?? true} className="mt-1" />
-          <span>{t("checkRules")}<span className="block text-xs text-slate-500">{t("checkRulesHelp")}</span></span>
+          <span>{t("checkRules")}<span className="block text-xs text-slate-500">{t("checkRulesHelp")} <RuleLink rule="enrolSeries" /> <RuleLink rule="enrolUntil" /> <RuleLink rule="enrolRoom" /></span></span>
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("signupUntil")}

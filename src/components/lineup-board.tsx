@@ -7,6 +7,8 @@ import {
   byIndex, canLineUp, indexOf, lineupWarnings, playedCount, playerProblem, reserves, ruleProblem, ruleWarnings, sameRound, weekProgress,
   type BoardMatch, type BoardPlayer, type Category, type InterclubBoard, type Warning,
 } from "@/lib/club";
+import { ruleOfWarning } from "@/lib/rules";
+import { RuleLink } from "./rule-link";
 
 type Edit = { players: (string | null)[]; note: string };
 type Slot = { match: string; index: number };
@@ -131,10 +133,11 @@ export function LineupBoard({ club, server, fixed, category }: {
     // Strongest first; a player whose index does not allow the place is skipped.
     change((places) => {
       const target = places.get(m.id)!;
+      const left = [...list];
       target.forEach((p, i) => {
         if (p) return;
-        const k = list.findIndex((x) => !ruleProblem(board, m, i + 1, x));
-        if (k >= 0) target[i] = list.splice(k, 1)[0].id;
+        const k = left.findIndex((x) => !ruleProblem(board, m, i + 1, x));
+        if (k >= 0) target[i] = left.splice(k, 1)[0].id;
       });
     });
   };
@@ -246,7 +249,7 @@ export function LineupBoard({ club, server, fixed, category }: {
   }, [unsaved, leaveText]);
 
   const warnText = (w: Warning) =>
-    w.kind === "recreational" || w.kind === "reserveLimit" || w.kind === "dual" ? t(`warn_${w.kind}`, w) :
+    w.kind === "recreational" || w.kind === "reserveLimit" || w.kind === "dual" || w.kind === "cupSquad" || w.kind === "cupOther" ? t(`warn_${w.kind}`, w) :
     w.kind === "place" ? t("warn_place", w)
       : w.kind === "higher" ? t("warn_higher", w)
       : w.kind === "order" ? t("warn_order", w)
@@ -328,7 +331,7 @@ export function LineupBoard({ club, server, fixed, category }: {
             // While dragging: which places the index does not allow for this player.
             const barred = places.map((_, i) => (dragged ? ruleProblem(board, m, i + 1, dragged) : null));
             const barredAll = barred.every(Boolean) ? barred[0] : null;
-            const rules = new Set<Warning["kind"]>(["tooFew", "recreational", "reserveLimit", "dual", "place", "higher", "order", "noIndex"]);
+            const rules = new Set<Warning["kind"]>(["tooFew", "recreational", "reserveLimit", "dual", "place", "higher", "order", "noIndex", "cupSquad", "cupOther"]);
             const wrong = warnings.filter((w) => rules.has(w.kind));
             const notes = warnings.filter((w) => !rules.has(w.kind));
             return (
@@ -403,7 +406,7 @@ export function LineupBoard({ club, server, fixed, category }: {
                 )}
                 {wrong.length > 0 && (
                   <div className="flex flex-col gap-1 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-900">
-                    <ul>{wrong.map((w, i) => <li key={i}>✗ {warnText(w)}</li>)}</ul>
+                    <ul>{wrong.map((w, i) => <li key={i}>✗ {warnText(w)} <RuleLink rule={ruleOfWarning(w.kind, m.category)} label={t("rule")} /></li>)}</ul>
                     {wrong.some((w) => w.kind === "order") && (
                       <button type="button" disabled={busy} onClick={() => sortTeam(m)} className="self-start text-sm font-semibold text-brand">{t("sortTeam")}</button>
                     )}

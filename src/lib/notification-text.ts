@@ -52,6 +52,7 @@ export const NOTE_KINDS = [
   "certificate_renew",
   "tournament_call",
   "tournament_umpire",
+  "rules_review",
 ] as const;
 
 // Kinds someone can switch on or off on the Meer page (others always follow the default).
@@ -90,10 +91,12 @@ export const PREF_KINDS = [
   "certificate_renew",
   "tournament_call",
   "tournament_umpire",
+  "rules_review",
 ] as const;
 
 // Same rule as public.default_email in the database.
 export const DEFAULT_EMAIL = new Set([
+  "rules_review",
   "consent_requested",
   "consent_expiring",
   "join_request",
@@ -197,6 +200,8 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
       return "/club/fees";
     case "survey":
       return `/survey/${p.survey_id}`;
+    case "rules_review":
+      return "/rules?edit=1";
     case "tournament_umpire":
       return p.match_id ? `/umpire/${p.match_id}` : `/t/${p.token}`;
     case "tournament_call":

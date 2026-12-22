@@ -117,5 +117,44 @@ select pg_temp.expect('public, without member number', (public.tournament_rankin
 select pg_temp.act_as('0e000000-0000-0000-0000-000000000002');
 select pg_temp.refused('a stranger makes no ranking for the club', $q$insert into public.tournament_ranking (org_type, org_id, name) values ('club', '0e100000-0000-0000-0000-000000000001', 'X')$q$);
 reset role;
+
+-- Interclub: teams without a match, cup teams, a calendar per team, the list of rules ------------------------
+update public.season set is_current = false where is_current;
+insert into public.season (name, starts_on, ends_on, is_current) values ('Regelseizoen', current_date - 100, current_date + 200, true);
+insert into public.interclub_team (id, club_id, name, division, size) values
+  ('0e500000-0000-0000-0000-000000000001', '0e100000-0000-0000-0000-000000000001', 'Regelclub A', 'Afdeling 3 - Heren', 4),
+  ('0e500000-0000-0000-0000-000000000002', '0e100000-0000-0000-0000-000000000001', 'Regelclub A', 'Beker van Test - Heren', 3);
+insert into public.event (id, club_id, kind, name, date, start_time, is_home, home_team, away_team, opponent_club, division, week_name) values
+  ('0e600000-0000-0000-0000-000000000001', '0e100000-0000-0000-0000-000000000001', 'interclub', 'x', current_date + 3, '20:00', true, 'Regelclub A', 'Tegen A', 'Tegen', 'Afdeling 3 - Heren', '12'),
+  ('0e600000-0000-0000-0000-000000000002', '0e100000-0000-0000-0000-000000000001', 'interclub', 'x', current_date - 9, '20:00', false, 'Tegen B', 'Regelclub A', 'Tegen', 'Beker van Test - Heren', '01'),
+  ('0e600000-0000-0000-0000-000000000003', '0e100000-0000-0000-0000-000000000001', 'interclub', 'x', current_date + 4, '20:00', true, 'Regelclub B', 'Tegen B', 'Tegen', 'Beker van Test - Heren', '02');
+insert into public.match (event_id, player_id, opponent_name) values ('0e600000-0000-0000-0000-000000000002', '0e200000-0000-0000-0000-000000000002', 'Iemand');
+select pg_temp.act_as('0e000000-0000-0000-0000-000000000001');
+select pg_temp.expect('season matches know team, division and size',
+  (select string_agg(team || '|' || division || '|' || size, ',' order by date) from public.interclub_season_matches('0e100000-0000-0000-0000-000000000001')),
+  'Regelclub A|Beker van Test - Heren|3,Regelclub A|Afdeling 3 - Heren|4,Regelclub B|Beker van Test - Heren|3');
+select pg_temp.expect('who played for a cup team',
+  (select string_agg((p ->> 'name') || (p ->> 'cup'), ',') from jsonb_array_elements(public.interclub_board('0e100000-0000-0000-0000-000000000001', current_date, current_date + 7) -> 'players') p where p ->> 'cup' <> '[]'),
+  'Dirk Dubbel[{"team": "Regelclub A", "division": "Beker van Test - Heren"}]');
+select pg_temp.expect('one team of TabT is new, the others are there', public.interclub_take_tabt_teams('0e100000-0000-0000-0000-000000000001', null)::text, '1');
+select pg_temp.expect('a cup team has three players', (select size::text from public.interclub_team where name = 'Regelclub B'), '3');
+select set_config('test.token', (select calendar_token from public.interclub_team where id = '0e500000-0000-0000-0000-000000000001'), true);
+select pg_temp.refused('the club does not change the list of rules', $q$insert into public.rule_source (key, page) values ('place', 3)$q$);
+select pg_temp.act_as('0e000000-0000-0000-0000-000000000002');
+select pg_temp.refused('a stranger takes no teams', $q$select public.interclub_take_tabt_teams('0e100000-0000-0000-0000-000000000001', null)$q$);
+select pg_temp.expect('a stranger sees no teams', (select count(*)::text from public.interclub_team where club_id = '0e100000-0000-0000-0000-000000000001'), '0');
+reset role;
+set local role anon;
+select pg_temp.expect('calendar of the team, without the cup', (select string_agg(title || '|' || calendar, ',') from public.team_calendar(current_setting('test.token'))), 'Regelclub A - Tegen A|Regelclub A · Afdeling 3 - Heren');
+select pg_temp.expect('a wrong link gives nothing', (select count(*)::text from public.team_calendar('x')), '0');
+reset role;
+update public.profile set is_admin = true where id = '0e000000-0000-0000-0000-000000000004';
+select pg_temp.act_as('0e000000-0000-0000-0000-000000000004');
+insert into public.rule_source (key, page, checked_season) values ('place', 46, 2026);
+select pg_temp.expect('the admin checked it', (select checked_by::text from public.rule_source where key = 'place'), '0e000000-0000-0000-0000-000000000004');
+reset role;
+select public.queue_rules_review();
+select pg_temp.expect('the admin is asked once a year', (select count(*)::text from public.notification where kind = 'rules_review' and user_id = '0e000000-0000-0000-0000-000000000004'), '1');
+select pg_temp.expect('also by e-mail', public.default_email('rules_review')::text, 'true');
 rollback;
 \echo federation rules test ok

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { TabBack } from "@/components/tiles";
@@ -8,6 +9,7 @@ type Doc = { id: string; org: string; title: string; category: string; url: stri
 export default async function DocumentsPage() {
   const t = await getTranslations("boardRoom");
   const tc = await getTranslations("clubHub");
+  const tr = await getTranslations("rules");
   const { supabase } = await requireUser();
   const [{ data: pub }, { data: mine }] = await Promise.all([
     supabase.rpc("public_documents"),
@@ -25,6 +27,10 @@ export default async function DocumentsPage() {
         <p className="page-sub">{tc("documentsSub")}</p>
       </div>
       <TabBack href="/club" label={tc("title")} tab={null} />
+      <Link href="/rules" className="card flex flex-col gap-1 text-sm">
+        <span className="font-semibold text-brand">{tr("title")}</span>
+        <span className="text-slate-600">{tr("sub")}</span>
+      </Link>
       {own.length > 0 && (
         <section className="card flex flex-col gap-2 text-sm">
           <h2 className="font-semibold">{t("clubDocuments")}</h2>

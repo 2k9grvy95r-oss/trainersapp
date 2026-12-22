@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lineupWarnings, ruleWarnings, seasonRounds, type BoardMatch, type BoardPlayer, type Category, type InterclubBoard } from "./club.ts";
+import { byeTeams, lineupWarnings, ruleWarnings, seasonRounds, type BoardMatch, type BoardPlayer, type Category, type InterclubBoard } from "./club.ts";
 
 const player = (n: number): BoardPlayer => ({
   id: `p${n}`, name: `P${n}`, ranking: "D0", index: { men: n }, teams: [], weekdays: [], absences: [], availability: {},
@@ -45,4 +45,24 @@ test("statuses: recreational, reserve after three matches, and one dual affiliat
   b.players[3].dual = true;
   assert.deepEqual(kinds(b, 0), ["recreational", "reserveLimit", "dual"]);
   assert.deepEqual(kinds(b, 1), [], "the cup has its own rules");
+});
+
+test("cup squad: five players for the season, and never two teams of the same cup", () => {
+  const division = "Beker van Limburg - Heren";
+  const b = board(match("A", [1, 7, 9], "cup", { division }));
+  const played = (nr: number, team: string, div = division) => { b.players[nr - 1].cup = [{ team: `Club ${team}`, division: div }]; };
+  for (const nr of [1, 2, 3, 4]) played(nr, "A");
+  played(9, "B");
+  // Four players are used, 7 is the fifth, 9 the sixth and already in the B team.
+  assert.deepEqual(kinds(b, 0), ["cupOther", "cupSquad"]);
+  b.matches[0].division = "Beker van België - Heren";
+  assert.deepEqual(kinds(b, 0), []);
+});
+
+test("C.36.2: a team without a match between its other matches is bye", () => {
+  const list = (["01", "02", "03"] as const).flatMap((week, i) => ["A", "B"].filter((team) => !(team === "B" && week === "02")).map((team) => (
+    { event_id: week + team, date: `2026-10-0${i * 3 + 1}`, week, category: "men" as Category, complete: false, published: false, team }
+  )));
+  const rounds = seasonRounds(list);
+  assert.deepEqual(rounds.map((r) => byeTeams(rounds, r)), [[], ["B"], []]);
 });
