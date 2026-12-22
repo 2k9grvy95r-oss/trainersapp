@@ -6,9 +6,9 @@ test("weekopstelling afdrukken", async ({ page }) => {
   await login(page, "interclub@e2e.test");
   await page.goto("/club");
   await page.locator("main").getByRole("link", { name: /^Interclub/ }).first().click();
-  await page.getByRole("link", { name: /^Opstellingen per week/ }).click();
-  await page.getByRole("link", { name: "Weekopstelling afdrukken" }).click();
-  await expect(page.getByRole("heading", { name: "Opstellingen van de week" })).toBeVisible();
+  await page.getByRole("link", { name: /^Opstellingen per speelweek/ }).click();
+  await page.getByRole("link", { name: "Opstellingen afdrukken" }).click();
+  await expect(page.getByRole("heading", { name: "Opstellingen van de speelweek" })).toBeVisible();
 
   const published = page.locator("section", { hasText: "TTC Interclub A" });
   await expect(published.locator("tr")).toHaveCount(4);
@@ -107,4 +107,35 @@ test("opstelling maken door te tikken op de gsm", async ({ page }) => {
   await team.getByRole("button", { name: /^(Opnieuw publiceren|Publiceren)$/ }).click();
   await expect(team).toContainText("Gepubliceerd");
   await expect(page.getByRole("button", { name: "Opslaan", exact: true })).toHaveCount(0);
+});
+
+test("speelweek kiezen en opstellen volgens de index", async ({ page }) => {
+  await openBoard(page);
+  await page.getByRole("link", { name: "Veteranen", exact: true }).click();
+  await expect(page.getByText("Speelweek 3").first()).toBeVisible();
+  const team = (x: string) => page.getByRole("region", { name: `TTC Interclub ${x}` });
+  const put = async (x: string, n: number, name: string) => {
+    await team(x).locator("[data-slot]").nth(n - 1).getByRole("button").first().click();
+    await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+    await expect(team(x).locator("[data-slot]").nth(n - 1)).toContainText(name);
+  };
+  // Index 2 may not stand on place 1 of the B team: that is place 4 of the club.
+  await put("B", 1, "Fien");
+  await expect(team("B")).toContainText("Fien Interclub heeft index 2 en mag hoogstens op plaats 2 spelen. Dit is plaats 4");
+  // Index 4 may, until a weaker player is second in the A team.
+  await put("B", 1, "Seppe");
+  await expect(team("B")).not.toContainText("Seppe Interclub heeft index");
+  await put("A", 1, "Nina");
+  await put("A", 2, "Fien");
+  await expect(team("A")).toContainText("Fien Interclub moet boven Nina Interclub staan");
+  await team("A").getByRole("button", { name: "Zet op volgorde van index" }).click();
+  await expect(team("A").locator("[data-slot]").nth(0)).toContainText("Fien");
+  await expect(team("A").locator("[data-slot]").nth(1)).toContainText("Nina");
+  await expect(team("B")).toContainText("Seppe Interclub (C4) is sterker geklasseerd dan Nina Interclub (C6), speler 2 van TTC Interclub A.");
+  // The chosen week stays in the address of the print page.
+  await page.getByRole("button", { name: "Opslaan", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Opslaan", exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Opstellingen afdrukken" }).click();
+  await expect(page.getByText(/Veteranen · Speelweek 3/)).toBeVisible();
+  await expect(page.locator("section", { hasText: "TTC Interclub A" })).toContainText("Fien Interclub");
 });
