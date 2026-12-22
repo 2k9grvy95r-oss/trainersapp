@@ -37,6 +37,7 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
   // Only the profile chosen in the switcher counts.
   const { current } = await getCurrentContext(supabase, user!.id);
   const tt = await getTranslations("tactics");
+  const tc = await getTranslations("competitionExtra");
   const contexts = current ? [current] : [];
   const reportClub = contexts.find((c) => c.scope_type === "club" && c.scope_id && hasTask(c, ["club_manager", "head_trainer", "coach", "trainer"]));
   const today = brusselsToday();
@@ -95,6 +96,9 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
               {tt("title")}
             </Link>
           )}
+          <Link href="/matches/standings" className="btn-secondary">
+            {tc("standings")}
+          </Link>
           {reportClub && (
             <Link href={`/matches/report?club=${reportClub.scope_id}`} className="btn-secondary">
               {t("seasonReport")}

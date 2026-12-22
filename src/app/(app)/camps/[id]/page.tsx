@@ -1,3 +1,4 @@
+import { PartPayment } from "@/components/part-payment";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { RouteLink } from "@/components/route-link";
@@ -10,7 +11,7 @@ import { deleteCamp, inviteToCamp, saveCamp, setCampParticipant } from "../../cl
 
 type Participant = {
   player_id: string; name: string; club: string | null; ranking: string | null; status: string; note: string | null;
-  reference: string; paid_at: string | null; updated_at: string;
+  reference: string; paid_at: string | null; updated_at: string; paid_cents: number;
 };
 
 // One camp for its organiser: invite groups or players, follow registrations, waiting list and payments.
@@ -95,6 +96,7 @@ export default async function CampPage({ params, searchParams }: PageProps<"/cam
                 </button>
               </form>
             )}
+            {p.status === "registered" && <PartPayment kind="camp" id={id} player={p.player_id} total={camp.price_cents} paid={p.paid_cents} back={`/camps/${id}`} />}
           </div>
         ))}
       </section>

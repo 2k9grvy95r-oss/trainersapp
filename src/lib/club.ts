@@ -298,3 +298,8 @@ export function pickRound(rounds: Round[], today: string, key?: string, date?: s
   const main = rounds.filter((r) => r.category === rounds[0].category);
   return main.find(open) ?? rounds.find(open) ?? main[main.length - 1];
 }
+
+// Somebody with two functions in the board is one person in a list to choose from.
+export function uniquePeople<T extends { user_id: string }>(rows: T[]) {
+  return [...new Map(rows.map((r) => [r.user_id, r])).values()];
+}

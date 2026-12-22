@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
-import { isOrgType } from "@/lib/club";
+import { isOrgType, uniquePeople } from "@/lib/club";
 import { addDaysIso, dayDate, todayBrussels } from "@/lib/volunteer";
 import {
   addAction,
@@ -35,6 +35,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
   const t = await getTranslations("boardRoom");
   const tc = await getTranslations("clubHub");
   const tf = await getTranslations("clubFunctions");
+  const te = await getTranslations("clubExtra");
   const tp = await getTranslations("people");
   const format = await getFormatter();
   const { supabase } = await requireUser();
@@ -50,13 +51,15 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
   if (!name || !isBoard) notFound();
   const canPeople = type === "club" ? clubPeople : admin;
 
-  const [{ data: meetingsData }, { data: actionsData }, { data: calData }, { data: docsData }, { data: functionsData }] = await Promise.all([
+  const [{ data: meetingsData }, { data: actionsData }, { data: calData }, { data: docsData }, { data: functionsData }, { data: boardUsers }] = await Promise.all([
     supabase.from("board_meeting").select("id, title, meeting_date, start_time, kind, minutes_approved, invited_at").eq("org_type", type).eq("org_id", id).order("meeting_date", { ascending: false }),
     supabase.from("board_action").select("id, title, owner, due_date, status, meeting_id").eq("org_type", type).eq("org_id", id).order("status").order("due_date", { nullsFirst: false }),
     supabase.from("board_calendar_item").select("id, month, title, owner").eq("org_type", type).eq("org_id", id).order("month").order("sort"),
     tab === "documents" ? supabase.from("board_document").select("id, title, category, url, storage_path, visibility").eq("org_type", type).eq("org_id", id).order("category").order("title") : Promise.resolve({ data: null }),
     tab === "functions" ? supabase.rpc("org_functions", { p_type: type, p_org: id }) : Promise.resolve({ data: null }),
+    tab === "actions" ? supabase.rpc("org_board_users", { p_type: type, p_org: id }) : Promise.resolve({ data: null }),
   ]);
+  const people = uniquePeople((boardUsers ?? []) as { user_id: string; name: string }[]);
   const meetings = (meetingsData ?? []) as Meeting[];
   const actions = (actionsData ?? []) as Action[];
   const cal = (calData ?? []) as CalItem[];
@@ -186,6 +189,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
                 </li>
               ))}
             </ul>
+            <p className="text-xs text-slate-500">{te("actionReminder")}</p>
             {!actions.length && <p className="text-slate-600">{t("noActions")}</p>}
           </section>
           <form action={addAction} className="card flex flex-wrap items-end gap-2 text-sm">
@@ -197,7 +201,14 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
             </label>
             <label className="flex flex-col gap-1">
               <span className="label">{t("owner")}</span>
-              <input name="owner" className="input w-36" />
+              {people.length > 0 ? (
+                <select name="owner_user_id" defaultValue="" className="input w-44">
+                  <option value="">–</option>
+                  {people.map((p) => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}
+                </select>
+              ) : (
+                <input name="owner" className="input w-36" />
+              )}
             </label>
             <label className="flex flex-col gap-1">
               <span className="label">{t("due")}</span>

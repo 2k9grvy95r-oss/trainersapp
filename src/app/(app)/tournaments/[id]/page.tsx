@@ -16,6 +16,7 @@ import { supabaseEnv } from "@/lib/env";
 import { PhotoUpload } from "./photo-upload";
 import { TournamentBracket } from "@/components/tournament-bracket";
 import { TournamentFlash, WIDE } from "../flash";
+import { saveTournamentSignup } from "../../competition-actions";
 import { addHelper, deleteTournament, removeHelper, tournamentAction } from "../actions";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -143,6 +144,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
             </form>
           </section>
           <div className="flex flex-col gap-4">
+          {!tv.tabt_id && <SignupSettings supabase={supabase} id={id} date={tv.date_from} />}
           {tv.tabt_id && (
             <section className="card flex flex-col gap-2">
               <h2>{t("reimport")}</h2>
@@ -205,6 +207,32 @@ export default async function TournamentPage({ params, searchParams }: PageProps
 
       {tab === "series" && openSeries && <SeriesPanel state={state} seriesId={openSeries} hidden={hidden} path={path} back={back} />}
     </div>
+  );
+}
+
+// Players of the organising club, province or wing enrol themselves (Agenda of the player).
+async function SignupSettings({ supabase, id, date }: { supabase: SupabaseClient; id: string; date: string | null }) {
+  const t = await getTranslations("competitionExtra");
+  const { data } = await supabase.from("tournament_signup").select("is_open, until_date, note").eq("tournament_id", id).maybeSingle();
+  return (
+    <section className="card flex flex-col gap-3">
+      <h2>{t("signupTitle")}</h2>
+      <p className="text-sm text-slate-600">{t("signupHelp")}</p>
+      <form action={saveTournamentSignup} className="flex flex-col gap-3">
+        <input type="hidden" name="tournament_id" value={id} />
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_open" defaultChecked={data?.is_open ?? false} />{t("signupOpen")}</label>
+        <label className="flex flex-col gap-1 text-sm">
+          {t("signupUntil")}
+          <input type="date" name="until_date" max={date ?? undefined} defaultValue={data?.until_date ?? ""} className="input" />
+          <span className="text-xs text-slate-500">{t("signupUntilHelp")}</span>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          {t("signupNote")}
+          <textarea name="note" rows={3} maxLength={1000} defaultValue={data?.note ?? ""} className="input" />
+        </label>
+        <button className="btn-primary self-start">{t("save")}</button>
+      </form>
+    </section>
   );
 }
 

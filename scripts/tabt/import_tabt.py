@@ -130,6 +130,8 @@ class Report:
     upcoming_divisions: int = 0
     division_matches: int = 0
     division_details: int = 0
+    standings: int = 0
+    points_new: int = 0
     opponent_players: int = 0
     errors: list[str] = field(default_factory=list)
     with_credentials: bool = False
@@ -161,6 +163,7 @@ class Report:
             f"| Clubs met vorige seizoenen opgehaald | {self.history_clubs} |",
             f"| Partijen uit vorige seizoenen | {self.history_results} |",
             f"| Komende interclubwedstrijden (3 weken) met / zonder reeks | {self.upcoming_events} / {self.upcoming_without_division} |",
+            f"| Standen van reeksen / nieuwe ELO-punten | {self.standings} / {self.points_new} |",
             f"| Reeksen opgehaald / wedstrijden / met wedstrijdblad | {self.upcoming_divisions} / {self.division_matches} / {self.division_details} |",
             f"| Komende wedstrijden met spelers van de tegenploeg | {self.opponent_events} |",
             f"| Spelers van tegenploegen | {self.opponent_players} |",
@@ -298,6 +301,10 @@ class TabT:
             params["Season"] = season
         return as_list(get(self.call("GetMatches", **params), "TeamMatchesEntries"))
 
+    def division_ranking(self, division_id: int):
+        res = self.call("GetDivisionRanking", DivisionId=division_id)
+        return get(res, "DivisionName"), as_list(get(res, "RankingEntries"))
+
     def results(self, club: str, season):
         """Individual results of all members of a club (interclub and tournaments)."""
         params = {"Club": club, "WithResults": True}
@@ -312,6 +319,8 @@ class TabT:
         lists = [None] + women + [c for c in self._index_lists if c not in women]
         for category in lists:
             params = {"Club": club, "ExtendedInformation": extended}
+            if category is None:
+                params["RankingPointsInformation"] = True
             if category is not None:
                 params["PlayerCategory"] = category
             res = self.call("GetMembers", **params)
@@ -319,9 +328,10 @@ class TabT:
                 idx = get(m, "UniqueIndex")
                 if idx is None:
                     continue
-                entry = found.setdefault(str(idx), {"member": m, "ranking": None, "ranking_women": None, "index": {}})
+                entry = found.setdefault(str(idx), {"member": m, "ranking": None, "ranking_women": None, "index": {}, "points": None})
                 if category is None:
                     entry["ranking"] = get(m, "Ranking")
+                    entry["points"] = elo_points(m)
                 elif category in women:
                     entry["ranking_women"] = get(m, "Ranking")
                 kind = "men" if category is None else self._index_lists.get(category)
@@ -688,6 +698,52 @@ def sync_opponents(cur, api, season, club_ids: list, report: Report):
         report.opponent_events += 1
 
 
+def elo_points(member) -> int | None:
+    """ELO points of a member (GetMembers with RankingPointsInformation), None when TabT has none."""
+    for p in as_list(get(member, "RankingPointsEntries")):
+        if str(get(p, "MethodName") or "").upper() == "ELO":
+            try:
+                return round(float(str(get(p, "Value")).replace(",", ".")))
+            except ValueError:
+                return None
+    return None
+
+
+def sync_standings(cur, api, season, club_ids: list, report: Report, only_today: bool = False):
+    """Standing of every division a team of an app club plays in this season (one call per division)."""
+    cur.execute(
+        """
+        select distinct tabt_division_id from public.event
+        where kind = 'interclub' and tabt_division_id is not null and club_id = any(%s)
+          and tabt_unique_id is not null
+          and case when %s then date = public.brussels_today()
+                   else date between public.brussels_today() - 60 and public.brussels_today() + 60 end
+        """,
+        (club_ids, only_today),
+    )
+    for (division,) in cur.fetchall():
+        try:
+            name, entries = api.division_ranking(division)
+        except Exception as e:  # noqa: BLE001 - next division
+            if "Ranking system" not in str(e):  # a cup has no standing
+                report.errors.append(f"reeks {division}: stand ophalen mislukt: {e}")
+            continue
+        if not entries:
+            continue
+        rows = [
+            {"pos": get(r, "Position"), "team": (get(r, "Team") or "").strip(), "club": get(r, "TeamClub"),
+             "played": get(r, "GamesPlayed"), "won": get(r, "GamesWon"), "lost": get(r, "GamesLost"),
+             "draw": get(r, "GamesDraw"), "points": get(r, "Points")}
+            for r in entries
+        ]
+        cur.execute(
+            "insert into public.division_standing (division_id, season, name, rows) values (%s, %s, %s, %s) "
+            "on conflict (season, division_id) do update set name = excluded.name, rows = excluded.rows, updated_at = now()",
+            (division, int(season), name, json.dumps(rows, default=str)),
+        )
+        report.standings += 1
+
+
 def fetch_members(wsdl, account, password, pause, codes, workers):
     """GetMembers of many clubs, a few clubs at a time (one TabT client per thread).
     Yields (club code, members, error) in the order the clubs finish."""
@@ -767,6 +823,24 @@ def save_club_players(cur, club_id, members: dict, season, report: Report):
                 (int(season), idx),
             )
             report.rankings_new += cur.rowcount
+        # ELO points, only for clubs that use the app and only when they changed.
+        points = [(m, e["points"]) for m, e in members.items() if e.get("points") is not None]
+        cur.execute(
+            """
+            insert into public.player_points (player_id, points)
+            select p.id, t.pts
+            from unnest(%s::text[], %s::int[]) as t(m, pts)
+            join public.player p on p.member_number = t.m and p.club_id = %s
+            left join lateral (select x.points from public.player_points x where x.player_id = p.id
+                               order by x.measured_on desc limit 1) last on true
+            where last.points is distinct from t.pts
+              and (exists (select 1 from public.role_assignment ra where ra.club_id = p.club_id)
+                   or exists (select 1 from public.player u where u.club_id = p.club_id and u.user_id is not null))
+            on conflict (player_id, measured_on) do update set points = excluded.points
+            """,
+            ([str(m) for m, _ in points], [v for _, v in points], club_id),
+        )
+        report.points_new += cur.rowcount
     if idx:
         # Who is no longer on a list of the club has no index there either.
         cur.execute("update public.player set list_index = null where club_id = %s and list_index is not null "
@@ -919,6 +993,15 @@ def run(args) -> Report:
                         report.errors.append(f"{code}: wedstrijden ophalen mislukt: {e}")
                     checkpoint()
                     log(f"{fed}: {code} wedstrijden klaar ({report.team_matches} in totaal)")
+                try:
+                    cur.execute("savepoint standings")
+                    sync_standings(cur, api, season, [c for _, c in match_clubs], report, args.matches == "today")
+                    cur.execute("release savepoint standings")
+                except Exception as e:  # noqa: BLE001
+                    cur.execute("rollback to savepoint standings")
+                    report.errors.append(f"standen ophalen mislukt: {e}")
+                checkpoint()
+                log(f"{fed}: standen klaar ({report.standings} reeksen)")
                 if args.matches == "today":
                     continue
                 try:

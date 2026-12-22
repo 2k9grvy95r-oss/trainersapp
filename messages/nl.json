@@ -672,7 +672,12 @@
     "surveyRemindWait": "Je kan maar één keer per dag herinneren, en enkel zolang de enquête open is.",
     "surveyAllAnswered": "Iedereen heeft al geantwoord.",
     "rsvpRemindWait": "Je kan maar één keer per dag herinneren.",
-    "badNumber": "Geef een getal in, bv. 3,85 of 185. Er is niets bewaard."
+    "badNumber": "Geef een getal in, bv. 3,85 of 185. Er is niets bewaard.",
+    "enrolled": "Je bent ingeschreven.",
+    "unenrolled": "Je bent uitgeschreven.",
+    "enrolClosed": "Inschrijven kan niet meer voor deze reeks.",
+    "memberCreated": "Het lid is aangemaakt.",
+    "memberLinked": "Dit lid stond al in de club. De aanmelding is eraan gekoppeld."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -1111,7 +1116,8 @@
       "tournament_umpire": "{player} is nu scheids aan tafel {table}: {opponent} ({series}, wedstrijd {number}).",
       "fee_reminder": "Herinnering van {club}: {event} voor {player} is nog niet betaald. Nog te betalen: {amount}, mededeling {reference}.",
       "training_rsvp": "Komt {player} naar de training van {group} op {date} {time}? Laat het weten in je agenda.",
-      "ride": "{status, select, join {{author} rijdt mee met jou} take {{author} neemt je mee} leave {{author} rijdt toch niet mee} other {De rit van {author} gaat niet door}}: {event} op {date}."
+      "ride": "{status, select, join {{author} rijdt mee met jou} take {{author} neemt je mee} leave {{author} rijdt toch niet mee} other {De rit van {author} gaat niet door}}: {event} op {date}.",
+      "board_action": "Actie voor {club}: {event}, tegen {date}."
     },
     "kindLabel": {
       "absence": "Afmelding van een speler",
@@ -1146,7 +1152,8 @@
       "tournament_umpire": "Tornooi: scheids aan tafel",
       "fee_reminder": "Herinnering lidgeld",
       "training_rsvp": "Vraag of je naar de training komt",
-      "ride": "Meerijden"
+      "ride": "Meerijden",
+      "board_action": "Actie van het bestuur"
     },
     "pushTitle": "Tafeltennis App",
     "emailGreeting": "Hallo {name},",
@@ -3676,5 +3683,69 @@
     "optionsHelp": "Eén antwoord per regel, van 2 tot 10. Iedereen ziet de aantallen, niet wie wat koos.",
     "multiple": "Meer dan één antwoord mag",
     "placePoll": "Poll plaatsen"
+  },
+  "competitionExtra": {
+    "matches": "Wedstrijden",
+    "standings": "Stand per ploeg",
+    "standingsSub": "Alle ploegen in hun reeks",
+    "updated": "Bijgewerkt op {at}, uit TabT",
+    "noStandings": "Nog geen stand. Die komt elke nacht uit TabT, zodra de ploegen van je club een kalender hebben.",
+    "of": "van {n}",
+    "pts": "{n} ptn",
+    "team": "Ploeg",
+    "played": "Gespeeld",
+    "won": "Gewonnen",
+    "draw": "Gelijk",
+    "lost": "Verloren",
+    "points": "Punten",
+    "short": {
+      "played": "Gsp",
+      "won": "W",
+      "draw": "G",
+      "lost": "V",
+      "points": "Ptn"
+    },
+    "elo": "ELO-punten",
+    "eloSince": "{delta} sinds {date}",
+    "eloFirst": "Eerste meting op {date}. Vanaf nu zie je hier de lijn groeien.",
+    "eloHelp": "Uit TabT. Er komt een punt bij telkens als het aantal verandert.",
+    "enrolTitle": "Inschrijven voor een tornooi",
+    "enrolUntil": "Inschrijven kan tot en met {date}",
+    "enrolled": "{count, plural, =0 {nog niemand} one {# speler} other {# spelers}}",
+    "isListed": "Ingeschreven",
+    "closed": "Gesloten",
+    "enrol": "Schrijf in",
+    "leave": "Schrijf uit",
+    "signupTitle": "Spelers schrijven zelf in",
+    "signupHelp": "Spelers van je organisatie (of hun ouder) zien dit tornooi in hun Agenda en kiezen hun reeks. Ze komen meteen in de spelerslijst. Na de loting is een reeks gesloten.",
+    "signupOpen": "Inschrijven staat open",
+    "signupUntil": "Laatste dag om in te schrijven",
+    "signupUntilHelp": "Leeg: tot de dag voor het tornooi.",
+    "signupNote": "Uitleg voor de spelers (mag leeg)",
+    "save": "Opslaan",
+    "signupFailed": "Opslaan is niet gelukt."
+  },
+  "clubExtra": {
+    "partPaid": "{paid} betaald, nog {open}",
+    "partAdd": "Deel betaald?",
+    "partAmount": "Ontvangen bedrag",
+    "partSave": "Noteer",
+    "alreadyPaid": "Al ontvangen: {amount}. Hierboven staat wat nog open is.",
+    "minutesPdf": "Verslag afdrukken of als PDF",
+    "print": "Afdrukken of PDF",
+    "printHelp": "Kies in het afdrukvenster \"Opslaan als PDF\" om het verslag te bewaren of door te mailen.",
+    "minutesOf": "Verslag: {title}",
+    "approvedYes": "Goedgekeurd verslag",
+    "approvedNo": "Nog niet goedgekeurd",
+    "actionsOf": "Afgesproken acties",
+    "actionReminder": "Kies je een bestuurslid, dan krijgt die 3 dagen voor de datum een herinnering, en nog een als de datum voorbij is.",
+    "welcomeText": "Tekst van de welkomstmail (leeg: een korte standaardtekst)",
+    "makeMember": "Lid geworden",
+    "toMember": "Naar het lid",
+    "birthDate": "Geboortedatum (mag leeg)",
+    "isParent": "{email} is het adres van een ouder",
+    "parentFirst": "Voornaam ouder",
+    "parentLast": "Naam ouder",
+    "sendWelcome": "Stuur een welkomstmail"
   }
 }

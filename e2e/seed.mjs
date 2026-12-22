@@ -139,3 +139,34 @@ if (!hasEvent) {
 // Club numbers for the regional report (normally computed every night).
 await db.rpc("refresh_club_stats");
 console.log("Seed klaar:", { club: club.id, group: group.id });
+// Standings and ELO points normally come from the nightly TabT import.
+{
+  const polId = must(await db.from("player").select("id").eq("user_id", player).single()).id;
+  const day = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" });
+  must(await db.from("player_points").upsert([[-90, 1012], [-60, 1034], [-30, 1021], [-1, 1058]].map(([n, points]) => ({ player_id: polId, measured_on: day(n), points }))).select());
+  if (!(await db.from("event").select("id").eq("club_id", club.id).eq("tabt_division_id", 99001)).data?.length) {
+    must(await db.from("event").insert({ club_id: club.id, kind: "interclub", name: "E2E A - Genk B", date: day(-7), created_by: trainer, is_home: true, home_team: "E2E A", away_team: "Genk B", tabt_division_id: 99001 }).select());
+  }
+  const line = (pos, team, won, draw, lost) => ({ pos, team, club: null, played: won + draw + lost, won, draw, lost, points: won * 2 + draw + won + draw + lost });
+  must(await db.from("division_standing").upsert({ division_id: 99001, season: 27, name: "Afdeling 2A - Prov. Limburg - Heren", rows: [line(1, "Genk B", 8, 1, 1), line(2, "E2E A", 7, 1, 2), line(3, "Hasselt C", 4, 2, 4)] }).select());
+}
+// The club's board: Greet manages the club and is its secretary; one application, one camp with Pol, one meeting.
+{
+  const greet = await user("bestuur@e2e.test", "Greet Bestuur");
+  if (!(await db.from("role_assignment").select("user_id").eq("user_id", greet).eq("club_id", club.id)).data?.length) {
+    must(await db.from("role_assignment").insert({ user_id: greet, role: "club_manager", club_id: club.id }).select());
+  }
+  await db.from("club_function").upsert([{ club_id: club.id, user_id: greet, function: "secretary" }], { ignoreDuplicates: true });
+  await db.from("member_application").delete().eq("club_id", club.id);
+  await db.from("player").delete().eq("club_id", club.id).eq("last_name", "Aanmelder");
+  must(await db.from("member_application").insert({ club_id: club.id, first_name: "Nora", last_name: "Aanmelder", birth_year: 2015, email: "ouder.nora@e2e.test" }).select());
+  const polId = must(await db.from("player").select("id").eq("user_id", player).single()).id;
+  const day = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" });
+  await db.from("camp").delete().eq("org_id", club.id).eq("title", "E2E stage");
+  const camp = must(await db.from("camp").insert({ org_kind: "club", org_id: club.id, title: "E2E stage", starts_on: day(30), ends_on: day(32), price_cents: 5000, created_by: greet }).select("id").single());
+  must(await db.from("camp_participant").insert({ camp_id: camp.id, player_id: polId, status: "registered" }).select());
+  await db.from("board_action").delete().eq("org_id", club.id);
+  await db.from("board_meeting").delete().eq("org_id", club.id);
+  const meeting = must(await db.from("board_meeting").insert({ org_type: "club", org_id: club.id, title: "E2E vergadering", meeting_date: day(-1) }).select("id").single());
+  must(await db.from("board_agenda_item").insert({ meeting_id: meeting.id, sort: 1, title: "Zaalhuur", decision: "We huren de zaal een jaar langer." }).select());
+}

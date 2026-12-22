@@ -1,3 +1,4 @@
+import { PartPayment } from "@/components/part-payment";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
@@ -18,7 +19,7 @@ import {
 type Item = { id: string; project_id: string; name: string; price_cents: number; sizes: string[]; sort: number };
 type Line = { item_id: string; size: string; quantity: number; print_text: string | null };
 type Order = {
-  id: string; project_id: string; player_id: string; total_cents: number; reference: string; paid_at: string | null; delivered_at: string | null;
+  id: string; project_id: string; player_id: string; total_cents: number; paid_cents: number; reference: string; paid_at: string | null; delivered_at: string | null;
   apparel_order_line: Line[];
 };
 type P = { id: string; first_name: string; last_name: string; club_id: string };
@@ -30,6 +31,7 @@ export default async function ApparelPage({ params, searchParams }: PageProps<"/
   const sp = await searchParams;
   const path = `/club/${club}/apparel`;
   const t = await getTranslations("work");
+  const te = await getTranslations("clubExtra");
   const format = await getFormatter();
   const locale = await getLocale();
   const { supabase, user } = await requireUser();
@@ -114,7 +116,8 @@ export default async function ApparelPage({ params, searchParams }: PageProps<"/
                     <p className="mb-2 rounded bg-slate-50 p-2 text-xs">
                       {mine.paid_at
                         ? t("orderPaid", { amount: euro(mine.total_cents, locale) })
-                        : t("payOrder", { amount: euro(mine.total_cents, locale), iban: acct?.iban ?? "—", name: acct?.account_name ?? clubRow.name, ref: mine.reference })}
+                        : t("payOrder", { amount: euro(mine.total_cents - mine.paid_cents, locale), iban: acct?.iban ?? "—", name: acct?.account_name ?? clubRow.name, ref: mine.reference })}
+                      {!mine.paid_at && mine.paid_cents > 0 && <span className="block font-semibold">{te("alreadyPaid", { amount: euro(mine.paid_cents, locale) })}</span>}
                     </p>
                   )}
                   {open && !mine?.paid_at && its.length > 0 && (
@@ -170,6 +173,7 @@ export default async function ApparelPage({ params, searchParams }: PageProps<"/
                         {back}
                         <button className={`chip ${o.paid_at ? "bg-emerald-100 text-emerald-800" : ""}`}>{o.paid_at ? t("paid") : t("markPaid")}</button>
                       </form>
+                      <PartPayment kind="apparel" id={o.id} total={o.total_cents} paid={o.paid_cents} back={path} />
                       <form action={setApparelOrder}>
                         <input type="hidden" name="id" value={o.id} />
                         <input type="hidden" name="action" value={o.delivered_at ? "undelivered" : "delivered"} />

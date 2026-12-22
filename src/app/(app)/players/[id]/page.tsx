@@ -16,6 +16,7 @@ import { PlayerAnalysis } from "@/components/player-analysis";
 import { PlayerDashboard } from "@/components/dashboard";
 import { PlayerGoals } from "@/components/player-goals";
 import { RankingHistory } from "@/components/ranking-history";
+import { PointsHistory } from "@/components/points-history";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 
@@ -101,6 +102,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
 
       {tab === "numbers" && details && <PlayerDashboard supabase={supabase} playerId={id} />}
       {tab === "numbers" && <RankingHistory supabase={supabase} playerId={id} />}
+      {tab === "numbers" && <PointsHistory supabase={supabase} playerId={id} />}
       {tab === "analysis" && details && <PlayerAnalysis supabase={supabase} playerId={id} staff={access === "staff"} />}
       {tab === "goals" && details && <PlayerGoals supabase={supabase} playerId={id} staff={access === "staff"} />}
       {tab === "tests" && details && <FitnessHistory supabase={supabase} playerId={id} staff={access === "staff"} />}
