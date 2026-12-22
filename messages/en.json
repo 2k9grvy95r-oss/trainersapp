@@ -2566,6 +2566,8 @@
     "feesHelp": "Make a fee per season (e.g. Youth, Senior competition, Recreational) and add players. Each fee gets its own structured reference; players and parents see it under My membership fee. Bank account:",
     "bankAccount": "set up",
     "feesPaid": "{paid} of {total} paid",
+    "partPaid": "{paid} of {total} paid.",
+    "stillToPay": "Still to pay: {amount}.",
     "paid": "Paid",
     "markPaid": "Paid?",
     "addPlayers": "Add players",
@@ -2590,7 +2592,7 @@
     "ordersPaid": "Orders paid ({count} orders)",
     "ordersOpen": "Orders not paid yet",
     "otherIncome": "Other income (till, bar, sponsoring)",
-    "settlementNote": "Link journal entries to the event. Also book paid orders in the journal once the money is in the account."
+    "settlementNote": "Paid orders are already counted here. Link other income and expenses to the event in the journal, but not orders: they would count twice."
   },
   "boardRoom": {
     "title": "Title",
