@@ -2058,7 +2058,10 @@
     "noTrainings": "Geen geplande trainingen.",
     "noMatches": "Geen wedstrijden gepland.",
     "calendarHint": "Alles ook in je eigen agenda?",
-    "calendarLink": "Agenda koppelen"
+    "calendarLink": "Agenda koppelen",
+    "clubActivities": "Clubactiviteiten",
+    "noClubActivities": "Geen clubactiviteiten gepland.",
+    "playtime": "Speelmoment"
   },
   "recurrence": {
     "repeat": "Herhalen",
@@ -3042,7 +3045,10 @@
     "publicClosed": "Deze clubpagina is niet publiek.",
     "teams": "Ploegen",
     "matches": "Wedstrijden",
-    "noMatches": "Geen wedstrijden in deze periode."
+    "noMatches": "Geen wedstrijden in deze periode.",
+    "editActivity": "Wijzigen",
+    "skippedDates": "Deze keer niet (vink uit om de datum terug te zetten)",
+    "editActivityHint": "Een wijziging geldt voor alle komende keren."
   },
   "tournaments": {
     "title": "Tornooien",

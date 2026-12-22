@@ -17,7 +17,7 @@ type Row = {
   path: string;
 };
 
-const KIND_LABEL: Record<string, string> = { training: "Training", interclub: "Interclub", tournament: "Tornooi" };
+const KIND_LABEL: Record<string, string> = { training: "Training", interclub: "Interclub", tournament: "Tornooi", activity: "Club", playtime: "Speelmoment" };
 
 const VTIMEZONE = [
   "BEGIN:VTIMEZONE",
