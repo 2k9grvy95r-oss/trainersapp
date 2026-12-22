@@ -1,5 +1,6 @@
 // Shared helpers for the club section: organisations (club, wing, federation) and the
 // interclub lineup warnings ("only obvious errors", as Nico asked).
+import { RESERVE_MATCHES, type Membership } from "./member-status.ts";
 
 export const ORG_TYPES = ["club", "wing", "federation"] as const;
 export type OrgType = (typeof ORG_TYPES)[number];
@@ -48,6 +49,9 @@ export type BoardPlayer = {
   index?: Partial<Record<Category, number>> | null; // on the strength lists, from TabT
   affiliated?: boolean;
   number?: string | null; // TabT member number
+  status?: Membership | null; // as the VTTL knows it: a "recreant-reserve" plays at most 3 matches
+  dual?: boolean; // also affiliated with a club abroad
+  official?: number; // normal interclub matches played this season, without cup and leisure
   teams: string[];
   weekdays: number[];
   absences: { from: string; to: string }[];
@@ -70,11 +74,15 @@ export type Warning =
   | { kind: "weekday"; player: string }
   | { kind: "unavailable"; player: string }
   | { kind: "declined"; player: string }
+  | { kind: "leisureStatus"; player: string }
   | { kind: "double"; player: string; other: string }
   | RuleWarning;
 // Against the KBTTB rules (C.22): the match can be lost with the maximum score, or a fine follows.
 export type RuleWarning =
   | { kind: "tooFew"; have: number; min: number }
+  | { kind: "recreational"; player: string }
+  | { kind: "reserveLimit"; player: string; played: number; max: number }
+  | { kind: "dual"; player: string; other: string }
   | { kind: "noIndex"; player: string }
   | { kind: "place"; player: string; index: number; place: number }
   | { kind: "higher"; player: string; ranking: string; other: string; otherRanking: string; nth: number; team: string }
@@ -121,7 +129,7 @@ const teamRank = (m: BoardMatch) => {
 // per team) and 4 for the others (3 per team). Superdivisie does not count, it has its own list.
 export function placeNumber(board: InterclubBoard, m: BoardMatch, position: number) {
   const rank = teamRank(m);
-  if (rank === null || isSuper(m) || m.category === "cup" || m.category === "leisure") return null;
+  if (rank === null || isSuper(m) || !isLeague(m)) return null;
   const above = board.matches.filter((o) => sameList(o, m) && isSuper(o) && (teamRank(o) ?? 99) < rank).length;
   return (rank - above) * (m.category === "men" ? 4 : 3) + position;
 }
@@ -130,12 +138,27 @@ export const indexOf = (p: BoardPlayer | undefined, category: Category) => p?.in
 // Without any index (TabT not read yet, or a club outside TabT) the index rules cannot be checked.
 const hasIndexes = (board: InterclubBoard, category: Category) => board.players.some((p) => indexOf(p, category) !== null);
 
+const isLeague = (m: BoardMatch) => m.category !== "cup" && m.category !== "leisure";
+
+// Intern Reglement 9.2.1.1: a recreational member plays no interclub, a reserve at most 3 matches.
+function statusProblem(m: BoardMatch, p: BoardPlayer): RuleWarning | null {
+  if (!isLeague(m)) return null;
+  if (p.status === "recreational") return { kind: "recreational", player: p.name };
+  if (p.status === "reserve" && (p.official ?? 0) >= RESERVE_MATCHES) {
+    return { kind: "reserveLimit", player: p.name, played: p.official ?? 0, max: RESERVE_MATCHES };
+  }
+  return null;
+}
+
 // May this player stand on this place, by the strength list? Null when it is fine.
 // - C.22.1.1: not lower than the index says: index 4 plays at most on place 4, so not in the B team.
 // - C.22.1.4: nobody may be stronger than the third player who really plays in a higher team (women,
 //   veterans and youth: the second). With an empty place that is not the player on place 3.
 export function ruleProblem(board: InterclubBoard, m: BoardMatch, position: number, p: BoardPlayer | undefined): RuleWarning | null {
-  if (!p || isSuper(m) || !hasIndexes(board, m.category)) return null;
+  if (!p) return null;
+  const status = statusProblem(m, p);
+  if (status) return status;
+  if (isSuper(m) || !hasIndexes(board, m.category)) return null;
   const index = indexOf(p, m.category);
   if (index === null) return { kind: "noIndex", player: p.name };
   const place = placeNumber(board, m, position);
@@ -165,7 +188,7 @@ function orderProblem(board: InterclubBoard, m: BoardMatch): RuleWarning | null 
 
 // C.25.6 and C.25.7: with fewer players than this the match may not be played. Null = no such rule.
 function minPlayers(m: BoardMatch) {
-  if (isSuper(m) || m.category === "cup" || m.category === "leisure") return null;
+  if (isSuper(m) || !isLeague(m)) return null;
   return m.category === "men" ? 3 : 2;
 }
 
@@ -177,6 +200,9 @@ export function ruleWarnings(board: InterclubBoard, m: BoardMatch): RuleWarning[
     const w = ruleProblem(board, m, l.position, board.players.find((p) => p.id === l.player));
     if (w) out.push(w);
   }
+  // C.18.7.3: one player with a dual affiliation per team.
+  const dual = isLeague(m) ? m.lineup.flatMap((l) => board.players.find((p) => p.id === l.player && p.dual) ?? []) : [];
+  if (dual.length > 1) out.push({ kind: "dual", player: dual[0].name, other: dual[1].name });
   const order = orderProblem(board, m);
   return order ? [...out, order] : out;
 }
@@ -192,6 +218,7 @@ export function lineupWarnings(board: InterclubBoard, m: BoardMatch): Warning[] 
     const problem = playerProblem(p, m);
     if (problem) out.push({ kind: problem, player: name });
     if (l.status === "no") out.push({ kind: "declined", player: name });
+    if (p?.status === "leisure" && isLeague(m)) out.push({ kind: "leisureStatus", player: name });
     for (const o of [...board.matches, ...(board.elsewhere ?? [])]) {
       if (o.id === m.id) continue;
       if (sameRound(o, m) && o.lineup.some((x) => x.player === l.player)) {

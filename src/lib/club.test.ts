@@ -36,3 +36,13 @@ test("cup and leisure have no index rules, and cup rounds go by date", () => {
   const rounds = seasonRounds(cups.matches.map((m) => ({ event_id: m.id, date: m.date, week: m.week, category: m.category, complete: false, published: false })));
   assert.deepEqual(rounds.map((r) => [r.key, r.week]), [["cup-d2026-09-28", null], ["cup-d2026-11-16", null]]);
 });
+
+test("statuses: recreational, reserve after three matches, and one dual affiliation per team", () => {
+  const b = board(match("A", [1, 2, 3, 4]), match("A", [1, 2, 3], "cup"));
+  b.players[0].status = "recreational";
+  b.players[1] = { ...b.players[1], status: "reserve", official: 3 };
+  b.players[2] = { ...b.players[2], dual: true, status: "reserve", official: 2 };
+  b.players[3].dual = true;
+  assert.deepEqual(kinds(b, 0), ["recreational", "reserveLimit", "dual"]);
+  assert.deepEqual(kinds(b, 1), [], "the cup has its own rules");
+});

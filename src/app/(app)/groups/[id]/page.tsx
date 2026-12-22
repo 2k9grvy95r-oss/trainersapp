@@ -1,4 +1,6 @@
-import { rankingStrength } from "@/lib/club";
+import { bookYear, rankingStrength } from "@/lib/club";
+import { ageCategory } from "@/lib/member-status";
+import { todayBrussels } from "@/lib/volunteer";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -55,6 +57,8 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const t = await getTranslations("group");
   const ttg = await getTranslations("together");
   const tk = await getTranslations("groupKind");
+  const ts = await getTranslations("memberStatus");
+  const ageOf = (birth: string | null) => { const c = ageCategory(birth, bookYear(todayBrussels())); return c && ts(`age_${c}`); };
   const tr = await getTranslations("roles");
   const { supabase } = await requireUser();
 
@@ -309,6 +313,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
                     {p.first_name} {p.last_name}
                   </span>
                   {p.ranking && <span className="ml-1 font-mono text-xs text-slate-400">{p.ranking}</span>}
+                  {ageOf(p.birth_date) && <span className="ml-1 text-xs text-slate-500">{ageOf(p.birth_date)}</span>}
                   {regional && p.club && <span className="text-xs text-slate-500"> · {p.club.name}</span>}
                 </Link>
                 {report && (

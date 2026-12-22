@@ -7,8 +7,8 @@ const list = (items: (Tile | false)[]) => items.filter(Boolean) as Tile[];
 // The parts of a club (or a wing/federation board) as tiles, split in what comes with my
 // tasks there and what every member can open.
 export async function orgTiles(o: MyOrg, opts: { people?: boolean; tournaments?: boolean } = {}) {
-  const [t, tm, tw, tp] = await Promise.all([
-    getTranslations("clubHub"), getTranslations("members"), getTranslations("work"), getTranslations("people"),
+  const [t, tm, tw, tp, ts] = await Promise.all([
+    getTranslations("clubHub"), getTranslations("members"), getTranslations("work"), getTranslations("people"), getTranslations("memberStatus"),
   ]);
   const club = o.org_type === "club";
   const org = `/org/${o.org_type}/${o.org_id}`;
@@ -26,6 +26,7 @@ export async function orgTiles(o: MyOrg, opts: { people?: boolean; tournaments?:
   // Used less often: only on the Club screen, not on the home screen.
   const extra = list([
     club && o.admin && { href: `${path}/applications`, title: tm("applications"), sub: tm("applicationsSub"), icon: "plus", tone: "slate" },
+    club && o.admin && { href: `${path}/statuses`, title: ts("title"), sub: ts("tileSub"), icon: "user", tone: "slate" },
     club && o.admin && { href: `${path}/tags`, title: tm("tags"), sub: tm("tagsSub"), icon: "tag", tone: "slate" },
     club && o.admin && { href: `${path}/mailings`, title: tm("mailings"), sub: tm("mailingsSub"), icon: "mail", tone: "slate" },
     club && o.admin && { href: `${path}/surveys`, title: tw("surveys"), sub: tw("surveysSub"), icon: "chat", tone: "slate" },
