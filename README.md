@@ -1,8 +1,8 @@
-# Trainersapp Tafeltennis
+# Tafeltennis App
 
 Web-app (installeerbaar op gsm) voor tafeltennistrainers van alle Belgische clubs:
 oefenbank, trainingen van 60 minuten voorbereiden, aanwezigheid en beoordelingen.
-Het productplan staat in het Claude-project "Trainers app".
+Het productplan staat in het Claude-project "Tafeltennis App".
 
 **Testversie:** https://trainersapp-eight.vercel.app
 

@@ -19,7 +19,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const files: Record<string, Uint8Array> = {
     "LEESMIJ.txt": strToU8(
       [
-        "Export van persoonsgegevens (GDPR) uit de trainersapp.",
+        "Export van persoonsgegevens (GDPR) uit de Tafeltennis App.",
         `Gemaakt op ${new Date().toISOString()}.`,
         "",
         "Elk bestand bevat één onderdeel in JSON: profiel, club, klassement, ouders en voogden, groepen,",

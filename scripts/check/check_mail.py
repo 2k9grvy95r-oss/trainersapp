@@ -87,9 +87,9 @@ else:
         smtp.login(user, password)
         say("- inloggen: ok")
         msg = EmailMessage()
-        msg["From"] = f"Trainersapp <{sender}>"
+        msg["From"] = f"Tafeltennis App <{sender}>"
         msg["To"] = ", ".join(admins)
-        msg["Subject"] = "Trainersapp: testmail"
+        msg["Subject"] = "Tafeltennis App: testmail"
         msg.set_content("Deze testmail komt van de controle 'Meldingen controleren'. De e-mailinstellingen werken.")
         refused = smtp.send_message(msg)
         smtp.quit()
