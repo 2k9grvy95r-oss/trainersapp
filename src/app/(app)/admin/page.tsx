@@ -26,6 +26,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     : await pickTab(sp, "/admin", ["clubs", "newClub", "tabt", "mail", "seasons", "errors"]);
   const t = await getTranslations("admin");
   const tu = await getTranslations("usage");
+  const trl = await getTranslations("rules");
   const { supabase } = await requireUser();
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) notFound();
@@ -87,6 +88,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             { href: "/admin/translations", title: t("translations"), icon: "globe", tone: "blue" },
             { href: "/admin/labels", title: t("labels"), icon: "tag", tone: "teal" },
             { href: "/admin/holidays", title: t("holidays"), icon: "trainings", tone: "amber" },
+            { href: "/rules?edit=1", title: trl("title"), sub: trl("adminSub"), icon: "book", tone: "blue" },
             { href: "/admin?tab=seasons", title: t("seasons"), sub: seasons?.find((x) => x.is_current)?.name ?? null, icon: "sync", tone: "teal" },
             { href: "/admin?tab=tabt", title: t("tabt"), sub: tabtAccount ? t("tabtSet") : t("tabtNotSet"), icon: "sync", tone: "slate" },
             { href: "/admin?tab=mail", title: t("smtp"), sub: smtpPasswordSet ? t("smtpSet") : t("smtpNotSet"), icon: "mail", tone: "slate" },

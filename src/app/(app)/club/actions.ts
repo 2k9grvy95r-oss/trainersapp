@@ -95,17 +95,8 @@ export async function importTabtTeams(fd: FormData) {
   const { supabase } = await client();
   const club = str(fd, "club_id");
   const back = backTo(fd, `/club/${club}/interclub?tab=teams`);
-  const { data, error } = await supabase.rpc("interclub_tabt_teams", { p_club: club });
-  if (error) done(back, errMsg(error) ?? "error");
-  const season = str(fd, "season_id") || null;
-  const { data: existing } = await supabase.from("interclub_team").select("name, season_id").eq("club_id", club);
-  const have = new Set(((existing ?? []) as { name: string; season_id: string | null }[]).filter((t) => t.season_id === season).map((t) => t.name.toLowerCase()));
-  const rows = ((data ?? []) as { name: string; division: string | null }[])
-    .filter((t) => !have.has(t.name.toLowerCase()))
-    .map((t, i) => ({ club_id: club, name: t.name, division: t.division, season_id: season, sort: i }));
-  if (!rows.length) done(back, "nothingCopied");
-  const { error: insError } = await supabase.from("interclub_team").insert(rows);
-  done(back, errMsg(insError) ?? "saved");
+  const { data, error } = await supabase.rpc("interclub_take_tabt_teams", { p_club: club, p_season: str(fd, "season_id") || null });
+  done(back, errMsg(error) ?? (data ? "saved" : "nothingCopied"));
 }
 
 // The lineups of a week from the board: stores the changed matches (null = empty place), then

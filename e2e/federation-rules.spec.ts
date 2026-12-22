@@ -85,3 +85,48 @@ test("handicaptornooi dat meetelt voor een klassement over het seizoen", async (
   await page.goto(new URL(link!).pathname);
   await expect(page.getByRole("row", { name: /1 Aerts/ })).toBeVisible();
 });
+
+test("interclub: volgorde van de partijen, agenda per ploeg, handicap en het reglement", async ({ page, request }) => {
+  await login(page, "interclub@e2e.test");
+  await page.goto("/club");
+  await page.locator("main").getByRole("link", { name: /^Interclub/ }).first().click();
+  await page.getByRole("link", { name: /^Opstellingen per speelweek/ }).click();
+  await page.getByRole("link", { name: "Volgorde van de partijen afdrukken" }).click();
+  // Sixteen games; the first one is player 4 against player 2, and player 1 of the home team umpires.
+  const sheet = page.getByRole("region", { name: "TTC Interclub A" });
+  await expect(sheet.locator("table").last().locator("tbody tr")).toHaveCount(17);
+  await expect(sheet.locator("table").last().locator("tbody tr").first()).toContainText("Wout Interclub");
+  await expect(sheet.getByText("Pauze van 5 minuten")).toBeVisible();
+
+  // The link of a team calendar works without logging in and holds no names of players.
+  await page.goto(`${page.url().split("/order")[0]}/calendar`);
+  const link = page.getByLabel("Link van TTC Interclub D");
+  const feed = await request.get(await link.inputValue());
+  expect(feed.headers()["content-type"]).toContain("text/calendar");
+  const text = await feed.text();
+  expect(text).toContain("SUMMARY:TTC Interclub D - Bezoekers D");
+  expect(text).not.toContain("Wout");
+
+  await page.goto("/matches/handicap");
+  await page.getByLabel("Speler 1", { exact: true }).selectOption({ label: "C0" });
+  await page.getByLabel("Speler 2", { exact: true }).selectOption({ label: "E0" });
+  await expect(page.getByLabel("Punten van speler 2")).toHaveText("4");
+  await expect(page.getByText("Speler 2 begint elke set met 4 punten.")).toBeVisible();
+  await page.getByRole("link", { name: "Handicaptabel" }).click();
+  await expect(page.getByRole("heading", { name: "Punten voorgift per set" })).toBeInViewport();
+  await expect(page.getByRole("link", { name: "Documenten kiezen en nakijken" })).toHaveCount(0);
+});
+
+test("beheerder kijkt de regels na voor het seizoen", async ({ page }) => {
+  await login(page, "admin@e2e.test");
+  await page.goto("/admin");
+  await page.getByRole("link", { name: /^Regels die de app nakijkt/ }).click();
+  const rule = page.locator("article#dual");
+  await rule.getByLabel("Bladzijde").fill("44");
+  await rule.getByRole("checkbox").check();
+  await submitWith(page, "Opslaan");
+  await expect(page.getByText("Bewaard.")).toBeVisible();
+  await expect(rule.getByRole("checkbox")).toBeChecked();
+  await expect(rule).toContainText("nagekeken voor");
+  await expect(rule.getByLabel("Bladzijde")).toHaveValue("44");
+});

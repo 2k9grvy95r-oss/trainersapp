@@ -1,11 +1,12 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { LocalePicker } from "@/components/locale-picker";
+import { siteUrl } from "@/lib/site";
 import { dayDate } from "@/lib/volunteer";
 
 type Page = {
   club: string; city: string | null; intro: string | null;
-  teams: { name: string; division: string | null }[];
+  teams: { name: string; division: string | null; calendar: string }[];
   matches: { date: string; time: string | null; week: string | null; home: string | null; away: string | null; score: string | null; division: string | null }[];
   activities: { title: string; day: string; start: string | null; end: string | null; location: string | null }[];
 };
@@ -19,6 +20,7 @@ export default async function PublicTeamsPage({ params }: PageProps<"/teams/[clu
   const supabase = await createClient();
   const { data } = /^[0-9a-f-]{36}$/.test(club) ? await supabase.rpc("public_club_page", { p_club: club }) : { data: null };
   const page = data as Page | null;
+  const base = (await siteUrl()).replace(/^https?:/, "webcal:");
   const day = (d: string) => format.dateTime(dayDate(d), { weekday: "short", day: "numeric", month: "short" });
   const hm = (x: string | null) => (x ? x.slice(0, 5) : "");
 
@@ -38,9 +40,9 @@ export default async function PublicTeamsPage({ params }: PageProps<"/teams/[clu
             <section className="card flex flex-col gap-1 text-sm">
               <h2 className="font-semibold">{t("teams")}</h2>
               {page.teams.map((x) => (
-                <div key={x.name} className="flex justify-between gap-2">
-                  <span>{x.name}</span>
-                  <span className="text-slate-500">{x.division}</span>
+                <div key={x.calendar} className="flex flex-wrap justify-between gap-x-2">
+                  <span>{x.name} <span className="text-slate-500">{x.division}</span></span>
+                  <a href={`${base}/cal/team/${x.calendar}.ics`} className="text-brand hover:underline">{t("teamCalendar")}</a>
                 </div>
               ))}
             </section>

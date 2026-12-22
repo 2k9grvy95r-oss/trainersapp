@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
+import { RuleLink } from "@/components/rule-link";
 import { bookYear, rankingStrength } from "@/lib/club";
 import { ageCategory, MEMBERSHIPS, VTTL_FEE_SEASON, vttlFee, type Membership } from "@/lib/member-status";
 import { euro, todayBrussels } from "@/lib/volunteer";
@@ -73,7 +74,7 @@ export default async function StatusesPage({ params, searchParams }: PageProps<"
       <form action={saveStatuses} className="card flex flex-col gap-3 text-sm">
         <input type="hidden" name="club_id" value={club} />
         <input type="hidden" name="back" value={path} />
-        <p className="text-xs text-slate-500">{t("help")}</p>
+        <p className="text-xs text-slate-500">{t("help")} <RuleLink rule="reserveLimit" /></p>
         <ul className="flex flex-col divide-y divide-slate-100">
           {rows.map((r) => {
             const age = ageCategory(r.birth_date, season);

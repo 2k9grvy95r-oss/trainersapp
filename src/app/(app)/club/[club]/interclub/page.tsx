@@ -5,10 +5,11 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { LineupBoard } from "@/components/lineup-board";
 import { RoundNav } from "@/components/round-nav";
+import { RuleLink } from "@/components/rule-link";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { dayDate, todayBrussels } from "@/lib/volunteer";
-import { byRanking, pickRound, seasonRounds, type InterclubBoard, type SeasonMatch } from "@/lib/club";
+import { byeTeams, byRanking, pickRound, seasonRounds, type InterclubBoard, type SeasonMatch } from "@/lib/club";
 import { deleteTeam, importTabtTeams, saveTeam, setTeamPlayers } from "../../actions";
 
 const TABS = ["week", "teams"] as const;
@@ -44,6 +45,8 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
   const rounds = seasonRounds((seasonMatches ?? []) as SeasonMatch[]);
   const round = pickRound(rounds, today, typeof sp.round === "string" ? sp.round : undefined, from);
   const inRound = new Set(round?.matches.map((m) => m.event_id));
+  const print = round && `round=${encodeURIComponent(round.key)}`;
+  const bye = round ? byeTeams(rounds, round) : [];
   const day = (d: string) => format.dateTime(dayDate(d), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
   // --- Not the interclubleider: published lineups of the week ---
@@ -76,7 +79,9 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
           <p className="card text-sm text-slate-600">{t("noPublished")}</p>
         )}
         <div className="flex flex-wrap gap-2">
-          {matches.length > 0 && round && <Link href={`${path}/print?round=${encodeURIComponent(round.key)}`} className="btn-secondary">{t("printWeek")}</Link>}
+          {matches.length > 0 && <Link href={`${path}/print?${print}`} className="btn-secondary">{t("printWeek")}</Link>}
+          {matches.length > 0 && <Link href={`${path}/order?${print}`} className="btn-secondary">{t("orderPrint")}</Link>}
+          <Link href={`${path}/calendar`} className="btn-secondary">{t("calendarTitle")}</Link>
           <Link href="/club/lineups" className="btn-secondary">{t("myLineups")}</Link>
           <Link href={`/club/${club}/digest`} className="btn-secondary">{tc("digestTitle")}</Link>
         </div>
@@ -119,6 +124,7 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
           items={[
             { href: `${path}?tab=week`, title: t("week"), sub: t("weekSub"), icon: "trophy", tone: "amber" },
             { href: `${path}?tab=teams`, title: t("teams"), sub: t("teamCount", { count: teams.length }), icon: "groups", tone: "blue" },
+            { href: `${path}/calendar`, title: t("calendarTitle"), sub: t("calendarSub"), icon: "trainings", tone: "violet" },
             { href: `/club/${club}/drives`, title: tc("drivesTitle"), sub: tc("drivesSub"), icon: "map", tone: "teal" },
             { href: `/club/${club}/digest`, title: tc("digestTitle"), sub: tc("digestSub"), icon: "mail", tone: "violet" },
             { href: `/club/${club}/prefs`, title: tc("prefsTitle"), sub: tc("prefsSub"), icon: "list", tone: "rose" },
@@ -133,7 +139,12 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
         <>
           <RoundNav rounds={rounds} current={round} href={`${path}?tab=week`} showComplete />
           <LineupBoard key={round.key} club={club} server={board} fixed={tp} category={round.category} />
-          <Link href={`${path}/print?round=${encodeURIComponent(round.key)}`} className="btn-secondary self-start">{t("printWeek")}</Link>
+          {bye.length > 0 && <p className="card text-sm text-amber-900">{t("bye", { teams: bye.join(", ") })} <RuleLink rule="bye" label={t("rule")} /></p>}
+          <div className="flex flex-wrap gap-2">
+            <Link href={`${path}/print?${print}`} className="btn-secondary">{t("printWeek")}</Link>
+            {round.category !== "leisure" && <Link href={`${path}/order?${print}`} className="btn-secondary">{t("orderPrint")}</Link>}
+            {round.category === "cup" && <Link href="/matches/handicap" className="btn-secondary">{t("handicapTitle")}</Link>}
+          </div>
         </>
       )}
 
@@ -203,6 +214,10 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
             <label className="flex flex-1 flex-col gap-1">
               <span className="label">{t("newTeam")}</span>
               <input name="name" required className="input" placeholder={t("teamPlaceholder", { club: clubRow.name })} />
+            </label>
+            <label className="flex flex-1 flex-col gap-1">
+              <span className="label">{t("division")}</span>
+              <input name="division" className="input" placeholder={t("divisionPlaceholder")} />
             </label>
             <label className="flex flex-col gap-1">
               <span className="label">{t("size")}</span>

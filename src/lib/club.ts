@@ -56,6 +56,7 @@ export type BoardPlayer = {
   weekdays: number[];
   absences: { from: string; to: string }[];
   availability: Record<string, "yes" | "maybe" | "no">;
+  cup?: { team: string | null; division: string | null }[]; // cup teams this player already played for this season
   // Official interclub matches already played this season, per team name ("" = unknown team).
   played?: Record<string, number>;
 };
@@ -83,6 +84,8 @@ export type RuleWarning =
   | { kind: "recreational"; player: string }
   | { kind: "reserveLimit"; player: string; played: number; max: number }
   | { kind: "dual"; player: string; other: string }
+  | { kind: "cupSquad"; player: string; max: number }
+  | { kind: "cupOther"; player: string; team: string }
   | { kind: "noIndex"; player: string }
   | { kind: "place"; player: string; index: number; place: number }
   | { kind: "higher"; player: string; ranking: string; other: string; otherRanking: string; nth: number; team: string }
@@ -192,6 +195,26 @@ function minPlayers(m: BoardMatch) {
   return m.category === "men" ? 3 : 2;
 }
 
+/** A handicap cup team has three fixed players and two reserves for the whole season. */
+export const CUP_SQUAD = 5;
+
+// Beker van Vlaanderen, art. 2 (the Beker van België has no fixed list, G.6.2): at most five players in a
+// cup team over the season, and nobody who already played for another cup team of the club.
+function cupWarnings(board: InterclubBoard, m: BoardMatch): RuleWarning[] {
+  if (m.category !== "cup" || /belgi/i.test(m.division ?? "")) return [];
+  const same = (c: { team: string | null; division: string | null }) => c.division === m.division;
+  const inTeam = (p: BoardPlayer) => !!p.cup?.some((c) => same(c) && c.team === m.team);
+  const lineup = m.lineup.flatMap((l) => board.players.find((p) => p.id === l.player) ?? []);
+  const out: RuleWarning[] = [];
+  for (const p of lineup) {
+    const other = p.cup?.find((c) => same(c) && c.team !== m.team);
+    if (other) out.push({ kind: "cupOther", player: p.name, team: other.team ?? "" });
+  }
+  let squad = board.players.filter(inTeam).length;
+  for (const p of lineup.filter((x) => !inTeam(x))) if (++squad > CUP_SQUAD) out.push({ kind: "cupSquad", player: p.name, max: CUP_SQUAD });
+  return out;
+}
+
 export function ruleWarnings(board: InterclubBoard, m: BoardMatch): RuleWarning[] {
   const out: RuleWarning[] = [];
   const min = minPlayers(m);
@@ -203,6 +226,7 @@ export function ruleWarnings(board: InterclubBoard, m: BoardMatch): RuleWarning[
   // C.18.7.3: one player with a dual affiliation per team.
   const dual = isLeague(m) ? m.lineup.flatMap((l) => board.players.find((p) => p.id === l.player && p.dual) ?? []) : [];
   if (dual.length > 1) out.push({ kind: "dual", player: dual[0].name, other: dual[1].name });
+  out.push(...cupWarnings(board, m));
   const order = orderProblem(board, m);
   return order ? [...out, order] : out;
 }
@@ -296,7 +320,7 @@ export function reserves(board: InterclubBoard, m: BoardMatch) {
 }
 
 // --- Competition weeks ("speelweken") ---
-export type SeasonMatch = { event_id: string; date: string; week: string | null; category: Category; complete: boolean; published: boolean };
+export type SeasonMatch = { event_id: string; date: string; week: string | null; category: Category; complete: boolean; published: boolean; team?: string | null; division?: string | null; size?: number };
 export type Round = {
   key: string; // in the address: "men-12", or "men-d2026-12-21" for matches without a week number
   category: Category;
@@ -323,6 +347,22 @@ export function seasonRounds(list: SeasonMatch[]): Round[] {
   return rounds.sort((a, b) =>
     CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category)
     || (a.week && b.week ? a.week.localeCompare(b.week, undefined, { numeric: true }) : a.main.localeCompare(b.main)));
+}
+
+// Teams of this competition without a match in the week, although they play before and after it: they are
+// "bye" and still hand in a lineup (C.36.2). The cup and the leisure competition do not have this rule.
+export function byeTeams(rounds: Round[], round: Round): string[] {
+  if (!round.week || round.category === "cup" || round.category === "leisure") return [];
+  const now = new Set(round.matches.map((m) => m.team));
+  const seen = new Map<string, { first: string; last: string }>();
+  for (const r of rounds.filter((x) => x.category === round.category)) {
+    for (const m of r.matches) {
+      if (!m.team) continue;
+      const s = seen.get(m.team);
+      seen.set(m.team, { first: !s || r.main < s.first ? r.main : s.first, last: !s || r.main > s.last ? r.main : s.last });
+    }
+  }
+  return [...seen].filter(([team, s]) => !now.has(team) && s.first < round.main && s.last > round.main).map(([team]) => team).sort();
 }
 
 // The week to show: the one asked for, the one with a match on the given day, or the first that is not over.
