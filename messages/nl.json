@@ -672,7 +672,10 @@
     "surveyRemindWait": "Je kan maar één keer per dag herinneren, en enkel zolang de enquête open is.",
     "surveyAllAnswered": "Iedereen heeft al geantwoord.",
     "rsvpRemindWait": "Je kan maar één keer per dag herinneren.",
-    "badNumber": "Geef een getal in, bv. 3,85 of 185. Er is niets bewaard."
+    "badNumber": "Geef een getal in, bv. 3,85 of 185. Er is niets bewaard.",
+    "enrolled": "Je bent ingeschreven.",
+    "unenrolled": "Je bent uitgeschreven.",
+    "enrolClosed": "Inschrijven kan niet meer voor deze reeks."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -3676,5 +3679,46 @@
     "optionsHelp": "Eén antwoord per regel, van 2 tot 10. Iedereen ziet de aantallen, niet wie wat koos.",
     "multiple": "Meer dan één antwoord mag",
     "placePoll": "Poll plaatsen"
+  },
+  "competitionExtra": {
+    "matches": "Wedstrijden",
+    "standings": "Stand per ploeg",
+    "standingsSub": "Alle ploegen in hun reeks",
+    "updated": "Bijgewerkt op {at}, uit TabT",
+    "noStandings": "Nog geen stand. Die komt elke nacht uit TabT, zodra de ploegen van je club een kalender hebben.",
+    "of": "van {n}",
+    "pts": "{n} ptn",
+    "team": "Ploeg",
+    "played": "Gespeeld",
+    "won": "Gewonnen",
+    "draw": "Gelijk",
+    "lost": "Verloren",
+    "points": "Punten",
+    "short": {
+      "played": "Gsp",
+      "won": "W",
+      "draw": "G",
+      "lost": "V",
+      "points": "Ptn"
+    },
+    "elo": "ELO-punten",
+    "eloSince": "{delta} sinds {date}",
+    "eloFirst": "Eerste meting op {date}. Vanaf nu zie je hier de lijn groeien.",
+    "eloHelp": "Uit TabT. Er komt een punt bij telkens als het aantal verandert.",
+    "enrolTitle": "Inschrijven voor een tornooi",
+    "enrolUntil": "Inschrijven kan tot en met {date}",
+    "enrolled": "{count, plural, =0 {nog niemand} one {# speler} other {# spelers}}",
+    "isListed": "Ingeschreven",
+    "closed": "Gesloten",
+    "enrol": "Schrijf in",
+    "leave": "Schrijf uit",
+    "signupTitle": "Spelers schrijven zelf in",
+    "signupHelp": "Spelers van je organisatie (of hun ouder) zien dit tornooi in hun Agenda en kiezen hun reeks. Ze komen meteen in de spelerslijst. Na de loting is een reeks gesloten.",
+    "signupOpen": "Inschrijven staat open",
+    "signupUntil": "Laatste dag om in te schrijven",
+    "signupUntilHelp": "Leeg: tot de dag voor het tornooi.",
+    "signupNote": "Uitleg voor de spelers (mag leeg)",
+    "save": "Opslaan",
+    "signupFailed": "Opslaan is niet gelukt."
   }
 }

@@ -28,6 +28,7 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
   const tab = await pickTab(sp, path, TABS);
   const t = await getTranslations("interclub");
   const tc = await getTranslations("competition");
+  const tco = await getTranslations("competitionExtra");
   const format = await getFormatter();
   const { supabase } = await requireUser();
   const today = todayBrussels();
@@ -121,6 +122,7 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
             { href: `/club/${club}/drives`, title: tc("drivesTitle"), sub: tc("drivesSub"), icon: "map", tone: "teal" },
             { href: `/club/${club}/digest`, title: tc("digestTitle"), sub: tc("digestSub"), icon: "mail", tone: "violet" },
             { href: `/club/${club}/prefs`, title: tc("prefsTitle"), sub: tc("prefsSub"), icon: "list", tone: "rose" },
+            { href: `/matches/standings?club=${club}`, title: tco("standings"), sub: tco("standingsSub"), icon: "chart", tone: "teal" },
             { href: "/club/lineups", title: t("myLineups"), icon: "user", tone: "slate" },
           ]}
         />

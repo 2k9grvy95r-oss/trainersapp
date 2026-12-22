@@ -139,3 +139,14 @@ if (!hasEvent) {
 // Club numbers for the regional report (normally computed every night).
 await db.rpc("refresh_club_stats");
 console.log("Seed klaar:", { club: club.id, group: group.id });
+// Standings and ELO points normally come from the nightly TabT import.
+{
+  const polId = must(await db.from("player").select("id").eq("user_id", player).single()).id;
+  const day = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" });
+  must(await db.from("player_points").upsert([[-90, 1012], [-60, 1034], [-30, 1021], [-1, 1058]].map(([n, points]) => ({ player_id: polId, measured_on: day(n), points }))).select());
+  if (!(await db.from("event").select("id").eq("club_id", club.id).eq("tabt_division_id", 99001)).data?.length) {
+    must(await db.from("event").insert({ club_id: club.id, kind: "interclub", name: "E2E A - Genk B", date: day(-7), created_by: trainer, is_home: true, home_team: "E2E A", away_team: "Genk B", tabt_division_id: 99001 }).select());
+  }
+  const line = (pos, team, won, draw, lost) => ({ pos, team, club: null, played: won + draw + lost, won, draw, lost, points: won * 2 + draw + won + draw + lost });
+  must(await db.from("division_standing").upsert({ division_id: 99001, season: 27, name: "Afdeling 2A - Prov. Limburg - Heren", rows: [line(1, "Genk B", 8, 1, 1), line(2, "E2E A", 7, 1, 2), line(3, "Hasselt C", 4, 2, 4)] }).select());
+}
