@@ -1,7 +1,8 @@
 name: Oefeningen vertalen
 
-# Translates the shared exercise cards to French and English with Claude (once; later
-# runs only translate new cards). Needs the repository secret ANTHROPIC_API_KEY.
+# Translates the shared exercise cards to French and English. First with the fixed phrases of the
+# cards (free, covers every card of the book), then with Claude for texts outside that list, only
+# when the repository secret ANTHROPIC_API_KEY exists. Later runs only translate new cards.
 on:
   workflow_dispatch:
     inputs:
@@ -24,8 +25,13 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r scripts/translate/requirements.txt
-      - name: Translate
+      - name: Translate with fixed phrases
+        run: python -I scripts/translate/translate_by_phrases.py | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - name: Translate the rest with Claude
         run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "No ANTHROPIC_API_KEY: only the fixed phrases were used."; exit 0; fi
           args=()
           [ -n "$LIMIT" ] && args+=(--limit "$LIMIT")
           [ -n "$BATCH" ] && args+=(--batch "$BATCH")

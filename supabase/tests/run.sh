@@ -13,6 +13,8 @@ for f in supabase/migrations/*.sql; do
   psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$f"
 done
 "$PYTHON" -I scripts/import/import_exercises.py data/oefenkaarten.xlsx --out build/import --database-url "$DATABASE_URL"
+# Every card of the book has a French and an English text (dry run: the tests expect no translations).
+"$PYTHON" -I scripts/translate/translate_by_phrases.py --database-url "$DATABASE_URL" --dry-run --strict
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/access_test.sql
 "$PYTHON" -I scripts/translations/sync_translations.py --database-url "$DATABASE_URL"
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/translations_test.sql
