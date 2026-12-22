@@ -19,6 +19,7 @@ import {
   deleteClaim,
   deleteEntry,
   deleteFee,
+  remindFees,
   saveBudget,
   saveFinSetting,
   setFeePaid,
@@ -89,7 +90,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
     effectiveTab === "claims" || !tab ? supabase.rpc("expense_claims", { p_type: type, p_org: id }) : Promise.resolve({ data: null }),
     board && type === "club" && tab === "fees" ? supabase.from("fee_plan").select("id, season, name, amount_cents, due_date").eq("club_id", id).order("season", { ascending: false }).order("name") : Promise.resolve({ data: null }),
     board && type === "club" && tab === "fees"
-      ? supabase.from("member_fee").select("id, plan_id, player_id, amount_cents, paid_cents, reference, paid_at, player:player_id(first_name, last_name)").eq("club_id", id)
+      ? supabase.from("member_fee").select("id, plan_id, player_id, amount_cents, paid_cents, reference, paid_at, reminded_at, player:player_id(first_name, last_name)").eq("club_id", id)
       : Promise.resolve({ data: null }),
     board && type === "club" && (tab === "settlement" || tab === "journal")
       ? supabase.from("volunteer_event").select("id, title, starts_on").eq("club_id", id).eq("is_template", false).order("starts_on", { ascending: false }).limit(30)
@@ -211,11 +212,16 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
             ))
           )}
           <p className="card text-sm font-semibold">{t("result")}: {eur(income - expense)}</p>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`${path}/year?year=${year}`} className="btn-secondary">{t("yearReport")}</Link>
+            <a href={`${path}/export?year=${year}`} className="btn-secondary" download>{t("exportExcel")}</a>
+          </div>
         </>
       )}
 
       {effectiveTab === "journal" && (
         <>
+          <a href={`${path}/export?year=${year}`} className="btn-secondary self-start" download>{t("exportExcel")} ({yearLabel})</a>
           {money && (
             <form action={addEntry} className="card flex flex-col gap-2 text-sm">
               {orgFields}
@@ -366,11 +372,12 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
         <>
           <p className="text-xs text-slate-500">{t("feesHelp")} <Link href={`/volunteer/club/${id}?tab=account`} className="text-brand">{t("bankAccount")}</Link></p>
           {((plans ?? []) as { id: string; season: string; name: string; amount_cents: number; due_date: string | null }[]).map((plan) => {
-            const rows = ((fees ?? []) as unknown as { id: string; plan_id: string; player_id: string; amount_cents: number; paid_cents: number; reference: string; paid_at: string | null; player: { first_name: string; last_name: string } | null }[])
+            const rows = ((fees ?? []) as unknown as { id: string; plan_id: string; player_id: string; amount_cents: number; paid_cents: number; reference: string; paid_at: string | null; reminded_at: string | null; player: { first_name: string; last_name: string } | null }[])
               .filter((f) => f.plan_id === plan.id)
               .sort((a, b) => Number(!!a.paid_at) - Number(!!b.paid_at) || (a.player?.last_name ?? "").localeCompare(b.player?.last_name ?? ""));
             const has = new Set(rows.map((r) => r.player_id));
             const paid = rows.filter((r) => r.paid_at).length;
+            const reminded = rows.map((r) => (r.paid_at ? "" : (r.reminded_at ?? ""))).sort().at(-1);
             return (
               <section key={plan.id} className="card flex flex-col gap-2 text-sm">
                 <div className="flex items-baseline justify-between">
@@ -410,6 +417,16 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                     );
                   })}
                 </ul>
+                {money && paid < rows.length && (
+                  <form action={remindFees} className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="plan_id" value={plan.id} />
+                    {back("fees")}
+                    <button className="btn-secondary">{t("remindFees")}</button>
+                    <span className="text-xs text-slate-500">
+                      {reminded ? t("remindedOn", { date: format.dateTime(new Date(reminded), { day: "numeric", month: "short" }) }) : t("remindHelp")}
+                    </span>
+                  </form>
+                )}
                 {money && (
                   <details>
                     <summary className="cursor-pointer text-brand">{t("addPlayers")}</summary>

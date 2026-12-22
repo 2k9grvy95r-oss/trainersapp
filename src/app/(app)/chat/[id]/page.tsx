@@ -7,7 +7,7 @@ import { LiveChatRefresh } from "@/components/live-chat-refresh";
 import { supabaseEnv } from "@/lib/env";
 import { sendMessage } from "../actions";
 
-type Message = { id: string; body: string; created_at: string; author_id: string | null; author: { full_name: string | null; email: string | null } | null };
+type Message = { id: string; body: string; created_at: string; author_id: string | null; author: { full_name: string | null } | null };
 
 export default async function ChatPage({ params, searchParams }: PageProps<"/chat/[id]">) {
   const { id } = await params;
@@ -18,24 +18,24 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/cha
 
   const { data: channel } = await supabase
     .from("chat_channel")
-    .select("id, kind, staff_id, player_id, training_group(name), player(first_name, last_name, birth_date), staff:profile!chat_channel_staff_id_fkey(full_name, email)")
+    .select("id, kind, staff_id, player_id, training_group(name), player(first_name, last_name, birth_date), staff:profile!chat_channel_staff_id_fkey(full_name:display_name)")
     .eq("id", id)
     .maybeSingle();
   if (!channel) notFound();
   const group = channel.training_group as unknown as { name: string } | null;
   const player = channel.player as unknown as { first_name: string; last_name: string } | null;
-  const staff = channel.staff as unknown as { full_name: string | null; email: string | null } | null;
+  const staff = channel.staff as unknown as { full_name: string | null } | null;
   const title =
     channel.kind === "group"
       ? group?.name
       : channel.staff_id === user!.id
         ? `${player?.first_name} ${player?.last_name}`
-        : `${staff?.full_name ?? staff?.email} · ${player?.first_name}`;
+        : `${staff?.full_name ?? ""} · ${player?.first_name}`;
 
   const [{ data: messages }, { data: minor }] = await Promise.all([
     supabase
       .from("chat_message")
-      .select("id, body, created_at, author_id, author:profile!chat_message_author_id_fkey(full_name, email)")
+      .select("id, body, created_at, author_id, author:profile!chat_message_author_id_fkey(full_name:display_name)")
       .eq("channel_id", id)
       .order("created_at", { ascending: false })
       .limit(200),
@@ -62,7 +62,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/cha
           return (
             <li key={m.id} className={`flex flex-col ${own ? "items-end" : "items-start"}`}>
               <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${own ? "bg-brand text-white" : "bg-white shadow-sm"}`}>
-                {!own && <div className="text-xs font-semibold opacity-70">{m.author?.full_name ?? m.author?.email ?? t("removedUser")}</div>}
+                {!own && <div className="text-xs font-semibold opacity-70">{m.author?.full_name ?? t("removedUser")}</div>}
                 <div className="whitespace-pre-line break-words">{m.body}</div>
               </div>
               <span className="mt-0.5 text-[10px] text-slate-400">

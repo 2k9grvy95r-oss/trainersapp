@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { RouteLink } from "@/components/route-link";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
@@ -46,7 +47,7 @@ export default async function CampPage({ params, searchParams }: PageProps<"/cam
         <p className="page-sub">
           {day(camp.starts_on)}
           {camp.ends_on !== camp.starts_on && ` – ${day(camp.ends_on)}`}
-          {camp.location && ` · ${camp.location}`}
+          {camp.location && ` · ${camp.location}`} <RouteLink to={camp.location} />
         </p>
       </div>
       <TabBack href="/camps" label={t("camps")} tab={null} />

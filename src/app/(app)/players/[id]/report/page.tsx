@@ -136,7 +136,7 @@ export default async function PlayerReportPage({ params, searchParams }: PagePro
   const [{ data, error }, { data: access }, { data: me }] = await Promise.all([
     supabase.rpc("player_report", { p_player: id, p_from: period.from, p_to: period.to }),
     supabase.rpc("player_access", { p_player: id }),
-    supabase.from("profile").select("full_name, email").eq("id", user!.id).maybeSingle(),
+    supabase.from("profile").select("full_name:display_name").eq("id", user!.id).maybeSingle(),
   ]);
   // Regional staff see the names in a group report, but a player's own report only with consent.
   if (error?.code === "42501") return <p className="card text-sm text-slate-700">{t("notVisible")}</p>;
@@ -350,7 +350,7 @@ export default async function PlayerReportPage({ params, searchParams }: PagePro
       </section>
 
       <p className="text-xs text-slate-500">
-        {t("footer", { name: me?.full_name || me?.email || "", date: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}
+        {t("footer", { name: me?.full_name || "", date: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}
       </p>
     </div>
   );

@@ -59,7 +59,7 @@ export default async function GroupReportPage({ params, searchParams }: PageProp
   if (!group) notFound();
   const [{ data, error }, { data: me }] = await Promise.all([
     supabase.rpc("group_report", { p_group: id, p_from: period.from, p_to: period.to }),
-    supabase.from("profile").select("full_name, email").eq("id", user!.id).maybeSingle(),
+    supabase.from("profile").select("full_name:display_name").eq("id", user!.id).maybeSingle(),
   ]);
   if (error || !data) notFound();
   const r = data as GroupReport;
@@ -90,7 +90,12 @@ export default async function GroupReportPage({ params, searchParams }: PageProp
             {date(r.period.from)} – {date(r.period.to)}
           </p>
         </div>
-        <ReportPrintButton log={logGroupReportPrint.bind(null, id)} label={tr("pdf")} />
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <a href={`/groups/${id}/report/attendance?p=${period.key}&from=${period.from}&to=${period.to}`} className="btn-secondary" download>
+            {t("attendanceExcel")}
+          </a>
+          <ReportPrintButton log={logGroupReportPrint.bind(null, id)} label={tr("pdf")} />
+        </div>
       </div>
 
       <form method="get" className="card flex flex-wrap items-end gap-2 print:hidden">
@@ -253,7 +258,7 @@ export default async function GroupReportPage({ params, searchParams }: PageProp
       )}
 
       <p className="text-xs text-slate-500">
-        {tr("footer", { name: me?.full_name || me?.email || "", date: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}
+        {tr("footer", { name: me?.full_name || "", date: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}
       </p>
     </div>
   );

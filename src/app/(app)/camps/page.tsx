@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { RouteLink } from "@/components/route-link";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
@@ -60,7 +61,7 @@ export default async function CampsPage({ searchParams }: PageProps<"/camps">) {
               {day(c.starts_on)}
               {c.ends_on !== c.starts_on && ` – ${day(c.ends_on)}`}
               {c.location && ` · ${c.location}`}
-              {c.price_cents > 0 && ` · ${euro(c.price_cents, locale)}`}
+              {c.price_cents > 0 && ` · ${euro(c.price_cents, locale)}`} <RouteLink to={c.location} />
             </div>
             {c.details && <p className="whitespace-pre-line text-slate-700">{c.details}</p>}
             <div className="flex flex-wrap items-center gap-2">

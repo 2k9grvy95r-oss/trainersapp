@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { RouteLink } from "@/components/route-link";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
@@ -61,7 +62,7 @@ export default async function MyLineupsPage({ searchParams }: PageProps<"/club/l
           <section key={`${l.event_id}-${l.player_id}`} className="card flex flex-col gap-2 text-sm">
             <div className="font-semibold">{l.team} – {l.opponent}</div>
             <div className="text-xs text-slate-500">
-              {day(l.date)} {l.start_time?.slice(0, 5)} · {l.is_home ? t("home") : t("away")}{l.location ? ` · ${l.location}` : ""}
+              {day(l.date)} {l.start_time?.slice(0, 5)} · {l.is_home ? t("home") : t("away")}{l.location ? ` · ${l.location}` : ""} <RouteLink to={l.location} />
             </div>
             <div>{t("selected", { player: l.player, position: l.lineup_position })}</div>
             <div className="flex flex-wrap items-center gap-2">

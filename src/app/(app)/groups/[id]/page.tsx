@@ -43,8 +43,8 @@ type Member = {
   } | null;
 };
 type Found = { id: string; first_name: string; last_name: string; ranking: string | null; birth_year: number | null; club_name: string };
-type Trainer = { user_id: string; profile: { full_name: string | null; email: string | null } | null };
-type Staff = { user_id: string; role: string; profile: { full_name: string | null; email: string | null } | null };
+type Trainer = { user_id: string; profile: { full_name: string | null } | null };
+type Staff = { user_id: string; role: string; profile: { full_name: string | null } | null };
 
 export default async function GroupPage({ params, searchParams }: PageProps<"/groups/[id]">) {
   const { id } = await params;
@@ -71,7 +71,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
       .from("group_member")
       .select("player(id, first_name, last_name, ranking, birth_date, club(name))")
       .eq("group_id", id),
-    supabase.from("group_trainer").select("user_id, profile(full_name, email)").eq("group_id", id),
+    supabase.from("group_trainer").select("user_id, profile(full_name:display_name)").eq("group_id", id),
   ]);
 
   const memberList = ((members ?? []) as unknown as Member[])
@@ -96,7 +96,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   };
   if (canManage && regional) {
     // Province or wing group: players from every club in the province or wing, found by name.
-    let staffQuery = supabase.from("role_assignment").select("user_id, role, profile(full_name, email)");
+    let staffQuery = supabase.from("role_assignment").select("user_id, role, profile(full_name:display_name)");
     if (group.province_id) {
       staffQuery = staffQuery.eq("province_id", group.province_id).in("role", ["provincial_trainer", "provincial_manager"]);
     } else {
@@ -123,7 +123,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
         .order("last_name"),
       supabase
         .from("role_assignment")
-        .select("user_id, role, profile(full_name, email)")
+        .select("user_id, role, profile(full_name:display_name)")
         .eq("club_id", group.club_id)
         .in("role", ["head_trainer", "trainer", "club_manager"]),
     ]);
@@ -230,7 +230,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
           items={[
             { href: `/groups/${id}?tab=players`, title: t("playersTile"), sub: t("playerCount", { count: memberList.length }), icon: "groups", tone: "violet" },
             canPlan && { href: `/trainings?group=${id}`, title: t("trainingsTile"), icon: "trainings", tone: "teal" },
-            { href: `/groups/${id}?tab=trainers`, title: t("trainers"), sub: trainerList.map((x) => (x.profile?.full_name || x.profile?.email || "").split(" ")[0]).join(", ") || null, icon: "user", tone: "blue" },
+            { href: `/groups/${id}?tab=trainers`, title: t("trainers"), sub: trainerList.map((x) => (x.profile?.full_name ?? "").split(" ")[0]).join(", ") || null, icon: "user", tone: "blue" },
             invite && { href: `/groups/${id}?tab=invite`, title: t("invite"), sub: t("inviteSub"), icon: "qr", tone: "slate" },
             canPlan && requests.length > 0 && { href: `/groups/${id}?tab=requests`, title: t("requestsTile"), sub: t("pendingShort", { count: requests.length }), icon: "groups", tone: "amber", badge: requests.length },
             { title: t("chat"), icon: "chat", tone: "blue", form: { action: openGroupChat, fields: { group_id: id } } },
@@ -250,7 +250,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
           <ul className="flex flex-col divide-y divide-slate-100">
             {trainerList.map((tt) => (
               <li key={tt.user_id} className="flex items-center justify-between gap-2 py-2">
-                <span>{tt.profile?.full_name || tt.profile?.email}</span>
+                <span>{tt.profile?.full_name}</span>
                 {canManage && (
                   <form action={removeGroupTrainer} data-confirm>
                     {hidden}
@@ -274,7 +274,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
                 </option>
                 {trainerChoices.map((s) => (
                   <option key={s.user_id} value={s.user_id}>
-                    {s.profile?.full_name || s.profile?.email} ({tr(s.role)})
+                    {s.profile?.full_name} ({tr(s.role)})
                   </option>
                 ))}
               </select>

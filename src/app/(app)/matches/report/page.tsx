@@ -40,7 +40,7 @@ export default async function InterclubReportPage({ searchParams }: PageProps<"/
   const [{ data, error }, { data: club }, { data: me }] = await Promise.all([
     supabase.rpc("interclub_overview", { p_club: clubId, p_from: period.from, p_to: period.to }),
     supabase.from("club").select("name").eq("id", clubId).maybeSingle(),
-    supabase.from("profile").select("full_name, email").eq("id", user!.id).maybeSingle(),
+    supabase.from("profile").select("full_name:display_name").eq("id", user!.id).maybeSingle(),
   ]);
   if (error || !data) notFound();
   const r = data as Overview;
@@ -173,7 +173,7 @@ export default async function InterclubReportPage({ searchParams }: PageProps<"/
       </section>
 
       <p className="text-xs text-slate-500">
-        {tr("footer", { name: me?.full_name || me?.email || "", date: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}
+        {tr("footer", { name: me?.full_name || "", date: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}
       </p>
     </div>
   );

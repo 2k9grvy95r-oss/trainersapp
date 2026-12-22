@@ -237,7 +237,10 @@
     "guideTips": "{count, plural, one {# tip} other {# tips}}",
     "copySub": "Copy, series, template",
     "statusSeries": "Also for the next trainings of this series",
-    "toClose": "To close"
+    "toClose": "To close",
+    "draftHelp": "This training is a draft: players and parents do not see it yet.",
+    "planIt": "Put on the calendar",
+    "planSeries": "Also the next ones of this series"
   },
   "groups": {
     "title": "Groups",
@@ -646,7 +649,7 @@
     "holidaysFetchFailed": "Fetching failed. Try again later.",
     "volunteerFull": "That cell is already full.",
     "unknownUser": "Nobody found with that e-mail address. They need to log in once first.",
-    "volunteerBadTime": "The end time must be after the start time.",
+    "volunteerBadTime": "The start and end time cannot be the same.",
     "volunteerSignedUp": "Signed up. Thank you!",
     "volunteerCancelled": "Cancelled.",
     "volunteerEventCreated": "Event created.",
@@ -662,7 +665,12 @@
     "membersNotified": "The members have been notified.",
     "badCsv": "This CSV file could not be read. Choose the transactions export (with date and amount columns).",
     "bankImported": "Statement imported.",
-    "ownTask": "You cannot remove yourself as club manager. Ask another club manager or the admin."
+    "ownTask": "You cannot remove yourself as club manager. Ask another club manager or the admin.",
+    "trainingPlanned": "The training is on the calendar. Players and parents get a notification.",
+    "remindersSent": "The reminders have been sent.",
+    "remindersNone": "Nobody to remind now: everyone already had a reminder in the past 7 days, or has no account yet.",
+    "surveyRemindWait": "You can remind once a day, and only while the survey is open.",
+    "surveyAllAnswered": "Everyone has already answered."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -1097,7 +1105,8 @@
       "certificate_expiring": "{status, select, expired {The criminal record extract of {player} expired on {date}.} other {The criminal record extract of {player} expires on {date}.}} Ask for a new extract (model 2).",
       "certificate_renew": "{status, select, expired {Your criminal record extract for {club} expired on {date}.} other {Your criminal record extract for {club} expires on {date}.}} Request a new extract (model 2) and show it to your club.",
       "tournament_call": "{player} plays now at table {table} against {opponent} ({series}, match {number}).",
-      "tournament_umpire": "{player} umpires now at table {table}: {opponent} ({series}, match {number})."
+      "tournament_umpire": "{player} umpires now at table {table}: {opponent} ({series}, match {number}).",
+      "fee_reminder": "Reminder from {club}: {event} for {player} has not been paid yet. Still to pay: {amount}, reference {reference}."
     },
     "kindLabel": {
       "absence": "Player absence",
@@ -1129,7 +1138,8 @@
       "certificate_expiring": "Trainers' criminal record extract expiring",
       "certificate_renew": "My criminal record extract expiring",
       "tournament_call": "Tournament: playing at a table",
-      "tournament_umpire": "Tournament: umpiring at a table"
+      "tournament_umpire": "Tournament: umpiring at a table",
+      "fee_reminder": "Membership fee reminder"
     },
     "pushTitle": "Tafeltennis App",
     "emailGreeting": "Hello {name},",
@@ -1481,7 +1491,10 @@
     "cards": "{n} cards",
     "noTrainings": "No trainings in this period.",
     "exercises": "Exercises used",
-    "usedTimes": "used {n}×"
+    "usedTimes": "used {n}×",
+    "late": "Late",
+    "attendanceExcel": "Attendance to Excel",
+    "attendanceSheet": "Attendance"
   },
   "interclubReport": {
     "title": "Season overview",
@@ -2307,7 +2320,7 @@
     "taskPlaceholder": "e.g. Bar",
     "taskName": "Task",
     "add": "Add",
-    "slotsHelp": "The roster rows: day with start and end time.",
+    "slotsHelp": "The roster rows: day with start and end time. A block may run past midnight, e.g. from 20:00 to 01:00.",
     "day": "Day",
     "needsTitle": "How many people per cell?",
     "needsHelp": "Empty or 0 = nobody needed.",
@@ -2647,7 +2660,16 @@
     "ordersPaid": "Orders paid ({count} orders)",
     "ordersOpen": "Orders not paid yet",
     "otherIncome": "Other income (till, bar, sponsoring)",
-    "settlementNote": "Paid orders are already counted here. Link other income and expenses to the event in the journal, but not orders: they would count twice."
+    "settlementNote": "Paid orders are already counted here. Link other income and expenses to the event in the journal, but not orders: they would count twice.",
+    "remindFees": "Send a reminder",
+    "remindHelp": "To everyone who still has to pay, with the amount and reference. At most once a week.",
+    "remindedOn": "Last reminder on {date}",
+    "yearReport": "Annual report",
+    "exportExcel": "Journal to Excel",
+    "printPdf": "Print or PDF",
+    "moneyYear": "Bank and cash",
+    "yearBegin": "Start of the book year",
+    "yearEnd": "End of the book year"
   },
   "boardRoom": {
     "title": "Title",
@@ -3106,7 +3128,14 @@
     "noMatches": "No matches in this period.",
     "editActivity": "Edit",
     "skippedDates": "Skipped dates (untick to put the date back)",
-    "editActivityHint": "A change applies to all coming dates."
+    "editActivityHint": "A change applies to all coming dates.",
+    "editSurvey": "Edit",
+    "editSentHelp": "The survey has been sent: the questions can no longer change.",
+    "closeSurvey": "Close survey",
+    "reopenSurvey": "Reopen",
+    "remindSurvey": "Remind who has not answered ({n})",
+    "surveyReminded": "Last reminder on {date}",
+    "surveyClosed": "This survey is closed."
   },
   "tournaments": {
     "title": "Tournaments",
@@ -3567,5 +3596,8 @@
     "saved": "The result is saved. Thank you!",
     "notUmpire": "You are not the umpire of this match now, or the result has been entered already.",
     "toAgenda": "To the agenda"
+  },
+  "common": {
+    "route": "Directions"
   }
 }

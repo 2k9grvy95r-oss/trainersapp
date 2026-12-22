@@ -237,7 +237,10 @@
     "guideTips": "{count, plural, one {# conseil} other {# conseils}}",
     "copySub": "Copier, série, modèle",
     "statusSeries": "Aussi pour les entraînements suivants de cette série",
-    "toClose": "À clôturer"
+    "toClose": "À clôturer",
+    "draftHelp": "Cet entraînement est un brouillon : les joueurs et les parents ne le voient pas encore.",
+    "planIt": "Mettre à l'agenda",
+    "planSeries": "Aussi les suivants de cette série"
   },
   "groups": {
     "title": "Groupes",
@@ -646,7 +649,7 @@
     "holidaysFetchFailed": "La récupération a échoué. Réessayez plus tard.",
     "volunteerFull": "Cette case est déjà complète.",
     "unknownUser": "Personne trouvé avec cette adresse. La personne doit d'abord se connecter une fois.",
-    "volunteerBadTime": "L'heure de fin doit être après l'heure de début.",
+    "volunteerBadTime": "L'heure de début et l'heure de fin ne peuvent pas être identiques.",
     "volunteerSignedUp": "Inscrit. Merci !",
     "volunteerCancelled": "Désinscrit.",
     "volunteerEventCreated": "Activité créée.",
@@ -662,7 +665,12 @@
     "membersNotified": "Les membres sont avertis.",
     "badCsv": "Ce fichier CSV n'a pas pu être lu. Choisissez l'export des opérations (avec colonnes date et montant).",
     "bankImported": "Extrait importé.",
-    "ownTask": "Vous ne pouvez pas vous retirer vous-même comme responsable de club. Demandez à un autre responsable ou à l'admin."
+    "ownTask": "Vous ne pouvez pas vous retirer vous-même comme responsable de club. Demandez à un autre responsable ou à l'admin.",
+    "trainingPlanned": "L'entraînement est à l'agenda. Les joueurs et les parents reçoivent une notification.",
+    "remindersSent": "Les rappels ont été envoyés.",
+    "remindersNone": "Personne à relancer maintenant : tout le monde a déjà reçu un rappel ces 7 derniers jours, ou n'a pas encore de compte.",
+    "surveyRemindWait": "Un seul rappel par jour est possible, tant que l'enquête est ouverte.",
+    "surveyAllAnswered": "Tout le monde a déjà répondu."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -1097,7 +1105,8 @@
       "certificate_expiring": "{status, select, expired {L''extrait de casier judiciaire de {player} est expiré depuis le {date}.} other {L''extrait de casier judiciaire de {player} expire le {date}.}} Demandez un nouvel extrait (modèle 2).",
       "certificate_renew": "{status, select, expired {Votre extrait de casier judiciaire pour {club} est expiré depuis le {date}.} other {Votre extrait de casier judiciaire pour {club} expire le {date}.}} Demandez un nouvel extrait (modèle 2) et montrez-le à votre club.",
       "tournament_call": "{player} joue maintenant à la table {table} contre {opponent} ({series}, match {number}).",
-      "tournament_umpire": "{player} arbitre maintenant à la table {table} : {opponent} ({series}, match {number})."
+      "tournament_umpire": "{player} arbitre maintenant à la table {table} : {opponent} ({series}, match {number}).",
+      "fee_reminder": "Rappel de {club} : {event} pour {player} n'est pas encore payé. Reste à payer : {amount}, communication {reference}."
     },
     "kindLabel": {
       "absence": "Absence d'un joueur",
@@ -1129,7 +1138,8 @@
       "certificate_expiring": "Extrait de casier judiciaire des entraîneurs qui expire",
       "certificate_renew": "Mon extrait de casier judiciaire expire",
       "tournament_call": "Tournoi : jouer à une table",
-      "tournament_umpire": "Tournoi : arbitrer à une table"
+      "tournament_umpire": "Tournoi : arbitrer à une table",
+      "fee_reminder": "Rappel de cotisation"
     },
     "pushTitle": "Tafeltennis App",
     "emailGreeting": "Bonjour {name},",
@@ -1481,7 +1491,10 @@
     "cards": "{n} fiches",
     "noTrainings": "Aucun entraînement pendant cette période.",
     "exercises": "Exercices utilisés",
-    "usedTimes": "utilisé {n}×"
+    "usedTimes": "utilisé {n}×",
+    "late": "En retard",
+    "attendanceExcel": "Présences vers Excel",
+    "attendanceSheet": "Presences"
   },
   "interclubReport": {
     "title": "Aperçu de la saison",
@@ -2307,7 +2320,7 @@
     "taskPlaceholder": "p. ex. Bar",
     "taskName": "Tâche",
     "add": "Ajouter",
-    "slotsHelp": "Les lignes de la planning : jour avec heure de début et de fin.",
+    "slotsHelp": "Les lignes de la planning : jour avec heure de début et de fin. Un bloc peut dépasser minuit, p. ex. de 20:00 à 01:00.",
     "day": "Jour",
     "needsTitle": "Combien de personnes par case ?",
     "needsHelp": "Vide ou 0 = personne.",
@@ -2647,7 +2660,16 @@
     "ordersPaid": "Commandes payées ({count} commandes)",
     "ordersOpen": "Commandes non payées",
     "otherIncome": "Autres recettes (caisse, bar, sponsoring)",
-    "settlementNote": "Les commandes payées sont déjà comptées ici. Liez les autres recettes et dépenses à l'activité dans le journal, mais pas les commandes : elles compteraient deux fois."
+    "settlementNote": "Les commandes payées sont déjà comptées ici. Liez les autres recettes et dépenses à l'activité dans le journal, mais pas les commandes : elles compteraient deux fois.",
+    "remindFees": "Envoyer un rappel",
+    "remindHelp": "À tous ceux qui doivent encore payer, avec le montant et la communication. Au plus une fois par semaine.",
+    "remindedOn": "Dernier rappel le {date}",
+    "yearReport": "Rapport annuel",
+    "exportExcel": "Journal vers Excel",
+    "printPdf": "Imprimer ou PDF",
+    "moneyYear": "Banque et caisse",
+    "yearBegin": "Début de l'exercice",
+    "yearEnd": "Fin de l'exercice"
   },
   "boardRoom": {
     "title": "Titre",
@@ -3106,7 +3128,14 @@
     "noMatches": "Pas de matchs pendant cette période.",
     "editActivity": "Modifier",
     "skippedDates": "Dates annulées (décoche pour rétablir la date)",
-    "editActivityHint": "Une modification vaut pour toutes les prochaines dates."
+    "editActivityHint": "Une modification vaut pour toutes les prochaines dates.",
+    "editSurvey": "Modifier",
+    "editSentHelp": "L'enquête est déjà envoyée : les questions ne peuvent plus changer.",
+    "closeSurvey": "Clôturer l'enquête",
+    "reopenSurvey": "Rouvrir",
+    "remindSurvey": "Relancer ceux qui n'ont pas répondu ({n})",
+    "surveyReminded": "Dernier rappel le {date}",
+    "surveyClosed": "Cette enquête est clôturée."
   },
   "tournaments": {
     "title": "Tournois",
@@ -3567,5 +3596,8 @@
     "saved": "Le résultat est enregistré. Merci !",
     "notUmpire": "Vous n'êtes pas l'arbitre de ce match, ou le résultat est déjà encodé.",
     "toAgenda": "Vers l'agenda"
+  },
+  "common": {
+    "route": "Itinéraire"
   }
 }

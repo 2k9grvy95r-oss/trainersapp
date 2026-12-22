@@ -17,7 +17,7 @@ import { cancelErasure, confirmErasure } from "../../privacy/actions";
 
 const GROUP_KINDS = ["youth", "development", "competition", "recreational", "other"] as const;
 
-type Staff = { id: string; role: string; profile: { full_name: string | null; email: string | null } | null };
+type Staff = { id: string; user_id: string; role: string; profile: { full_name: string | null } | null };
 type Player = {
   id: string;
   first_name: string;
@@ -58,7 +58,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
   });
 
   const [{ data: staff }, { data: players }, { data: groups }] = await Promise.all([
-    supabase.from("role_assignment").select("id, role, profile(full_name, email)").eq("club_id", id).order("role"),
+    supabase.from("role_assignment").select("id, user_id, role, profile(full_name:display_name)").eq("club_id", id).order("role"),
     supabase
       .from("player")
       .select("id, first_name, last_name, birth_date, ranking, member_number, active")
@@ -72,6 +72,10 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
       .eq("season.is_current", true)
       .order("name"),
   ]);
+
+  // E-mail addresses of staff: only other staff get them.
+  const { data: emailRows } = await supabase.rpc("staff_emails", { p_users: (staff ?? []).map((s) => s.user_id) });
+  const emails = new Map(((emailRows ?? []) as { user_id: string; email: string | null }[]).map((r) => [r.user_id, r.email]));
 
   type Erasure = { request_id: string; player_label: string; reason: string | null; requested_at: string; confirmed_at: string | null; purge_after: string | null };
   const { data: erasureData } = canManage ? await supabase.rpc("pending_erasures", { p_club: id }) : { data: [] };
@@ -220,9 +224,9 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
             {(staff as unknown as Staff[]).map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2 py-2">
                 <div>
-                  <div className="font-medium">{s.profile?.full_name || s.profile?.email}</div>
+                  <div className="font-medium">{s.profile?.full_name}</div>
                   <div className="text-sm text-slate-500">
-                    {tr(s.role)} · {s.profile?.email}
+                    {tr(s.role)}{emails.get(s.user_id) ? ` · ${emails.get(s.user_id)}` : ""}
                   </div>
                 </div>
               </li>

@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { writeXlsx } from "@/lib/xlsx";
+import { excelResponse, writeXlsx } from "@/lib/xlsx";
 import { brusselsToday } from "@/lib/live";
 
 type Row = { desc_id: string; lang: string; text: string | null };
@@ -35,11 +35,5 @@ export async function GET(request: Request) {
   }
   const file = writeXlsx(rows, [34, ...codes.map(() => 60)], "Vertalingen");
   const day = brusselsToday();
-  return new Response(file as BodyInit, {
-    headers: {
-      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="vertalingen-${day}${missingOnly ? "-ontbrekend" : ""}.xlsx"`,
-      "Cache-Control": "no-store",
-    },
-  });
+  return excelResponse(file, `vertalingen-${day}${missingOnly ? "-ontbrekend" : ""}.xlsx`);
 }

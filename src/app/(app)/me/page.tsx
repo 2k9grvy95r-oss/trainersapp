@@ -29,7 +29,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
   const tf = await getTranslations("clubFunctions");
   const { supabase, user } = await requireUser();
   const contexts = await getContexts(supabase);
-  const { data: profile } = await supabase.from("profile").select("full_name, email, locale").eq("id", user!.id).single();
+  const { data: profile } = await supabase.from("profile").select("full_name, locale").eq("id", user!.id).single();
   const isAdmin = contexts.some((c) => c.hat === "admin");
   const managedClubs = contexts.filter((c) => c.scope_id && hasTask(c, ["club_manager"]));
   const { data: regions } = await supabase.rpc("my_regions");
@@ -138,7 +138,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
         <Flash msg={msg} />
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("account")}</h2>
-        <p className="text-sm text-slate-600">{profile?.email}</p>
+        <p className="text-sm text-slate-600">{user.email}</p>
         <form action={updateName} className="flex gap-2">
           <input name="full_name" defaultValue={profile?.full_name ?? ""} className="input flex-1" aria-label={t("name")} />
           <button className="btn-secondary">{t("save")}</button>
@@ -149,7 +149,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
         <h2 className="font-semibold">{t("password")}</h2>
         <p className="text-sm text-slate-600">{t("passwordHelp")}</p>
         <form action={setPassword} className="flex flex-col gap-2">
-          <input type="email" name="username" autoComplete="username" defaultValue={profile?.email ?? ""} hidden readOnly />
+          <input type="email" name="username" autoComplete="username" defaultValue={user.email ?? ""} hidden readOnly />
           <input
             name="password"
             type="password"
@@ -234,7 +234,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="page-title">{profile?.full_name || tm("title")}</h1>
-        <p className="page-sub">{profile?.email}</p>
+        <p className="page-sub">{user.email}</p>
       </div>
       <Flash msg={msg} />
       <Tiles
