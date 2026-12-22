@@ -1,15 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
+import { APP_NAME } from "@/components/app-logo";
 import { ErrorReporter } from "@/components/error-reporter";
 import { ServiceWorker } from "@/components/service-worker";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Trainersapp Tafeltennis",
+  title: APP_NAME,
   description: "Trainingen voorbereiden, aanwezigheid en beoordelingen voor tafeltennistrainers",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Trainersapp" },
+  appleWebApp: { capable: true, title: APP_NAME },
 };
 
 export const viewport: Viewport = {

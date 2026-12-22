@@ -128,7 +128,7 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : "" };
   }
-  event.waitUntil(self.registration.showNotification(data.title || "Trainersapp", {
+  event.waitUntil(self.registration.showNotification(data.title || "Tafeltennis App", {
     body: data.body || "",
     icon: "/icon.svg",
     badge: "/icon.svg",

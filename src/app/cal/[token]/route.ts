@@ -78,10 +78,10 @@ export async function GET(_req: Request, ctx: RouteContext<"/cal/[token]">) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Trainersapp//NL",
+    "PRODID:-//Tafeltennis App//NL",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    "X-WR-CALNAME:Trainersapp",
+    "X-WR-CALNAME:Tafeltennis App",
     "X-WR-TIMEZONE:Europe/Brussels",
     "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
     "X-PUBLISHED-TTL:PT6H",

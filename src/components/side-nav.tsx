@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { AppLogo } from "@/components/app-logo";
 import { Icon } from "@/components/icons";
 import { activeHref, type NavItem } from "@/lib/nav-active";
 
@@ -14,8 +15,7 @@ export function SideNav({ items, children }: { items: NavItem[]; children: React
   return (
     <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col gap-4 overflow-y-auto bg-white p-4 shadow-[1px_0_0_rgba(15,23,42,0.06)] lg:flex print:hidden">
       <Link href="/" className="flex items-center gap-2">
-        <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand text-sm font-black text-white">T</span>
-        <span className="text-lg font-black tracking-tight">Trainersapp</span>
+        <AppLogo />
       </Link>
       {children}
       <nav aria-label={t("menu")} className="border-t border-slate-100 pt-3">

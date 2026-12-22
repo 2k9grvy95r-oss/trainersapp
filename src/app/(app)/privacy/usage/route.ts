@@ -11,7 +11,7 @@ export async function GET() {
   return new NextResponse(JSON.stringify(data, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="Gebruik_trainersapp.json"',
+      "Content-Disposition": 'attachment; filename="Gebruik_tafeltennis_app.json"',
       "Cache-Control": "no-store",
     },
   });

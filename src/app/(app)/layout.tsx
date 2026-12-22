@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getHeaderInfo, requireUser } from "@/lib/supabase/server";
 import { contextKey, getCurrentContext, groupHats } from "@/lib/context";
+import { AppLogo } from "@/components/app-logo";
 import { HatSwitcher } from "@/components/hat-switcher";
 import { SideNav } from "@/components/side-nav";
 import { BottomNav } from "@/components/bottom-nav";
@@ -48,8 +49,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <header className="sticky top-0 z-10 bg-canvas/85 backdrop-blur-md print:hidden">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-3 pb-2 lg:max-w-5xl lg:justify-end lg:px-8">
           <Link href="/" className="flex items-center gap-2 lg:hidden">
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand text-sm font-black text-white">T</span>
-            <span className="text-lg font-black tracking-tight">Trainersapp</span>
+            <AppLogo />
           </Link>
           <span className="flex items-center gap-1.5">
             {/* LIVE: today's matches of the own club and of one's selections; red while games are being played. */}

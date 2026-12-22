@@ -99,7 +99,7 @@ async function deliverGuestMail(db: SupabaseClient, secret: string, id: string) 
   let ok = true;
   try {
     await mailer.sendMail({
-      from: m.smtp.from ? `Trainersapp <${m.smtp.from}>` : m.smtp.user ?? undefined,
+      from: m.smtp.from ? `Tafeltennis App <${m.smtp.from}>` : m.smtp.user ?? undefined,
       to: m.to,
       subject: m.subject,
       text: m.body,
@@ -154,7 +154,7 @@ async function deliver(db: SupabaseClient, secret: string, id: string) {
     try {
       const greeting = t("emailGreeting", { name: ctx.name?.trim() || "" }).replace(/\s+,/, ",");
       await mailer.sendMail({
-        from: ctx.smtp.from ? `Trainersapp <${ctx.smtp.from}>` : ctx.smtp.user ?? undefined,
+        from: ctx.smtp.from ? `Tafeltennis App <${ctx.smtp.from}>` : ctx.smtp.user ?? undefined,
         to: ctx.email,
         subject: `${title}: ${text.length > 70 ? `${text.slice(0, 67)}...` : text}`,
         text: `${greeting}\n\n${text}\n\n${t("emailOpen")}: ${link}\n\n--\n${t("emailFooter", { url: `${site}/more#notifications` })}`,
