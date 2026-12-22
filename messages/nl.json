@@ -677,7 +677,14 @@
     "unenrolled": "Je bent uitgeschreven.",
     "enrolClosed": "Inschrijven kan niet meer voor deze reeks.",
     "memberCreated": "Het lid is aangemaakt.",
-    "memberLinked": "Dit lid stond al in de club. De aanmelding is eraan gekoppeld."
+    "memberLinked": "Dit lid stond al in de club. De aanmelding is eraan gekoppeld.",
+    "enrol_two": "Je bent al ingeschreven in twee reeksen op die dag.",
+    "enrol_age": "Deze reeks is voor een andere leeftijd.",
+    "enrol_tooLow": "Deze reeks is onder jouw klassement.",
+    "enrol_tooHigh": "Deze reeks is te hoog voor jouw klassement.",
+    "enrol_ownFirst": "Schrijf je eerst in voor de reeks van je eigen klassement.",
+    "enrol_ownLast": "Schrijf je eerst uit voor de hogere reeks.",
+    "enrol_full": "Het tornooi is volzet."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -3347,7 +3354,8 @@
       "umpireOf": "Scheids van wedstrijd {number}",
       "umpireAtTable": "Nu scheids aan tafel {n} (wedstrijd {number})",
       "official": "Official",
-      "helperIntro": "Dag {name}, je geeft hier de uitslagen in."
+      "helperIntro": "Dag {name}, je geeft hier de uitslagen in.",
+      "handicapHelp": "Handicap: elke set begint op {a}-{b}. Geef de stand in zoals op het scorebord."
     },
     "playTile": "Uitslagen en tafels",
     "playSub": "Ingeven, ook zonder internet",
@@ -3458,7 +3466,9 @@
       "absent": "afwezig",
       "groups": "Poules",
       "knockout": "Afvalschema",
-      "struck": "geschrapt"
+      "struck": "geschrapt",
+      "startsAt": "Start elke set op {n}",
+      "handicap": "elke set start op {a}-{b}"
     },
     "drawDone": "Geloot. De wedstrijden zijn begonnen, dus de loting blijft zo.",
     "bracket": {
@@ -3496,7 +3506,8 @@
       "absent": "Afwezig",
       "notDrawn": "Nog niet geloot",
       "walkover": "Forfait",
-      "toPlay": "Nog te spelen"
+      "toPlay": "Nog te spelen",
+      "handicap": "start {a}-{b}"
     },
     "favorites": {
       "tab": "Favorieten",
@@ -3541,7 +3552,8 @@
       "won": "W",
       "sets": "Sets",
       "umpireName": "Scheids: {name}",
-      "struck": "geschrapt"
+      "struck": "geschrapt",
+      "handicap": "start {a}-{b}"
     },
     "helpers": "Helpers",
     "helpersSub": "Uitslagen ingeven zonder account",
@@ -3557,7 +3569,13 @@
     "helperShow": "Link en QR-code tonen",
     "noHelpers": "Nog geen helpers.",
     "helperTitle": "Uitslagen ingeven",
-    "helperInvalid": "Deze link werkt niet meer. Vraag een nieuwe aan de tornooileider."
+    "helperInvalid": "Deze link werkt niet meer. Vraag een nieuwe aan de tornooileider.",
+    "handicap": "Met handicap",
+    "handicapHelp": "De zwakste speler begint elke set met punten uit de officiële handicaptabel. De app toont ze bij elke wedstrijd en op de wedstrijdbriefjes. Deze uitslagen tellen niet voor het klassement.",
+    "forRankings": "Voor welke klassementen",
+    "forRankingsHelp": "Niets aangevinkt: de reeks is voor iedereen.",
+    "forAge": "Voor welke leeftijd",
+    "allAges": "Alle leeftijden"
   },
   "hats": {
     "label": "Pet kiezen",
@@ -3626,7 +3644,8 @@
     "save": "Bewaren",
     "saved": "De uitslag is bewaard. Bedankt!",
     "notUmpire": "Je bent nu geen scheidsrechter van deze wedstrijd, of de uitslag is al ingegeven.",
-    "toAgenda": "Naar de agenda"
+    "toAgenda": "Naar de agenda",
+    "handicapHelp": "Handicap: elke set begint op {a}-{b}. Bij een vijfde set wissel je van kant als een speler 5 punten zelf scoorde."
   },
   "common": {
     "route": "Route"
@@ -3737,10 +3756,27 @@
     "signupHelp": "Spelers van je organisatie (of hun ouder) zien dit tornooi in hun Agenda en kiezen hun reeks. Ze komen meteen in de spelerslijst. Na de loting is een reeks gesloten.",
     "signupOpen": "Inschrijven staat open",
     "signupUntil": "Laatste dag om in te schrijven",
-    "signupUntilHelp": "Leeg: tot de dag voor het tornooi.",
+    "signupUntilHelp": "Leeg: tot de dag voor het tornooi, of vier dagen ervoor als de app het reglement controleert.",
     "signupNote": "Uitleg voor de spelers (mag leeg)",
     "save": "Opslaan",
-    "signupFailed": "Opslaan is niet gelukt."
+    "signupFailed": "Opslaan is niet gelukt.",
+    "handicap": "met handicap",
+    "rulesHelp": "Je kiest hoogstens twee reeksen per dag: die van je eigen klassement, en als je wil ook de reeks er net boven.",
+    "reason_two": "Al in twee reeksen",
+    "reason_age": "Niet jouw leeftijd",
+    "reason_tooLow": "Onder jouw klassement",
+    "reason_tooHigh": "Te hoog voor jouw klassement",
+    "reason_ownFirst": "Eerst je eigen reeks",
+    "reason_full": "Volzet",
+    "checkRules": "Controleer volgens het reglement",
+    "checkRulesHelp": "Eigen reeks en de reeks er net boven, hoogstens twee per dag, inschrijven tot vier dagen voor het tornooi, en hoogstens drie inschrijvingen per tafel per uur tot 20 uur (artikels E.11 en E.15).",
+    "room": "{day}: {entries} inschrijvingen, plaats voor {room} (3 per tafel per uur, tot 20 uur).",
+    "wrongEntries": "{count, plural, one {# inschrijving volgt} other {# inschrijvingen volgen}} het reglement niet. Open de reeks om te zien wie en waarom.",
+    "wrong_two": "Staat in meer dan twee reeksen op één dag",
+    "wrong_age": "Leeftijd past niet bij deze reeks",
+    "wrong_tooLow": "Klassement is te hoog voor deze reeks",
+    "wrong_tooHigh": "Reeks is te hoog voor dit klassement",
+    "wrong_ownFirst": "Staat niet in de reeks van het eigen klassement"
   },
   "clubExtra": {
     "partPaid": "{paid} betaald, nog {open}",
@@ -3989,5 +4025,40 @@
     "age_v75": "Veteraan 75+",
     "age_v80": "Veteraan 80+",
     "age_v85": "Veteraan 85+"
+  },
+  "seasonRanking": {
+    "title": "Klassement over meer tornooien",
+    "intro": "Tel de punten van een heel seizoen op, zoals bij het regelmatigheidscriterium. De app rekent na elke afgesloten reeks opnieuw.",
+    "tournaments": "{count, plural, =0 {nog geen tornooien} one {# tornooi} other {# tornooien}}",
+    "organiser": "Wie organiseert",
+    "name": "Naam van het klassement",
+    "namePlaceholder": "bv. Clubcriterium 2026-2027",
+    "create": "Klassement maken",
+    "back": "Tornooien",
+    "settings": "Instellingen",
+    "which": "Welke tornooien tellen mee",
+    "noTournaments": "Er zijn nog geen tornooien.",
+    "split": "Verdeling",
+    "splitSeries": "Een klassement per reeks",
+    "splitNone": "Alle reeksen samen",
+    "splitHelp": "Reeksen met dezelfde naam horen samen, bv. Heren C in elk tornooi.",
+    "best": "Hoeveel beste resultaten tellen",
+    "scheme": "Punten",
+    "schemeTable": "Officiële tabel (H.4): meer spelers, meer punten",
+    "schemeOwn": "Eigen punten per plaats",
+    "ownPoints": "Eigen punten: plaats 1, 2, 3 …",
+    "ownPointsHelp": "Alleen nodig bij eigen punten. Zet een komma tussen de getallen.",
+    "save": "Opslaan",
+    "delete": "Klassement verwijderen",
+    "share": "Voor iedereen",
+    "shareHelp": "Deze link toont het klassement zonder inloggen. Spelers van je organisatie zien hun plaats ook in hun Agenda.",
+    "player": "Speler",
+    "total": "Totaal",
+    "placed": "Plaats {place}",
+    "empty": "Nog geen punten. Die komen zodra een reeks helemaal gespeeld is.",
+    "bestOf": "{count, plural, one {het beste resultaat telt} other {de # beste resultaten tellen}}",
+    "updated": "Bijgewerkt op {at}",
+    "notFound": "Dit klassement bestaat niet meer.",
+    "myPlace": "plaats {place} · {points} ptn"
   }
 }

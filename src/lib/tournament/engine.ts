@@ -5,6 +5,7 @@
 // Pure TypeScript, no database or React: runs on the server, in the browser (offline) and in tests.
 
 import { byStrength, rankingValue } from "./ranking.ts";
+import { handicapStart } from "./handicap.ts";
 import { drawGroups, roundRobinOrder, standings, type StandingRow } from "./groups.ts";
 import { seededSlots, separateClubs, slotsFromGroups, knockoutMatches, nextMatch, roundName } from "./knockout.ts";
 
@@ -23,6 +24,10 @@ export type Series = {
   group_size: number; qualifiers: number; best_of: number; draw_seed: number | null;
   stage: "registration" | "groups" | "knockout" | "done"; umpire_mode: "players" | "officials" | "none";
   published: boolean; closed_at: string | null; photo_path: string | null; sort: number;
+  /** Points at the start of each set, by the official handicap table. */
+  handicap: boolean;
+  /** Letters of the rankings this series is for (E.10): empty = for everybody. */
+  rankings: string[];
 };
 export type Entry = {
   id: string; tournament_id: string; series_id: string; member_id: string | null; first_name: string | null;
@@ -179,7 +184,7 @@ export function importTabt(tx: Tx, t: TabtTournament) {
         id: uuid(), tournament_id: s.tournament.id, tabt_id: ts.tabt_id, name: ts.name, gender: ts.gender || "H", category: "SEN",
         start_time: t.date_from ? new Date(`${t.date_from}T09:00:00`).toISOString() : null, table_from: null, table_to: null,
         format: "groups", group_size: 3, qualifiers: 2, best_of: 5, draw_seed: null, stage: "registration", umpire_mode: "players",
-        published: false, closed_at: null, photo_path: null, sort: i,
+        published: false, closed_at: null, photo_path: null, sort: i, handicap: false, rankings: [],
       });
     } else if (ser.name !== ts.name) {
       ser.name = ts.name;
@@ -215,16 +220,17 @@ export function importTabt(tx: Tx, t: TabtTournament) {
 
 // ---------- settings and players ----------
 
-const SERIES_FIELDS = ["name", "gender", "category", "start_time", "table_from", "table_to", "format", "group_size", "qualifiers", "best_of", "umpire_mode", "published", "sort"] as const;
+const SERIES_FIELDS = ["name", "gender", "category", "start_time", "table_from", "table_to", "format", "group_size", "qualifiers", "best_of", "umpire_mode", "published", "sort", "handicap", "rankings"] as const;
 type SeriesField = (typeof SERIES_FIELDS)[number];
 
 export function updateSeries(tx: Tx, id: string, fields: Partial<Record<SeriesField, unknown>>) {
   const ser = series(tx.s, id);
   const keys = (Object.keys(fields) as SeriesField[]).filter((k) => SERIES_FIELDS.includes(k));
-  const locked = ["format", "group_size", "qualifiers", "best_of"];
+  const locked = ["format", "group_size", "qualifiers", "best_of", "handicap"];
   if (ser.stage !== "registration" && keys.some((k) => locked.includes(k) && fields[k] != ser[k])) {
     throw new TournamentError("De reeks is al geloot. Maak de loting eerst ongedaan om dit te wijzigen.");
   }
+  if (fields.category !== undefined && fields.category !== "SEN" && !/^(benjamin|preminiem|miniem|cadet|junior|u19|v\d\d)$/.test(String(fields.category)) && ser.tabt_id === null) throw new TournamentError("Onbekende leeftijdscategorie");
   if (fields.format && !["groups", "knockout"].includes(String(fields.format))) throw new TournamentError("Onbekend formaat");
   if (fields.best_of && ![3, 5, 7].includes(Number(fields.best_of))) throw new TournamentError("Kies 3, 5 of 7 sets");
   if (fields.umpire_mode !== undefined && !["players", "officials", "none"].includes(String(fields.umpire_mode))) throw new TournamentError("Onbekende keuze voor de scheidsrechters");
@@ -297,6 +303,14 @@ export function addPlayer(tx: Tx, seriesId: string, p: { last_name: string; firs
   return e;
 }
 
+/** The rankings a series is for, read from its name: "Heren C", "Reeks D/E", "E-NG". Doubles are for everybody. */
+export function rankingsInName(name: string): string[] {
+  if (/dubbel|double/i.test(name)) return [];
+  const found = [...name.toUpperCase().matchAll(/(?<![A-Z0-9])(NG|NC|[A-E])(?:[0246])?(?![A-Z0-9])/g)].map((m) => (m[1] === "NC" ? "NG" : m[1]));
+  return RANKING_LETTERS.filter((l) => found.includes(l));
+}
+export const RANKING_LETTERS = ["A", "B", "C", "D", "E", "NG"];
+
 /** A series added by hand (a tournament that is not on the VTTL site, or an extra series). */
 export function addSeries(tx: Tx, input: { name: string; gender?: string; category?: string }) {
   const name = String(input.name ?? "").trim();
@@ -307,6 +321,7 @@ export function addSeries(tx: Tx, input: { name: string; gender?: string; catego
     start_time: s.tournament.date_from ? new Date(`${s.tournament.date_from}T09:00:00`).toISOString() : null, table_from: null, table_to: null,
     format: "groups", group_size: 3, qualifiers: 2, best_of: 5, draw_seed: null, stage: "registration", umpire_mode: "players",
     published: false, closed_at: null, photo_path: null, sort: Math.max(-1, ...s.series.map((x) => x.sort)) + 1,
+    handicap: false, rankings: rankingsInName(name),
   });
   tx.log(`Reeks ${name} toegevoegd`);
   return ser;
@@ -680,8 +695,8 @@ export function umpireOptions(s: State, matchId: string) {
 
 // ---------- results ----------
 
-/** Check a list of set scores and return the winner side (1 or 2). */
-export function validateSets(sets: [number, number][], bestOf: number): 1 | 2 {
+/** Check a list of set scores and return the winner side (1 or 2). `start` = the points each set starts with (handicap). */
+export function validateSets(sets: [number, number][], bestOf: number, start?: [number, number] | null): 1 | 2 {
   const need = Math.ceil(bestOf / 2);
   let w1 = 0;
   let w2 = 0;
@@ -691,6 +706,7 @@ export function validateSets(sets: [number, number][], bestOf: number): 1 | 2 {
     const hi = Math.max(a, b);
     const lo = Math.min(a, b);
     if (hi < 11 || hi - lo < 2 || (hi > 11 && hi - lo !== 2)) throw new TournamentError(`Set ${i + 1} (${a}-${b}) is geen geldige stand`);
+    if (start && (a < start[0] || b < start[1])) throw new TournamentError(`Set ${i + 1} (${a}-${b}): met handicap start elke set op ${start.join("-")}`);
     if (w1 === need || w2 === need) throw new TournamentError("Er zijn meer sets ingegeven dan nodig");
     if (a > b) w1++; else w2++;
   }
@@ -731,7 +747,7 @@ export function recordResult(tx: Tx, matchId: string, input: ResultInput, versio
     walkover = 1;
   } else {
     sets = (input.sets ?? []).map((x) => x.map(Number) as [number, number]);
-    side = validateSets(sets, ser.best_of);
+    side = validateSets(sets, ser.best_of, matchView(s, m.id).handicap);
   }
   const winner = side === 1 ? m.player1_id : m.player2_id;
   const wasDone = m.status === "done";
@@ -935,7 +951,10 @@ const playerView = (p: Entry | undefined): PlayerView | null =>
 export type MatchView = Match & {
   series: string; best_of: number; table_from: number | null; table_to: number | null; stage: string; group_number: number | null;
   group_table: number | null; group_match_no: number | null; own_tables: number[];
-  player1: PlayerView | null; player2: PlayerView | null; umpire: { entry_id: string | null; name: string; manual: boolean } | null;
+  player1: PlayerView | null; player2: PlayerView | null;
+  /** Handicap series: the points each player starts a set with. */
+  handicap: [number, number] | null;
+  umpire: { entry_id: string | null; name: string; manual: boolean } | null;
 };
 
 export function matchView(s: State, id: string): MatchView {
@@ -943,6 +962,7 @@ export function matchView(s: State, id: string): MatchView {
   const ser = series(s, m.series_id);
   const g = m.group_id ? s.groups.find((x) => x.id === m.group_id) : undefined;
   const ump = entry(s, m.umpire_entry_id);
+  const [p1, p2] = [entry(s, m.player1_id), entry(s, m.player2_id)];
   return {
     ...m,
     series: ser.name, best_of: ser.best_of, table_from: ser.table_from, table_to: ser.table_to,
@@ -952,8 +972,9 @@ export function matchView(s: State, id: string): MatchView {
     // Number within the group (1, 2, 3 ...) on top of the match sheet; `number` is the number in the series.
     group_match_no: g ? s.matches.filter((x) => x.group_id === g.id && x.number <= m.number).length : null,
     own_tables: g ? [] : [...new Set(seriesGroups(s, ser.id).map((x) => x.table_no).filter((n): n is number => !!n))].sort((a, b) => a - b),
-    player1: playerView(entry(s, m.player1_id)),
-    player2: playerView(entry(s, m.player2_id)),
+    player1: playerView(p1),
+    player2: playerView(p2),
+    handicap: ser.handicap && p1 && p2 ? handicapStart(p1.ranking, p2.ranking, ser.gender === "D") : null,
     umpire: ump || m.umpire_name ? { entry_id: ump?.id ?? null, name: ump ? entryName(ump)! : m.umpire_name!, manual: m.umpire_manual } : null,
   };
 }
@@ -976,6 +997,36 @@ function podium(groups: PodiumGroup[], knockout: MatchView[]): { place: number; 
     return groups[0].standings.slice(0, 4).map((r) => ({ place: r.rank, player: r.player }));
   }
   return [];
+}
+
+/**
+ * Final place of every player of a finished series (1, 2, 3, 5, 9 ...: the losers of a round share a place).
+ * After the knockout come the players who stayed in the groups, by their place in the group.
+ */
+export function finalPlaces(s: State, id: string): Map<string, number> {
+  const places = new Map<string, number>();
+  if (series(s, id).stage !== "done") return places;
+  const ko = s.matches.filter((m) => m.series_id === id && m.round);
+  const inKo = new Set(ko.flatMap((m) => [m.player1_id, m.player2_id]).filter((x): x is string => !!x));
+  for (const m of ko) {
+    if (m.walkover === 2) continue;
+    const loser = m.winner_id === m.player1_id ? m.player2_id : m.player1_id;
+    if (m.round === 2 && m.winner_id) places.set(m.winner_id, 1);
+    if (m.round === 1) {
+      if (m.winner_id) places.set(m.winner_id, 3);
+      if (loser) places.set(loser, 4);
+    } else if (loser && !places.has(loser)) {
+      places.set(loser, m.round! / 2 + 1);
+    }
+  }
+  let next = inKo.size + 1;
+  const rest = seriesGroups(s, id).flatMap((g) => groupStandings(s, g.id)).filter((r) => !inKo.has(r.player_id) && !r.withdrawn);
+  for (const rank of [...new Set(rest.map((r) => r.rank))].sort((a, b) => a - b)) {
+    const same = rest.filter((r) => r.rank === rank);
+    for (const r of same) places.set(r.player_id, next);
+    next += same.length;
+  }
+  return places;
 }
 
 export function seriesView(s: State, id: string) {
@@ -1125,11 +1176,11 @@ function buildPeople(s: State, match: (p: Entry) => boolean, limit: number): Sea
   });
 }
 
-/** Results as CSV in the same format as "Results (CSV)" on tornooien.vttl.be. */
+/** Results as CSV in the same format as "Results (CSV)" on tornooien.vttl.be. Handicap matches do not count for the ranking. */
 export function resultsCsv(s: State) {
   const ser = new Map(s.series.map((x) => [x.id, x]));
   return s.matches
-    .filter((m) => m.status === "done" && m.walkover === 0 && m.player1_id && m.player2_id)
+    .filter((m) => m.status === "done" && m.walkover === 0 && m.player1_id && m.player2_id && !ser.get(m.series_id)?.handicap)
     .sort((a, b) => ser.get(a.series_id)!.name.localeCompare(ser.get(b.series_id)!.name) || a.number - b.number)
     .map((m) => {
       const x = ser.get(m.series_id)!;
@@ -1169,7 +1220,7 @@ export function publicState(p: {
     series: p.series.map((x, i) => ({
       tournament_id: base.tournament.id, tabt_id: null, gender: "H", category: "SEN", start_time: null, table_from: null, table_to: null,
       format: "groups", group_size: 3, qualifiers: 2, best_of: 5, draw_seed: null, stage: "registration", umpire_mode: "none",
-      published: true, closed_at: null, photo_path: null, sort: i, ...x,
+      published: true, closed_at: null, photo_path: null, sort: i, handicap: false, rankings: [], ...x,
     })),
     entries: p.entries.map((x) => ({
       tournament_id: base.tournament.id, member_id: null, first_name: null, last_name: null, ranking: null, club_code: null, club_name: null,

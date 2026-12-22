@@ -390,7 +390,7 @@ function EntryDialog({ m, umpires, onUmpire, t, onClose, onSave }: {
   const submit = () => {
     const list = sets.filter(([a, b]) => a !== "" || b !== "").map(([a, b]) => [Number(a), Number(b)] as [number, number]);
     try {
-      e.validateSets(list, m.best_of);
+      e.validateSets(list, m.best_of, m.handicap);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       return;
@@ -408,6 +408,7 @@ function EntryDialog({ m, umpires, onUmpire, t, onClose, onSave }: {
       <form className="card flex w-full max-w-md flex-col gap-3" onSubmit={(ev) => { ev.preventDefault(); submit(); }}>
         <div className="text-xs text-slate-500">{m.series} · {m.stage} · {t("matchNo", { number: m.number })}{m.table_no ? ` · ${t("table", { n: m.table_no })}` : ""}</div>
         <h2 className="text-lg">{t("enterTitle")}</h2>
+        {m.handicap && <p className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">{t("handicapHelp", { a: m.handicap[0], b: m.handicap[1] })}</p>}
         <table className="text-sm">
           <thead>
             <tr><th></th><th className="w-20 text-left font-semibold">{m.player1?.name}</th><th className="w-20 text-left font-semibold">{m.player2?.name}</th></tr>

@@ -234,6 +234,7 @@ function Slips({ list, per, tournament, t }: { list: e.MatchView[]; per: number;
             <td>
               <div className="name">{p?.name}</div>
               <div className="sub">{[p?.ranking, p?.club, p?.member_id].filter(Boolean).join(" · ")}</div>
+              {m.handicap && <div className="sub"><b>{t("startsAt", { n: m.handicap[side] })}</b></div>}
             </td>
             {sets.map((s, i) => <td key={i} className="set">{s ? s[side] : ""}</td>)}
             <td className="set" />
@@ -309,7 +310,7 @@ function GroupSheet({ s, g, tournament, t }: { s: SeriesView; g: SeriesView["gro
           {g.matches.map((m) => (
             <tr key={m.id}>
               <td className="c">{m.group_match_no}<div className="sub">{t("nrN", { n: m.number })}</div></td>
-              <td>{members.findIndex((p) => p.id === m.player1_id) + 1}-{members.findIndex((p) => p.id === m.player2_id) + 1}&nbsp; {m.player1?.name} - {m.player2?.name}</td>
+              <td>{members.findIndex((p) => p.id === m.player1_id) + 1}-{members.findIndex((p) => p.id === m.player2_id) + 1}&nbsp; {m.player1?.name} - {m.player2?.name}{m.handicap && <div className="sub">{t("handicap", { a: m.handicap[0], b: m.handicap[1] })}</div>}</td>
               <td className="sub">{m.umpire?.name ?? ""}</td>
               {Array.from({ length: s.best_of }, (_, i) => <td key={i} className="c">{m.sets[i] ? m.sets[i].join("-") : ""}</td>)}
               <td className="c">{m.status === "done" ? (m.walkover ? t("walkover") : setsWon(m)) : ""}</td>

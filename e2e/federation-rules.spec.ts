@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { login, submitWith } from "./helpers";
 
 // What the VTTL/KBTTB regulations ask of a club, a tournament and a match.
 
@@ -16,4 +16,72 @@ test("bestuur zet het statuut van een lid en ziet het bedrag voor de VTTL", asyn
   await status.selectOption({ label: "Competitie" });
   await page.getByRole("button", { name: "Opslaan", exact: true }).click();
   await expect(page.locator("li", { hasText: "speelt onbeperkt" })).toContainText("€ 51,00");
+});
+
+test("handicaptornooi dat meetelt voor een klassement over het seizoen", async ({ page }) => {
+  test.setTimeout(120_000);
+  await login(page, "tornooi@e2e.test");
+  await page.goto("/tournaments");
+  const name = `E2E handicap ${Date.now()}`;
+  await page.getByPlaceholder("Naam", { exact: true }).fill(name);
+  await submitWith(page, "Tornooi maken");
+  await expect(page.getByText("Tornooi gemaakt.")).toBeVisible();
+  const base = page.url().split("?")[0];
+  await page.goto(`${base}?tab=series`);
+  await page.getByPlaceholder("Naam van de reeks").fill("Reeks D/E");
+  await submitWith(page, "Reeks toevoegen");
+  await page.getByRole("link", { name: /Reeks D\/E/ }).click();
+  // The rankings come from the name.
+  await expect(page.getByLabel("D", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("C", { exact: true })).not.toBeChecked();
+  await page.getByLabel(/^Met handicap/).check();
+  await submitWith(page, "Bewaren");
+  await expect(page.getByText("Bewaard.")).toBeVisible();
+  for (const [last, ranking] of [["Aerts", "D0"], ["Bosmans", "E0"], ["Cools", "C6"]]) {
+    await page.getByPlaceholder("Naam", { exact: true }).fill(last);
+    await page.getByPlaceholder("Klassement").fill(ranking);
+    await submitWith(page, "Speler toevoegen");
+    await expect(page.getByText(last, { exact: false }).first()).toBeVisible();
+  }
+  await expect(page.locator("li", { hasText: "Cools" }).getByText("Klassement is te hoog voor deze reeks")).toBeVisible();
+  await page.locator("li", { hasText: "Cools" }).getByRole("button", { name: "Verwijder" }).click();
+  await expect(page.locator("li", { hasText: "Cools" })).toHaveCount(0);
+  await submitWith(page, "Loting uitvoeren");
+  await expect(page.getByRole("heading", { name: "Poule 1" })).toBeVisible();
+
+  // E0 starts every set at 2 against D0: the match says so, and a score below it is refused.
+  await page.goto(`${base}/play`);
+  await page.getByRole("button", { name: /Nog te spelen/ }).click();
+  await expect(page.getByText("start 0-2").first()).toBeVisible();
+  await page.getByRole("button", { name: /Poules/ }).click();
+  await page.getByRole("button", { name: "Ingeven" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("elke set begint op 0-2")).toBeVisible();
+  const fill = async (b: string) => {
+    for (const i of [0, 1, 2]) {
+      await dialog.locator("input[inputmode=numeric]").nth(i * 2).fill("11");
+      await dialog.locator("input[inputmode=numeric]").nth(i * 2 + 1).fill(b);
+    }
+    await dialog.getByRole("button", { name: "Bewaren" }).click();
+  };
+  await fill("1");
+  await expect(dialog.getByRole("alert")).toContainText("handicap");
+  await fill("7");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(/acties? wacht/)).toBeHidden({ timeout: 15_000 });
+
+  // The ranking adds up the points per place (two players: 24 and 12).
+  await page.goto("/tournaments");
+  await page.getByPlaceholder(/Clubcriterium/).fill(`Klassement ${name}`);
+  await submitWith(page, "Klassement maken");
+  await expect(page.getByRole("heading", { name: `Klassement ${name}` })).toBeVisible();
+  await page.getByRole("checkbox", { name }).check();
+  await submitWith(page, "Opslaan");
+  await expect(page.getByRole("row", { name: /1 Aerts/ })).toContainText("24");
+  await expect(page.getByRole("row", { name: /2 Bosmans/ })).toContainText("12");
+  // Everybody can open the link, without logging in.
+  const link = await page.locator('a[href*="/t/ranking/"]').getAttribute("href");
+  await page.context().clearCookies();
+  await page.goto(new URL(link!).pathname);
+  await expect(page.getByRole("row", { name: /1 Aerts/ })).toBeVisible();
 });

@@ -677,7 +677,14 @@
     "unenrolled": "Vous êtes désinscrit.",
     "enrolClosed": "L'inscription n'est plus possible pour cette série.",
     "memberCreated": "Le membre a été créé.",
-    "memberLinked": "Ce membre était déjà dans le club. L'inscription y est liée."
+    "memberLinked": "Ce membre était déjà dans le club. L'inscription y est liée.",
+    "enrol_two": "Vous êtes déjà inscrit dans deux séries ce jour-là.",
+    "enrol_age": "Cette série est pour un autre âge.",
+    "enrol_tooLow": "Cette série est sous votre classement.",
+    "enrol_tooHigh": "Cette série est trop haute pour votre classement.",
+    "enrol_ownFirst": "Inscrivez-vous d'abord dans la série de votre classement.",
+    "enrol_ownLast": "Désinscrivez-vous d'abord de la série supérieure.",
+    "enrol_full": "Le tournoi est complet."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -3347,7 +3354,8 @@
       "umpireOf": "Arbitre du match {number}",
       "umpireAtTable": "Arbitre maintenant à la table {n} (match {number})",
       "official": "Officiel",
-      "helperIntro": "Bonjour {name}, vous encodez ici les résultats."
+      "helperIntro": "Bonjour {name}, vous encodez ici les résultats.",
+      "handicapHelp": "Handicap : chaque set commence à {a}-{b}. Encodez le score comme au tableau."
     },
     "playTile": "Résultats et tables",
     "playSub": "Encoder, même sans internet",
@@ -3458,7 +3466,9 @@
       "absent": "absent",
       "groups": "Poules",
       "knockout": "Tableau final",
-      "struck": "retiré"
+      "struck": "retiré",
+      "startsAt": "Commence chaque set à {n}",
+      "handicap": "chaque set commence à {a}-{b}"
     },
     "drawDone": "Tirage fait. Les matchs ont commencé, le tirage reste donc tel quel.",
     "bracket": {
@@ -3496,7 +3506,8 @@
       "absent": "Absent",
       "notDrawn": "Pas encore tiré",
       "walkover": "Forfait",
-      "toPlay": "À jouer"
+      "toPlay": "À jouer",
+      "handicap": "départ {a}-{b}"
     },
     "favorites": {
       "tab": "Favoris",
@@ -3541,7 +3552,8 @@
       "won": "G",
       "sets": "Sets",
       "umpireName": "Arbitre : {name}",
-      "struck": "retiré"
+      "struck": "retiré",
+      "handicap": "départ {a}-{b}"
     },
     "helpers": "Aides",
     "helpersSub": "Encoder sans compte",
@@ -3557,7 +3569,13 @@
     "helperShow": "Afficher le lien et le code QR",
     "noHelpers": "Pas encore d'aides.",
     "helperTitle": "Encoder les résultats",
-    "helperInvalid": "Ce lien ne fonctionne plus. Demandez-en un nouveau au responsable du tournoi."
+    "helperInvalid": "Ce lien ne fonctionne plus. Demandez-en un nouveau au responsable du tournoi.",
+    "handicap": "Avec handicap",
+    "handicapHelp": "Le joueur le plus faible commence chaque set avec les points du tableau de handicap officiel. L'app les montre à chaque match et sur les feuilles de match. Ces résultats ne comptent pas pour le classement.",
+    "forRankings": "Pour quels classements",
+    "forRankingsHelp": "Rien de coché : la série est pour tout le monde.",
+    "forAge": "Pour quel âge",
+    "allAges": "Tous les âges"
   },
   "hats": {
     "label": "Choisir la casquette",
@@ -3626,7 +3644,8 @@
     "save": "Enregistrer",
     "saved": "Le résultat est enregistré. Merci !",
     "notUmpire": "Vous n'êtes pas l'arbitre de ce match, ou le résultat est déjà encodé.",
-    "toAgenda": "Vers l'agenda"
+    "toAgenda": "Vers l'agenda",
+    "handicapHelp": "Handicap : chaque set commence à {a}-{b}. Au cinquième set, on change de côté quand un joueur a marqué lui-même 5 points."
   },
   "common": {
     "route": "Itinéraire"
@@ -3737,10 +3756,27 @@
     "signupHelp": "Les joueurs de votre organisation (ou leur parent) voient ce tournoi dans leur Agenda et choisissent leur série. Ils arrivent directement dans la liste des joueurs. Après le tirage, une série est fermée.",
     "signupOpen": "Les inscriptions sont ouvertes",
     "signupUntil": "Dernier jour pour s'inscrire",
-    "signupUntilHelp": "Vide : jusqu'à la veille du tournoi.",
+    "signupUntilHelp": "Vide : jusqu'à la veille du tournoi, ou quatre jours avant si l'app contrôle le règlement.",
     "signupNote": "Explication pour les joueurs (facultatif)",
     "save": "Enregistrer",
-    "signupFailed": "L'enregistrement a échoué."
+    "signupFailed": "L'enregistrement a échoué.",
+    "handicap": "avec handicap",
+    "rulesHelp": "Vous choisissez au maximum deux séries par jour : celle de votre classement et, si vous le voulez, la série juste au-dessus.",
+    "reason_two": "Déjà dans deux séries",
+    "reason_age": "Pas votre âge",
+    "reason_tooLow": "Sous votre classement",
+    "reason_tooHigh": "Trop haut pour votre classement",
+    "reason_ownFirst": "D'abord votre propre série",
+    "reason_full": "Complet",
+    "checkRules": "Contrôler selon le règlement",
+    "checkRulesHelp": "Sa propre série et celle juste au-dessus, au maximum deux par jour, inscription jusqu'à quatre jours avant le tournoi, et au maximum trois inscriptions par table et par heure jusqu'à 20 h (articles E.11 et E.15).",
+    "room": "{day} : {entries} inscriptions, place pour {room} (3 par table et par heure, jusqu'à 20 h).",
+    "wrongEntries": "{count, plural, one {# inscription ne suit pas} other {# inscriptions ne suivent pas}} le règlement. Ouvrez la série pour voir qui et pourquoi.",
+    "wrong_two": "Inscrit dans plus de deux séries le même jour",
+    "wrong_age": "L'âge ne correspond pas à cette série",
+    "wrong_tooLow": "Classement trop élevé pour cette série",
+    "wrong_tooHigh": "Série trop haute pour ce classement",
+    "wrong_ownFirst": "Pas inscrit dans la série de son classement"
   },
   "clubExtra": {
     "partPaid": "{paid} payé, reste {open}",
@@ -3989,5 +4025,40 @@
     "age_v75": "Vétéran 75+",
     "age_v80": "Vétéran 80+",
     "age_v85": "Vétéran 85+"
+  },
+  "seasonRanking": {
+    "title": "Classement sur plusieurs tournois",
+    "intro": "Additionnez les points de toute une saison, comme pour le critérium de régularité. L'app recalcule après chaque série clôturée.",
+    "tournaments": "{count, plural, =0 {pas encore de tournois} one {# tournoi} other {# tournois}}",
+    "organiser": "Qui organise",
+    "name": "Nom du classement",
+    "namePlaceholder": "p. ex. Critérium du club 2026-2027",
+    "create": "Créer un classement",
+    "back": "Tournois",
+    "settings": "Réglages",
+    "which": "Quels tournois comptent",
+    "noTournaments": "Il n'y a pas encore de tournois.",
+    "split": "Répartition",
+    "splitSeries": "Un classement par série",
+    "splitNone": "Toutes les séries ensemble",
+    "splitHelp": "Les séries du même nom vont ensemble, p. ex. Messieurs C dans chaque tournoi.",
+    "best": "Combien de meilleurs résultats comptent",
+    "scheme": "Points",
+    "schemeTable": "Tableau officiel (H.4) : plus de joueurs, plus de points",
+    "schemeOwn": "Points propres par place",
+    "ownPoints": "Points propres : place 1, 2, 3 …",
+    "ownPointsHelp": "Seulement pour des points propres. Mettez une virgule entre les nombres.",
+    "save": "Enregistrer",
+    "delete": "Supprimer le classement",
+    "share": "Pour tout le monde",
+    "shareHelp": "Ce lien montre le classement sans se connecter. Les joueurs de votre organisation voient aussi leur place dans leur Agenda.",
+    "player": "Joueur",
+    "total": "Total",
+    "placed": "Place {place}",
+    "empty": "Pas encore de points. Ils arrivent dès qu'une série est entièrement jouée.",
+    "bestOf": "{count, plural, one {le meilleur résultat compte} other {les # meilleurs résultats comptent}}",
+    "updated": "Mis à jour le {at}",
+    "notFound": "Ce classement n'existe plus.",
+    "myPlace": "place {place} · {points} pts"
   }
 }

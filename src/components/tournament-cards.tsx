@@ -44,6 +44,10 @@ export const resultText = (m: MatchView, t: CardsT) =>
 export const matchWhere = (m: MatchView, t: CardsT) =>
   [m.series, m.group_number ? t("group", { n: m.group_number }) : m.stage, t("matchNo", { number: m.number })].join(" · ");
 
+/** Handicap: the points on the board before each set. Nothing for a normal match. */
+export const Handicap = ({ m, t }: { m: MatchView; t: (key: "handicap", values: { a: number; b: number }) => string }) =>
+  m.handicap ? <span className="rounded bg-violet-100 px-1.5 text-xs font-bold text-violet-900">{t("handicap", { a: m.handicap[0], b: m.handicap[1] })}</span> : null;
+
 /** The hall: one tile per table. Green = playing, amber = playing for a long time, dashed = free. */
 export function HallPlan({ tables, playing, now, t, selected, onSelect, dim }: {
   tables: number; playing: MatchView[]; now: Date; t: CardsT;
@@ -67,6 +71,7 @@ export function HallPlan({ tables, playing, now, t, selected, onSelect, dim }: {
                   <div className="mt-1 truncate text-[11px] font-bold leading-tight sm:text-xs">{lastName(m.player1?.name)}</div>
                   <div className="truncate text-[11px] font-bold leading-tight sm:text-xs">{lastName(m.player2?.name)}</div>
                   <div className="truncate text-[10px] text-slate-500">{m.series} · {t("minutes", { n: minutes(m, now) })}</div>
+                  <Handicap m={m} t={t} />
                 </>
               ) : <div className="mt-1 text-xs text-slate-400">{t("free")}</div>}
             </>
@@ -102,7 +107,8 @@ export function MatchCard({ m, t, now, note, actions }: { m: MatchView; t: Cards
       <div className="font-bold">
         <span className={m.status === "done" && m.winner_id === m.player1_id ? "underline decoration-emerald-500 decoration-2" : ""}>{m.player1?.name ?? "…"}</span>
         {" – "}
-        <span className={m.status === "done" && m.winner_id && m.winner_id === m.player2_id ? "underline decoration-emerald-500 decoration-2" : ""}>{m.player2?.name ?? "…"}</span>
+        <span className={m.status === "done" && m.winner_id && m.winner_id === m.player2_id ? "underline decoration-emerald-500 decoration-2" : ""}>{m.player2?.name ?? "…"}</span>{" "}
+        {m.status !== "done" && <Handicap m={m} t={t} />}
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
         <CardBox label={t("umpire")} tone={m.umpire ? "ump" : "plain"}>{m.umpire ? <b>{m.umpire.name}</b> : <span className="text-slate-400">–</span>}</CardBox>
@@ -172,6 +178,7 @@ export function GroupCard({ g, series, t, qualifiers, actions, onMatch, enterLab
                   {m.status === "done" ? <b>{m.walkover === 1 ? t("walkover") : setsWon(m)}</b>
                     : m.status === "playing" ? <Chip tone="play">{t("table", { n: m.table_no ?? 0 })}</Chip>
                     : <Chip tone="wait">{t("toPlay")}</Chip>}
+                  {m.status !== "done" && <> <Handicap m={m} t={t} /></>}
                   {m.status !== "done" && m.umpire && <span className="block text-xs text-amber-800">{t("umpireName", { name: m.umpire.name })}</span>}
                 </span>
                 {onMatch && m.player1 && m.player2 && (

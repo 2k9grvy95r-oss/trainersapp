@@ -6,6 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${DATABASE_URL:?set DATABASE_URL to an empty test database}"
 PYTHON="${PYTHON:-python3}"
+# The app counts days in Belgian time: without this, tests with current_date fail between midnight and 1 or 2 o'clock.
+export PGTZ=Europe/Brussels
 
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f supabase/tests/supabase_stub.sql
 for f in supabase/migrations/*.sql; do
