@@ -9,6 +9,7 @@ export const BOOKS = {
   cup: { find: /beker van vlaanderen/i },
   handicap: { find: /handicap/i },
   statuses: { find: /soorten statuten/i },
+  game: { find: /spelregels/i },
 } as const;
 export type Book = keyof typeof BOOKS;
 
@@ -37,6 +38,9 @@ export const RULES = [
   { key: "seasonRanking", book: "national", article: "H.4.2", page: 89 },
   { key: "fees", book: "statuses", article: "", page: 1 },
   { key: "ages", book: "national", article: "A.2.3", page: 9 },
+  { key: "doublesSeries", book: "national", article: "E.15.7 – D.14.3.1", page: 73 },
+  { key: "service", book: "game", article: "2.13", page: 9 },
+  { key: "timeout", book: "game", article: "3.4.4.2", page: 18 },
 ] as const satisfies readonly { key: string; book: Book; article: string; page: number }[];
 export type RuleKey = (typeof RULES)[number]["key"];
 

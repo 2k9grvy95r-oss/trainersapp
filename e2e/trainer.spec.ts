@@ -230,7 +230,7 @@ test("live: partij starten, punten tikken en meldingen aanzetten", async ({ page
   await page.getByRole("link", { name: /E2E Tornooi/ }).first().click();
   // The start form is closed by default (Nico): open it first.
   await page.getByText("Ik ben ter plaatse: partij starten").click();
-  await page.getByLabel("Speler").selectOption({ index: 1 });
+  await page.getByRole("combobox", { name: "Speler", exact: true }).selectOption({ index: 1 });
   await page.getByLabel("Tegenstander").fill("Live Tegenstander");
   await submitWith(page, "Start de partij");
   await expect(page).toHaveURL(/\/live\/game\/[0-9a-f-]{36}$/);

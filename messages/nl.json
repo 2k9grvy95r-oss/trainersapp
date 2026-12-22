@@ -684,7 +684,8 @@
     "enrol_tooHigh": "Deze reeks is te hoog voor jouw klassement.",
     "enrol_ownFirst": "Schrijf je eerst in voor de reeks van je eigen klassement.",
     "enrol_ownLast": "Schrijf je eerst uit voor de hogere reeks.",
-    "enrol_full": "Het tornooi is volzet."
+    "enrol_full": "Het tornooi is volzet.",
+    "enrol_doubles": "Vraag de organisator om je dubbel in te schrijven."
   },
   "consentTypes": {
     "profile_visibility": "Profiel zichtbaar",
@@ -1915,7 +1916,28 @@
     "thisMatchDay": "Deze speeldag",
     "previousMatchDay": "Vorige speeldag",
     "nextMatchDay": "Volgende speeldag",
-    "cancelled": "afgelast"
+    "cancelled": "afgelast",
+    "doubles": "Dubbelspel",
+    "partner": "Partner",
+    "opponent2": "Partner aan de overkant",
+    "firstPlayer": "Speler 1",
+    "secondPlayer": "Speler 2",
+    "whoServes": "Wie slaat nu op?",
+    "firstServer": "Wie slaat eerst op in deze set?",
+    "firstReceiver": "Wie ontvangt eerst?",
+    "changeServer": "Andere kant laten beginnen",
+    "serves": "Opslag",
+    "servesName": "{name} slaat op",
+    "receivesName": "{name} ontvangt",
+    "changeEnds": "Wissel van kant",
+    "changeEndsFive": "5 punten: wissel van kant",
+    "timeout": "Time-out",
+    "timeoutFor": "Time-out voor {name}",
+    "timeoutLeft": "Time-out: {n} s",
+    "timeoutUsed": "Time-out gebruikt",
+    "timeoutUndo": "terugnemen",
+    "timeoutUndoFor": "Time-out van {name} terugnemen",
+    "serviceRules": "Regels voor opslag en time-out"
   },
   "usage": {
     "title": "Gebruik van de app",
@@ -3623,7 +3645,19 @@
     "forRankings": "Voor welke klassementen",
     "forRankingsHelp": "Niets aangevinkt: de reeks is voor iedereen.",
     "forAge": "Voor welke leeftijd",
-    "allAges": "Alle leeftijden"
+    "allAges": "Alle leeftijden",
+    "doubles": "Dubbelspel",
+    "doublesHelp": "Elke inschrijving is een paar. Beide spelers staan op elk scherm, en de app laat niemand op twee tafels tegelijk spelen. Deze uitslagen tellen niet voor het klassement van één speler.",
+    "pairs": "Dubbels",
+    "pairsCount": "{count, plural, one {# dubbel} other {# dubbels}}",
+    "noPartner": "Nog geen partner",
+    "partner": "Partner",
+    "partnerOf": "Partner voor {name}",
+    "choosePartner": "Kies de partner",
+    "makePair": "Vorm dubbel",
+    "splitPair": "Splits dubbel",
+    "addPair": "Dubbel toevoegen",
+    "clubPartner": "Club (leeg = dezelfde club)"
   },
   "hats": {
     "label": "Pet kiezen",
@@ -3824,7 +3858,8 @@
     "wrong_age": "Leeftijd past niet bij deze reeks",
     "wrong_tooLow": "Klassement is te hoog voor deze reeks",
     "wrong_tooHigh": "Reeks is te hoog voor dit klassement",
-    "wrong_ownFirst": "Staat niet in de reeks van het eigen klassement"
+    "wrong_ownFirst": "Staat niet in de reeks van het eigen klassement",
+    "reason_doubles": "Vraag de organisator om je dubbel in te schrijven"
   },
   "clubExtra": {
     "partPaid": "{paid} betaald, nog {open}",
@@ -4178,6 +4213,13 @@
     "title_fees": "Statuut en bijdrage aan de federatie",
     "text_fees": "De bijdrage aan de federatie hangt af van het statuut: competitie, vrijetijd, recreant-reserve of recreant.",
     "title_ages": "Leeftijdscategorieën",
-    "text_ages": "Bij de jeugd telt je leeftijd op 31 december van het vorige seizoen. Veteraan ben je vanaf het seizoen waarin je 40 bent op 31 december. Je blijft een heel seizoen in dezelfde categorie."
+    "text_ages": "Bij de jeugd telt je leeftijd op 31 december van het vorige seizoen. Veteraan ben je vanaf het seizoen waarin je 40 bent op 31 december. Je blijft een heel seizoen in dezelfde categorie.",
+    "book_game": "Spelregels tafeltennis (België)",
+    "title_service": "Opslag, wissel van kant",
+    "text_service": "Elke speler slaat twee keer na elkaar op. Vanaf 10-10 is dat telkens één keer. Wie een set begon met opslaan, ontvangt eerst in de volgende set. Na elke set wissel je van kant, en in de laatste mogelijke set ook zodra iemand 5 punten heeft. In een dubbelspel slaat de vorige ontvanger daarna op, naar de partner van wie net opsloeg. Bij 5 punten in de laatste set wisselt het paar dat ontvangt van plaats.",
+    "title_timeout": "Eén time-out per partij",
+    "text_timeout": "Een speler of een dubbel mag in elke partij één time-out vragen, van hoogstens één minuut. Dat kan alleen tussen twee punten.",
+    "title_doublesSeries": "Dubbel: in welke reeks",
+    "text_doublesSeries": "Een dubbel speelt in de reeks van de sterkste van de twee spelers. De loting kijkt naar beide klassementen samen: de punten die elk van hen volgens de handicaptabel zou geven aan een niet-geklasseerde."
   }
 }

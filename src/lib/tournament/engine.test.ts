@@ -449,3 +449,73 @@ test("rankings of a series from its name", () => {
     assert.equal(e.rankingsInName(name).join(","), want, name);
   }
 });
+
+const pair = (n: number, r1: string, r2: string, club2 = "TTC Een") => [
+  { last_name: `A${n}`, first_name: "Jan", ranking: r1, member_id: `10${n}`, club_name: "TTC Een" },
+  { last_name: `B${n}`, first_name: "Piet", ranking: r2, member_id: `20${n}`, club_name: club2 },
+] as const;
+
+test("doubles: a pair is one entry with two names, drawn by both rankings together", () => {
+  const s = e.emptyState();
+  const ser = act(s, (tx) => e.addSeries(tx, { name: "Dubbel C/D" }));
+  assert.ok(ser.doubles);
+  assert.deepEqual(ser.rankings, []);
+  // B6 + E6 gives 6 + 1 points to an unranked player, C0 + C2 gives 6 + 6: the second pair is the strongest.
+  for (const p of [pair(1, "B6", "E6"), pair(2, "C0", "C2", "TTC Twee"), pair(3, "D0", "D0")]) act(s, (tx) => e.addPlayer(tx, ser.id, ...p));
+  const view = sv(s, ser.id);
+  assert.deepEqual(view.players.map((p) => p.name), ["A2 Jan / B2 Piet", "A1 Jan / B1 Piet", "A3 Jan / B3 Piet"]);
+  assert.deepEqual([view.players[0].ranking, view.players[0].club, view.players[0].member_id, view.players[1].club], ["C0 / C2", "TTC Een / TTC Twee", "102 / 202", "TTC Een"]);
+  // Somebody without a partner keeps the draw closed until there is one.
+  const alone = act(s, (tx) => e.addPlayer(tx, ser.id, { last_name: "Alleen", ranking: "E0" }));
+  assert.throws(() => act(s, (tx) => e.drawSeries(tx, ser.id, 1)), /Nog zonder partner: Alleen/);
+  const other = act(s, (tx) => e.addPlayer(tx, ser.id, { last_name: "Zoekt", ranking: "D6" }));
+  act(s, (tx) => e.makePair(tx, alone.id, other.id));
+  assert.equal(s.entries.length, 4);
+  assert.equal(e.entryName(alone), "Alleen / Zoekt");
+  act(s, (tx) => e.splitPair(tx, alone.id));
+  assert.deepEqual(s.entries.filter((p) => !p.partner).map(e.entryName), ["Alleen", "Zoekt"]);
+  act(s, (tx) => e.makePair(tx, alone.id, s.entries.find((p) => p.last_name === "Zoekt")!.id));
+  assert.throws(() => act(s, (tx) => e.updateSeries(tx, ser.id, { doubles: false })), /Splits/);
+  assert.throws(() => act(s, (tx) => e.updateSeries(tx, ser.id, { handicap: true })), /Handicap/);
+
+  act(s, (tx) => e.updateSeries(tx, ser.id, { group_size: 4, qualifiers: 0 }));
+  act(s, (tx) => e.drawSeries(tx, ser.id, 1));
+  assert.equal(e.groupMembers(s, s.groups[0].id)[0].last_name, "A2");
+  playAll(s, ser.id);
+  assert.equal(e.resultsCsv(s), ""); // doubles do not count for the ranking of one player
+});
+
+test("doubles: nobody plays at two tables, also not the second player of a pair", () => {
+  const s = e.emptyState({ tables: 4 });
+  const singles = act(s, (tx) => e.addSeries(tx, { name: "Heren C" }));
+  const doubles = act(s, (tx) => e.addSeries(tx, { name: "Dubbel" }));
+  for (const n of [1, 2]) act(s, (tx) => e.addPlayer(tx, doubles.id, ...pair(n, "C0", "C2")));
+  for (const n of [1, 9]) act(s, (tx) => e.addPlayer(tx, singles.id, pair(n, "C0", "C2")[1]));
+  for (const x of [singles, doubles]) act(s, (tx) => e.updateSeries(tx, x.id, { start_time: null, umpire_mode: "none" }));
+  for (const x of [singles, doubles]) act(s, (tx) => e.drawSeries(tx, x.id, 1));
+  const of = (id: string) => s.matches.find((m) => m.series_id === id)!;
+  act(s, (tx) => e.callMatch(tx, of(singles.id).id, 1));
+  assert.deepEqual(e.playQueue(s)[0].blocked.length, 1);
+  assert.throws(() => act(s, (tx) => e.callMatch(tx, of(doubles.id).id, 2)), /Piet B1 speelt nog/);
+  // Found by the name of either player, one card per person with both series.
+  const found = e.search(s, "b1");
+  assert.deepEqual(found.people.map((p) => [p.name, p.series.length]), [["B1 Piet", 2]]);
+  assert.ok(found.players.some((p) => p.name === "A1 Jan / B1 Piet"));
+  assert.equal(e.peopleEntryIds(s, [found.people[0].key]).length, 2);
+});
+
+test("doubles from VTTL: pairs made here stay together after a new import", () => {
+  const { s, seriesId } = setup(4);
+  act(s, (tx) => e.updateSeries(tx, seriesId, { doubles: true }));
+  const [a, b, c, d] = s.entries.map((x) => x.id);
+  act(s, (tx) => { e.makePair(tx, a, b); e.makePair(tx, c, d); });
+  const f = fixture(4);
+  f.series[0].players[1].ranking = "B6";
+  act(s, (tx) => e.importTabt(tx, f));
+  assert.equal(s.entries.length, 2);
+  assert.equal(s.entries[0].partner!.ranking, "B6");
+  // VTTL drops the first player of pair 1: the second one stays, without a partner.
+  f.series[0].players.shift();
+  act(s, (tx) => e.importTabt(tx, f));
+  assert.deepEqual(s.entries.map((x) => [x.last_name, !!x.partner]), [["NAAM1", false], ["NAAM2", true]]);
+});

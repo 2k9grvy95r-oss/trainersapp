@@ -684,7 +684,8 @@
     "enrol_tooHigh": "Cette série est trop haute pour votre classement.",
     "enrol_ownFirst": "Inscrivez-vous d'abord dans la série de votre classement.",
     "enrol_ownLast": "Désinscrivez-vous d'abord de la série supérieure.",
-    "enrol_full": "Le tournoi est complet."
+    "enrol_full": "Le tournoi est complet.",
+    "enrol_doubles": "Demandez à l'organisateur d'inscrire votre paire."
   },
   "consentTypes": {
     "profile_visibility": "Profil visible",
@@ -1915,7 +1916,28 @@
     "thisMatchDay": "Cette journée",
     "previousMatchDay": "Journée précédente",
     "nextMatchDay": "Journée suivante",
-    "cancelled": "annulé"
+    "cancelled": "annulé",
+    "doubles": "Double",
+    "partner": "Partenaire",
+    "opponent2": "Deuxième adversaire",
+    "firstPlayer": "Joueur 1",
+    "secondPlayer": "Joueur 2",
+    "whoServes": "Qui sert maintenant ?",
+    "firstServer": "Qui sert en premier dans ce set ?",
+    "firstReceiver": "Qui reçoit en premier ?",
+    "changeServer": "Changer le côté qui commence",
+    "serves": "Service",
+    "servesName": "{name} sert",
+    "receivesName": "{name} reçoit",
+    "changeEnds": "Changez de côté",
+    "changeEndsFive": "5 points : changez de côté",
+    "timeout": "Temps mort",
+    "timeoutFor": "Temps mort pour {name}",
+    "timeoutLeft": "Temps mort : {n} s",
+    "timeoutUsed": "Temps mort utilisé",
+    "timeoutUndo": "annuler",
+    "timeoutUndoFor": "Annuler le temps mort de {name}",
+    "serviceRules": "Règles du service et du temps mort"
   },
   "usage": {
     "title": "Utilisation de l'app",
@@ -3623,7 +3645,19 @@
     "forRankings": "Pour quels classements",
     "forRankingsHelp": "Rien de coché : la série est pour tout le monde.",
     "forAge": "Pour quel âge",
-    "allAges": "Tous les âges"
+    "allAges": "Tous les âges",
+    "doubles": "Double",
+    "doublesHelp": "Chaque inscription est une paire. Les deux joueurs figurent sur chaque écran, et l'app ne fait jouer personne à deux tables en même temps. Ces résultats ne comptent pas pour le classement individuel.",
+    "pairs": "Paires",
+    "pairsCount": "{count, plural, one {# paire} other {# paires}}",
+    "noPartner": "Pas encore de partenaire",
+    "partner": "Partenaire",
+    "partnerOf": "Partenaire de {name}",
+    "choosePartner": "Choisir le partenaire",
+    "makePair": "Former la paire",
+    "splitPair": "Séparer la paire",
+    "addPair": "Ajouter la paire",
+    "clubPartner": "Club (vide = même club)"
   },
   "hats": {
     "label": "Choisir la casquette",
@@ -3824,7 +3858,8 @@
     "wrong_age": "L'âge ne correspond pas à cette série",
     "wrong_tooLow": "Classement trop élevé pour cette série",
     "wrong_tooHigh": "Série trop haute pour ce classement",
-    "wrong_ownFirst": "Pas inscrit dans la série de son classement"
+    "wrong_ownFirst": "Pas inscrit dans la série de son classement",
+    "reason_doubles": "Demandez à l'organisateur d'inscrire votre paire"
   },
   "clubExtra": {
     "partPaid": "{paid} payé, reste {open}",
@@ -4178,6 +4213,13 @@
     "title_fees": "Statut et cotisation à la fédération",
     "text_fees": "La cotisation à la fédération dépend du statut : compétition, loisirs, récréant-réserve ou récréant.",
     "title_ages": "Catégories d’âge",
-    "text_ages": "Chez les jeunes, c’est l’âge au 31 décembre de la saison précédente qui compte. On est vétéran dès la saison où l’on a 40 ans au 31 décembre. La catégorie reste la même toute la saison."
+    "text_ages": "Chez les jeunes, c’est l’âge au 31 décembre de la saison précédente qui compte. On est vétéran dès la saison où l’on a 40 ans au 31 décembre. La catégorie reste la même toute la saison.",
+    "book_game": "Règles du jeu du tennis de table (Belgique)",
+    "title_service": "Service, changement de côté",
+    "text_service": "Chaque joueur sert deux fois de suite. À partir de 10-10, une seule fois. Le côté qui a servi en premier dans un set reçoit en premier dans le suivant. On change de côté après chaque set, et dans le dernier set possible dès qu'un côté a 5 points. En double, le receveur précédent sert ensuite, vers le partenaire de celui qui vient de servir. À 5 points dans le dernier set, la paire qui reçoit change de place.",
+    "title_timeout": "Un temps mort par match",
+    "text_timeout": "Un joueur ou une paire peut demander un temps mort par match, d'une minute au maximum, et seulement entre deux échanges.",
+    "title_doublesSeries": "Double : dans quelle série",
+    "text_doublesSeries": "Une paire joue dans la série du mieux classé des deux joueurs. Le tirage tient compte des deux classements : les points que chacun donnerait à un non-classé selon le tableau de handicap."
   }
 }

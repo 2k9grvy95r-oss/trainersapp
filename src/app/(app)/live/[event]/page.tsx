@@ -23,6 +23,7 @@ type Game = {
   status: "live" | "done";
   updated_at: string;
   can_enter: boolean;
+  doubles: boolean;
 };
 type Info = {
   id: string;
@@ -87,6 +88,8 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
   const last = info.games.reduce<string | null>((m, g) => (!m || g.updated_at > m ? g.updated_at : m), null);
   const time = (iso: string) =>
     new Intl.DateTimeFormat("nl-BE", { timeZone: "Europe/Brussels", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  // The official results are per player: a doubles game that was followed live stays in its own list.
+  const playedLive = official.length > 0 ? done.filter((g) => g.doubles) : done;
   const { url, key } = supabaseEnv();
 
   return (
@@ -153,8 +156,12 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
         <details className="card">
           <summary className="cursor-pointer font-bold">{t("start")}</summary>
           <p className="mt-1 text-sm text-slate-600">{t("startHelp")}</p>
-          <form action={startLiveGame} className="mt-3 flex flex-col gap-3">
+          <form action={startLiveGame} className="group mt-3 flex flex-col gap-3">
             <input type="hidden" name="event_id" value={id} />
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" name="doubles" />
+              {t("doubles")}
+            </label>
             <label className="flex flex-col gap-1">
               <span className="label">{t("player")}</span>
               <select name="player_id" required className="input" defaultValue="">
@@ -166,6 +173,15 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
                 ))}
               </select>
             </label>
+            <label className="hidden flex-col gap-1 group-has-[[name=doubles]:checked]:flex">
+              <span className="label">{t("partner")}</span>
+              <select name="partner_id" className="input" defaultValue="">
+                <option value="">{t("choosePlayer")}</option>
+                {info.players.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}{p.ranking ? ` (${p.ranking})` : ""}{p.in_event ? " ★" : ""}</option>
+                ))}
+              </select>
+            </label>
             <label className="flex flex-col gap-1">
               <span className="label">{t("opponent")}</span>
               <input name="opponent" list="live-opponents" className="input" maxLength={120} autoComplete="off" />
@@ -174,6 +190,10 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
                   <option key={o.name} value={o.ranking ? `${o.name} (${o.ranking})` : o.name} />
                 ))}
               </datalist>
+            </label>
+            <label className="hidden flex-col gap-1 group-has-[[name=doubles]:checked]:flex">
+              <span className="label">{t("opponent2")}</span>
+              <input name="opponent2" list="live-opponents" className="input" maxLength={120} autoComplete="off" />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-1">
@@ -209,10 +229,10 @@ export default async function LiveEventPage({ params, searchParams }: PageProps<
           ))}
         </div>
       )}
-      {official.length === 0 && done.length > 0 && <h2 className="section-title">{t("played")}</h2>}
-      {official.length === 0 && done.length > 0 && (
+      {playedLive.length > 0 && <h2 className="section-title">{t(official.length > 0 ? "doubles" : "played")}</h2>}
+      {playedLive.length > 0 && (
         <div className="card flex flex-col divide-y divide-slate-100 p-0">
-          {done.map((g) => (
+          {playedLive.map((g) => (
             <Link key={g.id} href={`/live/game/${g.id}`} className="block">
               <GameRow
                 player={g.player_name}
@@ -245,7 +265,7 @@ function GameRow({ player, opponent, sets, score, won }: {
   score: string;
   won: boolean | null;
 }) {
-  const short = (name: string) => name.split(" (")[0];
+  const short = (name: string) => name.replace(/ \([^)]*\)/g, "");
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto_2.25rem] items-center gap-2 px-3 py-1.5 text-sm">
       <span className="truncate">

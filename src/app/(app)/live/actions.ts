@@ -21,13 +21,16 @@ export async function startLiveGame(formData: FormData) {
   const playerId = str(formData, "player_id");
   const table = Number(str(formData, "table_no")) || null;
   const bestOf = Number(str(formData, "best_of")) || 5;
-  if (!eventId || !playerId) redirect(`/live/${eventId}?msg=missing`);
+  const doubles = str(formData, "doubles") === "on";
+  const partner = str(formData, "partner_id");
+  if (!eventId || !playerId || (doubles && (!partner || partner === playerId))) redirect(`/live/${eventId}?msg=missing`);
   const { data, error } = await supabase.rpc("live_start", {
     p_event: eventId,
     p_player: playerId,
     p_opponent: str(formData, "opponent") || undefined,
     p_table: table ?? undefined,
     p_best_of: [3, 5, 7].includes(bestOf) ? bestOf : 5,
+    ...(doubles && { p_doubles: true, p_partner: partner, p_opponent2: str(formData, "opponent2") || undefined }),
   });
   if (error || !data) redirect(`/live/${eventId}?msg=${error?.code === "42501" ? "notAllowed" : "error"}`);
   revalidatePath(`/live/${eventId}`);

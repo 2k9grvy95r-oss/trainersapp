@@ -684,7 +684,8 @@
     "enrol_tooHigh": "This series is too high for your ranking.",
     "enrol_ownFirst": "Enrol in the series of your own ranking first.",
     "enrol_ownLast": "Leave the higher series first.",
-    "enrol_full": "The tournament is full."
+    "enrol_full": "The tournament is full.",
+    "enrol_doubles": "Ask the organiser to enter your pair."
   },
   "consentTypes": {
     "profile_visibility": "Profile visible",
@@ -1915,7 +1916,28 @@
     "thisMatchDay": "This match day",
     "previousMatchDay": "Previous match day",
     "nextMatchDay": "Next match day",
-    "cancelled": "cancelled"
+    "cancelled": "cancelled",
+    "doubles": "Doubles",
+    "partner": "Partner",
+    "opponent2": "Second opponent",
+    "firstPlayer": "Player 1",
+    "secondPlayer": "Player 2",
+    "whoServes": "Who serves now?",
+    "firstServer": "Who serves first in this set?",
+    "firstReceiver": "Who receives first?",
+    "changeServer": "Let the other side start",
+    "serves": "Serves",
+    "servesName": "{name} serves",
+    "receivesName": "{name} receives",
+    "changeEnds": "Change ends",
+    "changeEndsFive": "5 points: change ends",
+    "timeout": "Time-out",
+    "timeoutFor": "Time-out for {name}",
+    "timeoutLeft": "Time-out: {n} s",
+    "timeoutUsed": "Time-out used",
+    "timeoutUndo": "take back",
+    "timeoutUndoFor": "Take back the time-out of {name}",
+    "serviceRules": "Rules for service and time-out"
   },
   "usage": {
     "title": "App usage",
@@ -3623,7 +3645,19 @@
     "forRankings": "For which rankings",
     "forRankingsHelp": "Nothing ticked: the series is for everybody.",
     "forAge": "For which age",
-    "allAges": "All ages"
+    "allAges": "All ages",
+    "doubles": "Doubles",
+    "doublesHelp": "Every entry is a pair. Both players show on every screen, and nobody is sent to two tables at once. These results do not count for the ranking of one player.",
+    "pairs": "Pairs",
+    "pairsCount": "{count, plural, one {# pair} other {# pairs}}",
+    "noPartner": "No partner yet",
+    "partner": "Partner",
+    "partnerOf": "Partner for {name}",
+    "choosePartner": "Choose the partner",
+    "makePair": "Make pair",
+    "splitPair": "Split pair",
+    "addPair": "Add pair",
+    "clubPartner": "Club (empty = same club)"
   },
   "hats": {
     "label": "Choose your hat",
@@ -3824,7 +3858,8 @@
     "wrong_age": "Age does not fit this series",
     "wrong_tooLow": "Ranking is too strong for this series",
     "wrong_tooHigh": "Series is too high for this ranking",
-    "wrong_ownFirst": "Not in the series of the own ranking"
+    "wrong_ownFirst": "Not in the series of the own ranking",
+    "reason_doubles": "Ask the organiser to enter your pair"
   },
   "clubExtra": {
     "partPaid": "{paid} paid, {open} to go",
@@ -4178,6 +4213,13 @@
     "title_fees": "Membership type and federation fee",
     "text_fees": "The fee for the federation depends on the membership type: competition, leisure, recreational reserve or recreational.",
     "title_ages": "Age categories",
-    "text_ages": "For youth, the age on 31 December of the previous season counts. You are a veteran from the season in which you are 40 on 31 December. The category stays the same for a whole season."
+    "text_ages": "For youth, the age on 31 December of the previous season counts. You are a veteran from the season in which you are 40 on 31 December. The category stays the same for a whole season.",
+    "book_game": "Laws of table tennis (Belgium)",
+    "title_service": "Service and change of ends",
+    "text_service": "Each player serves twice in a row, and once from 10-10. Whoever served first in a set receives first in the next one. Change ends after every set, and in the last possible set as soon as one side has 5 points. In doubles the previous receiver serves next, to the partner of the previous server. At 5 points in the last set the receiving pair changes places.",
+    "title_timeout": "One time-out per match",
+    "text_timeout": "A player or pair may ask for one time-out in a match, of at most one minute, and only between two rallies.",
+    "title_doublesSeries": "Doubles: which series",
+    "text_doublesSeries": "A pair plays in the series of the stronger of the two players. The draw uses both rankings: the points each of them would give to an unranked player in the handicap table."
   }
 }

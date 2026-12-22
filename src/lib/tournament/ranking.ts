@@ -21,9 +21,14 @@ function aNumber(ranking: string | null | undefined): number {
 }
 
 /** Sort players strongest first; ties keep a stable order by member number. */
-export type Rankable = { ranking?: string | null; member_id?: string | null; seed_hint?: number };
+export type Rankable = {
+  ranking?: string | null; member_id?: string | null; seed_hint?: number;
+  /** Doubles: the strength of the pair (pairStrength), instead of one ranking. */
+  strength?: number;
+};
 
 export function byStrength(a: Rankable, b: Rankable): number {
+  if (a.strength !== undefined && b.strength !== undefined) return a.strength - b.strength || (a.seed_hint ?? 0) - (b.seed_hint ?? 0);
   return rankingValue(a.ranking) - rankingValue(b.ranking)
     || (rankingValue(a.ranking) === 0 ? aNumber(a.ranking) - aNumber(b.ranking) : 0)
     || (a.seed_hint ?? 0) - (b.seed_hint ?? 0)
