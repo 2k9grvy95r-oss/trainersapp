@@ -98,6 +98,16 @@ if (!hasEvent) {
   must(await db.from("interclub_preference").upsert({ player_id: ids[0], season: `${seasonYear + 1}-${seasonYear + 2}`, wants: "yes" }).select());
   const date = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" });
   await db.from("event").delete().eq("club_id", ic.id);
+  // Next week: two matches without a lineup, for the drag-and-drop board. Team D has fixed players.
+  await db.from("interclub_team").delete().eq("club_id", ic.id);
+  const nextWeek = new Date(new Date(`${date}T12:00:00Z`).getTime() + 7 * 86400000).toISOString().slice(0, 10);
+  for (const team of ["D", "E"]) {
+    must(await db.from("event").insert({ club_id: ic.id, kind: "interclub", name: `TTC Interclub ${team} - Bezoekers ${team}`, date: nextWeek, start_time: "20:00", is_home: true, home_team: `TTC Interclub ${team}`, away_team: `Bezoekers ${team}` }).select());
+    const row = must(await db.from("interclub_team").insert({ club_id: ic.id, name: `TTC Interclub ${team}`, size: 3, season_id: season.id }).select("id").single());
+    if (team === "D") must(await db.from("interclub_team_player").insert([ids[2], ids[3]].map((player_id, i) => ({ team_id: row.id, player_id, sort: i }))).select());
+  }
+  await db.from("absence").delete().eq("player_id", ids[1]);
+  must(await db.from("absence").insert({ player_id: ids[1], from_date: nextWeek, to_date: nextWeek, reason: "other" }).select());
   must(await db.from("event").insert({ club_id: ic.id, kind: "interclub", name: "Thuisploeg C - TTC Interclub C", date: new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10), is_home: false, home_team: "Thuisploeg C", away_team: "TTC Interclub C" }).select());
   for (const team of ["A", "B"]) {
     const e = must(await db.from("event").insert({ club_id: ic.id, kind: "interclub", name: `TTC Interclub ${team} - Bezoekers ${team}`, date, start_time: "19:30", is_home: true, home_team: `TTC Interclub ${team}`, away_team: `Bezoekers ${team}` }).select("id").single());

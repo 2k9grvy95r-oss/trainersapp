@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { login } from "./helpers";
 
 // The interclubleider prints the lineups of the week, with drafts and member numbers, on one A4.
@@ -34,4 +34,77 @@ test("interclubleider ziet de spelers bij verplaatsingen en voorkeuren", async (
   await page.goBack();
   await page.getByRole("link", { name: /^Competitievoorkeuren/ }).click();
   await expect(page.locator("main li", { hasText: "Wout Interclub (C0)" })).toContainText("Ik wil interclub spelen");
+});
+
+const nextWeek = () => new Date(Date.now() + 7 * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" });
+
+async function openBoard(page: Page) {
+  await login(page, "interclub@e2e.test");
+  await page.goto("/club");
+  await page.locator("main").getByRole("link", { name: /^Interclub/ }).first().click();
+  await page.waitForURL(/\/interclub/);
+  await page.goto(`${page.url().split("?")[0]}?tab=week&from=${nextWeek()}`);
+  await expect(page.locator("[data-slot]").first()).toBeVisible();
+  // Start empty, also when an earlier try saved something.
+  while (await page.getByRole("button", { name: /weghalen$/ }).count()) await page.getByRole("button", { name: /weghalen$/ }).first().click();
+  const save = page.getByRole("button", { name: "Opslaan", exact: true });
+  if (await save.count()) {
+    await save.click();
+    await expect(save).toHaveCount(0);
+  }
+}
+
+test("opstelling maken door te slepen op een laptop", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, isMobile: false, hasTouch: false, locale: "nl-BE" });
+  const page = await context.newPage();
+  await openBoard(page);
+  const team = (x: string) => page.getByRole("region", { name: `TTC Interclub ${x}` });
+  const slot = (x: string, n: number) => team(x).locator("[data-slot]").nth(n - 1);
+  const pool = (name: string) => page.locator("[data-player]", { hasText: name });
+  const drag = async (from: Locator, to: Locator) => {
+    await from.hover();
+    await page.mouse.down();
+    const box = (await to.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2, { steps: 8 });
+    await page.mouse.up();
+  };
+
+  await drag(pool("Wout"), slot("D", 3)); // places 1 and 2 stay empty
+  await expect(slot("D", 3)).toContainText("Wout Interclub");
+  await expect(pool("Wout")).toHaveCount(0);
+  await drag(pool("Seppe"), slot("D", 1));
+  await drag(slot("D", 1), slot("D", 3)); // swap
+  await expect(slot("D", 1)).toContainText("Wout");
+  await expect(slot("D", 3)).toContainText("Seppe");
+  await drag(slot("D", 1), slot("E", 2)); // to the other team
+  await expect(slot("D", 1)).toContainText("Kies een speler");
+  await expect(slot("E", 2)).toContainText("Wout");
+  await drag(pool("Fien"), slot("E", 1)); // absent: allowed, with a warning
+  await expect(team("E")).toContainText("Fien Interclub is afwezig op die dag.");
+  await drag(slot("E", 1), page.locator("[data-pool]"));
+  await expect(slot("E", 1)).toContainText("Kies een speler");
+
+  await page.getByRole("button", { name: "Opslaan", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Opslaan", exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(slot("D", 1)).toContainText("Kies een speler");
+  await expect(slot("D", 3)).toContainText("Seppe");
+  await expect(slot("E", 2)).toContainText("Wout");
+  await context.close();
+});
+
+test("opstelling maken door te tikken op de gsm", async ({ page }) => {
+  await openBoard(page);
+  const team = page.getByRole("region", { name: "TTC Interclub D" });
+  await team.getByRole("button", { name: "Vaste spelers invullen" }).click();
+  await expect(team.locator("[data-slot]").nth(0)).toContainText("Seppe");
+  await expect(team.locator("[data-slot]").nth(1)).toContainText("Nina");
+  await team.getByRole("button", { name: "Plaats 3: kies een speler" }).click();
+  const list = page.getByRole("dialog");
+  await expect(list.locator("li", { hasText: "Fien" })).toContainText("afwezig");
+  await list.getByRole("button", { name: /^Wout/ }).click();
+  await expect(team.locator("[data-slot]").nth(2)).toContainText("Wout");
+  await team.getByRole("button", { name: /^(Opnieuw publiceren|Publiceren)$/ }).click();
+  await expect(team).toContainText("Gepubliceerd");
+  await expect(page.getByRole("button", { name: "Opslaan", exact: true })).toHaveCount(0);
 });
