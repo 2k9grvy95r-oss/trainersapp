@@ -316,6 +316,7 @@ function time(fd: FormData, name: string) {
   return /^\d{2}:\d{2}$/.test(v) ? v : null;
 }
 
+// A new activity, or (with an id) a change to an existing one.
 export async function saveActivity(fd: FormData) {
   const supabase = await client();
   const club = uuid(fd, "club_id");
@@ -335,8 +336,16 @@ export async function saveActivity(fd: FormData) {
     public: str(fd, "public") === "1",
   };
   if (!row.title || !row.starts_on) done(back, "missing");
-  const { error } = await supabase.from("club_activity").insert(row);
-  done(back, errMsg(error) ?? "saved");
+  const id = str(fd, "id");
+  if (!id) {
+    const { error } = await supabase.from("club_activity").insert(row);
+    done(back, errMsg(error) ?? "saved");
+  }
+  // Skipped dates stay skipped as long as they are ticked in the form.
+  const skip_dates = fd.getAll("skip").map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  const { data, error } = await supabase
+    .from("club_activity").update({ ...row, skip_dates }).eq("id", uuid(fd, "id")).eq("club_id", club).select("id");
+  done(back, errMsg(error) ?? (data?.length ? "saved" : "notAllowed"));
 }
 
 export async function deleteActivity(fd: FormData) {

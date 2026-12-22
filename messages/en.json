@@ -2069,7 +2069,10 @@
     "noTrainings": "No planned trainings.",
     "noMatches": "No matches planned.",
     "calendarHint": "Everything in your own calendar too?",
-    "calendarLink": "Link your calendar"
+    "calendarLink": "Link your calendar",
+    "clubActivities": "Club activities",
+    "noClubActivities": "No club activities planned.",
+    "playtime": "Free play"
   },
   "recurrence": {
     "repeat": "Repeat",
@@ -3060,7 +3063,10 @@
     "publicClosed": "This club page is not public.",
     "teams": "Teams",
     "matches": "Matches",
-    "noMatches": "No matches in this period."
+    "noMatches": "No matches in this period.",
+    "editActivity": "Edit",
+    "skippedDates": "Skipped dates (untick to put the date back)",
+    "editActivityHint": "A change applies to all coming dates."
   },
   "tournaments": {
     "title": "Tournaments",

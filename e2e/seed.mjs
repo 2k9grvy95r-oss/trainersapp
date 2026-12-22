@@ -49,6 +49,10 @@ for (const [first, last, birth] of names) {
   if (!p) p = must(await db.from("player").insert({ first_name: first, last_name: last, birth_date: birth, club_id: club.id, ranking: "E2" }).select("id").single());
   await db.from("group_member").upsert([{ group_id: group.id, player_id: p.id }], { ignoreDuplicates: true });
 }
+// An adult player with an account, not in a group: for the Agenda screen.
+const player = await user("speler@e2e.test", "Pol Speler");
+const pol = (await db.from("player").select("id").eq("user_id", player).maybeSingle()).data;
+if (!pol) must(await db.from("player").insert({ first_name: "Pol", last_name: "Speler", birth_date: "1990-05-05", club_id: club.id, ranking: "E4", user_id: player }).select());
 // A school holiday two weeks from now, for the series test.
 {
   const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);

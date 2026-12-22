@@ -2069,7 +2069,10 @@
     "noTrainings": "Aucun entraînement prévu.",
     "noMatches": "Aucun match prévu.",
     "calendarHint": "Tout aussi dans ton agenda ?",
-    "calendarLink": "Lier l’agenda"
+    "calendarLink": "Lier l’agenda",
+    "clubActivities": "Activités du club",
+    "noClubActivities": "Aucune activité du club prévue.",
+    "playtime": "Jeu libre"
   },
   "recurrence": {
     "repeat": "Répéter",
@@ -3060,7 +3063,10 @@
     "publicClosed": "Cette page de club n'est pas publique.",
     "teams": "Équipes",
     "matches": "Matchs",
-    "noMatches": "Pas de matchs pendant cette période."
+    "noMatches": "Pas de matchs pendant cette période.",
+    "editActivity": "Modifier",
+    "skippedDates": "Dates annulées (décoche pour rétablir la date)",
+    "editActivityHint": "Une modification vaut pour toutes les prochaines dates."
   },
   "tournaments": {
     "title": "Tournois",
