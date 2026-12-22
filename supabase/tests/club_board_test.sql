@@ -57,8 +57,10 @@ select public.set_interclub_lineup('c0000000-0000-0000-0000-000000000001',
   array['20000000-0000-0000-0000-000000000099', '20000000-0000-0000-0000-000000000001']::uuid[], 'Samenkomst 19u15');
 select pg_temp.expect('kinds of competition', (select string_agg(public.interclub_category(x), ',' order by n) from unnest(array[
   'Afdeling 2B - Prov. Limburg - Heren', 'Afdeling 1 - Prov. Limburg - Veteranen', 'Afdeling 1A - RegionIWB - Dames',
-  'Afdeling 1 -12 NOORD - Prov. West-Vl. - Jeugd', 'Division 3A - Prov. Liège - Hommes', 'Division 1 - Prov. Namur - Vétérans', null]) with ordinality u(x, n)),
-  'men,veterans,women,youth,men,veterans,men');
+  'Afdeling 1 -12 NOORD - Prov. West-Vl. - Jeugd', 'Division 3A - Prov. Liège - Hommes', 'Division 1 - Prov. Namur - Vétérans', null,
+  '9D Beker Limburg - Prov. Limburg - Heren', 'BEKER  V ANTW - Prov. Antwerpen - Heren', 'Lotto Cup Heren R2 - Prov. Vl.-Brabant - Heren',
+  '6A Vrijetijd - Prov. Limburg - Heren']) with ordinality u(x, n)),
+  'men,veterans,women,youth,men,veterans,men,cup,cup,cup,leisure');
 select pg_temp.expect('season matches with complete lineup: 2 of 3 players',
   (select complete::text from public.interclub_season_matches('10000000-0000-0000-0000-000000000001') where event_id = 'c0000000-0000-0000-0000-000000000001'), 'false');
 select pg_temp.expect('board shows the match and team',

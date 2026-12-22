@@ -24,6 +24,49 @@ export function seededSlots<T>(players: T[]): (T | null)[] {
 }
 
 /**
+ * Keep players of one club apart: not against each other in the first round, and if possible not in the
+ * second round either (E.13.5). Only players with the same ranking change places, because their order is
+ * free (E.13.3); who has a bye may change too. What cannot be solved that way stays.
+ */
+export function separateClubs<T>(slots: (T | null)[], club: (p: T) => string | null | undefined, rank: (p: T) => number): (T | null)[] {
+  const out = [...slots];
+  const clash = (i: number, j: number) => {
+    const a = out[i];
+    const b = out[j];
+    return a !== null && b !== null && !!club(a) && club(a) === club(b);
+  };
+  // A clash in round 1 counts more than all possible clashes in round 2 together.
+  const cost = () => {
+    let n = 0;
+    for (let i = 0; i < out.length; i += 2) if (clash(i, i + 1)) n += out.length * 4;
+    for (let i = 0; i + 3 < out.length; i += 4) {
+      for (const a of [i, i + 1]) for (const b of [i + 2, i + 3]) if (clash(a, b)) n++;
+    }
+    return n;
+  };
+  const swap = (i: number, j: number) => { [out[i], out[j]] = [out[j], out[i]]; };
+  let now = cost();
+  while (now > 0) {
+    let best: { i: number; j: number; cost: number } | null = null;
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const a = out[i];
+        const b = out[j];
+        if (a === null || b === null || rank(a) !== rank(b)) continue;
+        swap(i, j);
+        const c = cost();
+        swap(i, j);
+        if (c < (best?.cost ?? now)) best = { i, j, cost: c };
+      }
+    }
+    if (!best) break;
+    swap(best.i, best.j);
+    now = best.cost;
+  }
+  return out;
+}
+
+/**
  * Slots for a knockout after a group stage.
  * `qualified` is an array per group: [winner, runner-up, ...] (ids).
  * Group winners are seeded by group number. Runners-up go to the other half
