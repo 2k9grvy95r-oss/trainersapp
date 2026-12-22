@@ -608,6 +608,14 @@ reset role;
 select pg_temp.expect('organiser hears of the free place',
   (select string_agg(user_id::text || ':' || (payload ->> 'number'), ',') from public.notification where kind = 'camp_spot'),
   '00000000-0000-0000-0000-000000000001:1');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000099');
+select pg_temp.expect('free place, but the waiting list goes first', public.answer_camp('c9000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000099', true, null), 'waitlist');
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+select pg_temp.expect('waiting list in order of joining',
+  (select (array_agg(player_id::text))[1] from public.camp_participants('c9000000-0000-0000-0000-000000000002') where status = 'waitlist'),
+  '20000000-0000-0000-0000-000000000001');
+reset role;
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 update public.camp_participant set status = 'registered'
 where camp_id = 'c9000000-0000-0000-0000-000000000002' and player_id = '20000000-0000-0000-0000-000000000001';
