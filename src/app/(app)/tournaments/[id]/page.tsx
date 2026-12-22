@@ -11,8 +11,9 @@ import { requireUser } from "@/lib/supabase/server";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { loadState } from "@/lib/tournament/server.ts";
-import { FORFEIT_REASONS, search, seriesView, tournamentView, type State } from "@/lib/tournament/engine.ts";
+import { csvMatches, FORFEIT_REASONS, search, seriesView, tournamentView, type State } from "@/lib/tournament/engine.ts";
 import { supabaseEnv } from "@/lib/env";
+import { GroupDrag } from "./group-drag";
 import { PhotoUpload } from "./photo-upload";
 import { TournamentBracket } from "@/components/tournament-bracket";
 import { TournamentFlash, WIDE } from "../flash";
@@ -41,6 +42,9 @@ export default async function TournamentPage({ params, searchParams }: PageProps
     </>
   );
   const liveUrl = `${await siteUrl()}/t/${tv.public_token}`;
+  const exported = csvMatches(state);
+  const memberIds = new Map(state.entries.map((x) => [x.id, x.member_id]));
+  const noMemberId = exported.filter((m) => !memberIds.get(m.player1_id!) || !memberIds.get(m.player2_id!)).length;
   const date = (d: string | null) => (d ? format.dateTime(new Date(`${d}T12:00:00Z`), { dateStyle: "long" }) : null);
 
   return (
@@ -93,6 +97,20 @@ export default async function TournamentPage({ params, searchParams }: PageProps
             <Link href={`${path}/print?what=groups`} className="btn-secondary">{t("printGroups")}</Link>
             <Link href={`${path}/print?what=report`} className="btn-secondary">{t("printReport")}</Link>
           </div>
+        </section>
+      )}
+
+      {!tab && (
+        <section className="card flex flex-col gap-2">
+          <h2>{t("csvTitle")}</h2>
+          <p className="text-sm text-slate-600">{t("csvHelp")}</p>
+          {noMemberId > 0 && <p className="text-sm text-amber-800">{t("csvNoMember", { count: noMemberId })}</p>}
+          {exported.length > 0 && !tv.tabt_id && <p className="text-sm text-amber-800">{t("csvNoVttl")}</p>}
+          {exported.length ? (
+            <a href={`${path}/results`} download className="btn-secondary self-start">{t("csvButton", { count: exported.length })}</a>
+          ) : (
+            <p className="text-sm text-slate-500">{t("csvNone")}</p>
+          )}
         </section>
       )}
 
@@ -443,11 +461,14 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
             </form>
             <p className="w-full text-xs text-slate-500">{t("groupTablesHelp")}</p>
           </div>
+          {s.stage === "groups" && s.groups.length > 1 && <p className="hidden text-xs text-slate-500 lg:block">{t("dragHelp")}</p>}
+          <GroupDrag tournamentId={state.tournament.id} seriesId={seriesId} back={back}>
           <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
             {s.groups.map((g) => {
               const started = g.matches.some((m) => m.status === "playing" || m.status === "done");
+              const movable = s.stage === "groups" && !started;
               return (
-                <div key={g.id} className="card flex flex-col gap-2">
+                <div key={g.id} data-group={g.id} data-group-n={g.number} className="card flex flex-col gap-2 data-over:ring-2 data-over:ring-brand">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-lg font-extrabold">{t("group", { n: g.number })}</h4>
                     <form action={tournamentAction} className="flex items-center gap-1 text-sm">
@@ -468,7 +489,13 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
                     </thead>
                     <tbody>
                       {g.standings.map((r) => (
-                        <tr key={r.player_id} className={`border-t border-slate-100 ${r.withdrawn ? "text-slate-400" : ""}`}>
+                        <tr
+                          key={r.player_id}
+                          data-player={r.player_id}
+                          data-player-name={r.player.name}
+                          data-drag={movable && s.groups.length > 1 ? "" : undefined}
+                          className={`border-t border-slate-100 data-over:bg-brand/10 data-over:outline-2 data-over:outline-brand lg:data-drag:cursor-grab lg:data-drag:select-none ${r.withdrawn ? "text-slate-400" : ""}`}
+                        >
                           <td>{r.rank}</td>
                           <td>
                             <div className="font-medium">
@@ -476,7 +503,7 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
                               {r.withdrawn && <span className="ml-1 rounded bg-red-50 px-1 text-[11px] font-semibold text-red-700">{tc("struck")}</span>}
                             </div>
                             <div className="text-xs text-slate-500">{[r.player.ranking, r.player.club].filter(Boolean).join(" · ")}</div>
-                            {s.stage === "groups" && !started && (
+                            {movable && (
                               <form action={tournamentAction} className="mt-1 flex gap-1">
                                 {op("move")}
                                 <input type="hidden" name="entry_id" value={r.player_id} />
@@ -504,6 +531,7 @@ async function SeriesPanel({ state, seriesId, hidden, path, back }: { state: Sta
               );
             })}
           </div>
+          </GroupDrag>
         </section>
       )}
 

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { login, submitWith } from "./helpers";
 
 test("tornooileider maakt een tornooi, loot een reeks en zet ze live", async ({ page }) => {
@@ -42,9 +42,33 @@ test("tornooileider maakt een tornooi, loot een reeks en zet ze live", async ({ 
   await expect(page.getByRole("heading", { name: "Poule 2" })).toBeVisible();
   const move = page.getByLabel("Wissel of verplaats…").first();
   const swapOption = move.locator("option", { hasText: "Wissel met" }).first();
+  const swapped = (await swapOption.textContent())!.replace("Wissel met ", "");
   await move.selectOption((await swapOption.getAttribute("value"))!);
   await move.locator("xpath=..").getByRole("button", { name: "OK" }).click();
-  await expect(page.getByText("Bewaard.")).toBeVisible();
+  // "Bewaard." is still there from the draw: wait for the swap itself.
+  await expect(page.locator(`[data-group-n="1"] [data-player-name="${swapped}"]`)).toBeVisible();
+
+  // The same by dragging with the mouse: on a player they swap, on a group the player moves.
+  const row = (g: number, i: number) => page.locator(`[data-group-n="${g}"] [data-player]`).nth(i);
+  const drag = async (from: Locator, to: Locator) => {
+    await to.scrollIntoViewIfNeeded();
+    const a = (await from.boundingBox())!;
+    await page.mouse.move(a.x + 40, a.y + 10);
+    await page.mouse.down();
+    const b = (await to.boundingBox())!;
+    await page.mouse.move(b.x + 40, b.y + 10, { steps: 8 });
+    await expect(page.locator("[data-over]")).toHaveCount(1);
+    await page.mouse.up();
+  };
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  const [one, two] = [await row(1, 0).getAttribute("data-player-name"), await row(2, 0).getAttribute("data-player-name")];
+  await drag(row(1, 0), row(2, 0));
+  // On the rows: the lists to move a player name everyone in the other groups too.
+  await expect(page.locator(`[data-group-n="2"] [data-player-name="${one}"]`)).toBeVisible();
+  await expect(page.locator(`[data-group-n="1"] [data-player-name="${two}"]`)).toBeVisible();
+  await drag(page.locator(`[data-group-n="1"] [data-player-name="${two}"]`), page.getByRole("heading", { name: "Poule 2" }));
+  await expect(page.locator('[data-group-n="2"] [data-player]')).toHaveCount(4);
+  await expect(page.locator('[data-group-n="1"] [data-player]')).toHaveCount(2);
 
   // Groups on fixed tables, then publish live.
   await submitWith(page, "Koppel poules aan tafels");
