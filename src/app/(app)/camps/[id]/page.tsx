@@ -134,7 +134,7 @@ export default async function CampPage({ params, searchParams }: PageProps<"/cam
           <CampFields t={t} c={camp} club={camp.org_kind === "club"} />
           <button className="btn-primary self-start">{t("save")}</button>
         </form>
-        <form action={deleteCamp} className="mt-3">
+        <form action={deleteCamp} data-confirm className="mt-3">
           <input type="hidden" name="id" value={id} />
           {back}
           <button className="text-xs text-red-700 hover:underline">{t("deleteCamp")}</button>

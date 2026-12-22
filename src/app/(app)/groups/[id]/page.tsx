@@ -252,7 +252,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
               <li key={tt.user_id} className="flex items-center justify-between gap-2 py-2">
                 <span>{tt.profile?.full_name || tt.profile?.email}</span>
                 {canManage && (
-                  <form action={removeGroupTrainer}>
+                  <form action={removeGroupTrainer} data-confirm>
                     {hidden}
                     <input type="hidden" name="user_id" value={tt.user_id} />
                     <button className="text-sm text-red-700 hover:underline">{t("remove")}</button>
@@ -318,7 +318,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
                   </>
                 )}
                 {canManage && (
-                  <form action={removeGroupMember}>
+                  <form action={removeGroupMember} data-confirm>
                     {hidden}
                     <input type="hidden" name="player_id" value={p.id} />
                     <button className="text-sm text-red-700 hover:underline" aria-label={`${t("remove")} ${p.first_name} ${p.last_name}`}>
@@ -461,7 +461,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
           <h2 className="font-semibold">{t("settings")}</h2>
           <form action={renameGroup} className="flex flex-wrap gap-2">
             {hidden}
-            <input name="name" required defaultValue={group.name} aria-label={t("name")} className="input flex-1" />
+            <input name="name" required defaultValue={group.name} aria-label={t("name")} className="input min-w-48 flex-1" />
             <select name="kind" defaultValue={group.kind} aria-label={t("kind")} className="input">
               {GROUP_KINDS.map((k) => (
                 <option key={k} value={k}>

@@ -9,6 +9,7 @@ import { SideNav } from "@/components/side-nav";
 import { BottomNav } from "@/components/bottom-nav";
 import { Icon } from "@/components/icons";
 import { UsageTracker } from "@/components/usage-tracker";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { navFor } from "@/lib/nav";
 
 function Badge({ n }: { n: number }) {
@@ -101,6 +102,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </main>
       <BottomNav items={nav.bar} />
       <UsageTracker />
+      <ConfirmDelete />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { centsInput } from "@/lib/money";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
 import { bookYear, byRanking, type InterclubBoard } from "@/lib/club";
@@ -66,7 +67,7 @@ export default async function PrefsPage({ params, searchParams }: PageProps<"/cl
         </label>
         <label className="flex flex-col gap-1">
           <span className="label">{t("kmRate")}</span>
-          <input name="km_rate" inputMode="decimal" className="input w-32" defaultValue={((setting?.km_rate_cents ?? 25) / 100).toFixed(2)} />
+          <input name="km_rate" inputMode="decimal" className="input w-32" defaultValue={centsInput(setting?.km_rate_cents ?? 25)} />
         </label>
         <button className="btn-primary self-start">{t("save")}</button>
       </form>

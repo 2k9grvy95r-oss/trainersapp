@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { centsInput } from "@/lib/money";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
 import { bookYear, isOrgType } from "@/lib/club";
@@ -52,7 +53,7 @@ export default async function SponsorsPage({ params, searchParams }: PageProps<"
       {back}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <input name="season" required className="input py-1" defaultValue={d?.season ?? season} aria-label={t("season")} />
-        <input name="amount" inputMode="decimal" className="input py-1" defaultValue={d ? (d.amount_cents / 100).toFixed(2) : ""} placeholder={t("amount")} aria-label={t("amount")} />
+        <input name="amount" inputMode="decimal" className="input py-1" defaultValue={centsInput(d?.amount_cents)} placeholder={t("amount")} aria-label={t("amount")} />
         <select name="status" className="input py-1" defaultValue={d?.status ?? "proposed"} aria-label={t("status")}>
           {STATUSES.map((s) => <option key={s} value={s}>{t(`deal_${s}`)}</option>)}
         </select>
@@ -112,7 +113,7 @@ export default async function SponsorsPage({ params, searchParams }: PageProps<"
               {mine.map((d) => (
                 <div key={d.id} className="flex flex-col gap-1">
                   {dealForm(s.id, d)}
-                  <form action={deleteDeal} className="self-end">
+                  <form action={deleteDeal} data-confirm className="self-end">
                     <input type="hidden" name="id" value={d.id} />
                     {back}
                     <button className="text-xs text-red-700 hover:underline">{t("delete")}</button>
@@ -120,7 +121,7 @@ export default async function SponsorsPage({ params, searchParams }: PageProps<"
                 </div>
               ))}
               {dealForm(s.id)}
-              <form action={deleteSponsor} className="self-end">
+              <form action={deleteSponsor} data-confirm className="self-end">
                 <input type="hidden" name="id" value={s.id} />
                 {back}
                 <button className="text-xs text-red-700 hover:underline">{t("deleteSponsor")}</button>

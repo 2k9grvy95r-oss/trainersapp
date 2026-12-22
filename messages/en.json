@@ -597,6 +597,8 @@
     "noComparisonSeason": "no comparison: no trainings last season"
   },
   "flash": {
+    "confirmDelete": "Are you sure you want to delete this?",
+    "exerciseNotFound": "Exercise not found. Enter the number of the card, e.g. 45a.",
     "saved": "Saved.",
     "removed": "Removed.",
     "clubCreated": "The club was created. Now add a club manager.",
@@ -850,6 +852,7 @@
     }
   },
   "evaluate": {
+    "saveFailed": "Not saved: you do not have access here (any more).",
     "title": "Attendance and ratings",
     "attendance": "Attendance",
     "noPlayers": "This group has no players yet.",
@@ -945,6 +948,7 @@
     "evolutionHelp": "Average stars per aspect and the latest ratings per exercise."
   },
   "matches": {
+    "exerciseNumber": "e.g. 45a",
     "title": "Matches",
     "new": "Add tournament or abroad",
     "none": "No matches yet. Interclub appears after the nightly TabT import; a coach can add a tournament or a match abroad.",
@@ -1358,6 +1362,7 @@
     "kind": "Kind of note"
   },
   "report": {
+    "notVisible": "You cannot view this report. The parents may not have given consent yet, or you do not follow this player.",
     "title": "Player report",
     "pdf": "Make PDF",
     "period": "Period",
@@ -1669,6 +1674,7 @@
     "help": "From TabT. Higher in the chart is a stronger ranking."
   },
   "goals": {
+    "noneYet": "No goals yet. Your trainer can add them here.",
     "title": "Personal goals",
     "none": "No goals yet. Agree on 2 or 3 work points with a target date.",
     "closed": "Closed goals ({n})",
@@ -2941,6 +2947,7 @@
     "newItem": "New item"
   },
   "work": {
+    "apparelMembersOnly": "You can only order for yourself or your child as a member of this club. No member of this club is linked to your account.",
     "camps": "Camps",
     "campsSub": "Invitations to camps of your club, province or wing.",
     "campsTile": "Invitations and sign-ups",

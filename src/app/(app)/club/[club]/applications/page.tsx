@@ -89,7 +89,7 @@ export default async function ApplicationsPage({ params, searchParams }: PagePro
                   {STATUSES.filter((x) => x !== s).map((x) => (
                     <button key={x} name="status" value={x} className="chip">{t(`to_${x}`)}</button>
                   ))}
-                  <button name="status" value="delete" className="chip text-red-700">{t("delete")}</button>
+                  <button data-confirm name="status" value="delete" className="chip text-red-700">{t("delete")}</button>
                 </div>
               </form>
             ))}

@@ -369,7 +369,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ma
             <EventExtraFields value={event} />
             <button className="btn-secondary self-start">{tt("save")}</button>
           </form>
-          <form action={deleteEvent} className="mt-4 border-t border-slate-100 pt-3">
+          <form action={deleteEvent} data-confirm className="mt-4 border-t border-slate-100 pt-3">
             {hidden}
             <p className="mb-2 text-xs text-slate-500">{t("deleteHelp")}</p>
             <button className="btn-secondary text-red-700">{t("deleteEvent")}</button>

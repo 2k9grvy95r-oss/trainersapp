@@ -115,6 +115,7 @@ export default async function LiveTrainingPage({ params }: PageProps<"/trainings
           done: te("blockDone"),
           saved: te("savedAuto"),
           offline: te("savedOffline"),
+          error: te("saveFailed"),
           firstGroup: te("firstGroup"),
           rateBlock: te("rateBlock"),
         }}

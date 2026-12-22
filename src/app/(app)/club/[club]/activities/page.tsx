@@ -175,7 +175,7 @@ export default async function ActivitiesPage({ params, searchParams }: PageProps
                       {a.public && ` · ${t("public")}`}
                     </span>
                   </span>
-                  <form action={deleteActivity}>
+                  <form action={deleteActivity} data-confirm>
                     <input type="hidden" name="id" value={a.id} />
                     {back}
                     <button className="text-xs text-red-700 hover:underline">{t("delete")}</button>

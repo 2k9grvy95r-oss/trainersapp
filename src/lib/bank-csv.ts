@@ -1,3 +1,5 @@
+import { parseCents } from "./money.ts";
+
 // Reads a bank statement export (CSV) of a Belgian bank (KBC, BNP Paribas Fortis, Belfius, ING,
 // Argenta, ...). The columns differ per bank, so we look for them by name in the header row.
 
@@ -43,13 +45,7 @@ function find(header: string[], names: string[]) {
 
 // "1.234,56" / "-12,50" / "1234.56" / "1,234.56" -> cents.
 export function parseAmount(v: string) {
-  let s = v.replace(/[^\d,.-]/g, "");
-  if (!s) return NaN;
-  const lastComma = s.lastIndexOf(",");
-  const lastDot = s.lastIndexOf(".");
-  if (lastComma > lastDot) s = s.replace(/\./g, "").replace(",", ".");
-  else s = s.replace(/,/g, "");
-  return Math.round(Number(s) * 100);
+  return parseCents(v.replace(/[^\d,.-]/g, ""));
 }
 
 // "31/12/2026", "31-12-2026", "31.12.2026", "2026-12-31" -> "2026-12-31".

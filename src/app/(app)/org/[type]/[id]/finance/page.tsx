@@ -271,7 +271,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                       {e.kind === "income" ? "+" : "−"}{eur(e.amount_cents)}
                     </span>
                     {money && (
-                      <form action={deleteEntry}>
+                      <form action={deleteEntry} data-confirm>
                         <input type="hidden" name="id" value={e.id} />
                         {back("journal")}
                         <button className="text-xs text-red-700" aria-label={t("remove")}>×</button>
@@ -311,7 +311,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                       <input name={`budget:${c.id}`} inputMode="decimal" disabled={!money} className="input w-28 py-1 text-right"
                         defaultValue={c.budget != null ? (c.budget / 100).toFixed(2).replace(".", ",") : ""} aria-label={c.name} />
                       {money && (
-                        <button formAction={deleteCategory} name="id" value={c.id} className="text-xs text-red-700" aria-label={t("remove")}>×</button>
+                        <button data-confirm formAction={deleteCategory} name="id" value={c.id} className="text-xs text-red-700" aria-label={t("remove")}>×</button>
                       )}
                     </div>
                   ))}
@@ -398,7 +398,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                               <button className={`chip text-xs ${f.paid_at ? "bg-emerald-600 text-white" : ""}`}>{f.paid_at ? t("paid") : t("markPaid")}</button>
                             </form>
                             {!f.paid_at && !f.paid_cents && (
-                              <form action={deleteFee}>
+                              <form action={deleteFee} data-confirm>
                                 <input type="hidden" name="id" value={f.id} />
                                 {back("fees")}
                                 <button className="text-xs text-red-700" aria-label={t("remove")}>×</button>
@@ -507,7 +507,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                         </form>
                       ))}
                     {((c.user_id === user.id && c.status === "submitted") || (money && c.status !== "paid")) && (
-                      <form action={deleteClaim}>
+                      <form action={deleteClaim} data-confirm>
                         <input type="hidden" name="id" value={c.id} />
                         {back("claims")}
                         <button className="text-xs text-red-700 hover:underline">{t("remove")}</button>

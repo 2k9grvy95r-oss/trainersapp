@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { brusselsToday } from "@/lib/live";
+import { parseCents } from "@/lib/money";
 
 // Club package 4a "Werking": camps (club, province, wing), criminal-record extracts of trainers,
 // surveys and clothing orders. Every write runs as the logged-in user; the database decides.
@@ -23,10 +25,10 @@ function date(fd: FormData, name: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
 }
 function cents(fd: FormData, name: string) {
-  const v = str(fd, name).replace(/\s/g, "").replace(",", ".");
+  const v = str(fd, name);
   if (!v) return 0;
-  const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : NaN;
+  const n = parseCents(v);
+  return n >= 0 ? n : NaN;
 }
 function int(fd: FormData, name: string) {
   const n = Number(str(fd, name));
@@ -130,7 +132,7 @@ export async function setCampParticipant(fd: FormData) {
     action === "remove"
       ? await q.delete().eq("camp_id", camp).eq("player_id", player)
       : action === "paid"
-        ? await q.update({ paid_at: new Date().toISOString().slice(0, 10) }).eq("camp_id", camp).eq("player_id", player)
+        ? await q.update({ paid_at: brusselsToday() }).eq("camp_id", camp).eq("player_id", player)
         : action === "unpaid"
           ? await q.update({ paid_at: null }).eq("camp_id", camp).eq("player_id", player)
           : ["invited", "registered", "waitlist", "declined", "cancelled"].includes(action)
@@ -301,7 +303,7 @@ export async function placeApparelOrder(fd: FormData) {
 export async function setApparelOrder(fd: FormData) {
   const supabase = await client();
   const back = backTo(fd, "/club");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = brusselsToday();
   const action = str(fd, "action");
   const patch =
     action === "paid" ? { paid_at: today } : action === "unpaid" ? { paid_at: null } : action === "delivered" ? { delivered_at: today } : { delivered_at: null };

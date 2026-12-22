@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { siteUrl } from "@/lib/site";
 import { Flash } from "@/components/flash";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
@@ -46,6 +47,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
   const format = await getFormatter();
   const locale = await getLocale();
   const { supabase } = await requireUser();
+  const site = await siteUrl();
   const today = todayBrussels();
 
   const { data: ev } = await supabase
@@ -135,7 +137,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
                           <li key={w.id} className="flex items-center gap-1">
                             <span>{w.name}{w.guest ? " *" : ""}</span>
                             {manage && (
-                              <form action={removeRow}>
+                              <form action={removeRow} data-confirm>
                                 <input type="hidden" name="table" value="volunteer_signup" />
                                 <input type="hidden" name="id" value={w.id} />
                                 <input type="hidden" name="back" value={`${path}?tab=roster`} />
@@ -269,7 +271,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
         </form>
       )}
       {tab === "event" && manage && (
-        <form action={deleteEvent} className="self-start">
+        <form action={deleteEvent} data-confirm className="self-start">
           {hiddenId}
           <input type="hidden" name="club_id" value={ev.club_id} />
           <button className="text-sm text-red-700 hover:underline">{t("deleteEvent")}</button>
@@ -284,7 +286,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
             {board.tasks.map((task) => (
               <li key={task.id} className="flex items-center justify-between py-2 text-sm">
                 <span>{task.name}</span>
-                <form action={removeRow}>
+                <form action={removeRow} data-confirm>
                   <input type="hidden" name="table" value="volunteer_task" />
                   <input type="hidden" name="id" value={task.id} />
                   {back("tasks")}
@@ -310,7 +312,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
             {board.slots.map((s) => (
               <li key={s.id} className="flex items-center justify-between py-2 text-sm">
                 <span>{day(s.day)} · {s.from}–{s.to}</span>
-                <form action={removeRow}>
+                <form action={removeRow} data-confirm>
                   <input type="hidden" name="table" value="volunteer_slot" />
                   <input type="hidden" name="id" value={s.id} />
                   {back("slots")}
@@ -426,7 +428,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
                         <button className={`chip text-xs ${x.status === st ? "bg-ink text-white" : ""}`}>{t(`status_${st}`)}</button>
                       </form>
                     ))}
-                    <form action={removeRow}>
+                    <form action={removeRow} data-confirm>
                       <input type="hidden" name="table" value="volunteer_todo" />
                       <input type="hidden" name="id" value={x.id} />
                       {back("todos")}
@@ -500,7 +502,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
           <section className="card flex flex-col gap-2">
             <h2 className="font-semibold">{t("orderLink")}</h2>
             <p className="text-xs text-slate-500">{ev.orders_open ? t("orderLinkHelp") : t("ordersClosedHelp")}</p>
-            <Link href={`/order/${ev.order_token}`} className="break-all text-sm text-brand">/order/{ev.order_token}</Link>
+            <Link href={`/order/${ev.order_token}`} className="break-all text-sm text-brand">{site}/order/{ev.order_token}</Link>
           </section>
           {manage && (
             <section className="card flex flex-col gap-3">
@@ -509,7 +511,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
                 {((menu ?? []) as { id: string; name: string; price_cents: number }[]).map((m) => (
                   <li key={m.id} className="flex items-center justify-between py-2 text-sm">
                     <span>{m.name} · {euro(m.price_cents, locale)}</span>
-                    <form action={removeRow}>
+                    <form action={removeRow} data-confirm>
                       <input type="hidden" name="table" value="event_menu_item" />
                       <input type="hidden" name="id" value={m.id} />
                       {back("orders")}
@@ -531,7 +533,7 @@ export default async function VolunteerEventPage({ params, searchParams }: PageP
                 {((shifts ?? []) as { id: string; label: string }[]).map((s) => (
                   <li key={s.id} className="flex items-center justify-between py-2 text-sm">
                     <span>{s.label}</span>
-                    <form action={removeRow}>
+                    <form action={removeRow} data-confirm>
                       <input type="hidden" name="table" value="event_order_shift" />
                       <input type="hidden" name="id" value={s.id} />
                       {back("orders")}

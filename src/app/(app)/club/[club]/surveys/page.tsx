@@ -99,7 +99,7 @@ export default async function SurveysPage({ params, searchParams }: PageProps<"/
                     {back}
                     <button className="btn-primary">{t("sendSurvey")}</button>
                   </form>
-                  <form action={deleteSurvey}>
+                  <form action={deleteSurvey} data-confirm>
                     <input type="hidden" name="id" value={s.id} />
                     {back}
                     <button className="text-xs text-red-700 hover:underline">{t("delete")}</button>

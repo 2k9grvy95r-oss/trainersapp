@@ -37,7 +37,7 @@ export default async function TacticPage({ params, searchParams }: PageProps<"/t
       {mine ? (
         <>
           <BoardForm id={row.id} title={row.title} data={data} match={match} showPlayer={row.show_player} />
-          <form action={deleteTacticBoard} className="border-t border-slate-200 pt-3">
+          <form action={deleteTacticBoard} data-confirm className="border-t border-slate-200 pt-3">
             <input type="hidden" name="id" value={row.id} />
             <button className="text-sm text-red-700 hover:underline">{t("delete")}</button>
           </form>

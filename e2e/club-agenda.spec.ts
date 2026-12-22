@@ -50,6 +50,7 @@ test("clubactiviteit wijzigen en tonen in de agenda van een lid", async ({ page,
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.screenshot({ path: `${process.env.SHOTS}/laptop.png`, fullPage: true });
   }
+  page.once("dialog", (d) => d.accept());
   await card.getByRole("button", { name: "Verwijderen" }).click();
   await expect(page.getByText(title)).toHaveCount(0);
 });

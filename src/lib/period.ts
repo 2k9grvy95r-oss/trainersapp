@@ -12,7 +12,8 @@ export function seasonStart(today: Date) {
 }
 
 export function readPeriod(sp: Record<string, string | string[] | undefined>, now = new Date()): Period {
-  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  // Today in Belgium: after midnight the server (UTC) is still on the day before.
+  const today = new Date(`${now.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" })}T00:00:00Z`);
   const key = (PERIODS as readonly string[]).includes(String(sp.p)) ? (sp.p as PeriodKey) : "season";
   if (key === "week") {
     const monday = new Date(today);

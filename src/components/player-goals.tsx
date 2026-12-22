@@ -29,7 +29,14 @@ export async function PlayerGoals({ supabase, playerId, staff }: { supabase: Sup
   const goals = (data ?? []) as unknown as Goal[];
   const open = goals.filter((g) => g.status === "open");
   const closed = goals.filter((g) => g.status !== "open");
-  if (!goals.length && !staff) return null;
+  if (!goals.length && !staff) {
+    return (
+      <section id="goals" className="card flex flex-col gap-1">
+        <h2 className="font-semibold">{t("title")}</h2>
+        <p className="text-sm text-slate-600">{t("noneYet")}</p>
+      </section>
+    );
+  }
   const today = brusselsToday();
   const hidden = (g: Goal) => (
     <>
@@ -110,7 +117,7 @@ export async function PlayerGoals({ supabase, playerId, staff }: { supabase: Sup
               {t("reopen")}
             </button>
           </form>
-          <form action={deleteGoal}>
+          <form action={deleteGoal} data-confirm>
             {hidden(g)}
             <button className="text-red-600 hover:underline">{t("delete")}</button>
           </form>

@@ -35,6 +35,7 @@ test("bestand van het bestuur is afgeschermd", async ({ page, browser }) => {
   }
 
   // Removing the document also removes the file.
+  page.once("dialog", (d) => d.accept());
   await page.locator("li", { hasText: title }).getByRole("button", { name: "Verwijderen" }).click();
   await expect(page.getByRole("link", { name: title })).toHaveCount(0);
 });

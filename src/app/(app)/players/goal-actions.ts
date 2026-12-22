@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { exerciseIdsByNumber } from "@/lib/exercise-number";
 
 // Personal goals of a player. Only staff of the player may write (row rules in the database).
 
@@ -18,20 +19,6 @@ async function client() {
 function done(playerId: string, msg: string): never {
   revalidatePath(`/players/${playerId}`);
   redirect(`/players/${playerId}?msg=${msg}#goals`);
-}
-
-// "12a, 45 107b" → exercise ids (shared bank or the trainer's own exercises).
-async function exerciseIds(supabase: Awaited<ReturnType<typeof createClient>>, raw: string) {
-  const ids: string[] = [];
-  for (const token of raw.split(/[\s,;]+/).filter(Boolean).slice(0, 10)) {
-    const m = token.match(/^(\d+)([a-d])?$/i);
-    if (!m) continue;
-    let q = supabase.from("exercise").select("id").eq("number", Number(m[1])).eq("active", true);
-    q = m[2] ? q.eq("variant", m[2].toLowerCase()) : q.order("variant", { nullsFirst: true });
-    const { data } = await q.order("owner_id", { nullsFirst: true }).limit(1).maybeSingle();
-    if (data) ids.push(data.id as string);
-  }
-  return [...new Set(ids)];
 }
 
 export async function addGoal(formData: FormData) {
@@ -50,7 +37,7 @@ export async function addGoal(formData: FormData) {
     .select("id")
     .single();
   if (error || !data) done(playerId, error?.code === "42501" ? "notAllowed" : "error");
-  const ids = await exerciseIds(supabase, str(formData, "exercises"));
+  const ids = await exerciseIdsByNumber(supabase, str(formData, "exercises"));
   if (ids.length) await supabase.from("player_goal_exercise").insert(ids.map((exercise_id) => ({ goal_id: data.id, exercise_id })));
   done(playerId, "saved");
 }

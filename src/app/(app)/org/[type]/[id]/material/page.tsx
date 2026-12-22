@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
+import { centsInput } from "@/lib/money";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
 import { isOrgType } from "@/lib/club";
@@ -54,7 +55,7 @@ export default async function MaterialPage({ params, searchParams }: PageProps<"
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <input name="bought_on" type="date" className="input py-1" defaultValue={i?.bought_on ?? ""} aria-label={t("boughtOn")} />
-        <input name="value" inputMode="decimal" className="input py-1" defaultValue={i?.value_cents != null ? (i.value_cents / 100).toFixed(2) : ""} placeholder={t("valueEach")} aria-label={t("valueEach")} />
+        <input name="value" inputMode="decimal" className="input py-1" defaultValue={centsInput(i?.value_cents)} placeholder={t("valueEach")} aria-label={t("valueEach")} />
       </div>
       <input name="note" className="input py-1" defaultValue={i?.note ?? ""} placeholder={t("note")} aria-label={t("note")} />
       <button className={i ? "btn-secondary self-start" : "btn-primary self-start"}>{i ? t("save") : t("add")}</button>
@@ -86,7 +87,7 @@ export default async function MaterialPage({ params, searchParams }: PageProps<"
               </summary>
               <div className="mt-2 flex flex-col gap-2">
                 {form(i)}
-                <form action={deleteMaterial} className="self-end">
+                <form action={deleteMaterial} data-confirm className="self-end">
                   <input type="hidden" name="id" value={i.id} />
                   {back}
                   <button className="text-xs text-red-700 hover:underline">{t("delete")}</button>

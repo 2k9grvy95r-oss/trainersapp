@@ -42,7 +42,7 @@ export async function PlayerTracking({
   const [{ data: canInjury }, { data: absences }, { data: attendance }, { data: aspects }, { data: exRatings }, { data: matches }, { data: eventReviews }] = await Promise.all([
     supabase.rpc("can_view_injury", { p_player: playerId }),
     supabase.from("absence").select("id, from_date, to_date, reason, remark").eq("player_id", playerId).gte("to_date", today).order("from_date"),
-    supabase.from("attendance").select("status, training!inner(date)").eq("player_id", playerId).gte("training.date", sinceDate),
+    supabase.from("attendance").select("status, training!inner(date)").eq("player_id", playerId).gte("training.date", sinceDate).lte("training.date", today),
     supabase.from("player_aspect_rating").select("aspect, stars, rated_on").eq("player_id", playerId).gte("rated_on", sinceDate),
     supabase
       .from("player_exercise_rating")
@@ -93,7 +93,7 @@ export async function PlayerTracking({
                   {a.to_date !== a.from_date ? ` – ${date(a.to_date)}` : ""} · {te(`reason.${a.reason}`)}
                   {a.remark ? ` · ${a.remark}` : ""}
                 </span>
-                <form action={deleteAbsence}>
+                <form action={deleteAbsence} data-confirm>
                   {pid}
                   <input type="hidden" name="id" value={a.id} />
                   <button className="text-red-700 hover:underline">{t("remove")}</button>

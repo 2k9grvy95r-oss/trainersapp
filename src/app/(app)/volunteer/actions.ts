@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { parseCents } from "@/lib/money";
 
 // Club section, phase 1: volunteer events, roster, guests, club functions and meal orders.
 // Every write runs as the logged-in user; the database decides who may do what.
@@ -187,8 +188,8 @@ export async function addTask(fd: FormData) {
   const back = backTo(fd, `/volunteer/${id}?tab=tasks`);
   const name = str(fd, "name");
   if (!name) done(back, "missing");
-  const { count } = await supabase.from("volunteer_task").select("id", { count: "exact", head: true }).eq("event_id", id);
-  const { error } = await supabase.from("volunteer_task").insert({ event_id: id, name, sort: (count ?? 0) + 1 });
+  const { data: last } = await supabase.from("volunteer_task").select("sort").eq("event_id", id).order("sort", { ascending: false }).limit(1).maybeSingle();
+  const { error } = await supabase.from("volunteer_task").insert({ event_id: id, name, sort: (last?.sort ?? 0) + 1 });
   done(back, errMsg(error) ?? "saved");
 }
 
@@ -341,9 +342,9 @@ export async function addMenuItem(fd: FormData) {
   const id = str(fd, "event_id");
   const back = backTo(fd, `/volunteer/${id}?tab=orders`);
   const name = str(fd, "name");
-  const price = num(fd, "price");
+  const price = parseCents(str(fd, "price"));
   if (!name || !Number.isFinite(price) || price < 0) done(back, "missing");
-  const { error } = await supabase.from("event_menu_item").insert({ event_id: id, name, price_cents: Math.round(price * 100), sort: 100 });
+  const { error } = await supabase.from("event_menu_item").insert({ event_id: id, name, price_cents: price, sort: 100 });
   done(back, errMsg(error) ?? "saved");
 }
 

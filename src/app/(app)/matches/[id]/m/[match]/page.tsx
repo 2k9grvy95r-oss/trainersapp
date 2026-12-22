@@ -63,9 +63,6 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   const myInternal = internalNotes.find((n) => n.created_by === user!.id)?.text ?? "";
   const { data: canRate } = await supabase.rpc("can_comment_match", { p_match: matchId });
   const canChange = !!canEdit && !!canRate && match.tabt_position == null && match.tabt_key == null;
-  const { data: exercises } = canRate
-    ? await supabase.from("exercise").select("id, number, variant, title").order("number", { nullsFirst: false }).order("variant").limit(500)
-    : { data: [] };
   const tg = await getTranslations("tags");
   const [{ data: tagRows }, { data: history }] = await Promise.all([
     supabase.from("match_point").select("stroke, outcome").eq("match_id", matchId),
@@ -301,7 +298,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
                       )}
                     </span>
                     {canRate && (
-                      <form action={deleteMatchNote}>
+                      <form action={deleteMatchNote} data-confirm>
                         {hidden}
                         <input type="hidden" name="note_id" value={n.id} />
                         <button className="text-xs text-red-700 hover:underline">{t("remove")}</button>
@@ -325,15 +322,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
             </label>
             <label className={label}>
               {t("linkExercise")}
-              <select name="exercise_id" defaultValue="" className="input">
-                <option value="">–</option>
-                {(exercises ?? []).map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {exerciseLabel(e)}
-                    {e.number != null && e.title ? ` · ${e.title}` : ""}
-                  </option>
-                ))}
-              </select>
+              <input name="exercise" maxLength={10} placeholder={t("exerciseNumber")} className="input" />
             </label>
             <label className={`${label} sm:col-span-2`}>
               {t("noteText")}
@@ -379,7 +368,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
             </label>
             <button className="btn-secondary self-start">{tt("save")}</button>
           </form>
-          <form action={deleteMatch} className="mt-4 border-t border-slate-100 pt-3">
+          <form action={deleteMatch} data-confirm className="mt-4 border-t border-slate-100 pt-3">
             {hidden}
             <button className="btn-secondary text-red-700">{t("deleteMatch")}</button>
           </form>

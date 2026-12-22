@@ -26,7 +26,7 @@ export default async function EditExercisePage({ params, searchParams }: PagePro
       </div>
       <Flash msg={msg} />
       <ExerciseForm action={updateExercise} values={{ ...data, board: parseBoard(data.board) }} />
-      <form action={deleteExercise} className="border-t border-slate-200 pt-3">
+      <form action={deleteExercise} data-confirm className="border-t border-slate-200 pt-3">
         <input type="hidden" name="id" value={id} />
         <button className="text-sm text-red-700 hover:underline">{t("delete")}</button>
       </form>

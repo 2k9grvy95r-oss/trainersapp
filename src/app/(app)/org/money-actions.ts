@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { parseCents } from "@/lib/money";
 import { isOrgType } from "@/lib/club";
 import { parseBankCsv } from "@/lib/bank-csv";
 
@@ -16,10 +17,8 @@ function uuid(fd: FormData, name: string) {
   return /^[0-9a-f-]{36}$/.test(v) ? v : null;
 }
 function cents(fd: FormData, name: string) {
-  const v = str(fd, name).replace(/\s/g, "").replace(",", ".");
-  if (!v) return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? Math.round(n * 100) : null;
+  const v = str(fd, name);
+  return v ? parseCents(v) : null;
 }
 function url(fd: FormData, name: string) {
   const u = str(fd, name);
@@ -121,11 +120,12 @@ export async function saveDeal(fd: FormData) {
   const supabase = await client();
   const back = backTo(fd);
   const season = str(fd, "season");
-  if (!season) done(back, "missing");
+  const amount = cents(fd, "amount") ?? 0;
+  if (!season || Number.isNaN(amount)) done(back, "missing");
   const row = {
     sponsor_id: uuid(fd, "sponsor_id"),
     season,
-    amount_cents: cents(fd, "amount") ?? 0,
+    amount_cents: amount,
     in_kind: str(fd, "in_kind") || null,
     return_service: str(fd, "return_service") || null,
     status: ["proposed", "agreed", "requested", "paid", "cancelled"].includes(str(fd, "status")) ? str(fd, "status") : "proposed",
@@ -150,7 +150,8 @@ export async function saveMaterial(fd: FormData) {
   const o = org(fd);
   const back = backTo(fd);
   const name = str(fd, "name");
-  if (!name) done(back, "missing");
+  const value = cents(fd, "value");
+  if (!name || Number.isNaN(value)) done(back, "missing");
   const row = {
     ...o,
     name,
@@ -158,7 +159,7 @@ export async function saveMaterial(fd: FormData) {
     quantity: Math.max(0, Number(str(fd, "quantity")) || 0),
     location: str(fd, "location") || null,
     bought_on: /^\d{4}-\d{2}-\d{2}$/.test(str(fd, "bought_on")) ? str(fd, "bought_on") : null,
-    value_cents: cents(fd, "value"),
+    value_cents: value,
     condition: ["new", "good", "worn", "broken"].includes(str(fd, "condition")) ? str(fd, "condition") : "good",
     note: str(fd, "note") || null,
     updated_at: new Date().toISOString(),

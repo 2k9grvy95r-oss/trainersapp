@@ -193,7 +193,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
           <form action={tournamentAction} className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
             {hidden}
             <input type="hidden" name="op" value="addSeries" />
-            <input name="name" required placeholder={t("seriesName")} aria-label={t("seriesName")} className="input flex-1" />
+            <input name="name" required placeholder={t("seriesName")} aria-label={t("seriesName")} className="input min-w-48 flex-1" />
             <select name="gender" aria-label={t("gender")} className="input" defaultValue="H">
               <option value="H">{t("men")}</option>
               <option value="D">{t("women")}</option>
@@ -573,7 +573,7 @@ async function Helpers({ supabase, id, base, until }: { supabase: SupabaseClient
                     {h.last_used_at && ` · ${t("helperUsed", { at: format.dateTime(new Date(h.last_used_at), { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Brussels" }) })}`}
                   </span>
                 </div>
-                <form action={removeHelper}>
+                <form action={removeHelper} data-confirm>
                   <input type="hidden" name="tournament_id" value={id} />
                   <input type="hidden" name="helper_id" value={h.id} />
                   <button className="text-sm text-red-700 hover:underline">{t("helperRemove")}</button>

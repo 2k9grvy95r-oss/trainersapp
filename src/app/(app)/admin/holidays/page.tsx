@@ -62,7 +62,7 @@ export default async function HolidaysPage({ searchParams }: PageProps<"/admin/h
                   </span>
                 </span>
                 {r.manual && (
-                  <form action={removeHoliday}>
+                  <form action={removeHoliday} data-confirm>
                     <input type="hidden" name="id" value={r.id} />
                     <button className="text-xs text-red-700 hover:underline">{t("remove")}</button>
                   </form>

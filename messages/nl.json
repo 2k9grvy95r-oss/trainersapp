@@ -597,6 +597,8 @@
     "noComparisonSeason": "geen vergelijking: vorig seizoen geen trainingen"
   },
   "flash": {
+    "confirmDelete": "Wil je dit zeker verwijderen?",
+    "exerciseNotFound": "Oefening niet gevonden. Geef het nummer van de kaart in, bv. 45a.",
     "saved": "Bewaard.",
     "removed": "Verwijderd.",
     "clubCreated": "De club is aangemaakt. Voeg nu een clubverantwoordelijke toe.",
@@ -850,6 +852,7 @@
     }
   },
   "evaluate": {
+    "saveFailed": "Niet bewaard: je hebt hier geen toegang (meer).",
     "title": "Aanwezigheden en beoordelen",
     "attendance": "Aanwezigheden",
     "noPlayers": "Deze groep heeft nog geen spelers.",
@@ -945,6 +948,7 @@
     "evolutionHelp": "Gemiddelde sterren per onderdeel en de laatste beoordelingen per oefening."
   },
   "matches": {
+    "exerciseNumber": "bv. 45a",
     "title": "Wedstrijden",
     "new": "Tornooi of buitenland toevoegen",
     "none": "Nog geen wedstrijden. Interclub verschijnt na de nachtelijke TabT-import; een coach kan een tornooi of buitenlandse wedstrijd toevoegen.",
@@ -1358,6 +1362,7 @@
     "kind": "Soort nota"
   },
   "report": {
+    "notVisible": "Dit rapport kan je niet bekijken. Misschien gaven de ouders nog geen toestemming, of volg je deze speler niet.",
     "title": "Spelersrapport",
     "pdf": "PDF maken",
     "period": "Periode",
@@ -1669,6 +1674,7 @@
     "help": "Uit TabT. Hoger in de grafiek is een sterker klassement."
   },
   "goals": {
+    "noneYet": "Nog geen doelen. Je trainer kan ze hier voor je zetten.",
     "title": "Persoonlijke doelen",
     "none": "Nog geen doelen. Spreek 2 à 3 werkpunten af met een einddatum.",
     "closed": "Afgeronde doelen ({n})",
@@ -2941,6 +2947,7 @@
     "newItem": "Nieuw item"
   },
   "work": {
+    "apparelMembersOnly": "Bestellen kan enkel voor jezelf of je kind als lid van deze club. Bij jouw account hoort geen lid van deze club.",
     "camps": "Stages en kampen",
     "campsSub": "Uitnodigingen voor stages van je club, provincie of vleugel.",
     "campsTile": "Uitnodigingen en inschrijvingen",
