@@ -20,7 +20,8 @@ test("training maken, oefening kiezen, afdrukken en evalueren", async ({ page })
   await login(page, "trainer@e2e.test");
   await page.goto("/trainings/new");
   await page.getByLabel("Sjabloon").selectOption({ label: "90 minuten – wedstrijdperiode (90 min)" });
-  await page.getByLabel("Totale duur (minuten)").fill("90");
+  // The template brings its own duration.
+  await expect(page.getByLabel("Totale duur (minuten)")).toHaveValue("90");
   await submitWith(page, "Training aanmaken");
   // A new training opens on its blocks; the overview has tiles for the other parts.
   await expect(page).toHaveURL(/\/trainings\/[0-9a-f-]{36}\?tab=blocks$/);

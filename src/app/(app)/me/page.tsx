@@ -174,11 +174,6 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
         </form>
       </section>
 
-      <section className="card flex flex-col gap-2">
-        <h2 className="font-semibold">{t("language")}</h2>
-        <LocalePicker />
-      </section>
-
         <section className="card flex flex-col gap-2">
           <h2 className="font-semibold">{t("language")}</h2>
           <LocalePicker />
