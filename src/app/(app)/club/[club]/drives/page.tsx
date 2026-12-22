@@ -3,7 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
-import { bookYear } from "@/lib/club";
+import { bookYear, type InterclubBoard } from "@/lib/club";
 import { addDaysIso, dayDate, todayBrussels } from "@/lib/volunteer";
 import { addDrive, decideDrive } from "../../actions";
 
@@ -26,7 +26,7 @@ export default async function DrivesPage({ params, searchParams }: PageProps<"/c
   const today = todayBrussels();
   const seasonStart = `${bookYear(today)}-07-01`;
 
-  const [{ data: clubRow }, { data: manage }, { data: drivesData }, { data: setting }, { data: away }, { data: players }] =
+  const [{ data: clubRow }, { data: manage }, { data: drivesData }, { data: setting }, { data: away }, { data: board }] =
     await Promise.all([
       supabase.from("club").select("id, name").eq("id", club).maybeSingle(),
       supabase.rpc("can_manage_interclub", { p_club: club }),
@@ -46,9 +46,11 @@ export default async function DrivesPage({ params, searchParams }: PageProps<"/c
         .gte("date", addDaysIso(today, -60))
         .lte("date", addDaysIso(today, 14))
         .order("date", { ascending: false }),
-      supabase.from("player").select("id, first_name, last_name").eq("club_id", club).eq("active", true).is("deleted_at", null).order("last_name"),
+      // Through the board: the interclubleider may not read the player table itself.
+      supabase.rpc("interclub_board", { p_club: club, p_from: today, p_to: today }),
     ]);
   if (!clubRow || !manage) notFound();
+  const players = (board as InterclubBoard | null)?.players ?? [];
   const drives = (drivesData ?? []) as unknown as Drive[];
   const rate = setting?.km_rate_cents ?? 25;
   const money = (c: number) => format.number(c / 100, { style: "currency", currency: "EUR" });
@@ -121,8 +123,8 @@ export default async function DrivesPage({ params, searchParams }: PageProps<"/c
         </select>
         <select name="player_id" className="input" aria-label={t("driver")} defaultValue="">
           <option value="">{t("otherDriver")}</option>
-          {(players ?? []).map((p) => (
-            <option key={p.id} value={p.id}>{p.first_name} {p.last_name}</option>
+          {players.map((p) => (
+            <option key={p.id} value={p.id}>{p.name}</option>
           ))}
         </select>
         <input name="driver" className="input" placeholder={t("driverName")} aria-label={t("driverName")} />

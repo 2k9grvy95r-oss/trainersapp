@@ -2507,7 +2507,11 @@
     "makeLineup": "Opstellen",
     "canPlay": "kan deelnemen",
     "playedShort": "{team}/{total} gespeeld",
-    "playedLegend": "x/y gespeeld = wedstrijden dit seizoen in deze ploeg / in totaal (uit TabT)."
+    "playedLegend": "x/y gespeeld = wedstrijden dit seizoen in deze ploeg / in totaal (uit TabT).",
+    "printTitle": "Opstellingen van de week",
+    "printWeek": "Weekopstelling afdrukken",
+    "print": "Afdrukken",
+    "printHelp": "Ook ontwerpen staan hierop. De nummers zijn de lidnummers voor het wedstrijdblad."
   },
   "finance": {
     "myFeesHelp": "Betaal met een overschrijving met de gestructureerde mededeling; de penningmeester duidt aan wanneer het betaald is.",

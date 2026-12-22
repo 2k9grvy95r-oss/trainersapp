@@ -7,7 +7,7 @@ import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { addDaysIso, dayDate, todayBrussels } from "@/lib/volunteer";
 import {
-  byRanking, canLineUp, lineupWarnings, playedCount, playerProblem, reserves, weekProgress,
+  byRanking, canLineUp, lineupWarnings, mondayOf, playedCount, playerProblem, reserves, weekProgress,
   type BoardMatch, type InterclubBoard, type Warning,
 } from "@/lib/club";
 import { deleteTeam, importTabtTeams, publishWeek, saveLineup, saveTeam, setTeamPlayers } from "../../actions";
@@ -33,12 +33,6 @@ function Bar({ label, done, total }: { label: string; done: number; total: numbe
   );
 }
 
-// Monday of the week of a date.
-function monday(d: string) {
-  const day = dayDate(d).getUTCDay();
-  return addDaysIso(d, day === 0 ? -6 : 1 - day);
-}
-
 // Interclub of one club. The interclubleider makes the lineups per week; everybody of the
 // club sees the published lineups.
 export default async function InterclubPage({ params, searchParams }: PageProps<"/club/[club]/interclub">) {
@@ -51,7 +45,7 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
   const format = await getFormatter();
   const { supabase } = await requireUser();
   const today = todayBrussels();
-  const from = monday(typeof sp.from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : today);
+  const from = mondayOf(typeof sp.from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : today);
   const to = addDaysIso(from, 6);
   const showAll = sp.all === "1";
 
@@ -99,6 +93,7 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
           <p className="card text-sm text-slate-600">{t("noPublished")}</p>
         )}
         <div className="flex flex-wrap gap-2">
+          {matches.length > 0 && <Link href={`${path}/print?from=${from}`} className="btn-secondary">{t("printWeek")}</Link>}
           <Link href="/club/lineups" className="btn-secondary">{t("myLineups")}</Link>
           <Link href={`/club/${club}/digest`} className="btn-secondary">{tc("digestTitle")}</Link>
         </div>
@@ -303,6 +298,7 @@ export default async function InterclubPage({ params, searchParams }: PageProps<
                   </section>
                 );
               })}
+              {board.matches.length > 0 && <Link href={`${path}/print?from=${from}`} className="btn-secondary self-start">{t("printWeek")}</Link>}
               <p className="text-xs text-slate-500">{t("legend")}</p>
             </>
           )}
