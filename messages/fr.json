@@ -3389,7 +3389,9 @@
       "created": "Tournoi créé.",
       "deleted": "Tournoi supprimé.",
       "helperAdded": "Lien créé. Montrez le code QR ou envoyez le lien.",
-      "helperRemoved": "Aide retirée : le lien ne fonctionne plus."
+      "helperRemoved": "Aide retirée : le lien ne fonctionne plus.",
+      "timesSet": "Date et heure de début reprises pour toutes les séries.",
+      "timesPartly": "Date et heure de début reprises, mais pas pour chaque série. Vérifiez la liste ci-dessous et complétez le reste."
     },
     "play": {
       "beheer": "Gestion",
@@ -3493,7 +3495,8 @@
       "umpireName": "Arbitre : {name}",
       "umpireAtTable": "Arbitre maintenant à la table {n} (match {number})",
       "official": "Officiel",
-      "noUmpireDuty": "Aucun match à arbitrer"
+      "noUmpireDuty": "Aucun match à arbitrer",
+      "starts": "Début : {at}"
     },
     "printTitle": "Imprimer",
     "printHelp": "Feuilles de match (par table ou par série), feuilles de poule et rapport. Choisissez « Enregistrer en PDF » à l'impression pour un PDF.",
@@ -3690,7 +3693,14 @@
     "makePair": "Former la paire",
     "splitPair": "Séparer la paire",
     "addPair": "Ajouter la paire",
-    "clubPartner": "Club (vide = même club)"
+    "clubPartner": "Club (vide = même club)",
+    "timesTitle": "Reprendre la date et l'heure de début de VTTL",
+    "timesHelp": "VTTL ne transmet pas les heures par série automatiquement, mais les affiche sur son site. Voici comment les reprendre en une fois :",
+    "timesOpen": "Ouvrir les séries de ce tournoi sur le site VTTL",
+    "timesCopy": "Sélectionnez-y tout le tableau avec la date, l'heure de début et la série, et copiez-le.",
+    "timesPaste": "Collez-le ci-dessous et cliquez sur le bouton.",
+    "timesField": "Tableau collé du site VTTL",
+    "timesButton": "Reprendre les heures"
   },
   "hats": {
     "label": "Choisir la casquette",

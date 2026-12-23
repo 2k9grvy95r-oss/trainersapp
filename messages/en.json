@@ -3389,7 +3389,9 @@
       "created": "Tournament created.",
       "deleted": "Tournament deleted.",
       "helperAdded": "Link made. Show the QR code or send the link.",
-      "helperRemoved": "Helper withdrawn: the link no longer works."
+      "helperRemoved": "Helper withdrawn: the link no longer works.",
+      "timesSet": "Date and start time taken over for all series.",
+      "timesPartly": "Date and start time taken over, but not for every series. Check the list below and fill in the rest yourself."
     },
     "play": {
       "beheer": "Manage",
@@ -3493,7 +3495,8 @@
       "umpireName": "Umpire: {name}",
       "umpireAtTable": "Umpiring now at table {n} (match {number})",
       "official": "Official",
-      "noUmpireDuty": "No matches to umpire"
+      "noUmpireDuty": "No matches to umpire",
+      "starts": "Start: {at}"
     },
     "printTitle": "Print",
     "printHelp": "Match sheets (per table or per series), group sheets and the report. Choose \"Save as PDF\" when printing for a PDF.",
@@ -3690,7 +3693,14 @@
     "makePair": "Make pair",
     "splitPair": "Split pair",
     "addPair": "Add pair",
-    "clubPartner": "Club (empty = same club)"
+    "clubPartner": "Club (empty = same club)",
+    "timesTitle": "Take over date and start time from VTTL",
+    "timesHelp": "VTTL does not pass on the times per series automatically, but shows them on its own site. Take them over in one go:",
+    "timesOpen": "Open the series of this tournament on the VTTL site",
+    "timesCopy": "Select the whole table there with date, start time and series, and copy it.",
+    "timesPaste": "Paste it below and click the button.",
+    "timesField": "Pasted table from the VTTL site",
+    "timesButton": "Take over times"
   },
   "hats": {
     "label": "Choose your hat",
