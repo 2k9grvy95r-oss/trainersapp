@@ -3,7 +3,7 @@ import { centsInput } from "@/lib/money";
 // Form fields of a camp or stage, shared by the new-camp form and the camp page.
 type Camp = {
   title?: string; details?: string | null; starts_on?: string; ends_on?: string; location?: string | null; price_cents?: number;
-  max_participants?: number | null; deadline?: string | null; open_to_club?: boolean; iban?: string | null; account_name?: string | null;
+  max_participants?: number | null; deadline?: string | null; open_to_club?: boolean; open_to_public?: boolean; iban?: string | null; account_name?: string | null;
 };
 
 export function CampFields({ t, c = {}, club = true }: { t: (k: string) => string; c?: Camp; club?: boolean }) {
@@ -57,6 +57,10 @@ export function CampFields({ t, c = {}, club = true }: { t: (k: string) => strin
           {t("openToClub")}
         </label>
       )}
+      <label className="flex items-center gap-2">
+        <input type="checkbox" name="open_to_public" value="1" defaultChecked={c.open_to_public} />
+        {t("openToPublic")}
+      </label>
     </>
   );
 }

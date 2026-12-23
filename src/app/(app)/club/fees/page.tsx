@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { TabBack } from "@/components/tiles";
@@ -6,12 +7,14 @@ import { dayDate, euro } from "@/lib/volunteer";
 type Fee = {
   id: string; club: string; player: string; plan: string; season: string; amount_cents: number; reference: string;
   due_date: string | null; paid_at: string | null; paid_cents: number; iban: string | null; account_name: string;
+  attest: boolean;
 };
 
 // My membership fees (and my children's) with the bank account and structured message.
 export default async function MyFeesPage() {
   const t = await getTranslations("finance");
   const tc = await getTranslations("clubHub");
+  const ty = await getTranslations("clubYear");
   const format = await getFormatter();
   const locale = await getLocale();
   const { supabase } = await requireUser();
@@ -35,7 +38,10 @@ export default async function MyFeesPage() {
             </div>
             <div className="text-xs text-slate-500">{f.player} · {f.club}</div>
             {f.paid_at ? (
-              <div className="text-emerald-700">{t("paidOn", { date: day(f.paid_at) })}</div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-emerald-700">{t("paidOn", { date: day(f.paid_at) })}</span>
+                {f.attest && <Link href={`/club/fees/${f.id}/attest`} className="btn-secondary py-1">{ty("attestOpen")}</Link>}
+              </div>
             ) : (
               <>
                 {f.paid_cents > 0 && (

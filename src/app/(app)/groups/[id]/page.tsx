@@ -20,6 +20,7 @@ import {
 import { openGroupChat } from "../../chat/actions";
 import { decideJoinRequest, resetInviteLink } from "../invite-actions";
 import QRCode from "qrcode";
+import { setTrialSpots } from "../../club/open-actions";
 import { siteUrl } from "@/lib/site";
 import { seasonStart } from "@/lib/period";
 import { Delta, Sparkline } from "@/components/dashboard";
@@ -58,13 +59,14 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const ttg = await getTranslations("together");
   const tk = await getTranslations("groupKind");
   const ts = await getTranslations("memberStatus");
+  const to = await getTranslations("open");
   const ageOf = (birth: string | null) => { const c = ageCategory(birth, bookYear(todayBrussels())); return c && ts(`age_${c}`); };
   const tr = await getTranslations("roles");
   const { supabase } = await requireUser();
 
   const { data: group } = await supabase
     .from("training_group")
-    .select("id, name, kind, club_id, province_id, wing_id, club(name), province(name), wing(name), season(name)")
+    .select("id, name, kind, club_id, province_id, wing_id, trial_spots, club(name), province(name), wing(name), season(name)")
     .eq("id", id)
     .maybeSingle();
   if (!group) notFound();
@@ -478,6 +480,17 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
             </select>
             <button className="btn-secondary">{t("save")}</button>
           </form>
+          {group.club_id && (
+            <form action={setTrialSpots} className="flex flex-col gap-1 border-t border-slate-100 pt-3 text-sm">
+              {hidden}
+              <label className="flex flex-wrap items-center gap-2">
+                <span className="flex-1 font-medium">{to("trialSpots")}</span>
+                <input name="trial_spots" type="number" min={0} max={20} defaultValue={group.trial_spots} className="input w-20" />
+              </label>
+              <p className="text-xs text-slate-500">{to("trialSpotsHelp")}</p>
+              <button className="btn-secondary self-start">{t("save")}</button>
+            </form>
+          )}
           <details className="text-sm">
             <summary className="cursor-pointer text-red-700">{t("delete")}</summary>
             <form action={deleteGroup} className="mt-2 flex items-center gap-2">

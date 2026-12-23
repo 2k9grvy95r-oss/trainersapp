@@ -56,6 +56,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
   const ts = await getTranslations("memberStatus");
   const tg = await getTranslations("money");
   const tc = await getTranslations("clubHub");
+  const ty = await getTranslations("clubYear");
   const format = await getFormatter();
   const locale = await getLocale();
   const { supabase, user } = await requireUser();
@@ -125,6 +126,8 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
     board && type === "club" && tab === "fees"
       ? await supabase.from("player").select("id, first_name, last_name, birth_date").eq("club_id", id).eq("active", true).is("deleted_at", null).order("last_name")
       : { data: null };
+  const { data: attestReady } =
+    money && type === "club" && tab === "fees" ? await supabase.from("club_attest").select("club_id").eq("club_id", id).not("signature", "is", null).maybeSingle() : { data: null };
   // Tags (Leden > Tags) to charge a fee to a whole group at once.
   const { data: feeTags } =
     board && type === "club" && tab === "fees" ? await supabase.from("club_tag").select("id, name").eq("club_id", id).order("name") : { data: null };
@@ -160,6 +163,8 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
               { href: `${path}?tab=claims`, title: t("claims"), sub: openClaims ? t("openClaims", { count: openClaims }) : t("claimsSub"), icon: "copy", tone: openClaims ? "rose" : "slate", badge: openClaims },
               type === "club" && { href: `${path}?tab=settlement`, title: t("settlement"), sub: t("settlementSub"), icon: "trophy", tone: "slate" },
               money && { href: `/org/${type}/${id}/bank`, title: tg("bank"), sub: tg("bankSub"), icon: "sync", tone: "teal" },
+              { href: `/org/${type}/${id}/till`, title: ty("till"), sub: ty("tillSub"), icon: "chart", tone: "blue" },
+              type === "club" && money && { href: `/club/${id}/attest`, title: ty("attest"), sub: ty("attestSub"), icon: "shield", tone: "violet" },
               { href: `/org/${type}/${id}/sponsors`, title: tg("sponsors"), sub: tg("sponsorsSub"), icon: "star", tone: "amber" },
               { href: `/org/${type}/${id}/material`, title: tg("material"), sub: tg("materialSub"), icon: "list", tone: "slate" },
             ]}
@@ -407,6 +412,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                               {back("fees")}
                               <button className={`chip text-xs ${f.paid_at ? "bg-emerald-600 text-white" : ""}`}>{f.paid_at ? t("paid") : t("markPaid")}</button>
                             </form>
+                            {f.paid_at && attestReady && <Link href={`/club/fees/${f.id}/attest`} className="text-xs text-brand hover:underline" aria-label={ty("attestOf", { name: pname })}>{ty("attestShort")}</Link>}
                             {!f.paid_at && !f.paid_cents && (
                               <form action={deleteFee} data-confirm>
                                 <input type="hidden" name="id" value={f.id} />

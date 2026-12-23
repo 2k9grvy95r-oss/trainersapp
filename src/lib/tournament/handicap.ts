@@ -16,6 +16,16 @@ function step(ranking: string | null | undefined, list: string[]) {
   return i === -1 ? list.length - 1 : i; // NG, NC, unknown, or an E ranking on the women's list
 }
 
+/**
+ * Strength of a doubles pair for the draw, lower = stronger (D.14.3.1): the points both players would give to
+ * an unranked player, added up. With the same sum the pair with the best ranked player goes first (D.14.3.2).
+ */
+export function pairStrength(ranking1: string | null | undefined, ranking2: string | null | undefined, women: boolean): number {
+  const list = handicapRankings(women);
+  const gives = (r: string | null | undefined) => handicapStart(r, "NG", women)[1];
+  return (2 * list.length - gives(ranking1) - gives(ranking2)) * 100 + Math.min(step(ranking1, list), step(ranking2, list));
+}
+
 /** Points on the board of player 1 and player 2 before each set. The strongest always starts at 0. */
 export function handicapStart(ranking1: string | null | undefined, ranking2: string | null | undefined, women: boolean): [number, number] {
   const list = handicapRankings(women);

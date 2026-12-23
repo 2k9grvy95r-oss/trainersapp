@@ -7,8 +7,8 @@ const list = (items: (Tile | false)[]) => items.filter(Boolean) as Tile[];
 // The parts of a club (or a wing/federation board) as tiles, split in what comes with my
 // tasks there and what every member can open.
 export async function orgTiles(o: MyOrg, opts: { people?: boolean; tournaments?: boolean } = {}) {
-  const [t, tm, tw, tp, ts] = await Promise.all([
-    getTranslations("clubHub"), getTranslations("members"), getTranslations("work"), getTranslations("people"), getTranslations("memberStatus"),
+  const [t, tm, tw, tp, ts, to] = await Promise.all([
+    getTranslations("clubHub"), getTranslations("members"), getTranslations("work"), getTranslations("people"), getTranslations("memberStatus"), getTranslations("open"),
   ]);
   const club = o.org_type === "club";
   const org = `/org/${o.org_type}/${o.org_id}`;
@@ -34,10 +34,12 @@ export async function orgTiles(o: MyOrg, opts: { people?: boolean; tournaments?:
   ]);
   const everyone = club
     ? list([
+        { href: `${path}/news`, title: to("news"), sub: to("newsSub"), icon: "chat", tone: "rose" },
         { href: `${path}/activities`, title: tw("activities"), sub: tw("activitiesSub"), icon: "trainings", tone: "teal" },
         !o.volunteers && { href: "/volunteer", title: t("volunteers"), sub: t("volunteersSub"), icon: "user", tone: "rose" },
         !o.interclub && { href: `${path}/interclub`, title: t("interclub"), sub: t("interclubSub"), icon: "star", tone: "amber" },
         { href: `${path}/playtimes`, title: tm("playtimes"), sub: tm("playtimesSub"), icon: "play", tone: "blue" },
+        { href: `${path}/ladder`, title: to("ladder"), sub: to("ladderSub"), icon: "trophy", tone: "amber" },
         { href: `${path}/apparel`, title: tw("apparel"), sub: tw("apparelSub"), icon: "tag", tone: "blue" },
         !o.board && { href: `${org}/finance?tab=claims`, title: t("claim"), sub: t("claimSub"), icon: "copy", tone: "slate" },
       ])

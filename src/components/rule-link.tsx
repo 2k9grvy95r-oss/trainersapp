@@ -7,7 +7,7 @@ export function RuleLink({ rule, label = "§" }: { rule: RuleKey | null; label?:
   if (!r) return null;
   return (
     <Link href={`/rules#${rule}`} className="whitespace-nowrap font-semibold underline decoration-dotted underline-offset-2">
-      {r.book === "national" || r.book === "internal" ? r.article.split(" – ")[0] : label}
+      {["national", "regional", "internal"].includes(r.book) ? r.article.split(" – ")[0] : label}
     </Link>
   );
 }

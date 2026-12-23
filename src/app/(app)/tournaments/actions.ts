@@ -138,6 +138,7 @@ export async function tournamentAction(fd: FormData) {
             best_of: num(fd, "best_of"), umpire_mode: str(fd, "umpire_mode"),
             ...(fd.has("category") && { category: str(fd, "category"), handicap: str(fd, "handicap") === "on",
               rankings: e.RANKING_LETTERS.filter((l) => fd.getAll("rankings").includes(l)) }),
+            ...(fd.has("doubles_asked") && { doubles: str(fd, "doubles") === "on" }),
           });
           return;
         }
@@ -148,7 +149,16 @@ export async function tournamentAction(fd: FormData) {
           e.addPlayer(tx, seriesId, {
             last_name: str(fd, "last_name"), first_name: str(fd, "first_name"), ranking: str(fd, "ranking"),
             member_id: str(fd, "member_id"), club_name: str(fd, "club_name"),
+          }, {
+            last_name: str(fd, "last_name2"), first_name: str(fd, "first_name2"), ranking: str(fd, "ranking2"),
+            member_id: str(fd, "member_id2"), club_name: str(fd, "club_name2"),
           });
+          return;
+        case "makePair":
+          e.makePair(tx, str(fd, "entry_id"), str(fd, "other_id"));
+          return;
+        case "splitPair":
+          e.splitPair(tx, str(fd, "entry_id"));
           return;
         case "removePlayer":
           e.removePlayer(tx, str(fd, "entry_id"));

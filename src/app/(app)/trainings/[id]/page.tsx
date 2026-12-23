@@ -4,6 +4,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { todayBrussels } from "@/lib/volunteer";
 import { RsvpList } from "@/components/training-rsvp";
+import { TrialList } from "@/components/trial-list";
 import { Flash } from "@/components/flash";
 import { TabBack, Tiles } from "@/components/tiles";
 import { Icon } from "@/components/icons";
@@ -210,6 +211,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
       {!tab && canEdit && training.status === "planned" && training.date >= todayBrussels() && (
         <RsvpList supabase={supabase} training={{ id, date: training.date, group_id: training.group_id }} players={players} />
       )}
+      {!tab && canEdit && <TrialList supabase={supabase} training={{ id, date: training.date }} />}
       {!tab && (
         <>
           <Link href={`/trainings/${id}/live`} className="flex items-center gap-3 rounded-2xl bg-brand p-4 text-white shadow-sm">

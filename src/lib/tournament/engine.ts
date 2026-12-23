@@ -5,7 +5,7 @@
 // Pure TypeScript, no database or React: runs on the server, in the browser (offline) and in tests.
 
 import { byStrength, rankingValue } from "./ranking.ts";
-import { handicapStart } from "./handicap.ts";
+import { handicapStart, pairStrength } from "./handicap.ts";
 import { drawGroups, roundRobinOrder, standings, type StandingRow } from "./groups.ts";
 import { seededSlots, separateClubs, slotsFromGroups, knockoutMatches, nextMatch, roundName } from "./knockout.ts";
 
@@ -28,11 +28,16 @@ export type Series = {
   handicap: boolean;
   /** Letters of the rankings this series is for (E.10): empty = for everybody. */
   rankings: string[];
+  /** Pairs: one entry is two players. */
+  doubles: boolean;
 };
+/** The second player of a pair. */
+export type Partner = Pick<Entry, "member_id" | "first_name" | "last_name" | "ranking" | "club_code" | "club_name">;
 export type Entry = {
   id: string; tournament_id: string; series_id: string; member_id: string | null; first_name: string | null;
   last_name: string | null; ranking: string | null; club_code: string | null; club_name: string | null;
   absent: boolean; absent_reason: string | null; added_by_hand: boolean;
+  partner: Partner | null;
 };
 export type Group = { id: string; tournament_id: string; series_id: string; number: number; table_no: number | null };
 export type GroupEntry = { id: string; tournament_id: string; group_id: string; entry_id: string; position: number };
@@ -113,8 +118,20 @@ const entry = (s: State, id: string | null) => (id ? s.entries.find((x) => x.id 
 const match = (s: State, id: string) => must(s.matches.find((x) => x.id === id), "Wedstrijd niet gevonden");
 const seriesMatches = (s: State, sid: string) => s.matches.filter((m) => m.series_id === sid).sort((a, b) => a.number - b.number);
 const seriesGroups = (s: State, sid: string) => s.groups.filter((g) => g.series_id === sid).sort((a, b) => a.number - b.number);
-export const playerKey = (p: { id: string; member_id?: string | null }) => p.member_id || `p${p.id}`;
-export const entryName = (p: Entry | undefined | null) => (p ? `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim() : null);
+/** The people of an entry, each as an entry of their own: one, or two for a pair. */
+export const persons = (p: Entry): Entry[] => (p.partner ? [{ ...p, partner: null }, { ...p, ...p.partner, partner: null }] : [p]);
+export const entryName = (p: Entry | undefined | null): string | null =>
+  p ? persons(p).map((x) => `${x.last_name ?? ""} ${x.first_name ?? ""}`.trim()).join(" / ") : null;
+/** The same person in several series: by member number, or (live page, without numbers) by name and club. */
+export const personKey = (p: Entry) => p.member_id || `${entryName(p)?.toLowerCase()}|${(p.club_name ?? "").toLowerCase()}`;
+/** Everybody who is busy when this entry plays. */
+const keysOf = (p: Entry) => persons(p).map(personKey);
+
+/** Place in the draw: the ranking, or for a pair both rankings together. Lower = stronger. */
+const strengthOf = (p: Entry, ser: Series) =>
+  p.partner ? pairStrength(p.ranking, p.partner.ranking, ser.gender === "D") : rankingValue(p.ranking);
+/** The club to keep apart in the draw: a pair of two clubs has none. */
+const clubOf = (p: Entry) => (!p.partner || p.partner.club_code === p.club_code ? p.club_code : null);
 
 /** Players of a group in draw order. */
 export function groupMembers(s: State, groupId: string): (Entry & { position: number })[] {
@@ -124,9 +141,10 @@ export function groupMembers(s: State, groupId: string): (Entry & { position: nu
 
 export function groupStandings(s: State, groupId: string): (StandingRow & { player: Entry & { position: number } })[] {
   const members = groupMembers(s, groupId);
+  const ser = series(s, must(s.groups.find((g) => g.id === groupId)).series_id);
   const done = s.matches.filter((m) => m.group_id === groupId && m.status === "done");
   const byId = new Map(members.map((p) => [p.id, p]));
-  const strength = new Map(members.map((p) => [p.id, rankingValue(p.ranking)]));
+  const strength = new Map(members.map((p) => [p.id, strengthOf(p, ser)]));
   return standings(members.map((p) => p.id), done, { strength }).map((r) => ({ ...r, player: byId.get(r.player_id)! }));
 }
 
@@ -184,7 +202,7 @@ export function importTabt(tx: Tx, t: TabtTournament) {
         id: uuid(), tournament_id: s.tournament.id, tabt_id: ts.tabt_id, name: ts.name, gender: ts.gender || "H", category: "SEN",
         start_time: t.date_from ? new Date(`${t.date_from}T09:00:00`).toISOString() : null, table_from: null, table_to: null,
         format: "groups", group_size: 3, qualifiers: 2, best_of: 5, draw_seed: null, stage: "registration", umpire_mode: "players",
-        published: false, closed_at: null, photo_path: null, sort: i, handicap: false, rankings: [],
+        published: false, closed_at: null, photo_path: null, sort: i, handicap: false, rankings: [], doubles: false,
       });
     } else if (ser.name !== ts.name) {
       ser.name = ts.name;
@@ -194,22 +212,32 @@ export function importTabt(tx: Tx, t: TabtTournament) {
     const seen = new Set<string>();
     for (const p of ts.players) {
       seen.add(p.member_id);
-      const ex = s.entries.find((e) => e.series_id === ser!.id && e.member_id === p.member_id);
+      const ex = s.entries.find((e) => e.series_id === ser!.id && persons(e).some((x) => x.member_id === p.member_id));
       if (ex) {
-        Object.assign(ex, { first_name: p.first_name, last_name: p.last_name, ranking: p.ranking, club_code: p.club_code, club_name: p.club_name });
+        const now = { first_name: p.first_name, last_name: p.last_name, ranking: p.ranking, club_code: p.club_code, club_name: p.club_name };
+        if (ex.member_id === p.member_id) Object.assign(ex, now);
+        else ex.partner = { member_id: p.member_id, ...now };
         tx.touch("tournament_entry", ex);
         summary.updated++;
       } else {
         tx.insert("tournament_entry", s.entries, {
           id: uuid(), tournament_id: s.tournament.id, series_id: ser.id, member_id: p.member_id, first_name: p.first_name,
           last_name: p.last_name, ranking: p.ranking, club_code: p.club_code, club_name: p.club_name, absent: false,
-          absent_reason: null, added_by_hand: false,
+          absent_reason: null, added_by_hand: false, partner: null,
         });
         summary.added++;
       }
     }
     if (ser.stage === "registration") {
       const before = s.entries.length;
+      // A pair of which VTTL lists only one player: that one stays, without a partner.
+      for (const e of s.entries.filter((x) => x.series_id === ser!.id && x.partner && !x.added_by_hand)) {
+        const left = persons(e).filter((x) => !x.member_id || seen.has(x.member_id));
+        if (left.length === 1) {
+          Object.assign(e, left[0]);
+          tx.touch("tournament_entry", e);
+        }
+      }
       tx.remove("tournament_entry", s.entries, (e) => e.series_id === ser!.id && !e.added_by_hand && !!e.member_id && !seen.has(e.member_id));
       summary.removed += before - s.entries.length;
     }
@@ -220,18 +248,23 @@ export function importTabt(tx: Tx, t: TabtTournament) {
 
 // ---------- settings and players ----------
 
-const SERIES_FIELDS = ["name", "gender", "category", "start_time", "table_from", "table_to", "format", "group_size", "qualifiers", "best_of", "umpire_mode", "published", "sort", "handicap", "rankings"] as const;
+const SERIES_FIELDS = ["name", "gender", "category", "start_time", "table_from", "table_to", "format", "group_size", "qualifiers", "best_of", "umpire_mode", "published", "sort", "handicap", "rankings", "doubles"] as const;
 type SeriesField = (typeof SERIES_FIELDS)[number];
 
 export function updateSeries(tx: Tx, id: string, fields: Partial<Record<SeriesField, unknown>>) {
   const ser = series(tx.s, id);
   const keys = (Object.keys(fields) as SeriesField[]).filter((k) => SERIES_FIELDS.includes(k));
-  const locked = ["format", "group_size", "qualifiers", "best_of", "handicap"];
+  const locked = ["format", "group_size", "qualifiers", "best_of", "handicap", "doubles"];
   if (ser.stage !== "registration" && keys.some((k) => locked.includes(k) && fields[k] != ser[k])) {
     throw new TournamentError("De reeks is al geloot. Maak de loting eerst ongedaan om dit te wijzigen.");
   }
   if (fields.category !== undefined && fields.category !== "SEN" && !/^(benjamin|preminiem|miniem|cadet|junior|u19|v\d\d)$/.test(String(fields.category)) && ser.tabt_id === null) throw new TournamentError("Onbekende leeftijdscategorie");
   if (fields.format && !["groups", "knockout"].includes(String(fields.format))) throw new TournamentError("Onbekend formaat");
+  if (fields.doubles === false && tx.s.entries.some((x) => x.series_id === id && x.partner)) {
+    throw new TournamentError("Er staan al dubbels in deze reeks. Splits ze eerst.");
+  }
+  // The handicap table is for two players, not for pairs.
+  if ((fields.doubles ?? ser.doubles) && (fields.handicap ?? ser.handicap)) throw new TournamentError("Handicap kan niet in een dubbelreeks");
   if (fields.best_of && ![3, 5, 7].includes(Number(fields.best_of))) throw new TournamentError("Kies 3, 5 of 7 sets");
   if (fields.umpire_mode !== undefined && !["players", "officials", "none"].includes(String(fields.umpire_mode))) throw new TournamentError("Onbekende keuze voor de scheidsrechters");
   const modeChanged = fields.umpire_mode !== undefined && fields.umpire_mode !== ser.umpire_mode;
@@ -290,22 +323,56 @@ export function updateTournament(tx: Tx, fields: Partial<Pick<Tournament, "table
   return t;
 }
 
-export function addPlayer(tx: Tx, seriesId: string, p: { last_name: string; first_name?: string; ranking?: string; member_id?: string; club_code?: string; club_name?: string }) {
+type NewPlayer = { last_name: string; first_name?: string; ranking?: string; member_id?: string; club_code?: string; club_name?: string };
+export function addPlayer(tx: Tx, seriesId: string, p: NewPlayer, partner?: NewPlayer) {
   const ser = series(tx.s, seriesId);
   if (ser.stage !== "registration") throw new TournamentError("De reeks is al geloot");
   if (!p.last_name?.trim()) throw new TournamentError("Naam ontbreekt");
+  const second = ser.doubles && partner?.last_name?.trim() ? partner : null;
   const e = tx.insert("tournament_entry", tx.s.entries, {
     id: uuid(), tournament_id: tx.s.tournament.id, series_id: seriesId, member_id: p.member_id || null, first_name: p.first_name ?? "",
     last_name: p.last_name.trim(), ranking: p.ranking || "NG", club_code: p.club_code ?? "", club_name: p.club_name ?? "",
     absent: false, absent_reason: null, added_by_hand: true,
+    partner: second && {
+      member_id: second.member_id || null, first_name: second.first_name ?? "", last_name: second.last_name.trim(),
+      ranking: second.ranking || "NG", club_code: second.club_code ?? "", club_name: second.club_name || (p.club_name ?? ""),
+    },
   });
-  tx.log(`Speler ${e.last_name} toegevoegd aan ${ser.name}`);
+  tx.log(`${second ? `Dubbel ${entryName(e)}` : `Speler ${e.last_name}`} toegevoegd aan ${ser.name}`);
   return e;
 }
 
+/** Make a pair of two players that are in a doubles series without a partner. */
+export function makePair(tx: Tx, entryId: string, otherId: string) {
+  const s = tx.s;
+  const [a, b] = [must(entry(s, entryId)), must(entry(s, otherId))];
+  const ser = series(s, a.series_id);
+  if (!ser.doubles || a.id === b.id || a.series_id !== b.series_id || a.partner || b.partner) throw new TournamentError("Kies twee spelers zonder partner uit deze reeks");
+  if (ser.stage !== "registration") throw new TournamentError("De reeks is al geloot");
+  a.partner = { member_id: b.member_id, first_name: b.first_name, last_name: b.last_name, ranking: b.ranking, club_code: b.club_code, club_name: b.club_name };
+  tx.touch("tournament_entry", a);
+  tx.remove("tournament_entry", s.entries, (e) => e.id === b.id);
+  tx.log(`${ser.name}: dubbel ${entryName(a)}`);
+}
+
+/** Two players again, both without a partner. */
+export function splitPair(tx: Tx, entryId: string) {
+  const s = tx.s;
+  const a = must(entry(s, entryId));
+  const ser = series(s, a.series_id);
+  if (ser.stage !== "registration") throw new TournamentError("De reeks is al geloot");
+  if (!a.partner) return;
+  const [first, second] = persons(a);
+  tx.log(`${ser.name}: dubbel ${entryName(a)} gesplitst`);
+  Object.assign(a, first);
+  tx.touch("tournament_entry", a);
+  tx.insert("tournament_entry", s.entries, { ...second, id: uuid() });
+}
+
+const DOUBLES = /dubbel|double/i;
 /** The rankings a series is for, read from its name: "Heren C", "Reeks D/E", "E-NG". Doubles are for everybody. */
 export function rankingsInName(name: string): string[] {
-  if (/dubbel|double/i.test(name)) return [];
+  if (DOUBLES.test(name)) return [];
   const found = [...name.toUpperCase().matchAll(/(?<![A-Z0-9])(NG|NC|[A-E])(?:[0246])?(?![A-Z0-9])/g)].map((m) => (m[1] === "NC" ? "NG" : m[1]));
   return RANKING_LETTERS.filter((l) => found.includes(l));
 }
@@ -321,7 +388,7 @@ export function addSeries(tx: Tx, input: { name: string; gender?: string; catego
     start_time: s.tournament.date_from ? new Date(`${s.tournament.date_from}T09:00:00`).toISOString() : null, table_from: null, table_to: null,
     format: "groups", group_size: 3, qualifiers: 2, best_of: 5, draw_seed: null, stage: "registration", umpire_mode: "players",
     published: false, closed_at: null, photo_path: null, sort: Math.max(-1, ...s.series.map((x) => x.sort)) + 1,
-    handicap: false, rankings: rankingsInName(name),
+    handicap: false, rankings: rankingsInName(name), doubles: DOUBLES.test(name),
   });
   tx.log(`Reeks ${name} toegevoegd`);
   return ser;
@@ -394,18 +461,22 @@ export function drawSeries(tx: Tx, seriesId: string, seed?: number) {
   const ser = series(s, seriesId);
   if (ser.stage !== "registration") throw new TournamentError("Deze reeks is al geloot");
   const players = s.entries.filter((e) => e.series_id === seriesId && !e.absent);
-  if (players.length < 2) throw new TournamentError("Er zijn minstens 2 aanwezige spelers nodig");
+  if (players.length < 2) throw new TournamentError(ser.doubles ? "Er zijn minstens 2 aanwezige dubbels nodig" : "Er zijn minstens 2 aanwezige spelers nodig");
+  const alone = ser.doubles ? players.filter((p) => !p.partner) : [];
+  if (alone.length) throw new TournamentError(`Nog zonder partner: ${alone.map(entryName).join(", ")}. Vorm eerst alle dubbels.`);
+  // A pair counts with both rankings (D.14.3) and, with players of two clubs, has no club to keep apart.
+  const drawn = players.map((p) => ({ id: p.id, ranking: p.ranking, member_id: p.member_id, club_code: clubOf(p), strength: ser.doubles ? strengthOf(p, ser) : undefined }));
   const drawSeed = seed ?? Math.floor(Math.random() * 1e9);
   ser.draw_seed = drawSeed;
   if (ser.format === "knockout") {
     ser.stage = "knockout";
     tx.touch("tournament_series", ser);
     // A-players have their own order (E.13.4), so they keep their place.
-    const place = (p: Entry) => (rankingValue(p.ranking) === 0 ? -1 - players.indexOf(p) : rankingValue(p.ranking));
-    const slots = separateClubs(seededSlots([...players].sort(byStrength)), (p) => p.club_code, place);
+    const place = (p: (typeof drawn)[number]) => p.strength ?? (rankingValue(p.ranking) === 0 ? -1 - drawn.indexOf(p) : rankingValue(p.ranking));
+    const slots = separateClubs(seededSlots([...drawn].sort(byStrength)), (p) => p.club_code, place);
     insertKnockout(tx, seriesId, slots.map((p) => p?.id ?? null), 1);
   } else {
-    drawGroups(players, ser.group_size, drawSeed).forEach((members, gi) => {
+    drawGroups(drawn, ser.group_size, drawSeed).forEach((members, gi) => {
       const g = tx.insert("tournament_group", s.groups, { id: uuid(), tournament_id: s.tournament.id, series_id: seriesId, number: gi + 1, table_no: null });
       members.forEach((p, pi) => tx.insert("tournament_group_entry", s.group_entries, { id: uuid(), tournament_id: s.tournament.id, group_id: g.id, entry_id: p.id, position: pi + 1 }));
     });
@@ -584,8 +655,7 @@ function umpireCounts(s: State) {
   const counts = new Map<string, number>();
   for (const m of s.matches) {
     const p = entry(s, m.umpire_entry_id);
-    const k = p ? playerKey(p) : m.umpire_name ? `o:${m.umpire_name}` : null;
-    if (k) counts.set(k, (counts.get(k) ?? 0) + 1);
+    for (const k of p ? keysOf(p) : m.umpire_name ? [`o:${m.umpire_name}`] : []) counts.set(k, (counts.get(k) ?? 0) + 1);
   }
   return counts;
 }
@@ -624,7 +694,7 @@ function pickUmpire(s: State, m: Match, ser: Series, counts: Map<string, number>
   if (!cands.length) return null;
   let best: { p: Candidate; n: number; pref: number } | null = null;
   for (const p of cands) {
-    const n = counts.get(playerKey(p)) ?? 0;
+    const n = Math.max(...keysOf(p).map((k) => counts.get(k) ?? 0));
     const pref = p.preferred === false ? 1 : 0;
     if (!best || n < best.n || (n === best.n && pref < best.pref)) best = { p, n, pref };
   }
@@ -636,8 +706,7 @@ function saveUmpire(tx: Tx, m: Match, u: { entry_id?: string; name?: string } | 
   m.umpire_name = u?.name ?? null;
   tx.touch("tournament_match", m);
   if (u && counts) {
-    const k = u.entry_id ? playerKey(must(entry(tx.s, u.entry_id))) : `o:${u.name}`;
-    counts.set(k, (counts.get(k) ?? 0) + 1);
+    for (const k of u.entry_id ? keysOf(must(entry(tx.s, u.entry_id))) : [`o:${u.name}`]) counts.set(k, (counts.get(k) ?? 0) + 1);
   }
 }
 
@@ -807,7 +876,7 @@ export function setPhoto(tx: Tx, seriesId: string, path: string | null) {
 function busyKeys(s: State) {
   const out = new Set<string>();
   for (const m of s.matches.filter((x) => x.status === "playing")) {
-    for (const id of [m.player1_id, m.player2_id]) { const p = entry(s, id); if (p) out.add(playerKey(p)); }
+    for (const id of [m.player1_id, m.player2_id]) { const p = entry(s, id); if (p) keysOf(p).forEach((k) => out.add(k)); }
   }
   return out;
 }
@@ -822,8 +891,8 @@ export function callMatch(tx: Tx, matchId: string, table: number, version?: numb
   if (s.matches.some((x) => x.status === "playing" && x.table_no === n)) throw new TournamentError(`Tafel ${n} is bezet`);
   const busy = busyKeys(s);
   for (const id of [m.player1_id, m.player2_id]) {
-    const p = must(entry(s, id));
-    if (busy.has(playerKey(p))) throw new TournamentError(`${p.first_name} ${p.last_name} speelt nog aan een andere tafel`);
+    const p = persons(must(entry(s, id))).find((x) => busy.has(personKey(x)));
+    if (p) throw new TournamentError(`${p.first_name} ${p.last_name} speelt nog aan een andere tafel`);
   }
   Object.assign(m, { status: "playing", table_no: n, called_at: tx.iso(), version: m.version + 1 });
   tx.touch("tournament_match", m);
@@ -845,8 +914,7 @@ function lastFinished(s: State) {
       const p = entry(s, id);
       if (!p) continue;
       const t = Date.parse(m.finished_at!);
-      const k = playerKey(p);
-      if (!out.has(k) || out.get(k)! < t) out.set(k, t);
+      for (const k of keysOf(p)) if (!out.has(k) || out.get(k)! < t) out.set(k, t);
     }
   }
   return out;
@@ -881,13 +949,13 @@ export function playQueue(s: State, at = new Date()) {
   return rows.map((r) => {
     const m = matchView(s, r.id);
     const players = [m.player1!, m.player2!];
-    const blocked = players.filter((p) => busy.has(playerKey(p))).map((p) => p.name);
+    const blocked = players.filter((p) => p.keys.some((k) => busy.has(k))).map((p) => p.name);
     let wait: string | null = null;
     const startTime = ser.get(r.series_id)!.start_time;
     const start = startTime ? new Date(startTime) : null;
     if (start && start > at) wait = `start ${hhmm(start)}`;
     for (const p of players) {
-      const until = (rested.get(playerKey(p)) ?? 0) + restMs;
+      const until = Math.max(...p.keys.map((k) => rested.get(k) ?? 0)) + restMs;
       if (restMs && until > at.getTime()) wait = `${p.name} rust tot ${hhmm(new Date(until))}`;
     }
     // Knockout: a round starts only when the whole previous round of the series is played
@@ -927,7 +995,7 @@ export function fillTables(tx: Tx, at = tx.now) {
   for (const m of playQueue(s, at)) {
     if (!free.length) break;
     if (m.blocked.length || m.wait) continue;
-    const keys = [m.player1!, m.player2!].map(playerKey);
+    const keys = [m.player1!, m.player2!].flatMap((p) => p.keys);
     if (keys.some((k) => taken.has(k))) continue;
     const table = tablesFor(m, free, reserved)[0];
     if (!table) continue;
@@ -944,9 +1012,20 @@ export function fillTables(tx: Tx, at = tx.now) {
 
 // ---------- views ----------
 
-export type PlayerView = { id: string; member_id: string | null; name: string; ranking: string | null; club: string | null; club_code: string | null };
-const playerView = (p: Entry | undefined): PlayerView | null =>
-  p ? { id: p.id, member_id: p.member_id, name: entryName(p)!, ranking: p.ranking, club: p.club_name, club_code: p.club_code } : null;
+/** One entry on the screens. For a pair the texts hold both players: "Peeters Jan / Maes Piet", "C2 / D0". */
+export type PlayerView = {
+  id: string; member_id: string | null; name: string; ranking: string | null; club: string | null; club_code: string | null;
+  /** The people in it (personKey), to see who is busy or resting. */
+  keys: string[];
+};
+const playerView = (p: Entry | undefined): PlayerView | null => {
+  if (!p) return null;
+  const both = (f: "ranking" | "club_name" | "member_id") => persons(p).map((x) => x[f]).filter((x) => !!x);
+  return {
+    id: p.id, name: entryName(p)!, club_code: p.club_code, keys: keysOf(p),
+    ranking: both("ranking").join(" / ") || null, club: [...new Set(both("club_name"))].join(" / ") || null, member_id: both("member_id").join(" / ") || null,
+  };
+};
 
 export type MatchView = Match & {
   series: string; best_of: number; table_from: number | null; table_to: number | null; stage: string; group_number: number | null;
@@ -974,7 +1053,7 @@ export function matchView(s: State, id: string): MatchView {
     own_tables: g ? [] : [...new Set(seriesGroups(s, ser.id).map((x) => x.table_no).filter((n): n is number => !!n))].sort((a, b) => a - b),
     player1: playerView(p1),
     player2: playerView(p2),
-    handicap: ser.handicap && p1 && p2 ? handicapStart(p1.ranking, p2.ranking, ser.gender === "D") : null,
+    handicap: ser.handicap && !ser.doubles && p1 && p2 ? handicapStart(p1.ranking, p2.ranking, ser.gender === "D") : null,
     umpire: ump || m.umpire_name ? { entry_id: ump?.id ?? null, name: ump ? entryName(ump)! : m.umpire_name!, manual: m.umpire_manual } : null,
   };
 }
@@ -1031,7 +1110,8 @@ export function finalPlaces(s: State, id: string): Map<string, number> {
 
 export function seriesView(s: State, id: string) {
   const ser = series(s, id);
-  const players = s.entries.filter((e) => e.series_id === id).sort(byStrength);
+  const place = (e: Entry) => (ser.doubles ? { strength: strengthOf(e, ser) } : e);
+  const players = s.entries.filter((e) => e.series_id === id).sort((a, b) => byStrength(place(a), place(b)));
   const matches = seriesMatches(s, id).map((m) => matchView(s, m.id));
   const groups = seriesGroups(s, id).map((g) => ({
     id: g.id, number: g.number, table_no: g.table_no,
@@ -1041,7 +1121,7 @@ export function seriesView(s: State, id: string) {
   const knockout = matches.filter((m) => m.round);
   return {
     ...ser,
-    players: players.map((p) => ({ ...playerView(p)!, absent: p.absent, absent_reason: p.absent_reason, added_by_hand: p.added_by_hand })),
+    players: players.map((p) => ({ ...playerView(p)!, absent: p.absent, absent_reason: p.absent_reason, added_by_hand: p.added_by_hand, pair: !!p.partner })),
     groups,
     knockout,
     podium: podium(groups, knockout),
@@ -1081,8 +1161,7 @@ export function search(s: State, q: string) {
   const text = String(q ?? "").trim().toLowerCase();
   if (text.length < 2 && !/^\d+$/.test(text)) return { players: [], matches: [], umpires: [], people: [] as SearchPerson[] };
   const players = (/^\d{1,4}$/.test(text) ? [] : s.entries)
-    .filter((p) => [`${p.last_name} ${p.first_name}`, `${p.first_name} ${p.last_name}`, p.member_id, p.club_name]
-      .some((x) => String(x ?? "").toLowerCase().includes(text)))
+    .filter((p) => persons(p).some((x) => personMatches(x, text)))
     .slice(0, 25)
     .map((p) => {
       const ge = s.group_entries.find((x) => x.entry_id === p.id);
@@ -1125,8 +1204,8 @@ export type SearchPerson = {
 
 const openFirst = (a: Match, b: Match) => Number(b.status === "playing") - Number(a.status === "playing") || a.number - b.number;
 
-/** The same person in several series: by member number, or (live page, without numbers) by name and club. */
-export const personKey = (p: Entry) => p.member_id || `${entryName(p)?.toLowerCase()}|${(p.club_name ?? "").toLowerCase()}`;
+const personMatches = (p: Entry, text: string) => [`${p.last_name} ${p.first_name}`, `${p.first_name} ${p.last_name}`, p.member_id, p.club_name]
+  .some((x) => String(x ?? "").toLowerCase().includes(text));
 
 /** Cards for the given people (by personKey), e.g. the favourites on the live page. */
 export function peopleCards(s: State, keys: Iterable<string>): SearchPerson[] {
@@ -1138,20 +1217,19 @@ export function peopleCards(s: State, keys: Iterable<string>): SearchPerson[] {
 /** All tournament_entry ids of these people (they can play several series). */
 export const peopleEntryIds = (s: State, keys: Iterable<string>) => {
   const want = new Set(keys);
-  return s.entries.filter((p) => want.has(personKey(p))).map((p) => p.id);
+  return s.entries.filter((p) => keysOf(p).some((k) => want.has(k))).map((p) => p.id);
 };
 
 function searchPeople(s: State, text: string, officials: { name: string; umpire: MatchView[] }[]): SearchPerson[] {
   if (/^\d+$/.test(text)) return [];
-  const out = buildPeople(s, (p) => [`${p.last_name} ${p.first_name}`, `${p.first_name} ${p.last_name}`, p.member_id, p.club_name]
-    .some((x) => String(x ?? "").toLowerCase().includes(text)), 25);
+  const out = buildPeople(s, (p) => personMatches(p, text), 25);
   for (const o of officials) out.push({ key: `o:${o.name}`, name: o.name, club: null, official: true, series: [], playing: null, next: null, umpire: o.umpire });
   return out;
 }
 
 function buildPeople(s: State, match: (p: Entry) => boolean, limit: number): SearchPerson[] {
   const people = new Map<string, Entry[]>();
-  for (const p of s.entries) {
+  for (const p of s.entries.flatMap(persons)) {
     if (!match(p)) continue;
     const key = personKey(p);
     people.set(key, [...(people.get(key) ?? []), p]);
@@ -1176,11 +1254,11 @@ function buildPeople(s: State, match: (p: Entry) => boolean, limit: number): Sea
   });
 }
 
-/** Results as CSV in the same format as "Results (CSV)" on tornooien.vttl.be. Handicap matches do not count for the ranking. */
+/** Results as CSV in the same format as "Results (CSV)" on tornooien.vttl.be. Handicap matches and doubles do not count for the ranking. */
 export function resultsCsv(s: State) {
   const ser = new Map(s.series.map((x) => [x.id, x]));
   return s.matches
-    .filter((m) => m.status === "done" && m.walkover === 0 && m.player1_id && m.player2_id && !ser.get(m.series_id)?.handicap)
+    .filter((m) => m.status === "done" && m.walkover === 0 && m.player1_id && m.player2_id && !ser.get(m.series_id)?.handicap && !ser.get(m.series_id)?.doubles)
     .sort((a, b) => ser.get(a.series_id)!.name.localeCompare(ser.get(b.series_id)!.name) || a.number - b.number)
     .map((m) => {
       const x = ser.get(m.series_id)!;
@@ -1220,11 +1298,12 @@ export function publicState(p: {
     series: p.series.map((x, i) => ({
       tournament_id: base.tournament.id, tabt_id: null, gender: "H", category: "SEN", start_time: null, table_from: null, table_to: null,
       format: "groups", group_size: 3, qualifiers: 2, best_of: 5, draw_seed: null, stage: "registration", umpire_mode: "none",
-      published: true, closed_at: null, photo_path: null, sort: i, handicap: false, rankings: [], ...x,
+      published: true, closed_at: null, photo_path: null, sort: i, handicap: false, rankings: [], doubles: false, ...x,
     })),
     entries: p.entries.map((x) => ({
       tournament_id: base.tournament.id, member_id: null, first_name: null, last_name: null, ranking: null, club_code: null, club_name: null,
       absent: false, absent_reason: null, added_by_hand: false, ...x,
+      partner: x.partner ? { ...x.partner, member_id: null, club_code: null } : null,
     })),
     groups: p.groups, group_entries: p.group_entries,
     matches: p.matches.map((m) => ({ ...m, wo_reason: null })),

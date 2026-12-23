@@ -7,6 +7,9 @@ import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { isOrgType, uniquePeople } from "@/lib/club";
 import { addDaysIso, dayDate, todayBrussels } from "@/lib/volunteer";
+import { nextDate, type FederationDate } from "@/lib/federation-dates";
+import { RuleLink } from "@/components/rule-link";
+import { ClubDuties, loadDuties } from "./duties";
 import {
   addAction,
   addCalendarItem,
@@ -18,7 +21,7 @@ import {
   setActionStatus,
 } from "../../../../club/actions";
 
-const TABS = ["meetings", "actions", "calendar", "documents", "functions"] as const;
+const TABS = ["meetings", "actions", "calendar", "duties", "documents", "functions"] as const;
 
 type Meeting = { id: string; title: string; meeting_date: string; start_time: string | null; kind: string; minutes_approved: boolean; invited_at: string | null };
 type Action = { id: string; title: string; owner: string | null; due_date: string | null; status: string; meeting_id: string | null };
@@ -37,6 +40,8 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
   const tf = await getTranslations("clubFunctions");
   const te = await getTranslations("clubExtra");
   const tp = await getTranslations("people");
+  const ty = await getTranslations("clubYear");
+  const tn = await getTranslations("notifications");
   const format = await getFormatter();
   const { supabase } = await requireUser();
   const today = todayBrussels();
@@ -59,6 +64,16 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
     tab === "functions" ? supabase.rpc("org_functions", { p_type: type, p_org: id }) : Promise.resolve({ data: null }),
     tab === "actions" ? supabase.rpc("org_board_users", { p_type: type, p_org: id }) : Promise.resolve({ data: null }),
   ]);
+  // The fixed dates and the duties come from the regulations; a club of the AFTT only has the national dates.
+  const [{ data: clubRow }, { data: fedData }] = type === "club" && (!tab || tab === "calendar" || tab === "duties")
+    ? await Promise.all([
+        supabase.from("club").select("province(wing(code))").eq("id", id).maybeSingle(),
+        supabase.from("federation_date").select("key, month, day, wing_code, rule, days_before").order("month").order("day"),
+      ])
+    : [{ data: null }, { data: null }];
+  const wing = (clubRow?.province as unknown as { wing: { code: string } | null } | null)?.wing?.code;
+  const fixed = ((fedData ?? []) as FederationDate[]).filter((d) => !d.wing_code || d.wing_code === wing);
+  const duties = wing === "VTTL" && (!tab || tab === "duties") ? await loadDuties(supabase, id, today) : null;
   const people = uniquePeople((boardUsers ?? []) as { user_id: string; name: string }[]);
   const meetings = (meetingsData ?? []) as Meeting[];
   const actions = (actionsData ?? []) as Action[];
@@ -76,7 +91,10 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
     </>
   );
   const docHref = (d: Doc) => d.url ?? `/club/documents/${d.id}`;
-  const thisMonthItems = cal.filter((c) => c.month === thisMonth || c.month === (thisMonth % 12) + 1);
+  const soon = (m: number) => m === thisMonth || m === (thisMonth % 12) + 1;
+  const thisMonthItems = cal.filter((c) => soon(c.month));
+  const soonFixed = fixed.filter((d) => soon(d.month) && nextDate(d, today) <= addDaysIso(today, 62));
+  const shortDay = (d: string) => format.dateTime(dayDate(d), { day: "numeric", month: "long", timeZone: "UTC" });
 
   return (
     <div className="flex flex-col gap-4">
@@ -101,15 +119,19 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
               { href: `${path}?tab=meetings`, title: t("meetings"), sub: t("meetingCount", { count: meetings.length }), icon: "groups", tone: "violet" },
               { href: `${path}?tab=actions`, title: t("actions"), sub: late ? t("late", { count: late }) : t("openCount", { count: openActions.length }), icon: "list", tone: late ? "rose" : "teal", badge: late },
               { href: `${path}?tab=calendar`, title: t("calendar"), sub: t("calendarSub"), icon: "trainings", tone: "amber" },
+              duties && { href: `${path}?tab=duties`, title: ty("duties"), sub: duties.open ? ty("dutiesOpen", { count: duties.open }) : ty("dutiesDone"), icon: "shield", tone: duties.open ? "amber" : "teal", badge: duties.open },
               { href: `${path}?tab=documents`, title: t("documents"), sub: t("documentsSub"), icon: "book", tone: "blue" },
               { href: `${path}?tab=functions`, title: t("functions"), icon: "user", tone: "slate" },
               { href: `/org/${type}/${id}/finance`, title: tc("finance"), icon: "chart", tone: "teal" },
             ]}
           />
-          {thisMonthItems.length > 0 && (
+          {thisMonthItems.length + soonFixed.length > 0 && (
             <section className="card flex flex-col gap-1 text-sm">
               <h2 className="font-semibold">{t("nowOnCalendar")}</h2>
               <ul className="list-disc pl-5">
+                {soonFixed.map((d) => (
+                  <li key={d.key}><strong>{shortDay(nextDate(d, today))}</strong>: {tn(`fed.${d.key}`)} <RuleLink rule={d.rule} /></li>
+                ))}
                 {thisMonthItems.map((c) => (
                   <li key={c.id}>{monthName(c.month)}: {c.title}{c.owner ? ` (${c.owner})` : ""}</li>
                 ))}
@@ -222,13 +244,20 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
       {tab === "calendar" && (
         <>
           <p className="text-xs text-slate-500">{t("calendarHelp")}</p>
+          {fixed.length > 0 && <p className="text-xs text-slate-500">{ty("fixedHelp")}</p>}
           {[...Array(12)].map((_, i) => {
             const m = ((thisMonth - 1 + i) % 12) + 1;
             const items = cal.filter((c) => c.month === m);
+            const dates = fixed.filter((d) => d.month === m);
             return (
               <section key={m} className={`card flex flex-col gap-1 text-sm ${m === thisMonth ? "ring-2 ring-brand" : ""}`}>
                 <h2 className="font-semibold capitalize">{monthName(m)}</h2>
                 <ul className="flex flex-col gap-1">
+                  {dates.map((d) => (
+                    <li key={d.key} className="rounded-lg bg-amber-50 px-2 py-1">
+                      <strong className="tabular-nums">{shortDay(nextDate(d, today))}</strong>: {tn(`fed.${d.key}`)} <RuleLink rule={d.rule} />
+                    </li>
+                  ))}
                   {items.map((c) => (
                     <li key={c.id} className="flex items-center justify-between gap-2">
                       <span>{c.title}{c.owner ? <span className="text-xs text-slate-500"> · {c.owner}</span> : null}</span>
@@ -242,7 +271,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
                     </li>
                   ))}
                 </ul>
-                {!items.length && <p className="text-xs text-slate-400">–</p>}
+                {!items.length && !dates.length && <p className="text-xs text-slate-400">–</p>}
               </section>
             );
           })}
@@ -262,6 +291,8 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/or
           )}
         </>
       )}
+
+      {tab === "duties" && duties && <ClubDuties club={id} admin={!!admin} data={duties} />}
 
       {tab === "documents" && (
         <>

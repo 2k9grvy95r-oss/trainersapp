@@ -184,7 +184,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
                   <Link href={`${path}?tab=series&s=${s.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-brand">
                     <span className="font-medium">{s.name}</span>
                     <span className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
-                      {t("playersCount", { count: s.players - s.absent })} · {t(`stage.${s.stage}`)}{s.handicap && ` · ${t("handicap")}`}
+                      {t(s.doubles ? "pairsCount" : "playersCount", { count: s.players - s.absent })} · {t(`stage.${s.stage}`)}{s.handicap && ` · ${t("handicap")}`}
                       {s.matches > 0 && ` · ${s.done}/${s.matches}`}
                       {s.published && <span className="rounded-full bg-emerald-100 px-2 text-xs font-semibold text-emerald-800">{t("published")}</span>}
                       {s.closed_at && <span className="rounded-full bg-slate-200 px-2 text-xs font-semibold text-slate-700">{t("closed")}</span>}
@@ -275,6 +275,7 @@ async function SeriesPanel({ state, seriesId, hidden, path, back, check }: { sta
   const tables = state.tournament.tables;
   const drawn = s.stage !== "registration";
   const present = s.players.filter((p) => !p.absent);
+  const single = s.doubles ? present.filter((p) => !p.pair) : [];
   const { url, key } = supabaseEnv();
   const forfeits = [...s.groups.flatMap((g) => g.matches), ...s.knockout].filter((m) => m.walkover === 1);
   const absent = s.players.filter((p) => p.absent);
@@ -299,7 +300,7 @@ async function SeriesPanel({ state, seriesId, hidden, path, back, check }: { sta
         <div>
           <Link href={`${path}?tab=series`} className="text-sm text-slate-500 hover:text-brand">← {t("series")}</Link>
           <h2 className="text-xl font-bold">{s.name}</h2>
-          <p className="text-sm text-slate-600">{t(`stage.${s.stage}`)} · {t("playersCount", { count: present.length })}{s.progress.total > 0 && ` · ${t("progress", { done: s.progress.done, total: s.progress.total })}`}</p>
+          <p className="text-sm text-slate-600">{t(`stage.${s.stage}`)} · {t(s.doubles ? "pairsCount" : "playersCount", { count: present.length })}{s.progress.total > 0 && ` · ${t("progress", { done: s.progress.done, total: s.progress.total })}`}</p>
         </div>
         <form action={tournamentAction} className="flex items-center gap-2">
           {op("publish")}
@@ -367,6 +368,11 @@ async function SeriesPanel({ state, seriesId, hidden, path, back, check }: { sta
               </label>
             </>
           )}
+          <label className="flex items-start gap-2 text-sm">
+            {!drawn && <input type="hidden" name="doubles_asked" value="1" />}
+            <input type="checkbox" name="doubles" defaultChecked={s.doubles} disabled={drawn} className="mt-1" />
+            <span>{t("doubles")} <RuleLink rule="doublesSeries" /><span className="block text-xs text-slate-500">{t("doublesHelp")}</span></span>
+          </label>
           {s.tabt_id === null && (
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="handicap" defaultChecked={s.handicap} disabled={drawn} className="mt-1" />
@@ -388,7 +394,7 @@ async function SeriesPanel({ state, seriesId, hidden, path, back, check }: { sta
       </details>
 
       <details className="card flex flex-col gap-3" open={!drawn}>
-        <summary className="cursor-pointer font-bold">{t("players")} ({present.length})</summary>
+        <summary className="cursor-pointer font-bold">{t(s.doubles ? "pairs" : "players")} ({present.length})</summary>
         {s.players.length ? (
           <ul className="mt-2 flex flex-col divide-y divide-slate-100">
             {s.players.map((p) => (
@@ -396,10 +402,29 @@ async function SeriesPanel({ state, seriesId, hidden, path, back, check }: { sta
                 <span>
                   <span className="font-medium">{p.name}</span>
                   <span className="text-slate-500"> · {[p.ranking, p.club].filter(Boolean).join(" · ")}</span>
+                  {s.doubles && !p.pair && !p.absent && <span className="block text-xs font-semibold text-amber-800">{t("noPartner")}</span>}
                   {check?.reasons[p.id] && <span className="block text-xs font-semibold text-amber-800">{te(`wrong_${check.reasons[p.id]}`)}</span>}
                 </span>
                 {!drawn && (
-                  <span className="flex gap-2">
+                  <span className="flex flex-wrap gap-2">
+                    {s.doubles && !p.pair && !p.absent && single.length > 1 && (
+                      <form action={tournamentAction} className="flex gap-1">
+                        {op("makePair")}
+                        <input type="hidden" name="entry_id" value={p.id} />
+                        <select name="other_id" required defaultValue="" aria-label={t("partnerOf", { name: p.name })} className="input w-auto py-0.5 text-xs">
+                          <option value="" disabled>{t("choosePartner")}</option>
+                          {single.filter((x) => x.id !== p.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                        </select>
+                        <button className="btn-secondary px-2 py-0.5 text-xs">{t("makePair")}</button>
+                      </form>
+                    )}
+                    {p.pair && (
+                      <form action={tournamentAction}>
+                        {op("splitPair")}
+                        <input type="hidden" name="entry_id" value={p.id} />
+                        <button className="btn-secondary px-2 py-0.5 text-xs">{t("splitPair")}</button>
+                      </form>
+                    )}
                     <form action={tournamentAction}>
                       {op("absent")}
                       <input type="hidden" name="entry_id" value={p.id} />
@@ -428,8 +453,18 @@ async function SeriesPanel({ state, seriesId, hidden, path, back, check }: { sta
             <input name="first_name" placeholder={t("firstName")} aria-label={t("firstName")} className="input sm:col-span-2" />
             <input name="ranking" placeholder={t("ranking")} aria-label={t("ranking")} className="input" />
             <input name="member_id" placeholder={t("memberId")} aria-label={t("memberId")} className="input" />
-            <input name="club_name" placeholder={t("club")} aria-label={t("club")} className="input sm:col-span-4" />
-            <button className="btn-secondary sm:col-span-2">{t("addPlayer")}</button>
+            <input name="club_name" placeholder={t("club")} aria-label={t("club")} className={`input ${s.doubles ? "sm:col-span-6" : "sm:col-span-4"}`} />
+            {s.doubles && (
+              <fieldset className="grid gap-2 border-t border-slate-100 pt-2 sm:col-span-6 sm:grid-cols-6">
+                <legend className="text-xs font-semibold text-slate-500">{t("partner")}</legend>
+                <input name="last_name2" placeholder={t("lastName")} aria-label={`${t("partner")}: ${t("lastName")}`} className="input sm:col-span-2" />
+                <input name="first_name2" placeholder={t("firstName")} aria-label={`${t("partner")}: ${t("firstName")}`} className="input sm:col-span-2" />
+                <input name="ranking2" placeholder={t("ranking")} aria-label={`${t("partner")}: ${t("ranking")}`} className="input" />
+                <input name="member_id2" placeholder={t("memberId")} aria-label={`${t("partner")}: ${t("memberId")}`} className="input" />
+                <input name="club_name2" placeholder={t("clubPartner")} aria-label={`${t("partner")}: ${t("club")}`} className="input sm:col-span-6" />
+              </fieldset>
+            )}
+            <button className={`btn-secondary ${s.doubles ? "sm:col-span-6" : "sm:col-span-2"}`}>{t(s.doubles ? "addPair" : "addPlayer")}</button>
           </form>
         )}
       </details>

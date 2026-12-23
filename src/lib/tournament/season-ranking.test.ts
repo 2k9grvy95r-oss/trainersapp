@@ -35,3 +35,17 @@ test("ranking over several tournaments: the best results count, ties share a pla
   const all = seasonRanking(states, { best: 8, perSeries: false, points: [3, 2, 1] });
   assert.deepEqual(all[0].rows.map((r) => r.points), [8, 7, 2, 1]);
 });
+
+test("doubles: both players get the points, only in the ranking per series", () => {
+  const s = e.emptyState({ name: "T" });
+  const run = (fn: (tx: e.Tx) => void) => fn(new e.Tx(s));
+  run((tx) => e.addSeries(tx, { name: "Dubbel" }));
+  const id = s.series[0].id;
+  for (const [a, b] of [["1", "2"], ["3", "4"]]) run((tx) => e.addPlayer(tx, id, { last_name: a, member_id: a }, { last_name: b, member_id: b }));
+  run((tx) => e.drawSeries(tx, id, 1));
+  run((tx) => e.recordResult(tx, s.matches[0].id, { sets: [[11, 1], [11, 1], [11, 1]] }));
+  const [table] = seasonRanking([s], { best: 8, perSeries: true, points: [3, 2] });
+  assert.deepEqual(table.rows.map((r) => r.points), [3, 3, 2, 2]);
+  assert.deepEqual(table.rows.map((r) => r.member_id).sort(), ["1", "2", "3", "4"]);
+  assert.deepEqual(seasonRanking([s], { best: 8, perSeries: false }), []);
+});

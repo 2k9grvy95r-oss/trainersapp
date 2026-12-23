@@ -156,5 +156,60 @@ reset role;
 select public.queue_rules_review();
 select pg_temp.expect('the admin is asked once a year', (select count(*)::text from public.notification where kind = 'rules_review' and user_id = '0e000000-0000-0000-0000-000000000004'), '1');
 select pg_temp.expect('also by e-mail', public.default_email('rules_review')::text, 'true');
+-- Live: who serves, time-outs and doubles --------------------------------------------------------------------
+insert into public.event (id, club_id, kind, name, date) values ('0e600000-0000-0000-0000-000000000009', '0e100000-0000-0000-0000-000000000001', 'tournament', 'Livetornooi', current_date);
+select pg_temp.act_as('0e000000-0000-0000-0000-000000000001');
+insert into public.live_follow (event_id) values ('0e600000-0000-0000-0000-000000000009');
+select set_config('test.single', public.live_start('0e600000-0000-0000-0000-000000000009', '0e200000-0000-0000-0000-000000000001', 'E. Enkel', null, 3::smallint)::text, true);
+select set_config('test.game', public.live_start('0e600000-0000-0000-0000-000000000009', '0e200000-0000-0000-0000-000000000001', 'A. Tegen (C2)', 2::smallint, 3::smallint,
+  true, '0e200000-0000-0000-0000-000000000002', 'B. Tegen')::text, true);
+select pg_temp.expect('a doubles game is another game than the singles of that player', (current_setting('test.game') <> current_setting('test.single'))::text, 'true');
+select pg_temp.expect('the pair in the other order goes on with the same game', public.live_start('0e600000-0000-0000-0000-000000000009', '0e200000-0000-0000-0000-000000000002', null, null, null,
+  true, '0e200000-0000-0000-0000-000000000001')::text, current_setting('test.game'));
+select pg_temp.refused('nobody plays with himself', $q$select public.live_start('0e600000-0000-0000-0000-000000000009', '0e200000-0000-0000-0000-000000000001', null, null, null, true, '0e200000-0000-0000-0000-000000000001')$q$, '22023');
+select public.live_umpire(current_setting('test.game')::uuid, 'first', 'l'), public.live_umpire(current_setting('test.game')::uuid, 'receiver', '1'),
+       public.live_umpire(current_setting('test.game')::uuid, 'server', '1', 3), public.live_umpire(current_setting('test.game')::uuid, 'timeout', 'w'),
+       public.live_umpire(current_setting('test.game')::uuid, 'timeout', 'l'), public.live_umpire(current_setting('test.game')::uuid, 'timeout_undo', 'l');
+select pg_temp.expect('what the umpire noted', (select concat_ws('|', i ->> 'first_server', i ->> 'first_receiver', i ->> 'set_servers', i ->> 'timeout_us_at' is not null, i ->> 'timeout_them_at' is not null,
+    i ->> 'player_name', i ->> 'opponent_name', i ->> 'us', i ->> 'status')
+  from public.live_game_info(current_setting('test.game')::uuid) i), 'l|1|001|t|f|Rik Reserve / Dirk Dubbel|A. Tegen (C2) / B. Tegen|["Rik", "Dirk"]|live');
+select pg_temp.refused('only known notes', $q$select public.live_umpire(current_setting('test.game')::uuid, 'server', '2', 1)$q$, '22023');
+select public.live_point(current_setting('test.game')::uuid, 'set', 11, 4), public.live_point(current_setting('test.game')::uuid, 'set', 11, 6);
+select pg_temp.expect('the event page shows both names, without one ranking', (select concat_ws('|', g ->> 'player_name', g ->> 'opponent_name', g ->> 'ranking', g ->> 'doubles', g ->> 'status')
+  from jsonb_array_elements(public.live_event_info('0e600000-0000-0000-0000-000000000009') -> 'games') g where g ->> 'id' = current_setting('test.game')),
+  'Rik Reserve / Dirk Dubbel|A. Tegen (C2) / B. Tegen|true|done');
+select pg_temp.act_as('0e000000-0000-0000-0000-000000000002');
+select pg_temp.refused('a stranger notes nothing', $q$select public.live_umpire(current_setting('test.game')::uuid, 'timeout', 'w')$q$);
+select pg_temp.expect('a stranger sees nothing', public.live_game_info(current_setting('test.game')::uuid)::text, null);
+reset role;
+select pg_temp.expect('a pair is never a match of one player', (select count(*)::text from public.match where event_id = '0e600000-0000-0000-0000-000000000009'), '0');
+
+-- Doubles in a tournament ------------------------------------------------------------------------------------
+insert into public.tournament_series (id, tournament_id, name, rankings, doubles, published, start_time) values
+  ('0e400000-0000-0000-0000-000000000011', '0e300000-0000-0000-0000-000000000001', 'Dubbel C', array['C'], true, true, ((current_date + 20) || ' 14:00')::timestamp at time zone 'Europe/Brussels');
+delete from public.tournament_entry where tournament_id = '0e300000-0000-0000-0000-000000000001';
+insert into public.tournament_entry (id, tournament_id, series_id, member_id, first_name, last_name, ranking, club_name, partner) values
+  ('0e700000-0000-0000-0000-000000000001', '0e300000-0000-0000-0000-000000000001', '0e400000-0000-0000-0000-000000000011', '995002', 'Dirk', 'Dubbel', 'C2', 'Regelclub',
+   '{"member_id": "995001", "first_name": "Rik", "last_name": "Reserve", "ranking": "D6", "club_name": "Regelclub", "club_code": "L999"}'),
+  ('0e700000-0000-0000-0000-000000000002', '0e300000-0000-0000-0000-000000000001', '0e400000-0000-0000-0000-000000000011', null, 'Els', 'Een', 'E0', 'Ander',
+   '{"member_id": "995009", "first_name": "Tine", "last_name": "Twee", "ranking": "E2", "club_name": "Ander"}');
+select pg_temp.act_as('0e000000-0000-0000-0000-000000000001');
+select pg_temp.expect('a pair plays in the series of its strongest player, and only doubles need no own series',
+  public.tournament_entry_check('0e300000-0000-0000-0000-000000000001') ->> 'reasons', '{}');
+update public.tournament_signup set is_open = true where tournament_id = '0e300000-0000-0000-0000-000000000001';
+select pg_temp.act_as('0e000000-0000-0000-0000-000000000003');
+select pg_temp.expect('a player does not enrol in a doubles series', (select concat_ws('|', s ->> 'reason', s ->> 'listed') from jsonb_array_elements(public.tournament_signup_list('0e200000-0000-0000-0000-000000000001')) t,
+  jsonb_array_elements(t -> 'series') s where s ->> 'name' = 'Dubbel C'), 'doubles|true');
+select pg_temp.expect('the second player has the tournament in the agenda', (select array_to_string(series, ',') from public.my_tournaments() where id = '0e300000-0000-0000-0000-000000000001'), 'Dubbel C');
+reset role;
+select pg_temp.expect('both players get the call', (select count(*)::text from public.tournament_entry_users('0e700000-0000-0000-0000-000000000001')), '2');
+select pg_temp.expect('names of a pair', public.tournament_entry_name('0e700000-0000-0000-0000-000000000001') || ', ' || public.tournament_entry_name('0e700000-0000-0000-0000-000000000001', true),
+  'Dirk Dubbel / Rik Reserve, Dubbel Dirk / Reserve Rik');
+select pg_temp.expect('no member number for helpers', (select count(*)::text from jsonb_array_elements(public.tournament_document_limited('0e300000-0000-0000-0000-000000000001') -> 'entries') x where x::text ~ '99500'), '0');
+select set_config('test.token', (select public_token from public.tournament where id = '0e300000-0000-0000-0000-000000000001'), true);
+set local role anon;
+select pg_temp.expect('the public page shows both names, without numbers', (select concat_ws('|', count(*), bool_or(p::text ~ '99500|L999'), string_agg(e -> 'partner' ->> 'last_name', ',' order by e ->> 'id'))
+  from public.tournament_public(current_setting('test.token')) p, jsonb_array_elements(p -> 'entries') e), '2|f|Reserve,Twee');
+reset role;
 rollback;
 \echo federation rules test ok

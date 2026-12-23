@@ -75,6 +75,7 @@ export async function saveCamp(fd: FormData) {
     max_participants: int(fd, "max"),
     deadline: date(fd, "deadline"),
     open_to_club: str(fd, "open_to_club") === "1",
+    open_to_public: str(fd, "open_to_public") === "1",
     iban: str(fd, "iban").replace(/\s+/g, " ").slice(0, 40) || null,
     account_name: str(fd, "account_name").slice(0, 120) || null,
   };
@@ -148,7 +149,7 @@ export async function addPartPayment(fd: FormData) {
   const cents = parseCents(str(fd, "amount"));
   if (!cents || cents <= 0) done(back, "missing");
   const kind = str(fd, "kind");
-  const table = kind === "camp" ? "camp_participant" : kind === "apparel" ? "apparel_order" : "event_order";
+  const table = kind === "camp" ? "camp_participant" : kind === "guest" ? "camp_guest" : kind === "apparel" ? "apparel_order" : "event_order";
   const key = kind === "camp" ? { camp_id: uuid(fd, "id"), player_id: uuid(fd, "player_id") } : { id: uuid(fd, "id") };
   const { data: row } = await supabase.from(table).select("paid_hand_cents").match(key).maybeSingle();
   if (!row) done(back, "notAllowed");

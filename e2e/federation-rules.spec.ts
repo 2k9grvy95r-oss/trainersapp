@@ -130,3 +130,85 @@ test("beheerder kijkt de regels na voor het seizoen", async ({ page }) => {
   await expect(rule).toContainText("nagekeken voor");
   await expect(rule.getByLabel("Bladzijde")).toHaveValue("44");
 });
+
+test("live dubbel: opslag, wissel van kant en time-out", async ({ page }) => {
+  await login(page, "trainer@e2e.test");
+  await page.goto("/live");
+  await page.getByRole("link", { name: /E2E Tornooi/ }).first().click();
+  await page.getByText("Ik ben ter plaatse: partij starten").click();
+  await expect(page.locator("[name=partner_id]")).toBeHidden();
+  await page.getByLabel("Dubbelspel").check();
+  await page.getByRole("combobox", { name: "Speler", exact: true }).selectOption({ index: 1 });
+  await page.getByRole("combobox", { name: "Partner", exact: true }).selectOption({ index: 2 });
+  await page.getByLabel("Tegenstander", { exact: true }).fill("Xander Tegen");
+  await page.getByLabel("Partner aan de overkant").fill("Yves Tegen");
+  await page.getByRole("combobox", { name: "Partij" }).selectOption("3");
+  await submitWith(page, "Start de partij");
+  await expect(page).toHaveURL(/\/live\/game\/[0-9a-f-]{36}$/);
+  // Our side serves; the partner of the other side receives first.
+  const us = page.getByRole("button", { name: /^Punt voor .* \/ / }).first();
+  const them = page.getByRole("button", { name: "Punt voor Xander Tegen / Yves Tegen" });
+  await page.getByRole("group", { name: "Wie slaat nu op?" }).getByRole("button").first().click();
+  await page.getByRole("group", { name: "Wie ontvangt eerst?" }).getByRole("button", { name: "Yves Tegen" }).click();
+  await expect(us).toContainText("slaat op");
+  await expect(them).toContainText("Yves Tegen ontvangt");
+  await us.click();
+  await us.click();
+  await expect(them).toContainText("Yves Tegen slaat op");
+  for (let i = 0; i < 9; i++) await us.click();
+  await expect(page.getByRole("status")).toHaveText(/Wissel van kant/);
+  // Set 2: the others start, and choose who.
+  await page.getByRole("group", { name: "Wie slaat eerst op in deze set?" }).getByRole("button", { name: "Yves Tegen" }).click();
+  await expect(them).toContainText("Yves Tegen slaat op");
+  await page.getByRole("button", { name: "Time-out voor Xander Tegen / Yves Tegen" }).click();
+  await expect(page.getByRole("timer")).toHaveText(/Time-out: (60|5\d) s/);
+  // Everything is saved: the same after loading the page again.
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByRole("timer")).toHaveText(/Time-out: \d+ s/, { timeout: 2000 });
+    await expect(page.getByRole("button", { name: /Yves Tegen slaat op/ }).or(them)).toContainText("Yves Tegen slaat op", { timeout: 2000 });
+  }).toPass();
+  await page.getByRole("button", { name: /^Time-out van Xander.* terugnemen/ }).click();
+  await expect(page.getByRole("button", { name: "Time-out voor Xander Tegen / Yves Tegen" })).toBeVisible();
+  await page.getByRole("link", { name: "Regels voor opslag en time-out" }).click();
+  await expect(page.getByRole("heading", { name: "Opslag, wissel van kant" })).toBeVisible();
+  // Leave no game in progress for the other tests.
+  await page.goBack();
+  await page.getByText("Per vergissing gestart?").click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Partij verwijderen" }).click();
+  await expect(page).toHaveURL(/\/live\/[0-9a-f-]{36}\?msg=removed/);
+});
+
+test("dubbelreeks in een tornooi: paren vormen, loten en spelen", async ({ page }) => {
+  await login(page, "tornooi@e2e.test");
+  await page.goto("/tournaments");
+  await page.getByPlaceholder("Naam", { exact: true }).fill(`E2E dubbel ${Date.now()}`);
+  await submitWith(page, "Tornooi maken");
+  await expect(page.getByText("Tornooi gemaakt.")).toBeVisible();
+  const base = page.url().split("?")[0];
+  await page.goto(`${base}?tab=series`);
+  await page.getByPlaceholder("Naam van de reeks").fill("Dubbel C");
+  await submitWith(page, "Reeks toevoegen");
+  await page.getByRole("link", { name: /Dubbel C/ }).click();
+  await expect(page.getByLabel(/^Dubbelspel/)).toBeChecked();
+  const add = async (last: string, partner?: string) => {
+    await page.getByLabel("Naam", { exact: true }).fill(last);
+    await page.getByLabel("Klassement", { exact: true }).fill("C2");
+    if (partner) await page.getByLabel("Partner: Naam").fill(partner);
+    await submitWith(page, "Dubbel toevoegen");
+    await expect(page.locator("li", { hasText: last }).first()).toBeVisible();
+  };
+  await add("Adams", "Baert");
+  await add("Claes", "Daems");
+  await add("Eykens");
+  await add("Franck");
+  await submitWith(page, "Loting uitvoeren");
+  await expect(page.getByText(/Nog zonder partner: Eykens, Franck/)).toBeVisible();
+  await page.getByLabel("Partner voor Eykens").selectOption({ label: "Franck" });
+  await page.locator("li", { hasText: "Eykens" }).first().getByRole("button", { name: "Vorm dubbel" }).click();
+  await expect(page.getByText("Eykens / Franck")).toBeVisible();
+  await submitWith(page, "Loting uitvoeren");
+  await expect(page.getByRole("heading", { name: "Poule 1" })).toBeVisible();
+  await expect(page.getByText("Adams / Baert").filter({ visible: true }).first()).toBeVisible();
+});

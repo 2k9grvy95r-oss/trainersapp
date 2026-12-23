@@ -1,6 +1,6 @@
 // Ranking over several tournaments of a season, like the "regelmatigheidscriterium" (sport regulations H.4):
 // points per final place, and the best results of a player are added up.
-import { finalPlaces, entryName, personKey, type State } from "./engine.ts";
+import { finalPlaces, entryName, personKey, persons, type State } from "./engine.ts";
 
 // H.4.2: points for place 1, 2, 3-4, 5-8, 9-16 and 17-32, by the number of players in the series.
 const TABLE: [number, number[]][] = [
@@ -32,11 +32,12 @@ export function seasonRanking(states: State[], options: { best: number; perSerie
   for (const s of states) {
     for (const ser of s.series) {
       const places = finalPlaces(s, ser.id);
-      if (!places.size) continue;
+      // Doubles give points in their own series, to both players, not in a ranking of everybody together.
+      if (!places.size || (ser.doubles && !options.perSeries)) continue;
       const key = options.perSeries ? ser.name.trim().toLowerCase() : "";
       if (!tables.has(key)) tables.set(key, { series: options.perSeries ? ser.name.trim() : "", people: new Map() });
       const people = tables.get(key)!.people;
-      for (const p of s.entries.filter((e) => e.series_id === ser.id && places.has(e.id))) {
+      for (const p of s.entries.filter((e) => e.series_id === ser.id && places.has(e.id)).flatMap(persons)) {
         const who = personKey(p);
         const row = people.get(who) ?? { place: 0, name: entryName(p) ?? "", club: p.club_name, member_id: p.member_id, points: 0, results: {} };
         const place = places.get(p.id)!;
