@@ -118,7 +118,8 @@ async function ensureAttendance(supabase: SupabaseClient, trainingId: string) {
   if (!training) return { rows: existing ?? [], error: null };
   const { data: members } = await supabase.from("group_member").select("player_id").eq("group_id", training.group_id);
   const known = new Set((existing ?? []).map((r) => r.player_id as string));
-  const missing = (members ?? []).map((m) => m.player_id as string).filter((p) => !known.has(p));
+  // A player can have two periods in the group: count them once.
+  const missing = [...new Set((members ?? []).map((m) => m.player_id as string))].filter((p) => !known.has(p));
   if (!missing.length) return { rows: existing ?? [], error: null };
   const { data: absences } = await supabase
     .from("absence")

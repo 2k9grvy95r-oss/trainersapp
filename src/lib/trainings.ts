@@ -131,9 +131,11 @@ export function trainerName(p: { full_name: string | null } | null) {
 // Players of the group (for table rotation), sorted by name.
 export async function groupPlayers(supabase: SupabaseClient, groupId: string) {
   const { data } = await supabase.from("group_member").select("player(id, first_name, last_name)").eq("group_id", groupId);
-  return ((data ?? []) as unknown as { player: { id: string; first_name: string; last_name: string } | null }[])
+  const players = ((data ?? []) as unknown as { player: { id: string; first_name: string; last_name: string } | null }[])
     .map((m) => m.player)
-    .filter((p): p is NonNullable<typeof p> => !!p)
+    .filter((p): p is NonNullable<typeof p> => !!p);
+  // A player can have two periods in the group: count them once.
+  return [...new Map(players.map((p) => [p.id, p])).values()]
     .sort((a, b) => a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name));
 }
 

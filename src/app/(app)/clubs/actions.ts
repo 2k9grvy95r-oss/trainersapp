@@ -136,9 +136,12 @@ export async function addGroupMember(formData: FormData) {
   const playerIds = [...new Set(formData.getAll("player_id").map(String).filter(Boolean))];
   const path = `/groups/${groupId}`;
   if (!playerIds.length) back(path, "missing");
-  const { error } = await supabase
-    .from("group_member")
-    .insert(playerIds.map((player_id) => ({ group_id: groupId, player_id })));
+  // Somebody who joined on another day is a member already: the table itself only refuses twice on one day.
+  const { data: already } = await supabase.from("group_member").select("player_id").eq("group_id", groupId).in("player_id", playerIds);
+  const added = playerIds.filter((p) => !already?.some((m) => m.player_id === p));
+  const { error } = added.length
+    ? await supabase.from("group_member").insert(added.map((player_id) => ({ group_id: groupId, player_id })))
+    : { error: { code: "23505" } };
   const msg = error ? (error.code === "23505" ? "duplicate" : "error") : "saved";
   // Regional groups: keep the name search open after adding.
   const q = str(formData, "q");
