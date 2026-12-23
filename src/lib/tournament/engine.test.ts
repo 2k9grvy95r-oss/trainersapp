@@ -327,6 +327,62 @@ test("umpires: from the group, evenly; knockout: non-qualified first, then loser
   assert.equal(e.search(s, "12").umpires.length, 0);
 });
 
+// Everybody at a table now, by person; throws when somebody is there twice.
+function atTables(s: e.State) {
+  const seen = new Map<string, number>();
+  for (const x of s.matches.filter((y) => y.status === "playing")) {
+    const m = e.matchView(s, x.id);
+    const ump = s.entries.find((p) => p.id === m.umpire?.entry_id);
+    for (const k of [...m.player1!.keys, ...m.player2!.keys, ...(ump ? e.persons(ump).map(e.personKey) : [])]) {
+      assert.ok(!seen.has(k), `${k} at table ${seen.get(k)} and ${m.table_no}`);
+      seen.set(k, m.table_no!);
+    }
+  }
+}
+
+test("nobody plays or umpires at two tables at once, also over two series", () => {
+  const f = fixture(16);
+  f.series.push({ ...f.series[0], tabt_id: 502, name: "Heren C-D", players: f.series[0].players.slice(0, 11) });
+  const s = e.emptyState();
+  act(s, (tx) => e.importTabt(tx, f));
+  act(s, (tx) => e.updateTournament(tx, { tables: 8 }));
+  for (const [i, x] of s.series.entries()) act(s, (tx) => { e.updateSeries(tx, x.id, { start_time: null }); e.drawSeries(tx, x.id, i + 3); });
+  for (let i = 0; i < 300; i++) {
+    act(s, (tx) => e.fillTables(tx));
+    atTables(s);
+    const playing = s.matches.filter((m) => m.status === "playing");
+    if (!playing.length) break;
+    play(s, playing[i % playing.length]);
+  }
+  assert.ok(s.series.every((x) => x.stage === "done"), "nothing stays waiting for an umpire");
+});
+
+test("calling by hand: refused while a player umpires; a busy umpire is replaced, one chosen by hand is not", () => {
+  const { s, seriesId } = setup(8);
+  act(s, (tx) => e.updateSeries(tx, seriesId, { group_size: 4, start_time: null }));
+  act(s, (tx) => e.updateTournament(tx, { tables: 4 }));
+  act(s, (tx) => e.drawSeries(tx, seriesId, 1));
+  const [g1, g2] = sv(s, seriesId).groups.map((g) => g.matches);
+  act(s, (tx) => e.callMatch(tx, g1[0].id, 1));
+  const ump = e.matchView(s, g1[0].id).umpire!.entry_id!;
+  const own = g1.find((m) => m.player1_id === ump || m.player2_id === ump)!;
+  assert.throws(() => act(s, (tx) => e.callMatch(tx, own.id, 2)), /is scheids aan tafel 1|speelt nog/);
+  const row = e.playQueue(s).find((m) => m.id === own.id)!;
+  assert.ok(row.blocked.length || /is scheids aan tafel 1/.test(row.wait!));
+
+  // The umpire of this match, chosen by hand, umpires at table 1: refused, and the queue says why.
+  act(s, (tx) => e.setUmpire(tx, g2[0].id, { entry_id: ump }));
+  assert.throws(() => act(s, (tx) => e.callMatch(tx, g2[0].id, 2)), /Scheidsrechter .* is scheids aan tafel 1/);
+  assert.match(e.playQueue(s).find((m) => m.id === g2[0].id)!.wait!, /scheids aan tafel 1/);
+  // Chosen by the app: somebody else takes over.
+  s.matches.find((m) => m.id === g2[0].id)!.umpire_manual = false;
+  act(s, (tx) => e.callMatch(tx, g2[0].id, 2));
+  assert.notEqual(e.matchView(s, g2[0].id).umpire!.entry_id, ump);
+  atTables(s);
+  // At the table: nobody who is at another table can take over.
+  assert.throws(() => act(s, (tx) => e.setUmpire(tx, g2[0].id, { entry_id: ump })), /is scheids aan tafel 1/);
+});
+
 test("kleine finale, podium, close with forfeit reasons, publish, search", () => {
   const { s, seriesId } = setup(8);
   act(s, (tx) => e.updateTournament(tx, { third_place: true }));

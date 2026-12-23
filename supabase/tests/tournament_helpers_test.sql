@@ -65,6 +65,17 @@ select pg_temp.expect('... nor a player', pg_temp.try(format($q$ select public.t
   jsonb_build_array(pg_temp.up('tournament_entry', jsonb_build_object('id', :'e1', 'last_name', 'X'))))), '42501');
 select pg_temp.act_as(:'oth');
 select pg_temp.expect('a player of the match is not its umpire', pg_temp.try(format($q$ select public.tournament_umpire_state(%L) $q$, :'m1')), '42501');
+select pg_temp.expect('the player sees the table, also when the series is not published', (select playing->>'table' from public.my_tournaments()), '2');
+reset role;
+update public.tournament set date_from = current_date - 30 where id = current_setting('test.t')::uuid;
+select pg_temp.act_as(:'oth');
+select pg_temp.expect('an old tournament is gone', (select count(*)::text from public.my_tournaments()), '0');
+reset role;
+update public.tournament_match set called_at = now() where id = :'m1';
+select pg_temp.act_as(:'oth');
+select pg_temp.expect('... but not while called to a table', (select playing->>'table' from public.my_tournaments()), '2');
+reset role;
+update public.tournament set date_from = '2030-01-10' where id = current_setting('test.t')::uuid;
 select pg_temp.act_as(:'ump');
 select pg_temp.expect('the umpire saves the result', public.tournament_umpire_apply(:'m1', 1, jsonb_build_array(pg_temp.up('tournament_match',
   jsonb_build_object('id', :'m1', 'series_id', :'s1', 'number', 1, 'status', 'done', 'winner_id', :'e1', 'sets', '[[11,5],[11,5],[11,5]]'::jsonb))))::text, '2');
