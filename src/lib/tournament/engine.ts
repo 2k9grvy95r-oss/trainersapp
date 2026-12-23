@@ -683,14 +683,27 @@ function umpireCandidates(s: State, m: Match, ser: Series): Candidate[] {
   return notQualified();
 }
 
-function pickUmpire(s: State, m: Match, ser: Series, counts: Map<string, number>): { entry_id?: string; name?: string } | null {
+function knockedOut(s: State, m: Match): Entry[] {
+  const lost = s.matches.filter((x) => x.series_id === m.series_id && x.round && x.status === "done" && x.walkover === 0)
+    .map((x) => (x.winner_id === x.player1_id ? x.player2_id : x.player1_id));
+  const plays = new Set(s.matches.filter((x) => x.series_id === m.series_id && x.status !== "done").flatMap((x) => [x.player1_id, x.player2_id]));
+  return [...new Set(lost)].filter((id): id is string => !!id && !plays.has(id)).map((id) => must(entry(s, id)));
+}
+
+/** `busy`: people at a table now; they are not chosen (an official only when there is nobody else). */
+function pickUmpire(s: State, m: Match, ser: Series, counts: Map<string, number>, busy?: Busy): { entry_id?: string; name?: string } | null {
   if (ser.umpire_mode === "none") return null;
   if (ser.umpire_mode === "officials") {
-    const list = s.tournament.officials;
-    if (!list.length) return null;
+    const all = s.tournament.officials;
+    if (!all.length) return null;
+    const free = all.filter((o) => !busy?.has(`o:${o}`));
+    const list = free.length ? free : all;
     return { name: list.reduce((best, o) => ((counts.get(`o:${o}`) ?? 0) < (counts.get(`o:${best}`) ?? 0) ? o : best), list[0]) };
   }
-  const cands = umpireCandidates(s, m, ser);
+  const free = (list: Candidate[]) => (busy ? list.filter((p) => !keysOf(p).some((k) => busy.has(k))) : list);
+  let cands = free(umpireCandidates(s, m, ser));
+  // Knockout, and everybody meant for it is at a table: anyone of the series who is out already.
+  if (!cands.length && busy && m.round) cands = free(knockedOut(s, m));
   if (!cands.length) return null;
   let best: { p: Candidate; n: number; pref: number } | null = null;
   for (const p of cands) {
@@ -738,11 +751,14 @@ export function setUmpire(tx: Tx, matchId: string, input: { entry_id?: string; n
   const ser = series(tx.s, m.series_id);
   if (input.auto) {
     Object.assign(m, { umpire_entry_id: null, umpire_name: null, umpire_manual: false });
-    autoUmpire(tx, m);
+    if (m.status === "playing") saveUmpire(tx, m, pickUmpire(tx.s, m, ser, umpireCounts(tx.s), busyPeople(tx.s, m.id)));
+    else autoUmpire(tx, m);
   } else if (input.entry_id) {
     const p = tx.s.entries.find((e) => e.id === input.entry_id && e.series_id === ser.id);
     if (!p) throw new TournamentError("Kies een speler van deze reeks");
     if (p.id === m.player1_id || p.id === m.player2_id) throw new TournamentError("Een speler kan zijn eigen wedstrijd niet arbitreren");
+    const at = m.status === "playing" ? busyAt(busyPeople(tx.s, m.id), p) : null;
+    if (at) throw new TournamentError(at);
     Object.assign(m, { umpire_entry_id: p.id, umpire_name: null, umpire_manual: true });
   } else {
     Object.assign(m, { umpire_entry_id: null, umpire_name: String(input.name ?? "").trim().slice(0, 60) || null, umpire_manual: true });
@@ -873,12 +889,43 @@ export function setPhoto(tx: Tx, seriesId: string, path: string | null) {
 
 // ---------- tables ----------
 
-function busyKeys(s: State) {
-  const out = new Set<string>();
-  for (const m of s.matches.filter((x) => x.status === "playing")) {
-    for (const id of [m.player1_id, m.player2_id]) { const p = entry(s, id); if (p) keysOf(p).forEach((k) => out.add(k)); }
-  }
+/** Who is at a table now, as player or as umpire (key of the person, or "o:" and the name of an official). */
+type Busy = Map<string, { table: number | null; umpires: boolean }>;
+
+function busyPeople(s: State, except?: string): Busy {
+  const out: Busy = new Map();
+  for (const m of s.matches.filter((x) => x.status === "playing" && x.id !== except)) markBusy(s, out, m);
   return out;
+}
+function markBusy(s: State, out: Busy, m: Match) {
+  const u = entry(s, m.umpire_entry_id);
+  for (const k of u ? keysOf(u) : m.umpire_name ? [`o:${m.umpire_name}`] : []) out.set(k, { table: m.table_no, umpires: true });
+  for (const id of [m.player1_id, m.player2_id]) { const p = entry(s, id); if (p) keysOf(p).forEach((k) => out.set(k, { table: m.table_no, umpires: false })); }
+}
+/** "Jan Peeters is scheids aan tafel 3", or null when nobody of this entry is at a table. */
+function busyAt(busy: Busy, p: Entry): string | null {
+  for (const x of persons(p)) {
+    const at = busy.get(personKey(x));
+    if (at) return `${x.first_name} ${x.last_name} ${at.umpires ? "is scheids aan" : "speelt nog aan"} tafel ${at.table ?? "?"}`;
+  }
+  return null;
+}
+
+/**
+ * Nobody is at two tables: before a match goes to a table, its umpire must be free too. One the app chose is
+ * replaced by somebody who is free; one chosen by hand, or when nobody is free, is waited for (`wait`).
+ */
+function umpireAtCall(s: State, m: Match, busy: Busy): { wait?: string; pick?: { entry_id?: string; name?: string } } {
+  const u = entry(s, m.umpire_entry_id);
+  const at = u ? busyAt(busy, u) : null;
+  if (!at && !(m.umpire_name && !m.umpire_manual && busy.has(`o:${m.umpire_name}`))) return {};
+  if (!m.umpire_manual) {
+    const players = new Map(busy);
+    for (const id of [m.player1_id, m.player2_id]) for (const k of keysOf(must(entry(s, id)))) players.set(k, { table: null, umpires: false });
+    const pick = pickUmpire(s, m, series(s, m.series_id), umpireCounts(s), players);
+    if (pick) return { pick };
+  }
+  return at ? { wait: `scheidsrechter ${at}` } : {};
 }
 
 export function callMatch(tx: Tx, matchId: string, table: number, version?: number) {
@@ -889,11 +936,14 @@ export function callMatch(tx: Tx, matchId: string, table: number, version?: numb
   const n = Number(table);
   if (!Number.isInteger(n) || n < 1 || n > s.tournament.tables) throw new TournamentError(`Kies een tafel van 1 tot ${s.tournament.tables}`);
   if (s.matches.some((x) => x.status === "playing" && x.table_no === n)) throw new TournamentError(`Tafel ${n} is bezet`);
-  const busy = busyKeys(s);
+  const busy = busyPeople(s);
   for (const id of [m.player1_id, m.player2_id]) {
-    const p = persons(must(entry(s, id))).find((x) => busy.has(personKey(x)));
-    if (p) throw new TournamentError(`${p.first_name} ${p.last_name} speelt nog aan een andere tafel`);
+    const at = busyAt(busy, must(entry(s, id)));
+    if (at) throw new TournamentError(at);
   }
+  const ump = umpireAtCall(s, m, busy);
+  if (ump.wait) throw new TournamentError(`${ump.wait[0].toUpperCase()}${ump.wait.slice(1)}. Kies een andere scheidsrechter of wacht even.`);
+  if (ump.pick) saveUmpire(tx, m, ump.pick);
   Object.assign(m, { status: "playing", table_no: n, called_at: tx.iso(), version: m.version + 1 });
   tx.touch("tournament_match", m);
   tx.log(`${series(s, m.series_id).name} wedstrijd ${m.number} naar tafel ${n}`);
@@ -925,7 +975,8 @@ const hhmm = (d: Date) => d.toLocaleTimeString("nl-BE", { hour: "2-digit", minut
 /**
  * Matches that can be played, in the order they should go to a table: series that start earliest first,
  * then round by round over all groups, knockout from the first round to the final (kleine finale just before).
- * Each gets `blocked` (players still at a table) and `wait` (start time, rest or the group's table).
+ * Each gets `blocked` (players still playing) and `wait` (start time, rest, the group's table, or a player or
+ * the umpire who is at another table).
  */
 export function playQueue(s: State, at = new Date()) {
   const rows = s.matches.filter((m) => m.status === "ready");
@@ -942,14 +993,14 @@ export function playQueue(s: State, at = new Date()) {
     for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] < kb[i] ? -1 : 1;
     return 0;
   });
-  const busy = busyKeys(s);
+  const busy = busyPeople(s);
   const usedTables = new Set(s.matches.filter((m) => m.status === "playing").map((m) => m.table_no));
   const rested = lastFinished(s);
   const restMs = s.tournament.rest_minutes * 60_000;
   return rows.map((r) => {
     const m = matchView(s, r.id);
     const players = [m.player1!, m.player2!];
-    const blocked = players.filter((p) => p.keys.some((k) => busy.has(k))).map((p) => p.name);
+    const blocked = players.filter((p) => p.keys.some((k) => busy.get(k)?.umpires === false)).map((p) => p.name);
     let wait: string | null = null;
     const startTime = ser.get(r.series_id)!.start_time;
     const start = startTime ? new Date(startTime) : null;
@@ -966,6 +1017,9 @@ export function playQueue(s: State, at = new Date()) {
       if (open.length) wait = `wacht tot ${roundName(Math.min(...open.map((x) => x.round!)))} gespeeld is`;
     }
     if (!wait && m.group_table && usedTables.has(m.group_table)) wait = `wacht op tafel ${m.group_table}`;
+    if (!wait && !blocked.length) {
+      wait = players.map((p) => busyAt(busy, must(entry(s, p.id)))).find((x) => x) ?? umpireAtCall(s, r, busy).wait ?? null;
+    }
     return { ...m, blocked, wait };
   });
 }
@@ -990,7 +1044,7 @@ export function fillTables(tx: Tx, at = tx.now) {
     for (let n = ser.table_from!; n <= (ser.table_to ?? ser.table_from!); n++) reserved.add(n);
   }
   for (const g of s.groups.filter((x) => x.table_no && s.matches.some((m) => m.group_id === x.id && m.status !== "done"))) reserved.add(g.table_no!);
-  const taken = new Set<string>();
+  const taken = busyPeople(s);
   const called: { id: string; table: number; series: string; number: number }[] = [];
   for (const m of playQueue(s, at)) {
     if (!free.length) break;
@@ -1000,10 +1054,13 @@ export function fillTables(tx: Tx, at = tx.now) {
     const table = tablesFor(m, free, reserved)[0];
     if (!table) continue;
     const row = match(s, m.id);
+    const ump = umpireAtCall(s, row, taken);
+    if (ump.wait) continue;
+    if (ump.pick) saveUmpire(tx, row, ump.pick);
     Object.assign(row, { status: "playing", table_no: table, called_at: tx.iso(), version: row.version + 1 });
     tx.touch("tournament_match", row);
     free = free.filter((n) => n !== table);
-    keys.forEach((k) => taken.add(k));
+    markBusy(s, taken, row);
     called.push({ id: m.id, table, series: m.series, number: m.number });
   }
   if (called.length) tx.log(`Automatisch naar tafel: ${called.map((c) => `${c.series} ${c.number} → ${c.table}`).join(", ")}`);
