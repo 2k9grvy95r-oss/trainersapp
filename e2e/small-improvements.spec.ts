@@ -64,7 +64,8 @@ test("lidgeld herinneren, jaarverslag en dagboek naar Excel", async ({ page }) =
 
   await page.goto(`${finance}?tab=overview`);
   const rows = await download(page, /Dagboek naar Excel/);
-  expect(rows.find((r) => r[1].startsWith("Lidgeld Pol Speler"))?.[5]).toBe("120.50");
+  // Another test may have booked a membership fee of this player too.
+  expect(rows.filter((r) => r[1].startsWith("Lidgeld Pol Speler")).map((r) => r[5])).toContain("120.50");
   await page.getByRole("link", { name: "Jaarverslag" }).click();
   await expect(page.getByRole("heading", { name: "Jaarverslag" })).toBeVisible();
   await expect(page.getByText("Begin van het boekjaar")).toBeVisible();

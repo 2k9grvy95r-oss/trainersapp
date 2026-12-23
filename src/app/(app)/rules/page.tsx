@@ -16,10 +16,12 @@ export default async function RulesPage({ searchParams }: PageProps<"/rules">) {
   const sp = await searchParams;
   const t = await getTranslations("rules");
   const { supabase } = await requireUser();
-  const [{ data: sourceData }, { data: docData }, { data: admin }] = await Promise.all([
+  const tn = await getTranslations("notifications");
+  const [{ data: sourceData }, { data: docData }, { data: admin }, { data: dateData }] = await Promise.all([
     supabase.from("rule_source").select("key, document_id, page, checked_season"),
     supabase.rpc("public_documents"),
     supabase.rpc("is_admin"),
+    supabase.from("federation_date").select("key, month, day, days_before").order("month").order("day"),
   ]);
   const sources = (sourceData ?? []) as Source[];
   const docs = (docData ?? []) as Doc[];
@@ -92,6 +94,26 @@ export default async function RulesPage({ searchParams }: PageProps<"/rules">) {
         <form action={saveRuleSources} className="flex flex-col gap-4">
           <p className="card text-sm text-slate-600">{unchecked ? t("editHelp", { season: name(season), count: unchecked }) : t("allChecked", { season: name(season) })}</p>
           {list}
+          <section className="card flex flex-col gap-2 text-sm">
+            <h2 className="font-semibold">{t("datesTitle")}</h2>
+            <p className="text-slate-600">{t("datesHelp")}</p>
+            {(dateData ?? []).map((d) => {
+              const label = tn(`fed.${d.key}`);
+              const box = (field: "day" | "month" | "days_before", max: number) => (
+                <input name={`${field === "days_before" ? "before" : field}_${d.key}`} type="number" min={field === "days_before" ? 0 : 1} max={max} required
+                  className="input w-16 py-1" defaultValue={d[field]} aria-label={`${label}: ${t(`date_${field}`)}`} />
+              );
+              return (
+                <div key={d.key} className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
+                  <input type="hidden" name="date_key" value={d.key} />
+                  <input type="hidden" name={`was_${d.key}`} value={`${d.month}-${d.day}-${d.days_before}`} />
+                  <span className="min-w-60 flex-1">{label}</span>
+                  <span className="flex items-center gap-1">{box("day", 31)}/{box("month", 12)}</span>
+                  <span className="flex items-center gap-1">{box("days_before", 60)} {t("date_days_before")}</span>
+                </div>
+              );
+            })}
+          </section>
           <button className="btn-primary sticky bottom-24 self-start shadow-lg lg:bottom-4">{t("save")}</button>
         </form>
       ) : list}

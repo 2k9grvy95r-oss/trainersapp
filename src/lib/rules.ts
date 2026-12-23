@@ -5,6 +5,7 @@ import type { Category, Warning } from "./club.ts";
 // `find`: recognises the document in the list of regulations, until the admin chooses one.
 export const BOOKS = {
   national: { find: /nationale sportregl/i },
+  regional: { find: /landelijke sportregl/i },
   internal: { find: /intern reglement/i },
   cup: { find: /beker van vlaanderen/i },
   handicap: { find: /handicap/i },
@@ -39,6 +40,12 @@ export const RULES = [
   { key: "fees", book: "statuses", article: "", page: 1 },
   { key: "ages", book: "national", article: "A.2.3", page: 9 },
   { key: "doublesSeries", book: "national", article: "E.15.7 – D.14.3.1", page: 73 },
+  { key: "strengthList", book: "national", article: "C.21.12", page: 45 },
+  { key: "cupBelgium", book: "national", article: "G.5.2", page: 85 },
+  { key: "teamsUntil", book: "regional", article: "C.4.24.2", page: 4 },
+  { key: "transferPeriod", book: "internal", article: "11.3.1.1 – 11.3.1.2", page: 70 },
+  { key: "individualStatus", book: "internal", article: "9.9.2.2.2", page: 50 },
+  { key: "clubDuties", book: "internal", article: "8.4", page: 38 },
   { key: "service", book: "game", article: "2.13", page: 9 },
   { key: "timeout", book: "game", article: "3.4.4.2", page: 18 },
 ] as const satisfies readonly { key: string; book: Book; article: string; page: number }[];
