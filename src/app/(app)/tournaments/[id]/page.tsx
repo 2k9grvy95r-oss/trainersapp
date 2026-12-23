@@ -12,6 +12,7 @@ import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { loadState } from "@/lib/tournament/server.ts";
 import { FORFEIT_REASONS, RANKING_LETTERS, search, seriesView, tournamentView, type State } from "@/lib/tournament/engine.ts";
+import { addDaysIso, todayBrussels } from "@/lib/volunteer";
 import { AGE_CATEGORIES } from "@/lib/member-status";
 import { supabaseEnv } from "@/lib/env";
 import { PhotoUpload } from "./photo-upload";
@@ -239,9 +240,18 @@ async function EntryRoom({ check }: { check: EntryCheck | null }) {
 async function SignupSettings({ supabase, id, date }: { supabase: SupabaseClient; id: string; date: string | null }) {
   const t = await getTranslations("competitionExtra");
   const { data } = await supabase.from("tournament_signup").select("is_open, until_date, note, check_rules").eq("tournament_id", id).maybeSingle();
+  // Same rule as public.tournament_signup_until: open, but the last day has passed.
+  const last = [data?.until_date, date && (data?.check_rules ? addDaysIso(date, -4) : !data?.until_date && addDaysIso(date, -1))].filter(Boolean).sort()[0] as string | undefined;
+  const ended = !!data?.is_open && !!last && last < todayBrussels();
+  const format = await getFormatter();
   return (
     <section className="card flex flex-col gap-3">
       <h2>{t("signupTitle")}</h2>
+      {ended && (
+        <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          {t(data.check_rules ? "signupEndedRules" : "signupEnded", { date: format.dateTime(new Date(`${last}T12:00:00Z`), { weekday: "short", day: "numeric", month: "long" }) })}
+        </p>
+      )}
       <p className="text-sm text-slate-600">{t("signupHelp")}</p>
       <form action={saveTournamentSignup} className="flex flex-col gap-3">
         <input type="hidden" name="tournament_id" value={id} />
