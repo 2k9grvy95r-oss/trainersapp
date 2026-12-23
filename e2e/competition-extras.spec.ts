@@ -42,6 +42,21 @@ test("speler schrijft zich zelf in voor een tornooi en weer uit", async ({ page 
   await card.getByRole("button", { name: "Schrijf uit: Reeks E" }).click();
   await expect(page.getByText("Je bent uitgeschreven.")).toBeVisible();
   await expect(card.getByText("nog niemand")).toBeVisible();
+
+  // Past the last day the tournament stays with the player, as closed; the organiser reads why.
+  const past = new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" });
+  await page.context().clearCookies();
+  await login(page, "tornooi@e2e.test");
+  await page.goto(`${base}?tab=settings`);
+  await box.getByLabel(/Laatste dag om in te schrijven/).fill(past);
+  await box.getByRole("button", { name: "Opslaan" }).click();
+  await expect(box.getByText(/Inschrijven kon tot en met/)).toBeVisible();
+  await page.context().clearCookies();
+  await login(page, "speler@e2e.test");
+  await page.goto("/agenda");
+  await expect(card.getByText(/Inschrijven kon tot en met/)).toBeVisible();
+  await expect(card.getByText("Gesloten")).toBeVisible();
+  await expect(card.getByRole("button")).toHaveCount(0);
 });
 
 test("stand per ploeg en ELO-lijn", async ({ page }) => {

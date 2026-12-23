@@ -6,9 +6,10 @@ import { RuleLink } from "@/components/rule-link";
 
 type Reason = "two" | "age" | "tooLow" | "tooHigh" | "ownFirst" | "full";
 type Series = { id: string; name: string; start: string | null; open: boolean; handicap: boolean; count: number; mine: boolean; listed: boolean; reason: Reason | null };
-type Row = { id: string; name: string; date: string | null; venue: string | null; until: string | null; note: string | null; rules: boolean; organiser: string | null; series: Series[] };
+type Row = { id: string; name: string; date: string | null; venue: string | null; until: string | null; closed?: boolean; note: string | null; rules: boolean; organiser: string | null; series: Series[] };
 
 // Tournaments of the own club, province, wing or federation that take enrolments: per series in or out.
+// After the last day to enrol the tournament stays, as closed.
 export async function OpenTournaments({ supabase, playerId, back }: { supabase: SupabaseClient; playerId: string; back: string }) {
   const { data } = await supabase.rpc("tournament_signup_list", { p_player: playerId });
   const rows = ((data ?? []) as Row[]).filter((r) => r.series.length);
@@ -24,10 +25,10 @@ export async function OpenTournaments({ supabase, playerId, back }: { supabase: 
           <div>
             <p className="font-bold">{r.name}</p>
             <p className="text-sm text-slate-500">{[r.date && day(r.date), r.venue, r.organiser].filter(Boolean).join(" · ")}</p>
-            {r.until && <p className="text-sm font-semibold text-amber-800">{t("enrolUntil", { date: day(r.until) })}</p>}
+            {r.until && <p className="text-sm font-semibold text-amber-800">{t(r.closed ? "enrolEnded" : "enrolUntil", { date: day(r.until) })}</p>}
           </div>
           {r.note && <p className="whitespace-pre-line text-sm">{r.note}</p>}
-          {r.rules && <p className="text-xs text-slate-500">{t("rulesHelp")}</p>}
+          {r.rules && !r.closed && <p className="text-xs text-slate-500">{t("rulesHelp")}</p>}
           <ul className="flex flex-col divide-y divide-slate-100">
             {r.series.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2 py-2">

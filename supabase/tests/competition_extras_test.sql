@@ -63,6 +63,23 @@ update public.tournament_series set stage = 'registration' where id = '0c400000-
 update public.tournament_signup set until_date = current_date - 2;
 select pg_temp.act_as('0c000000-0000-0000-0000-000000000001');
 select pg_temp.expect('past the last day', pg_temp.enrol('0c200000-0000-0000-0000-000000000001', false), '22023');
+select pg_temp.expect('the tournament stays, as closed', (select concat_ws('|', l ->> 'closed', l #>> '{series,0,open}', l #>> '{series,0,mine}')
+  from jsonb_array_elements(public.tournament_signup_list('0c200000-0000-0000-0000-000000000001')) l), 'true|false|true');
+reset role;
+update public.tournament_signup set until_date = null, check_rules = true;
+update public.tournament set date_from = current_date + 3 where id = '0c300000-0000-0000-0000-000000000001';
+update public.tournament_entry set member_id = null where tournament_id = '0c300000-0000-0000-0000-000000000001';
+update public.player set member_number = null where id = '0c200000-0000-0000-0000-000000000001';
+select pg_temp.act_as('0c000000-0000-0000-0000-000000000001');
+select pg_temp.expect('also within four days, with the check on the regulations', (select concat_ws('|', l ->> 'closed', l ->> 'until')
+  from jsonb_array_elements(public.tournament_signup_list('0c200000-0000-0000-0000-000000000001')) l), 'true|' || (current_date - 1));
+select pg_temp.expect('enrolled without a member number: in my tournaments', (select count(*)::text from public.my_tournaments() where id = '0c300000-0000-0000-0000-000000000001'), '1');
+reset role;
+select pg_temp.expect('... and gets the messages', (select u.user_id::text from public.tournament_signup_entry m, public.tournament_entry_users(m.entry_id) u
+  where m.player_id = '0c200000-0000-0000-0000-000000000001'), '0c000000-0000-0000-0000-000000000001');
+update public.tournament set date_from = current_date - 1 where id = '0c300000-0000-0000-0000-000000000001';
+select pg_temp.act_as('0c000000-0000-0000-0000-000000000001');
+select pg_temp.expect('gone after the day itself', jsonb_array_length(public.tournament_signup_list('0c200000-0000-0000-0000-000000000001'))::text, '0');
 reset role;
 
 -- Standings and ELO points
