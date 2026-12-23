@@ -3389,7 +3389,9 @@
       "created": "Tornooi gemaakt.",
       "deleted": "Tornooi verwijderd.",
       "helperAdded": "Link gemaakt. Toon de QR-code of stuur de link door.",
-      "helperRemoved": "Helper ingetrokken: de link werkt niet meer."
+      "helperRemoved": "Helper ingetrokken: de link werkt niet meer.",
+      "timesSet": "Datum en startuur overgenomen voor alle reeksen.",
+      "timesPartly": "Datum en startuur overgenomen, maar niet voor elke reeks. Kijk de lijst hieronder na en vul de rest zelf in."
     },
     "play": {
       "beheer": "Beheer",
@@ -3493,7 +3495,8 @@
       "umpireName": "Scheids: {name}",
       "umpireAtTable": "Nu scheids aan tafel {n} (wedstrijd {number})",
       "official": "Official",
-      "noUmpireDuty": "Geen wedstrijden om te scheidsen"
+      "noUmpireDuty": "Geen wedstrijden om te scheidsen",
+      "starts": "Start: {at}"
     },
     "printTitle": "Afdrukken",
     "printHelp": "Wedstrijdbriefjes (per tafel of per reeks), poulebladen en het verslag. Kies bij de printer \"Opslaan als PDF\" voor een PDF.",
@@ -3690,7 +3693,14 @@
     "makePair": "Vorm dubbel",
     "splitPair": "Splits dubbel",
     "addPair": "Dubbel toevoegen",
-    "clubPartner": "Club (leeg = dezelfde club)"
+    "clubPartner": "Club (leeg = dezelfde club)",
+    "timesTitle": "Datum en startuur overnemen van VTTL",
+    "timesHelp": "VTTL geeft de uren per reeks niet automatisch door, maar toont ze wel op de eigen site. Zo neem je ze in één keer over:",
+    "timesOpen": "Open de reeksen van dit tornooi op de VTTL-site",
+    "timesCopy": "Selecteer daar de hele tabel met datum, aanvangsuur en reeks, en kopieer ze.",
+    "timesPaste": "Plak ze hieronder en klik op de knop.",
+    "timesField": "Geplakte tabel van de VTTL-site",
+    "timesButton": "Uren overnemen"
   },
   "hats": {
     "label": "Pet kiezen",

@@ -17,6 +17,7 @@ export async function OpenTournaments({ supabase, playerId, back }: { supabase: 
   const t = await getTranslations("competitionExtra");
   const format = await getFormatter();
   const day = (d: string) => format.dateTime(new Date(`${d}T12:00:00Z`), { weekday: "short", day: "numeric", month: "long" });
+  const start = (iso: string) => format.dateTime(new Date(iso), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return (
     <section id="enrol" className="flex flex-col gap-2">
       <h2 className="section-title">{t("enrolTitle")}</h2>
@@ -34,7 +35,7 @@ export async function OpenTournaments({ supabase, playerId, back }: { supabase: 
               <li key={s.id} className="flex items-center justify-between gap-2 py-2">
                 <span className="min-w-0 text-sm">
                   <span className="block font-semibold">{s.name}</span>
-                  <span className="text-slate-500">{[s.start?.slice(0, 5), t("enrolled", { count: s.count }), s.handicap && t("handicap")].filter(Boolean).join(" · ")}</span>
+                  <span className="text-slate-500">{[s.start && start(s.start), t("enrolled", { count: s.count }), s.handicap && t("handicap")].filter(Boolean).join(" · ")}</span>
                 </span>
                 {s.listed && !s.mine ? (
                   <span className="text-sm font-semibold text-emerald-700">{t("isListed")}</span>

@@ -7,6 +7,7 @@
 import { byStrength, rankingValue } from "./ranking.ts";
 import { handicapStart, pairStrength } from "./handicap.ts";
 import { drawGroups, roundRobinOrder, standings, type StandingRow } from "./groups.ts";
+import { brusselsIso, matchTimes, parsePastedTimes } from "./times.ts";
 import { seededSlots, separateClubs, slotsFromGroups, knockoutMatches, nextMatch, roundName } from "./knockout.ts";
 
 // ---------- rows (as in the database) ----------
@@ -200,7 +201,7 @@ export function importTabt(tx: Tx, t: TabtTournament) {
     if (!ser) {
       ser = tx.insert("tournament_series", s.series, {
         id: uuid(), tournament_id: s.tournament.id, tabt_id: ts.tabt_id, name: ts.name, gender: ts.gender || "H", category: "SEN",
-        start_time: t.date_from ? new Date(`${t.date_from}T09:00:00`).toISOString() : null, table_from: null, table_to: null,
+        start_time: t.date_from ? brusselsIso(`${t.date_from}T09:00`) : null, table_from: null, table_to: null,
         format: "groups", group_size: 3, qualifiers: 2, best_of: 5, draw_seed: null, stage: "registration", umpire_mode: "players",
         published: false, closed_at: null, photo_path: null, sort: i, handicap: false, rankings: [], doubles: false,
       });
@@ -277,6 +278,20 @@ export function updateSeries(tx: Tx, id: string, fields: Partial<Record<SeriesFi
   if (fields.published !== undefined) tx.log(`${ser.name} ${fields.published ? "gepubliceerd" : "niet meer publiek"}`);
   else tx.log(`Reeks ${ser.name} aangepast`);
   return ser;
+}
+
+/** Day and start time of the series, from the table on the VTTL site that the organiser pasted. */
+export function setStartTimes(tx: Tx, pasted: string) {
+  const starts = matchTimes(parsePastedTimes(pasted), tx.s.series);
+  if (!starts.size) throw new TournamentError("Geen uren gevonden voor de reeksen van dit tornooi. Kopieer de hele tabel met datum, aanvangsuur en reeks.");
+  for (const ser of tx.s.series) {
+    const start = starts.get(ser.id);
+    if (!start) continue;
+    ser.start_time = start;
+    tx.touch("tournament_series", ser);
+  }
+  tx.log(`Starturen van ${starts.size} reeksen overgenomen van VTTL`);
+  return { set: starts.size, left: tx.s.series.length - starts.size };
 }
 
 export function updateTournament(tx: Tx, fields: Partial<Pick<Tournament, "tables" | "auto_tables" | "rest_minutes" | "third_place" | "notify_players" | "print_per_page" | "print_order" | "name" | "venue">> & { officials?: string | string[] }) {
@@ -385,7 +400,7 @@ export function addSeries(tx: Tx, input: { name: string; gender?: string; catego
   const s = tx.s;
   const ser = tx.insert("tournament_series", s.series, {
     id: uuid(), tournament_id: s.tournament.id, tabt_id: null, name, gender: input.gender === "D" ? "D" : "H", category: input.category || "SEN",
-    start_time: s.tournament.date_from ? new Date(`${s.tournament.date_from}T09:00:00`).toISOString() : null, table_from: null, table_to: null,
+    start_time: s.tournament.date_from ? brusselsIso(`${s.tournament.date_from}T09:00`) : null, table_from: null, table_to: null,
     format: "groups", group_size: 3, qualifiers: 2, best_of: 5, draw_seed: null, stage: "registration", umpire_mode: "players",
     published: false, closed_at: null, photo_path: null, sort: Math.max(-1, ...s.series.map((x) => x.sort)) + 1,
     handicap: false, rankings: rankingsInName(name), doubles: DOUBLES.test(name),

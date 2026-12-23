@@ -60,3 +60,30 @@ test("tornooileider maakt een tornooi, loot een reeks en zet ze live", async ({ 
   await expect(page.getByText(/PEETERS JAN|Peeters Jan/i).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /· Poule \d$/ }).first()).toBeVisible();
 });
+
+test("startuur per reeks: plakken van de VTTL-site en zelf invullen", async ({ page }) => {
+  await login(page, "tornooi@e2e.test");
+  await page.goto("/tournaments");
+  await page.getByRole("link", { name: /E2E VTTL-tornooi/ }).first().click();
+  await expect(page.getByRole("heading", { name: "E2E VTTL-tornooi" })).toBeVisible();
+  const path = page.url().split("?")[0];
+  await page.goto(`${path}?tab=series`);
+  await page.getByText("Datum en startuur overnemen van VTTL").click();
+  await expect(page.getByRole("link", { name: /reeksen van dit tornooi op de VTTL-site/ })).toHaveAttribute("href", /viewseries=1&t_id=7027$/);
+  await page.getByLabel("Geplakte tabel van de VTTL-site").fill(
+    "Datum\tAanvangsuur\tReeks\tAantal\n20/03/2027\t10:00\tNG\t9\n21/03/2027\t10:30\tB\t19\n21/03/2027\t14:30\tB Special\t0\nAantal=3");
+  await submitWith(page, "Uren overnemen");
+  await expect(page.getByText("Datum en startuur overgenomen voor alle reeksen.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /B Special.*21 maart.*14:30/ })).toBeVisible();
+
+  // Changing one by hand: saving twice must not move the time (the server runs in UTC).
+  await page.getByRole("link", { name: /^B .*10:30/ }).click();
+  await expect(page.getByLabel("Start", { exact: true })).toHaveValue("2027-03-21T10:30");
+  for (let i = 0; i < 2; i++) {
+    await page.getByLabel("Start", { exact: true }).fill("2027-03-21T11:15");
+    await submitWith(page, "Bewaren");
+    await expect(page.getByText("Bewaard.")).toBeVisible();
+    await page.goto(page.url().replace(/[?&]msg=[^&]*/, ""));
+    await expect(page.getByLabel("Start", { exact: true })).toHaveValue("2027-03-21T11:15");
+  }
+});

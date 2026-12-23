@@ -12,6 +12,7 @@ import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { loadState } from "@/lib/tournament/server.ts";
 import { FORFEIT_REASONS, RANKING_LETTERS, search, seriesView, tournamentView, type State } from "@/lib/tournament/engine.ts";
+import { vttlSeriesUrl } from "@/lib/tournament/times.ts";
 import { addDaysIso, todayBrussels } from "@/lib/volunteer";
 import { AGE_CATEGORIES } from "@/lib/member-status";
 import { supabaseEnv } from "@/lib/env";
@@ -183,7 +184,10 @@ export default async function TournamentPage({ params, searchParams }: PageProps
               {tv.series.map((s) => (
                 <li key={s.id}>
                   <Link href={`${path}?tab=series&s=${s.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-brand">
-                    <span className="font-medium">{s.name}</span>
+                    <span>
+                      <span className="font-medium">{s.name}</span>
+                      {s.start_time && <span className="block text-sm text-slate-500">{format.dateTime(new Date(s.start_time), { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</span>}
+                    </span>
                     <span className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
                       {t(s.doubles ? "pairsCount" : "playersCount", { count: s.players - s.absent })} · {t(`stage.${s.stage}`)}{s.handicap && ` · ${t("handicap")}`}
                       {s.matches > 0 && ` · ${s.done}/${s.matches}`}
@@ -196,6 +200,25 @@ export default async function TournamentPage({ params, searchParams }: PageProps
             </ul>
           ) : (
             <p className="text-sm text-slate-600">{t("noSeries")}</p>
+          )}
+          {tv.tabt_id && tv.series.length > 0 && (
+            <details className="border-t border-slate-100 pt-3">
+              <summary className="cursor-pointer font-semibold">{t("timesTitle")}</summary>
+              <div className="mt-2 flex flex-col gap-2 text-sm">
+                <p className="text-slate-600">{t("timesHelp")}</p>
+                <ol className="flex list-decimal flex-col gap-1 pl-5">
+                  <li><a href={vttlSeriesUrl(tv.tabt_id)} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">{t("timesOpen")}</a></li>
+                  <li>{t("timesCopy")}</li>
+                  <li>{t("timesPaste")}</li>
+                </ol>
+                <form action={tournamentAction} className="flex flex-col gap-2">
+                  {hidden}
+                  <input type="hidden" name="op" value="startTimes" />
+                  <textarea name="times" rows={4} required maxLength={50000} aria-label={t("timesField")} placeholder={"19/12/2026  10:00  NG-E0  18"} className="input" />
+                  <button className="btn-primary self-start">{t("timesButton")}</button>
+                </form>
+              </div>
+            </details>
           )}
           <form action={tournamentAction} className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
             {hidden}

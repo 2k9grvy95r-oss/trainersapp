@@ -121,8 +121,10 @@ function SeriesLive({ state, seriesId, url, t, ct }: { state: e.State; seriesId:
   const s = e.seriesView(state, seriesId);
   const photo = photoUrl(url, s.photo_path);
   const labels = useBracketLabels();
+  const format = useFormatter();
   return (
     <div className="flex flex-col gap-3">
+      {s.start_time && <p className="text-sm text-slate-600">{t("starts", { at: format.dateTime(new Date(s.start_time), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) })}</p>}
       {s.podium.length > 0 && (
         <section className="card flex flex-col gap-1">
           <h2>{t("podium")}</h2>

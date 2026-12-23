@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/supabase/server";
 import * as e from "@/lib/tournament/engine.ts";
 import { runAction } from "@/lib/tournament/server.ts";
 import { getTabtTournament } from "@/lib/tournament/tabt.ts";
+import { brusselsIso } from "@/lib/tournament/times.ts";
 import { refreshRankings } from "@/lib/tournament/season-server.ts";
 
 // Tournament program, Beheer. Every form posts an `op` with its fields; the rules are in
@@ -122,6 +123,9 @@ export async function tournamentAction(fd: FormData) {
         case "reimport":
           e.importTabt(tx, tabt!);
           return;
+        case "startTimes":
+          result = { msg: e.setStartTimes(tx, str(fd, "times")).left ? "timesPartly" : "timesSet" };
+          return;
         case "addSeries":
           e.addSeries(tx, { name: str(fd, "name"), gender: str(fd, "gender") });
           return;
@@ -132,7 +136,7 @@ export async function tournamentAction(fd: FormData) {
           const start = str(fd, "start_time");
           e.updateSeries(tx, seriesId, {
             name: str(fd, "name"),
-            start_time: start ? new Date(start).toISOString() : null,
+            start_time: start ? brusselsIso(start) : null,
             table_from: num(fd, "table_from"), table_to: num(fd, "table_to"),
             format: str(fd, "format"), group_size: num(fd, "group_size"), qualifiers: num(fd, "qualifiers"),
             best_of: num(fd, "best_of"), umpire_mode: str(fd, "umpire_mode"),

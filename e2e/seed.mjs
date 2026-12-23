@@ -93,6 +93,13 @@ if (!hasTraining) {
     { training_id: training.id, position: 3, name: "Wedstrijd", start_min: 60, end_min: 90 },
   ]).select());
 }
+// A tournament read in from VTTL, whose start times are pasted from the VTTL site.
+if (!must(await db.from("tournament").select("id").eq("name", "E2E VTTL-tornooi")).length) {
+  const vttl = must(await db.from("tournament").insert({ club_id: club.id, tabt_id: 7027, name: "E2E VTTL-tornooi", date_from: "2027-03-20", date_to: "2027-03-21" }).select("id").single());
+  must(await db.from("tournament_series").insert(["NG", "B", "B Special"].map((name, sort) => ({
+    tournament_id: vttl.id, tabt_id: 90001 + sort, name, sort, start_time: "2027-03-20T08:00:00Z" }))).select());
+}
+
 // One tournament day with a game, for the match reports.
 const hasEvent = (await db.from("event").select("id").eq("club_id", club.id).eq("name", "E2E Tornooi").limit(1)).data?.length;
 if (!hasEvent) {
