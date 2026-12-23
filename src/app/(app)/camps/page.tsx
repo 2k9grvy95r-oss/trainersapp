@@ -31,7 +31,7 @@ export default async function CampsPage({ searchParams }: PageProps<"/camps">) {
   const { data: managed } = orgs.length
     ? await supabase
         .from("camp")
-        .select("id, title, org_kind, org_id, starts_on, ends_on, camp_participant(status)")
+        .select("id, title, org_kind, org_id, starts_on, ends_on, camp_participant(status), camp_guest(status)")
         .in("org_id", orgs.map((o) => o.org_id))
         .gte("ends_on", new Date(dayDate(brusselsToday()).getTime() - 60 * 86400000).toISOString().slice(0, 10))
         .order("starts_on")
@@ -99,7 +99,7 @@ export default async function CampsPage({ searchParams }: PageProps<"/camps">) {
         <section className="flex flex-col gap-2">
           <h2 className="section-title">{t("organise")}</h2>
           {(managed ?? []).map((c) => {
-            const reg = c.camp_participant.filter((p) => p.status === "registered").length;
+            const reg = [...c.camp_participant, ...c.camp_guest].filter((p) => p.status === "registered").length;
             const inv = c.camp_participant.filter((p) => p.status === "invited").length;
             return (
               <Link key={c.id} href={`/camps/${c.id}`} className="card flex flex-wrap items-baseline justify-between gap-2 text-sm hover:bg-slate-50">

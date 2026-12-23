@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 
 // Public sign-up form of a club (no account needed): the token in the link is the key.
@@ -24,6 +25,8 @@ export async function submitApplication(fd: FormData) {
     p_email: email,
     p_phone: str(fd, "phone") || null,
     p_wish: str(fd, "wish") || null,
+    p_training: /^[0-9a-f-]{36}$/.test(str(fd, "training")) ? str(fd, "training") : null,
+    p_locale: await getLocale(),
   });
-  back(error ? (error.code === "54000" ? "tooMany" : "error") : "applicationSent");
+  back(error ? (error.code === "54000" ? "tooMany" : error.code === "22023" ? "trialFull" : "error") : str(fd, "training") ? "trialSent" : "applicationSent");
 }

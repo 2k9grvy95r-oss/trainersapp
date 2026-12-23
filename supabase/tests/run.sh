@@ -37,4 +37,5 @@ psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/hats_t
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/tournament_helpers_test.sql
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/federation_rules_test.sql
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/club_year_test.sql
+psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/open_club_test.sql
 psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/speed_test.sql

@@ -5,12 +5,13 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
-import { todayBrussels } from "@/lib/volunteer";
+import { dayDate, todayBrussels } from "@/lib/volunteer";
 import { acceptApplication, saveSignupSettings, setApplicationStatus } from "../../actions";
 
 type Application = {
   id: string; first_name: string; last_name: string; birth_year: number | null; email: string; phone: string | null;
   wish: string | null; status: string; staff_note: string | null; created_at: string; player_id: string | null;
+  trial_came: boolean | null; trial: { id: string; date: string; start_time: string | null; training_group: { name: string } | null } | null;
 };
 const STATUSES = ["new", "waitlist", "invited", "accepted", "rejected"] as const;
 
@@ -22,6 +23,7 @@ export default async function ApplicationsPage({ params, searchParams }: PagePro
   const path = `/club/${club}/applications`;
   const t = await getTranslations("members");
   const te = await getTranslations("clubExtra");
+  const to = await getTranslations("open");
   const format = await getFormatter();
   const { supabase } = await requireUser();
 
@@ -31,12 +33,12 @@ export default async function ApplicationsPage({ params, searchParams }: PagePro
     supabase.from("club_signup").select("token, open, intro, welcome").eq("club_id", club).maybeSingle(),
     supabase
       .from("member_application")
-      .select("id, first_name, last_name, birth_year, email, phone, wish, status, staff_note, created_at, player_id")
+      .select("id, first_name, last_name, birth_year, email, phone, wish, status, staff_note, created_at, player_id, trial_came, trial:trial_training_id(id, date, start_time, training_group(name))")
       .eq("club_id", club)
       .order("created_at"),
   ]);
   if (!clubRow || !admin) notFound();
-  const apps = (appsData ?? []) as Application[];
+  const apps = (appsData ?? []) as unknown as Application[];
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   const back = <input type="hidden" name="back" value={path} />;
@@ -66,6 +68,7 @@ export default async function ApplicationsPage({ params, searchParams }: PagePro
             {t("signupLink")} <span className="font-mono">{origin}/signup/{signup.token}</span>
           </p>
         )}
+        <p className="text-xs text-slate-500">{to("trialHint")}</p>
         <button className="btn-primary self-start">{t("save")}</button>
       </form>
 
@@ -89,6 +92,12 @@ export default async function ApplicationsPage({ params, searchParams }: PagePro
                 <div className="text-xs text-slate-600">
                   <a href={`mailto:${a.email}`} className="text-brand">{a.email}</a>{a.phone ? ` · ${a.phone}` : ""}
                 </div>
+                {a.trial && (
+                  <Link href={`/trainings/${a.trial.id}`} className="self-start rounded-lg bg-sky-50 px-2 py-1 text-xs font-medium text-sky-900">
+                    {to("trialLine", { group: a.trial.training_group?.name ?? "", date: format.dateTime(dayDate(a.trial.date), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }), time: a.trial.start_time?.slice(0, 5) ?? "" })}
+                    {a.trial_came != null && ` · ${to(a.trial_came ? "came" : "notCame")}`}
+                  </Link>
+                )}
                 {a.wish && <p className="whitespace-pre-line text-xs text-slate-600">{a.wish}</p>}
                 <input name="staff_note" className="input" defaultValue={a.staff_note ?? ""} placeholder={t("staffNote")} aria-label={t("staffNote")} />
                 <div className="flex flex-wrap gap-1">

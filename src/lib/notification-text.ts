@@ -54,6 +54,11 @@ export const NOTE_KINDS = [
   "tournament_umpire",
   "rules_review",
   "federation_date",
+  "trial_booked",
+  "camp_guest",
+  "club_news",
+  "ladder_challenge",
+  "ladder_result",
 ] as const;
 
 // Kinds someone can switch on or off on the Meer page (others always follow the default).
@@ -94,12 +99,20 @@ export const PREF_KINDS = [
   "tournament_umpire",
   "rules_review",
   "federation_date",
+  "trial_booked",
+  "camp_guest",
+  "club_news",
+  "ladder_challenge",
+  "ladder_result",
 ] as const;
 
 // Same rule as public.default_email in the database.
 export const DEFAULT_EMAIL = new Set([
   "rules_review",
   "federation_date",
+  "trial_booked",
+  "camp_guest",
+  "ladder_challenge",
   "consent_requested",
   "consent_expiring",
   "join_request",
@@ -211,6 +224,15 @@ export function noteTarget(n: Pick<Note, "kind" | "payload">) {
       return `/t/${p.token}`;
     case "weekdigest":
       return `/club/${p.club_id}/digest?from=${p.from}`;
+    case "trial_booked":
+      return `/trainings/${p.training_id}`;
+    case "camp_guest":
+      return `/camps/${p.camp_id}`;
+    case "club_news":
+      return `/club/${p.club_id}/news#${p.news_id}`;
+    case "ladder_challenge":
+    case "ladder_result":
+      return `/club/${p.club_id}/ladder`;
     case "federation_date":
       return `/org/club/${p.org_id}/board?tab=${p.key === "season_start" ? "duties" : "calendar"}`;
     case "board_action":

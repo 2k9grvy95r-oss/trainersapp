@@ -4,7 +4,7 @@ import { euro } from "@/lib/volunteer";
 
 // For the organiser, next to the "paid" button: what came in so far, and a box for a part paid by hand (e.g. cash).
 export async function PartPayment({ kind, id, player, total, paid, back }: {
-  kind: "meal" | "apparel" | "camp"; id: string; player?: string; total: number; paid: number; back: string;
+  kind: "meal" | "apparel" | "camp" | "guest"; id: string; player?: string; total: number; paid: number; back: string;
 }) {
   if (total <= 0 || paid >= total) return null;
   const t = await getTranslations("clubExtra");
