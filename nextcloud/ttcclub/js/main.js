@@ -68,10 +68,18 @@
 		broken: ['bad', 'Gepauzeerd'], changed: ['bad', 'Gepauzeerd'], reset: ['bad', 'Gepauzeerd'], key: ['bad', 'Sleutel geweigerd'], request: ['bad', 'Fout'],
 	}
 	const tag = (s) => { const [c, t] = STATUS[s] || ['', s]; return h('span', { class: 'ttc-tag ' + c }, t) }
+	// A short message; Nextcloud itself has none for apps without a build step.
+	const say = (text, wrong = false) => {
+		document.querySelector('.ttc-say')?.remove()
+		const el = h('div', { class: 'ttc-say' + (wrong ? ' bad' : ''), role: wrong ? 'alert' : 'status', popover: 'manual', onclick: () => el.remove() }, text)
+		document.body.append(el)
+		el.showPopover?.() // above an open window
+		setTimeout(() => el.remove(), wrong ? 10000 : 6000)
+	}
 	const run = (button, f) => async (e) => {
 		e?.preventDefault()
 		button.disabled = true
-		try { await f() } catch (err) { OC.Notification.showTemporary(err.message, { type: 'error' }) } finally { button.disabled = false }
+		try { await f() } catch (err) { say(err.message, true) } finally { button.disabled = false }
 	}
 	const btn = (text, f, cls = '') => { const b = h('button', { type: 'button', class: cls }, text); b.addEventListener('click', run(b, f)); return b }
 
@@ -473,7 +481,7 @@
 				[['Inlezen', async () => {
 					if (!file.files[0]) throw new Error('Kies eerst een bestand.')
 					const a = await api('POST', 'bank', { csv: await readFile(file.files[0]) })
-					OC.Notification.showTemporary(`${a.new} nieuwe regels ingelezen, ${a.matched} automatisch geboekt.`)
+					say(`${a.new} nieuwe regels ingelezen, ${a.matched} automatisch geboekt.`)
 					await refresh()
 				}, 'primary']])
 		}
