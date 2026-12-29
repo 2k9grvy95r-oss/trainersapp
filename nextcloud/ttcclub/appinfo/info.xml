@@ -4,7 +4,7 @@
 	<name>Club</name>
 	<summary>Clubgegevens, gekoppeld met de Tafeltennis App</summary>
 	<description><![CDATA[Toont en wijzigt de clubgegevens in Nextcloud en houdt ze gelijk met de Tafeltennis App. De koppeling wordt beheerd onder Koppeling.]]></description>
-	<version>0.9.0</version>
+	<version>0.10.0</version>
 	<licence>agpl</licence>
 	<author>TTC Sint-Truiden</author>
 	<namespace>TtcClub</namespace>
@@ -14,6 +14,14 @@
 		<php min-version="8.2"/>
 		<nextcloud min-version="35" max-version="35"/>
 	</dependencies>
+	<repair-steps>
+		<post-migration>
+			<step>OCA\TtcClub\Migration\PlaceWidget</step>
+		</post-migration>
+		<install>
+			<step>OCA\TtcClub\Migration\PlaceWidget</step>
+		</install>
+	</repair-steps>
 	<background-jobs>
 		<job>OCA\TtcClub\BackgroundJob\SyncJob</job>
 	</background-jobs>

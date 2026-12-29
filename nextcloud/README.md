@@ -39,3 +39,6 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
 - Een nieuw onderdeel: een rij in de tabel `link_part`, de functies `link_v1_<onderdeel>_*` en een trigger op de tabel.
 - Vormgeving: clubkleuren en het lettertype Archivo voor titels (`css/fonts`, SIL Open Font License). Donker thema en gsm volgen
   Nextcloud. Het startscherm haalt zijn cijfers uit de onderdelen die iemand mag zien.
+- Dashboard: Club heeft een eigen vak op het startscherm van Nextcloud (`lib/Dashboard`, `lib/Service/Overview.php`, `js/widget.js`), met alleen
+  wat iemand mag zien. Wie niets mag zien, krijgt het vak niet. Bij het bijwerken komt het één keer bij iedereen vooraan te staan
+  (`lib/Migration/PlaceWidget.php`); wie het daarna weghaalt, houdt het weg. Het totaal van de rekeningen volgt `accountsOf()` in `js/main.js`.
