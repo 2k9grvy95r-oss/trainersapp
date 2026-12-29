@@ -29,6 +29,8 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
   aangevuld. Rijksregisternummer, identiteitskaart en bankrekening worden in de browser al weggelaten.
 - "Dagboek inlezen" (bij Boekhouding) neemt boekingen over uit een vorige boekhouding: een CSV met de kolommen van "Dagboek
   voor Excel". Alles of niets, en dezelfde boekingen komen er geen tweede keer bij.
+- Het jaarverslag (bij Boekhouding) volgt de opbouw van het vroegere Excel-blad: vaste posten (`REPORT` in `js/main.js`), overdracht en tegoeden.
+  Het saldo van andere rekeningen en de tekst boven en onder het blad staan alleen in Nextcloud (`fin_balance` en `fin_report`).
 - "Alleen in Nextcloud beheren" (bij Koppeling, voor de boekhouding en voor de leden): de app toont dan een verwijzing en haar databank
   weigert wijzigingen. Bestellingen, aanwezigheden, toestemmingen en het indienen van een nota gaan daar gewoon door. Zet je de koppeling uit
   of trek je de sleutel in, dan neemt de app het vanzelf over. Er wordt niets gewist.

@@ -216,3 +216,28 @@
 	.ttc .ttc-stack td[data-l]::before { content: attr(data-l) ": "; color: var(--color-text-maxcontrast); }
 }
 @media print { .ttc-chart { display: none; } .ttc-band { background: #fff; padding: 0; } }
+.ttc-paper { max-width: 760px; margin: 16px auto 0; padding: 40px 44px; background: #fff; color: #111; border: 1px solid var(--color-border); border-radius: 6px; font-variant-numeric: tabular-nums; }
+.ttc-paper header { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 26px; font-size: 13px; }
+.ttc-paper header p:nth-child(2) { text-align: center; }
+.ttc-paper header p:nth-child(3) { text-align: end; align-self: center; }
+.ttc-paper header span { display: block; }
+.ttc .ttc-paper h3 { margin: 0 0 22px; padding: 6px 8px; background: #c4c4c4; color: #111; font-size: 18px; text-transform: uppercase; }
+.ttc-wide { overflow-x: auto; }
+.ttc .ttc-paper table { width: 100%; border-collapse: collapse; }
+.ttc .ttc-paper :is(td, th) { padding: 4px 8px; border: 0; color: #111; background: none; font-size: 14px; white-space: nowrap; }
+.ttc .ttc-paper tbody th { text-align: start; font-weight: 700; white-space: normal; }
+.ttc .ttc-paper thead :is(td, th) { border-bottom: 1px solid #111; font-weight: 700; }
+.ttc .ttc-paper .ttc-wide :is(td, th):nth-child(2) { border-inline-end: 1px solid #111; }
+.ttc .ttc-paper tr.gap > * { padding-top: 26px; }
+.ttc .ttc-paper .ttc-wide tr.sum > * { padding-top: 14px; border-top: 1px solid #111; }
+.ttc .ttc-paper .ttc-wide tr:nth-last-child(2) > * { padding-bottom: 16px; }
+.ttc .ttc-paper tr.sum td:last-child { font-weight: 700; }
+.ttc-owned { display: grid; grid-template-columns: 1fr 1.6fr; margin-top: 44px; padding-inline-start: 8px; font-size: 14px; }
+.ttc .ttc-owned tr.sum td { border-top: 1px solid #111; }
+.ttc-paper footer { margin-top: 56px; text-align: end; font-size: 13px; }
+.ttc .ttc-fill td { padding: 4px 6px 4px 0; border: 0; }
+.ttc .ttc-fill input { width: 100%; min-width: 0; }
+.ttc .ttc-fill td:not(:first-child) { width: 27%; }
+@media screen and (max-width: 700px) { .ttc-paper { padding: 20px 12px; } .ttc-paper header { font-size: 11px; gap: 8px; } .ttc .ttc-paper :is(td, th) { padding: 4px 5px; font-size: 12px; } .ttc .ttc-paper h3 { font-size: 15px; } .ttc-owned { grid-template-columns: 1fr; } }
+@media print { .ttc-screen { display: none; } .ttc-paper { max-width: none; margin: 0; padding: 0; border: 0; } .ttc-head:has(~ .ttc-paper) { display: none; } .ttc .ttc-paper h3 { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+.ttc-owned > strong { padding-top: 5px; }

@@ -448,6 +448,9 @@
 		a.click()
 		setTimeout(() => URL.revokeObjectURL(a.href), 10000)
 	}
+	// The lines of the annual report in the treasurer's order: the name on paper, then the categories that go with it.
+	const REPORT = [['Drank'], ['Bank', 'bankkosten'], ['Lidgeld en verzekering', 'lidgeld & verzekering', 'lidgeld'], ['Lokalen'], ['Investeringen materiaal', 'investeringen', 'materiaal leden', 'materiaal'], ['Kledij'], ['Evenementen allerlei', 'evenementen'],
+		['Spaghetti-dag', 'spaghetti-avond', 'spaghettidag'], ['Secretariaat'], ['Subsidie en sponsoring', 'subsidie', 'sponsoring'], ['Transfer'], ['TTLK (Limburgse federatie)', 'ttlk'], ['VTTL']]
 	const books = (p, refresh, redraw, above = []) => {
 		const kid = (name) => p.children[name]?.records || []
 		const setting = kid('fin_setting')[0]?.data
@@ -507,16 +510,71 @@
 		const back = h('p', { class: 'ttc-back' }, h('a', { href: '#' + p.part }, '← ' + p.label))
 		const print = btn('Afdrukken of als PDF bewaren', async () => window.print())
 
-		// The year on paper, for the general assembly.
+		// The year on one page, for the general assembly: laid out like the sheet the treasurer always made.
 		if (sub() === 'jaarverslag') {
-			const line = (label, account) => h('tr', {}, h('td', {}, label), h('td', { class: 'num' }, euro(balance(account, from))), h('td', { class: 'num' }, euro(balance(account, until))))
-			const day = (d) => show({ type: 'date' }, d)
-			const last = new Date(until + 'T00:00:00Z'); last.setUTCDate(0)
-			return [back, h('div', { class: 'ttc-row ttc-between ttc-head' }, h('div', {}, h('h2', {}, `Jaarverslag ${name(year)}`), h('p', { class: 'ttc-muted' }, `${day(from)} tot ${day(last.toISOString().slice(0, 10))}`)), print),
-				side('income', 'Inkomsten', false), side('expense', 'Uitgaven', false),
-				h('section', { class: 'ttc-card' }, h('h3', {}, 'Geld op de bank en in kas'), h('table', {}, h('thead', {}, h('tr', {}, h('th'), h('th', { class: 'num' }, 'Begin'), h('th', { class: 'num' }, 'Einde'))),
-					h('tbody', {}, line('Bank', 'bank'), line('Kas', 'cash'), h('tr', { class: 'ttc-total' }, h('td', {}, 'Totaal'), h('td', { class: 'num' }, euro(balance('bank', from) + balance('cash', from))), h('td', { class: 'num' }, euro(balance('bank', until) + balance('cash', until)))))),
-				h('p', { style: 'margin-top:12px' }, h('strong', {}, `Resultaat: ${euro(all('income') - all('expense'))}`)))]
+			const lines = kid('fin_balance'), notes = kid('fin_report').sort((a, b) => b.data.year - a.data.year)
+			const own = notes.find((r) => r.data.year === year), like = own || notes.find((r) => r.data.year < year) || notes[0]
+			const top = own?.data || { ...like?.data, foot: null }
+			const bankName = top.bank_name || 'zichtrekening'
+			const ends = (n) => lines.filter((r) => r.data.year === n).sort(by((r) => r.data.name))
+			const others = ends(year), before = ends(year - 1)
+			const sumOf = (list) => total(list, (r) => r.data.amount_cents)
+			const know = others.length > 0 && before.length > 0 // else the other accounts would look like income or a loss
+			const own0 = balance('bank', from) + balance('cash', from), own1 = balance('bank', until) + balance('cash', until)
+			const start1 = own0 + (know ? sumOf(before) : 0), end1 = own1 + (know ? sumOf(others) : 0), grew = know ? sumOf(others) - sumOf(before) : 0
+			const names = new Map(cats.map((c) => [c.id, c.data.name.trim().toLowerCase()]))
+			const taken = new Set(REPORT.flatMap(([label, ...from]) => [label.toLowerCase(), ...from]))
+			const sums = (test) => ['income', 'expense'].map((kind) => total(inYear.filter((e) => e.data.kind === kind && test(names.get(e.data.category))), (e) => e.data.amount_cents))
+			const rest = [...new Map(cats.map((c) => [c.data.name.trim().toLowerCase(), c.data.name.trim()])).entries()].filter(([n]) => !taken.has(n)).sort((a, b) => a[1].localeCompare(b[1], 'nl'))
+			const rows = [...REPORT.map(([label, ...from]) => [label, ...sums((n) => n === label.toLowerCase() || from.includes(n))]),
+				...[...rest.map(([n, label]) => [label, ...sums((x) => x === n)]), ['Zonder categorie', ...sums((n) => n === undefined)], ['Andere rekeningen (overboekingen en intrest)', Math.max(0, grew), Math.max(0, -grew)]].filter((r) => r[1] || r[2])]
+			const num = (c) => new Intl.NumberFormat('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((c || 0) / 100)
+			const cell = (v) => h('td', { class: 'num' }, v === null ? '' : num(v))
+			const row = (label, i, o, d, cls) => h('tr', { class: cls }, h('th', { scope: 'row' }, label), cell(i), cell(o), cell(d))
+			const sumIn = total(rows, (r) => r[1]), sumOut = total(rows, (r) => r[2])
+			const cash = balance('cash', until) || balance('cash', from) || inYear.some((e) => e.data.account === 'cash')
+			const owned = [[bankName, balance('bank', until)], ...(cash ? [['kas', balance('cash', until)]] : []), ...others.map((r) => [r.data.name, r.data.amount_cents])]
+			const lined = (t) => (t || '').split('\n').map((x) => h('span', {}, x))
+			const asks = child(p, 'fin_balance'), about = child(p, 'fin_report')
+			const fillIn = () => {
+				const field = (name, value, rows) => rows ? h('textarea', { rows, maxlength: fieldOf(about, name).max }, value || '') : h('input', { type: 'text', maxlength: fieldOf(about, name).max, value: value || '' })
+				const f = { club: field('club', top.club, 2), account: field('account', top.account, 2), mark: field('mark', top.mark), foot: field('foot', top.foot), bank_name: field('bank_name', top.bank_name) }
+				const money = (r, label) => h('input', { inputmode: 'decimal', placeholder: '0,00', 'aria-label': label, value: r ? (r.data.amount_cents / 100).toFixed(2).replace('.', ',') : '' })
+				const all = [...new Set([...before, ...others].map((r) => r.data.name))].sort((a, b) => a.localeCompare(b, 'nl'))
+				const list = [...all, '', '', ''].map((n) => ({ was: n, name: h('input', { type: 'text', maxlength: 60, value: n, readonly: n !== '', 'aria-label': 'Naam van de rekening', placeholder: 'bv. spaarrekening 1' }), begin: money(before.find((r) => r.data.name === n), `${n || 'Nieuwe rekening'}: begin`), end: money(others.find((r) => r.data.name === n), `${n || 'Nieuwe rekening'}: einde`) }))
+				ask(`Jaarverslag ${name(year)} aanvullen`, [
+					h('h4', {}, 'Andere rekeningen'), h('p', { class: 'ttc-muted ttc-small' }, 'Het dagboek volgt de gewone bankrekening en de kas. Vul hier het saldo van je andere rekeningen in, zoals een spaarrekening. Maak je beide vakken leeg, dan verdwijnt die rekening uit dit boekjaar.'),
+					h('table', { class: 'ttc-fill' }, h('thead', {}, h('tr', {}, h('th', {}, 'Rekening'), h('th', {}, 'Begin'), h('th', {}, 'Einde'))), h('tbody', {}, list.map((l) => h('tr', {}, h('td', {}, l.name), h('td', {}, l.begin), h('td', {}, l.end))))),
+					h('h4', {}, 'Op het blad'), h('div', { class: 'ttc-grid' }, Object.entries(f).map(([k, el]) => h('label', {}, fieldOf(about, k).label, el)))],
+				[['Bewaren', async () => {
+					const todo = [], seen = new Set()
+					for (const l of list) {
+						const n = l.name.value.trim(), b = cents(l.begin.value, `${n}: begin`, true), e = cents(l.end.value, `${n}: einde`, true)
+						if (!n && (b !== '' || e !== '')) throw new Error('Geef elke rekening een naam.')
+						if (!n) continue
+						if (seen.has(n.toLowerCase())) throw new Error(`${n} staat er twee keer.`)
+						seen.add(n.toLowerCase())
+						for (const [y2, v, was] of [[year - 1, b, before.find((r) => r.data.name === n)], [year, e, others.find((r) => r.data.name === n)]]) {
+							if (v === '' && was) todo.push(['POST', `part/fin_balance/record/${was.id}/delete`])
+							else if (v !== '' && String(was?.data.amount_cents) !== String(v)) todo.push(['POST', 'part/fin_balance/record', was ? { id: was.id, values: { amount_cents: v } } : { id: null, values: { name: n, year: String(y2), amount_cents: v } }])
+						}
+					}
+					todo.push(['POST', 'part/fin_report/record', { id: own?.id ?? null, values: { ...(own ? {} : { year: String(year) }), ...Object.fromEntries(Object.entries(f).map(([k, el]) => [k, el.value.trim()])) } }])
+					for (const x of todo) await api(...x)
+					await refresh()
+				}, 'primary']])
+			}
+			return [back, h('div', { class: 'ttc-row ttc-between ttc-head' }, h('h2', {}, `Jaarverslag ${name(year)}`), h('div', { class: 'ttc-row' }, asks?.write && about && btn('Gegevens aanvullen', async () => fillIn()), print)),
+				asks?.write && !know && h('p', { class: 'ttc-note ttc-screen' }, 'De spaarrekening en andere rekeningen staan nog niet volledig in dit verslag. Vul hun saldo in met “Gegevens aanvullen”, zowel bij begin als bij einde.'),
+				h('article', { class: 'ttc-paper' },
+					(top.club || top.account || top.mark) && h('header', {}, h('p', {}, lined(top.club)), h('p', {}, lined(top.account)), h('p', {}, lined(top.mark))),
+					h('h3', {}, `Inkomsten - uitgaven ${name(year)}`),
+					h('div', { class: 'ttc-wide' }, h('table', {}, h('thead', {}, h('tr', {}, h('td'), h('th', { class: 'num', scope: 'col' }, 'inkomsten'), h('th', { class: 'num', scope: 'col' }, 'uitgaven'), h('th', { class: 'num', scope: 'col' }, 'verschil'))),
+						h('tbody', {}, rows.map(([label, i, o]) => row(label, i, -o, i - o)),
+							row(`overdracht ${name(year - 1)}`, start1, null, null, 'gap'), row(`overdracht ${name(year + 1)}`, null, -end1, sumIn - sumOut),
+							row('TOTAAL', sumIn + start1, -sumOut - end1, sumIn + start1 - sumOut - end1, 'sum')))),
+					h('div', { class: 'ttc-owned' }, h('strong', {}, 'tegoeden'), h('table', {}, h('tbody', {}, owned.map(([n, v]) => h('tr', {}, h('td', {}, n), cell(v))), h('tr', { class: 'sum' }, h('td', {}, 'TOTAAL'), cell(total(owned, (x) => x[1])))))),
+					top.foot && h('footer', {}, top.foot))]
 		}
 		// What one event brought in and cost.
 		const eventId = (sub() || '').startsWith('evenement-') ? sub().slice(10) : null

@@ -10,7 +10,30 @@ class Own {
 
 	/** Those that go with what the app offers, in the way the app describes its parts. */
 	public static function with(array $offered): array {
-		return (isset($offered['player']) ? ['member_card' => self::card()] : []) + ['member_past' => self::past()];
+		return (isset($offered['player']) ? ['member_card' => self::card()] : []) + ['member_past' => self::past()]
+			+ (isset($offered['fin_category']) ? ['fin_balance' => self::balance(), 'fin_report' => self::report()] : []);
+	}
+
+	/** What is on the accounts the journal does not follow, at the end of a book year. */
+	private static function balance(): array {
+		return ['part' => 'fin_balance', 'label' => 'Andere rekeningen', 'parent' => 'fin_category', 'own' => true, 'forget' => true, 'key' => ['year', 'name'], 'fields' => [
+			['name' => 'name', 'type' => 'text', 'label' => 'Rekening', 'required' => true, 'once' => true, 'max' => 60],
+			['name' => 'year', 'type' => 'int', 'label' => 'Boekjaar', 'required' => true, 'once' => true, 'min' => 2000, 'max' => 2100],
+			['name' => 'amount_cents', 'type' => 'money', 'label' => 'Saldo op het einde', 'required' => true, 'min' => -1000000000, 'max' => 1000000000],
+		]];
+	}
+
+	/** What stands above and below the annual report of a book year. */
+	private static function report(): array {
+		$text = static fn (string $name, string $label, int $max): array => ['name' => $name, 'type' => 'text', 'label' => $label, 'max' => $max];
+		return ['part' => 'fin_report', 'label' => 'Jaarverslag', 'parent' => 'fin_category', 'own' => true, 'forget' => true, 'key' => ['year'], 'fields' => [
+			['name' => 'year', 'type' => 'int', 'label' => 'Boekjaar', 'required' => true, 'once' => true, 'min' => 2000, 'max' => 2100],
+			$text('club', 'Links boven', 200),
+			$text('account', 'Midden boven', 200),
+			$text('mark', 'Rechts boven', 60),
+			$text('foot', 'Onderaan', 120),
+			$text('bank_name', 'Naam van de bankrekening', 60),
+		]];
 	}
 
 	/** Members of the past: their own list with its own rights, and the same card. */
