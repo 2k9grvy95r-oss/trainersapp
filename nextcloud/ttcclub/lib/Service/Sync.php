@@ -25,7 +25,7 @@ class Sync {
 			$about = $this->remote->call('describe', [], $timeout);
 		} catch (RemoteException $e) {
 			foreach ($this->store->parts() as $p) {
-				if ($p['enabled']) {
+				if ($p['enabled'] && !Own::has($p)) {
 					$this->store->setPart($p['part'], ['status' => $e->kind, 'message' => $e->getMessage()]);
 				}
 			}

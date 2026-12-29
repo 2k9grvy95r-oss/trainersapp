@@ -10,7 +10,20 @@ class Own {
 
 	/** Those that go with what the app offers, in the way the app describes its parts. */
 	public static function with(array $offered): array {
-		return isset($offered['player']) ? ['member_card' => self::card()] : [];
+		return (isset($offered['player']) ? ['member_card' => self::card()] : []) + ['member_past' => self::past()];
+	}
+
+	/** Members of the past: their own list with its own rights, and the same card. */
+	private static function past(): array {
+		$text = static fn (string $name, string $label, int $max, array $more = []): array => ['name' => $name, 'type' => 'text', 'label' => $label, 'max' => $max] + $more;
+		return ['part' => 'member_past', 'label' => 'Oud-leden', 'own' => true, 'forget' => true, 'fields' => [
+			$text('last_name', 'Naam', 100, ['required' => true]),
+			$text('first_name', 'Voornaam', 100, ['required' => true]),
+			['name' => 'birth_date', 'type' => 'date', 'label' => 'Geboortedatum'],
+			$text('member_number', 'Federatienummer', 20),
+			$text('ranking', 'Klassement', 5),
+			...array_values(array_filter(self::card()['fields'], static fn (array $f) => $f['name'] !== 'player')),
+		]];
 	}
 
 	private static function card(): array {

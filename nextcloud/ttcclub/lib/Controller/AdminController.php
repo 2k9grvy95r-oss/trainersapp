@@ -126,7 +126,7 @@ class AdminController extends Controller {
 				return $this->no($e->getMessage() . ' Er is niets gewijzigd.');
 			}
 		}
-		$this->store->setPart($part, ['enabled' => (int)$enabled, 'direction' => $direction === 'lead' ? 'both' : $direction, 'access' => $clean] + ($enabled && !$p['enabled'] ? ['status' => 'waiting', 'message' => null] : []));
+		$this->store->setPart($part, ['enabled' => (int)$enabled, 'direction' => $direction === 'lead' ? 'both' : $direction, 'access' => $clean] + ($enabled && !$p['enabled'] && !Own::has($p) ? ['status' => 'waiting', 'message' => null] : []));
 		$this->store->log('cloud', $this->access->name(), 'settings', $part, null, $p['label'], ['enabled' => [$p['enabled'] === 1, $enabled], 'direction' => [$was, $direction], 'access' => [$p['access'] ?? [], $clean]]);
 		if ($lead && !Store::led($p)) {
 			// Only when everything is here.

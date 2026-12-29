@@ -24,6 +24,7 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
   privacyregels: hier meteen en zonder prullenbak, in de app na 30 dagen. Leden met een federatienummer volgen elke nacht de
   federatie.
 - De ledenkaart (adres, telefoon, toestemmingen, ...) staat alleen in Nextcloud en gaat nooit naar de app: `lib/Service/Own.php`.
+- Oud-leden staan daar ook: een eigen lijst met eigen rechten, zonder koppeling met de app.
 - "Ledenlijst inlezen" (bij Leden) neemt een CSV over uit een vorige ledenlijst. Wie er al staat, wordt herkend en alleen
   aangevuld. Rijksregisternummer, identiteitskaart en bankrekening worden in de browser al weggelaten.
 - "Dagboek inlezen" (bij Boekhouding) neemt boekingen over uit een vorige boekhouding: een CSV met de kolommen van "Dagboek
