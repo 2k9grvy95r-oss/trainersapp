@@ -235,9 +235,6 @@
 .ttc-owned { display: grid; grid-template-columns: 1fr 1.6fr; margin-top: 44px; padding-inline-start: 8px; font-size: 14px; }
 .ttc .ttc-owned tr.sum td { border-top: 1px solid #111; }
 .ttc-paper footer { margin-top: 56px; text-align: end; font-size: 13px; }
-.ttc .ttc-fill td { padding: 4px 6px 4px 0; border: 0; }
-.ttc .ttc-fill input { width: 100%; min-width: 0; }
-.ttc .ttc-fill td:not(:first-child) { width: 27%; }
 @media screen and (max-width: 700px) { .ttc-paper { padding: 20px 12px; } .ttc-paper header { font-size: 11px; gap: 8px; } .ttc .ttc-paper :is(td, th) { padding: 4px 5px; font-size: 12px; } .ttc .ttc-paper h3 { font-size: 15px; } .ttc-owned { grid-template-columns: 1fr; } }
 @media print { .ttc-screen { display: none; } .ttc-paper { max-width: none; margin: 0; padding: 0; border: 0; } .ttc-head:has(~ .ttc-paper) { display: none; } .ttc .ttc-paper h3 { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 .ttc-owned > strong { padding-top: 5px; }
