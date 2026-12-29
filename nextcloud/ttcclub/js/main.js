@@ -305,6 +305,7 @@
 		},
 		club_activity: {
 			add: 'Activiteit toevoegen', sort: by((r) => r.data.starts_on, (r) => r.data.title),
+			note: 'Met het vinkje "Tonen op de openbare clubpagina" staat de activiteit ook op de website, bij de evenementen. Titel, datum, uur, plaats en uitleg zijn dan voor iedereen te lezen.',
 			columns: ['title', ['Wanneer', (r) => show({ type: 'date' }, r.data.starts_on) + (r.data.every_weeks ? (r.data.every_weeks === 1 ? ', elke week' : `, om de ${r.data.every_weeks} weken`) + (r.data.ends_on ? ' tot ' + show({ type: 'date' }, r.data.ends_on) : '') : '')],
 				['Uur', (r) => [r.data.start_time, r.data.end_time].filter(Boolean).join('–') || '–'], 'location', ['Openbaar', (r) => r.data.public ? 'Ja' : 'Nee']],
 			filter: ['Ook voorbije tonen', (r) => (r.data.every_weeks ? r.data.ends_on ?? '9999' : r.data.ends_on ?? r.data.starts_on) < today()],
