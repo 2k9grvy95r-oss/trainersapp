@@ -33,3 +33,5 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
   weigert wijzigingen. Bestellingen, aanwezigheden, toestemmingen en het indienen van een nota gaan daar gewoon door. Zet je de koppeling uit
   of trek je de sleutel in, dan neemt de app het vanzelf over. Er wordt niets gewist.
 - Een nieuw onderdeel: een rij in de tabel `link_part`, de functies `link_v1_<onderdeel>_*` en een trigger op de tabel.
+- Vormgeving: clubkleuren en het lettertype Archivo voor titels (`css/fonts`, SIL Open Font License). Donker thema en gsm volgen
+  Nextcloud. Het startscherm haalt zijn cijfers uit de onderdelen die iemand mag zien.
