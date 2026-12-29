@@ -75,6 +75,7 @@
 .ttc-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 18px; align-items: start; }
 .ttc .ttc-amount input:not([type=checkbox]) { width: 104px; text-align: right; }
 .ttc-total td { font-weight: 700; border-top: 2px solid var(--color-border); }
+.ttc-ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 14px; max-height: 320px; overflow-y: auto; padding: 2px; }
 .ttc-phone { display: none; }
 @media (max-width: 700px) { .ttc-phone { display: block; font-weight: 400; } .ttc-two td, .ttc-two th { padding-left: 4px; padding-right: 4px; } .ttc .ttc-two .ttc-amount input:not([type=checkbox]) { width: 82px; padding: 0 8px; } .ttc-two td:first-child, .ttc-two td:first-child button { white-space: normal; overflow-wrap: anywhere; } .ttc-search { max-width: none; } .ttc .opt { display: none; } }
 .ttc input[type=file] { height: auto; padding: 8px; }

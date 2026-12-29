@@ -757,6 +757,7 @@
     "report": "Spelersrapport",
     "detailsTitle": "Gegevens",
     "detailsHelp": "TabT geeft de geboortedatum enkel door met een beheerderslogin en de speelhand nooit. Vul ze hier zelf in; de nachtelijke TabT-sync overschrijft ze niet.",
+    "detailsCloud": "De geboortedatum wijzig je in Nextcloud. Links- of rechtshandig duid je hier aan.",
     "birthDate": "Geboortedatum",
     "leftHanded": "Linkshandig",
     "stats": "Matchstatistiek",
@@ -2710,9 +2711,16 @@
     "orderOther": "Zonder blad: {teams}. Deze competitie heeft een eigen volgorde, die staat in het reglement van je provincie.",
     "divisionPlaceholder": "bv. Beker van Limburg - Heren"
   },
+  "membersCloud": {
+    "title": "De leden beheer je in Nextcloud",
+    "help": "Leden, ouders en lidgelden wijzigt je club alleen in Nextcloud. Hier kun je ze bekijken. Aanwezigheden, inschrijvingen en toestemmingen blijven in de app.",
+    "open": "Leden openen in Nextcloud"
+  },
   "finance": {
     "cloudTitle": "De boekhouding staat in Nextcloud",
     "cloudHelp": "Het dagboek, de begroting, de bankafschriften, de onkostennota's en de kassa houdt je club bij in Nextcloud. Lidgelden beheer je hier: een betaling komt vanzelf in het dagboek.",
+    "cloudHelpMembers": "Het dagboek, de begroting, de bankafschriften, de onkostennota's, de kassa en de lidgelden houdt je club bij in Nextcloud. Een betaald lidgeld komt vanzelf in het dagboek.",
+    "notPaid": "Te betalen",
     "cloudOpen": "Boekhouding openen in Nextcloud",
     "cloudClaimSub": "Een nota indienen en volgen",
     "cloudClaims": "Nota's van anderen keur je goed in Nextcloud.",

@@ -757,6 +757,7 @@
     "report": "Rapport du joueur",
     "detailsTitle": "Données",
     "detailsHelp": "TabT ne transmet la date de naissance qu’avec un compte administrateur, et jamais la main de jeu. Complétez-les ici ; la synchronisation TabT nocturne ne les écrase pas.",
+    "detailsCloud": "La date de naissance se modifie dans Nextcloud. Gaucher ou droitier s'indique ici.",
     "birthDate": "Date de naissance",
     "leftHanded": "Gaucher",
     "stats": "Statistiques de matchs",
@@ -2710,9 +2711,16 @@
     "orderOther": "Sans feuille : {teams}. Cette compétition a son propre ordre, qui figure dans le règlement de votre province.",
     "divisionPlaceholder": "p. ex. Coupe du Hainaut - Messieurs"
   },
+  "membersCloud": {
+    "title": "Vous gérez les membres dans Nextcloud",
+    "help": "Votre club modifie les membres, les parents et les cotisations uniquement dans Nextcloud. Vous pouvez les consulter ici. Les présences, les inscriptions et les consentements restent dans l'app.",
+    "open": "Ouvrir les membres dans Nextcloud"
+  },
   "finance": {
     "cloudTitle": "La comptabilité se trouve dans Nextcloud",
     "cloudHelp": "Votre club tient le journal, le budget, les extraits de compte, les notes de frais et la caisse dans Nextcloud. Vous gérez les cotisations ici : un paiement arrive automatiquement dans le journal.",
+    "cloudHelpMembers": "Votre club tient le journal, le budget, les extraits de compte, les notes de frais, la caisse et les cotisations dans Nextcloud. Une cotisation payée arrive automatiquement dans le journal.",
+    "notPaid": "À payer",
     "cloudOpen": "Ouvrir la comptabilité dans Nextcloud",
     "cloudClaimSub": "Introduire une note et la suivre",
     "cloudClaims": "Vous approuvez les notes des autres dans Nextcloud.",

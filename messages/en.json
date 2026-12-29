@@ -757,6 +757,7 @@
     "report": "Player report",
     "detailsTitle": "Details",
     "detailsHelp": "TabT only sends the birth date with an admin login, and never the playing hand. Fill them in here; the nightly TabT sync does not overwrite them.",
+    "detailsCloud": "You change the birth date in Nextcloud. Left or right-handed is set here.",
     "birthDate": "Birth date",
     "leftHanded": "Left-handed",
     "stats": "Match statistics",
@@ -2710,9 +2711,16 @@
     "orderOther": "Without a sheet: {teams}. This competition has its own order, which is in the rules of your province.",
     "divisionPlaceholder": "e.g. Beker van Limburg - Heren"
   },
+  "membersCloud": {
+    "title": "You manage the members in Nextcloud",
+    "help": "Your club changes members, parents and membership fees only in Nextcloud. You can view them here. Attendance, sign-ups and consents stay in the app.",
+    "open": "Open members in Nextcloud"
+  },
   "finance": {
     "cloudTitle": "The books are in Nextcloud",
     "cloudHelp": "Your club keeps the journal, the budget, the bank statements, the expense notes and the till in Nextcloud. You manage membership fees here: a payment goes to the journal by itself.",
+    "cloudHelpMembers": "Your club keeps the journal, the budget, the bank statements, the expense notes, the till and the membership fees in Nextcloud. A paid fee goes to the journal by itself.",
+    "notPaid": "To pay",
     "cloudOpen": "Open the books in Nextcloud",
     "cloudClaimSub": "Hand in a note and follow it",
     "cloudClaims": "You approve notes of others in Nextcloud.",

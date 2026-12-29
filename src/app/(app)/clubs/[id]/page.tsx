@@ -9,6 +9,8 @@ import { Flash } from "@/components/flash";
 import { ClosedDays } from "@/components/closed-days";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
+import { membersUrl } from "@/lib/books";
+import { MembersCloud } from "@/components/members-cloud";
 import {
   addPlayer,
   copyGroupsToSeason,
@@ -52,6 +54,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
     .maybeSingle();
   if (!club) notFound();
 
+  const cloud = await membersUrl(supabase, id);
   const { data: canReport } = await supabase.rpc("can_view_club_report", { p_club: id });
   const { data: canClose } = await supabase.rpc("can_edit_closed_days", { p_group: null, p_club: id, p_province: null });
   const { data: canManage } = await supabase.rpc("can_assign_role", {
@@ -245,6 +248,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
       )}
 
       {/* Players */}
+      {tab === "players" && canManage && cloud && <MembersCloud url={cloud} />}
       {tab === "players" && (
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">{t("players", { count: players?.length ?? 0 })}</h2>
@@ -260,7 +264,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
                     {[p.ranking, p.birth_date?.slice(0, 4), ageOf(p.birth_date), p.membership && ts(p.membership), p.member_number].filter(Boolean).join(" · ")}
                   </div>
                 </div>
-                {canManage && (
+                {canManage && !cloud && (
                   <form action={setPlayerActive}>
                     {hidden}
                     <input type="hidden" name="id" value={p.id} />
@@ -277,7 +281,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/clu
           <p className="text-sm text-slate-600">{t("noPlayers")}</p>
         )}
 
-        {canManage && (
+        {canManage && !cloud && (
           <form action={addPlayer} className="grid gap-2 grid-cols-1 sm:grid-cols-3">
             {hidden}
             <input name="first_name" required placeholder={t("firstName")} aria-label={t("firstName")} className="input" />

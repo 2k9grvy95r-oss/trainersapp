@@ -4,6 +4,7 @@ namespace OCA\TtcClub\Controller;
 
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Access;
+use OCA\TtcClub\Service\Own;
 use OCA\TtcClub\Service\Remote;
 use OCA\TtcClub\Service\RemoteException;
 use OCA\TtcClub\Service\Store;
@@ -42,7 +43,7 @@ class AdminController extends Controller {
 		foreach ($this->store->parts() as $p) {
 			$records = $this->store->records($p['part']);
 			$live = array_filter($records, static fn (array $r) => $r['deleted_at'] === null);
-			$parts[] = ['part' => $p['part'], 'parent' => $p['parent'], 'label' => $p['label'], 'enabled' => $p['enabled'] === 1, 'direction' => $p['direction'], 'lead' => !empty($p['rules']['lead']), 'led' => Store::led($p), 'readonly' => !empty($p['rules']['readonly']), 'status' => $p['status'], 'message' => $p['message'],
+			$parts[] = ['part' => $p['part'], 'parent' => $p['parent'], 'label' => $p['label'], 'enabled' => $p['enabled'] === 1, 'direction' => $p['direction'], 'lead' => !empty($p['rules']['lead']), 'led' => Store::led($p), 'readonly' => !empty($p['rules']['readonly']), 'own' => Own::has($p), 'status' => $p['status'], 'message' => $p['message'],
 				'last_sync' => $p['last_sync'], 'count_app' => $p['remote_count'], 'count_cloud' => count($live), 'bin' => count($records) - count($live),
 				'waiting' => count(array_filter($records, static fn (array $r) => $r['dirty'] === 1)), 'fields' => $p['fields'], 'new_fields' => $p['new_fields'] ?? [], 'access' => (object)($p['access'] ?? [])];
 		}

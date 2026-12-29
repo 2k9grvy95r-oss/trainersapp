@@ -215,12 +215,28 @@ class Store {
 		return true;
 	}
 
-	/** Without the bin. */
+	/** What went away together with this record and was not deleted in the app comes back with it. */
+	public function revive(array $record): void {
+		foreach ($this->childrenOf($record['part'], $record['uuid']) as $child) {
+			if ($child['deleted_at'] === $record['deleted_at']) {
+				$own = Own::has($this->part($child['part']));
+				$this->setRecord($child, ['deleted_at' => null, 'dirty' => (int)(!$own && $child['data'] !== $child['base'])]);
+			}
+		}
+	}
+
+	/** Without the bin: the record, what belongs to it, and what the log says about it. */
 	public function forget(array $record): void {
-		$q = $this->db->getQueryBuilder();
-		$q->delete('ttcclub_record');
-		$this->where($q, ['id' => $record['id']]);
-		$q->executeStatement();
+		foreach ($this->childrenOf($record['part'], $record['uuid']) as $child) {
+			$this->forget($child);
+		}
+		$which = ['part' => $record['part'], 'uuid' => $record['uuid']];
+		foreach (['record' => ['id' => $record['id']], 'issue' => $which, 'log' => $which] as $table => $where) {
+			$q = $this->db->getQueryBuilder();
+			$q->delete('ttcclub_' . $table);
+			$this->where($q, $where);
+			$q->executeStatement();
+		}
 	}
 
 	// --- issues --------------------------------------------------------------------------------

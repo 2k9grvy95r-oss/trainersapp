@@ -6,7 +6,8 @@ import { Flash } from "@/components/flash";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { bookYear, isOrgType } from "@/lib/club";
-import { booksUrl } from "@/lib/books";
+import { booksUrl, membersUrl } from "@/lib/books";
+import { MembersCloud } from "@/components/members-cloud";
 import { dayDate, euro, todayBrussels } from "@/lib/volunteer";
 import {
   addCategory,
@@ -63,12 +64,13 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
   const { supabase, user } = await requireUser();
   const today = todayBrussels();
 
-  const [{ data: name }, { data: board }, { data: money }, { data: setting }, cloud] = await Promise.all([
+  const [{ data: name }, { data: board }, { data: money }, { data: setting }, cloud, members] = await Promise.all([
     supabase.rpc("org_name", { p_type: type, p_org: id }),
     supabase.rpc("org_is_board", { p_type: type, p_org: id }),
     supabase.rpc("org_can_money", { p_type: type, p_org: id }),
     supabase.from("fin_setting").select("year_start_month, opening_bank_cents, opening_cash_cents").eq("org_type", type).eq("org_id", id).maybeSingle(),
     booksUrl(supabase, type, id),
+    type === "club" ? membersUrl(supabase, id) : null,
   ]);
   if (!name) notFound();
   // Kept in the club's Nextcloud: here only the fees, and handing in an expense note.
@@ -149,7 +151,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
         <>
           <section className="card flex flex-col gap-3">
             <h2 className="section-title">{t("cloudTitle")}</h2>
-            <p className="text-sm">{t("cloudHelp")}</p>
+            <p className="text-sm">{t(members ? "cloudHelpMembers" : "cloudHelp")}</p>
             <a href={cloud} target="_blank" rel="noopener noreferrer" className="btn-primary self-start">{t("cloudOpen")}</a>
           </section>
           <Tiles
@@ -401,7 +403,8 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
 
       {effectiveTab === "fees" && type === "club" && (
         <>
-          <p className="text-xs text-slate-500">{t("feesHelp")} <Link href={`/volunteer/club/${id}?tab=account`} className="text-brand">{t("bankAccount")}</Link></p>
+          {members && <MembersCloud url={members} />}
+          {!members && <p className="text-xs text-slate-500">{t("feesHelp")} <Link href={`/volunteer/club/${id}?tab=account`} className="text-brand">{t("bankAccount")}</Link></p>}
           {((plans ?? []) as { id: string; season: string; name: string; amount_cents: number; due_date: string | null }[]).map((plan) => {
             const rows = ((fees ?? []) as unknown as { id: string; plan_id: string; player_id: string; amount_cents: number; paid_cents: number; reference: string; paid_at: string | null; reminded_at: string | null; player: { first_name: string; last_name: string } | null }[])
               .filter((f) => f.plan_id === plan.id)
@@ -427,7 +430,11 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                             <span className="block text-xs font-medium text-amber-700">{t("partPaid", { paid: eur(f.paid_cents), total: eur(f.amount_cents) })}</span>
                           )}
                         </span>
-                        {money && (
+                        {money && members && <span className="flex items-center gap-2">
+                          <span className={`chip text-xs ${f.paid_at ? "bg-emerald-600 text-white" : ""}`}>{f.paid_at ? t("paid") : t("notPaid")}</span>
+                          {f.paid_at && attestReady && <Link href={`/club/fees/${f.id}/attest`} className="text-xs text-brand hover:underline" aria-label={ty("attestOf", { name: pname })}>{ty("attestShort")}</Link>}
+                        </span>}
+                        {money && !members && (
                           <span className="flex items-center gap-2">
                             <form action={setFeePaid}>
                               <input type="hidden" name="id" value={f.id} />
@@ -459,7 +466,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                     </span>
                   </form>
                 )}
-                {money && (
+                {money && !members && (
                   <details>
                     <summary className="cursor-pointer text-brand">{t("addPlayers")}</summary>
                     <form action={addFees} className="mt-2 flex flex-col gap-2">
@@ -497,7 +504,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
               </section>
             );
           })}
-          {money && (
+          {money && !members && (
             <form action={addFeePlan} className="card flex flex-wrap items-end gap-2 text-sm">
               <input type="hidden" name="club_id" value={id} />
               {back("fees")}
