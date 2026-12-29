@@ -82,6 +82,7 @@ test("enquête: aanpassen, sluiten en verwijderen na het versturen", async ({ pa
   const path = `/club/${await clubId(page)}/surveys`;
   await page.goto(path);
   const fresh = page.locator("details.card").filter({ hasText: "Nieuwe enquête" });
+  await fresh.locator("summary").first().waitFor(); // the form opens by itself when the list is empty: look only once the page is there
   if (!(await fresh.locator("[name=title]").isVisible())) await fresh.locator("summary").first().click();
   await fresh.locator("[name=title]").fill(title);
   await fresh.getByRole("button", { name: "Opslaan" }).click();

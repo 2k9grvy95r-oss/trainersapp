@@ -105,6 +105,7 @@ test("clubnieuws met een foto, eerst verborgen, dan ook op de publieke pagina", 
   const title = `E2E nieuws ${Date.now()}`;
   await page.goto(`/club/${club}/news`);
   const create = page.locator("details").filter({ hasText: "Nieuw bericht maken" });
+  await create.locator("summary").first().waitFor(); // the form opens by itself when the list is empty: look only once the page is there
   if (!(await create.getByLabel("Titel").isVisible())) await create.locator("summary").click();
   await create.getByLabel("Titel").fill(title);
   await create.getByLabel("Tekst").fill("Een mooie dag in de zaal.");
@@ -140,6 +141,7 @@ test("de clubladder: uitdagen en de plaats overnemen", async ({ page }) => {
   const name = `Ladder ${Date.now()}`;
   await page.goto(`/club/${club}/ladder`);
   const create = page.locator("details").filter({ hasText: "Nieuwe ladder maken" });
+  await create.locator("summary").first().waitFor(); // the form opens by itself when the list is empty: look only once the page is there
   if (!(await create.getByLabel("Naam").isVisible())) await create.locator("summary").click();
   await create.getByLabel("Naam").fill(name);
   await create.getByRole("button", { name: "Ladder maken" }).click();
