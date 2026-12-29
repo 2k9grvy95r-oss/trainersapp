@@ -105,7 +105,7 @@
 	// opt: set = values that are given and not asked, hide = fields not asked, deleted = after deleting
 	const editor = (p, r, done, opt = {}) => {
 		const inputs = {}
-		const asked = p.fields.filter((f) => f.type !== 'ref' && !(opt.hide || []).includes(f.name) && !(f.name in (opt.set || {})))
+		const asked = p.fields.filter((f) => f.type !== 'ref' && !f.readonly && !(opt.hide || []).includes(f.name) && !(f.name in (opt.set || {})))
 		const field = (f) => {
 			const v = r ? r.data[f.name] : opt.start?.[f.name] ?? f.default ?? (f.type === 'choice' && f.required ? f.options[0]?.[0] : null)
 			let el
@@ -115,7 +115,7 @@
 			} else if (f.type === 'bool') {
 				el = h('input', { type: 'checkbox', checked: !!v })
 			} else if (f.long) {
-				el = h('textarea', { rows: f.max > 2000 ? 8 : 3, maxlength: f.max, value: v ?? '' })
+				el = h('textarea', { rows: f.max > 6000 ? 8 : 3, maxlength: f.max, value: v ?? '' })
 			} else if (f.type === 'money') {
 				el = h('input', { inputmode: 'decimal', placeholder: '0,00', value: v === null || v === undefined ? '' : (v / 100).toFixed(2).replace('.', ',') })
 			} else {
@@ -134,7 +134,7 @@
 			error,
 			h('div', { class: 'ttc-row ttc-between' },
 				h('div', { class: 'ttc-row' }, p.write && save, h('button', { type: 'button', onclick: () => dialog.close() }, p.write ? 'Annuleren' : 'Sluiten')),
-				r && p.write && btn('Wissen', async () => { await api('POST', `part/${p.part}/record/${r.id}/delete`); dialog.close(); await (opt.deleted || done)() }, 'error')))
+				r && p.write && !p.nodelete && btn('Wissen', async () => { await api('POST', `part/${p.part}/record/${r.id}/delete`); dialog.close(); await (opt.deleted || done)() }, 'error')))
 		form.addEventListener('submit', async (e) => {
 			e.preventDefault()
 			error.textContent = ''
@@ -245,9 +245,68 @@
 			}], 'status'],
 			filter: ['Ook afgewerkte tonen', (r) => r.data.status === 'done'],
 		},
+		club_activity: {
+			add: 'Activiteit toevoegen', sort: by((r) => r.data.starts_on, (r) => r.data.title),
+			columns: ['title', ['Wanneer', (r) => show({ type: 'date' }, r.data.starts_on) + (r.data.every_weeks ? (r.data.every_weeks === 1 ? ', elke week' : `, om de ${r.data.every_weeks} weken`) + (r.data.ends_on ? ' tot ' + show({ type: 'date' }, r.data.ends_on) : '') : '')],
+				['Uur', (r) => [r.data.start_time, r.data.end_time].filter(Boolean).join('–') || '–'], 'location', ['Openbaar', (r) => r.data.public ? 'Ja' : 'Nee']],
+			filter: ['Ook voorbije tonen', (r) => (r.data.every_weeks ? r.data.ends_on ?? '9999' : r.data.ends_on ?? r.data.starts_on) < today()],
+		},
+		volunteer_event: {
+			add: 'Evenement toevoegen', open: 'page', sort: by((r) => (r.data.template ? 1 : 0), (r) => r.data.starts_on), hideNew: ['eval_strengths', 'eval_improvements'],
+			columns: (p) => ['title', ['Wanneer', (r) => r.data.template ? 'Sjabloon' : period(r)], ['Helpers', (r) => { const c = helpers(p, r); return c.needed ? `${c.filled} van ${c.needed}` : '–' }], ['Inschrijven', (r) => r.data.registration_open ? 'Open' : 'Gesloten']],
+			filter: ['Ook voorbije en sjablonen tonen', (r) => r.data.template || (r.data.ends_on ?? r.data.starts_on) < today()],
+			page: (p, r, refresh) => {
+				const of = (name) => (p.children[name]?.records || []).filter((x) => x.data.event === r.id)
+				const slot = child(p, 'volunteer_slot'), task = child(p, 'volunteer_task'), need = child(p, 'volunteer_need'), todo = child(p, 'volunteer_todo')
+				const slots = of('volunteer_slot').sort(by((x) => x.data.day, (x) => x.data.starts_at))
+				const tasks = of('volunteer_task').sort((a, b) => a.data.sort - b.data.sort)
+				const count = helpers(p, r)
+				const day = (d) => new Intl.DateTimeFormat('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'))
+				const cell = (s, t) => {
+					const n = of('volunteer_need').find((x) => x.data.slot === s.id && x.data.task === t.id)
+					const who = of('volunteer_signup').filter((x) => x.data.slot === s.id && x.data.task === t.id)
+					const input = h('input', { type: 'number', min: 0, max: 99, value: n ? String(n.data.needed) : '', disabled: !p.write, 'aria-label': `Aantal helpers: ${t.data.name}, ${day(s.data.day)} ${s.data.starts_at}` })
+					input.addEventListener('change', run(input, async () => {
+						const v = Number(input.value || 0)
+						if (v > 0) await api('POST', 'part/volunteer_need/record', { id: n?.id ?? null, values: { event: r.id, slot: s.id, task: t.id, needed: String(v) } })
+						else if (n) await api('POST', `part/volunteer_need/record/${n.id}/delete`)
+						await refresh()
+					}))
+					return h('td', {}, h('div', { class: 'ttc-need' }, input, n && h('span', { class: 'ttc-tag ' + (who.length >= n.data.needed ? 'ok' : 'wait') }, `${who.length} van ${n.data.needed}`)),
+						who.map((x) => h('div', { class: 'ttc-small' }, x.data.name + (x.data.guest ? ' (gast)' : ''))))
+				}
+				const late = (x) => x.data.status !== 'done' && due(r, x) < today() && !r.data.template
+				return [facts(p, r, ['starts_on', 'ends_on', 'manager', 'registration_open', 'details']),
+					slot && task && need && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Helpers' + (count.needed ? `: ${count.filled} van ${count.needed} plaatsen ingevuld` : '')),
+						p.write && h('div', { class: 'ttc-row' }, btn('Tijdsblok toevoegen', async () => editor(slot, null, refresh, { title: 'Nieuw tijdsblok', set: { event: r.id }, start: { day: r.data.starts_on } })),
+							btn('Taak toevoegen', async () => editor(task, null, refresh, { title: 'Nieuwe taak', set: { event: r.id, sort: Math.max(0, ...tasks.map((x) => x.data.sort)) + 1 } })))),
+						slots.length || tasks.length ? h('div', { class: 'ttc-scroll' }, h('table', { class: 'ttc-roster' },
+							h('thead', {}, h('tr', {}, h('th', {}, 'Tijdsblok'), tasks.map((t) => h('th', {}, h('button', { type: 'button', class: 'ttc-plain', onclick: () => editor(task, t, refresh, { hide: ['sort'] }) }, t.data.name))))),
+							h('tbody', {}, slots.map((s) => h('tr', {}, h('th', { scope: 'row' }, h('button', { type: 'button', class: 'ttc-plain', onclick: () => editor(slot, s, refresh) }, day(s.data.day), h('br'), `${s.data.starts_at}–${s.data.ends_at}`)), tasks.map((t) => cell(s, t)))))))
+							: h('p', { class: 'ttc-muted' }, 'Voeg eerst een tijdsblok en een taak toe.'),
+						h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, 'Vul per vakje in hoeveel helpers je nodig hebt. Helpers inschrijven, oproepen versturen en bestellingen doe je in de app.')),
+					todo && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Draaiboek'), p.write && btn('Punt toevoegen', async () => editor(todo, null, refresh, { title: 'Nieuw punt in het draaiboek', set: { event: r.id } }))),
+						table(todo, of('volunteer_todo').sort(by((x) => due(r, x), (x) => x.data.title)), ['title', ['Tegen', (x) => h('span', { class: late(x) ? 'ttc-late' : null }, show({ type: 'date' }, due(r, x)) + (late(x) ? ' (te laat)' : ''))], ['Wie', (x) => x.data.owner || '–'], 'status', 'note'],
+							(x) => editor(todo, x, refresh), 'Nog geen punten.')),
+					h('section', { class: 'ttc-card' }, h('h3', {}, 'Evaluatie'), h('dl', { class: 'ttc-facts ttc-wide' }, ['eval_strengths', 'eval_improvements', 'prev_strengths', 'prev_improvements'].map((n) => fieldOf(p, n))
+						.filter((f) => f && (r.data[f.name] || !f.readonly)).map((f) => h('div', {}, h('dt', {}, f.label), h('dd', { class: 'ttc-text' }, show(f, r.data[f.name]))))))]
+			},
+		},
 		board_calendar_item: { add: 'Taak toevoegen', columns: ['month', 'title', 'owner'], sort: by((r) => r.data.month, (r) => r.data.title) },
 	}
 	const deals = (p, r) => (p.children.sponsor_deal?.records || []).filter((d) => d.data.sponsor === r.id).sort((a, b) => b.data.season.localeCompare(a.data.season))
+	const period = (r) => show({ type: 'date' }, r.data.starts_on) + (r.data.ends_on && r.data.ends_on !== r.data.starts_on ? ' tot ' + show({ type: 'date' }, r.data.ends_on) : '')
+	const due = (r, x) => { const d = new Date(r.data.starts_on + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - x.data.days_before); return d.toISOString().slice(0, 10) }
+	// Places that are needed, and how many of those have someone (a helper too many fills no other place).
+	const helpers = (p, r) => {
+		const out = { needed: 0, filled: 0 }
+		for (const n of p.children.volunteer_need?.records || []) {
+			if (n.data.event !== r.id) continue
+			out.needed += n.data.needed
+			out.filled += Math.min(n.data.needed, (p.children.volunteer_signup?.records || []).filter((x) => x.data.slot === n.data.slot && x.data.task === n.data.task).length)
+		}
+		return out
+	}
 	const viewOf = (p) => VIEWS[p.part] || { columns: p.fields.filter((f) => f.type !== 'ref' && !f.long).slice(0, 7).map((f) => f.name), sort: by((r) => r.data[p.fields[0].name]) }
 	const facts = (p, r, names) => h('section', { class: 'ttc-card' }, h('dl', { class: 'ttc-facts' }, names.map((n) => fieldOf(p, n)).filter(Boolean).map((f) => h('div', {}, h('dt', {}, f.label), h('dd', { class: 'ttc-text' }, link(f, r.data[f.name]))))))
 	const table = (p, list, columns, open, empty) => {
@@ -306,7 +365,7 @@
 	const sync = async (part) => {
 		try {
 			const p = await api('POST', `part/${part}/sync`)
-			if (!main.querySelector('dialog') && document.activeElement?.tagName !== 'SELECT') drawPart(p) // never under someone's hands
+			if (!main.querySelector('dialog') && !['SELECT', 'INPUT'].includes(main.contains(document.activeElement) ? document.activeElement.tagName : '')) drawPart(p) // never under someone's hands
 		} catch { /* the page keeps what it shows */ }
 	}
 

@@ -7,7 +7,7 @@ use OCP\IDBConnection;
 
 /** The four tables of this app, as plain arrays. JSON columns go in and out as arrays. */
 class Store {
-	private const JSON = ['data', 'base', 'times', 'fields', 'new_fields', 'key_fields', 'access', 'detail', 'cloud', 'app'];
+	private const JSON = ['data', 'base', 'times', 'fields', 'new_fields', 'key_fields', 'rules', 'access', 'detail', 'cloud', 'app'];
 	private const INT = ['id', 'sort', 'enabled', 'last_sync', 'remote_count', 'locked_until', 'version', 'dirty', 'blocked', 'rev', 'changed_at', 'deleted_at', 'is_open', 'created_at', 'at'];
 
 	public function __construct(private IDBConnection $db) {
@@ -89,6 +89,9 @@ class Store {
 			if ($parent !== null) {
 				$p = array_merge($p, array_intersect_key($parent, ['enabled' => 1, 'direction' => 1, 'access' => 1]));
 			}
+			if (!empty($p['rules']['readonly'])) {
+				$p['direction'] = 'in';
+			}
 		}
 		return array_values($parts);
 	}
@@ -145,20 +148,37 @@ class Store {
 		return $this->update('record', $values + ['rev' => $record['rev'] + 1], ['id' => $record['id'], 'rev' => $record['rev']]) === 1;
 	}
 
-	/** The record this one belongs to; null = none, or it is not known here. */
-	public function parentOf(array $part, array $data): ?array {
-		$field = Fields::parentField($part);
-		return $field === null || empty($data[$field]) ? null : $this->record($part['parent'], $data[$field]);
+	/** @return list<array> the records this one belongs to, as far as they are known here */
+	public function parentsOf(array $part, array $data): array {
+		$out = [];
+		foreach (Fields::owners($part) as $field => $of) {
+			$r = empty($data[$field]) ? null : $this->record($of, $data[$field]);
+			if ($r !== null) {
+				$out[] = $r;
+			}
+		}
+		return $out;
+	}
+
+	/** The one of those that is in the bin. */
+	public function goneParent(array $part, array $data): ?array {
+		foreach ($this->parentsOf($part, $data) as $r) {
+			if ($r['deleted_at'] !== null) {
+				return $r;
+			}
+		}
+		return null;
 	}
 
 	/** @return list<array> the records that belong to this one, also those in the bin */
 	public function childrenOf(string $part, string $uuid): array {
 		$out = [];
-		foreach ($this->childParts($part) as $child) {
-			$field = Fields::parentField($child);
-			foreach ($field === null ? [] : $this->records($child['part']) as $r) {
-				if (($r['data'][$field] ?? null) === $uuid) {
-					$out[] = $r;
+		foreach ($this->parts() as $child) {
+			foreach (array_keys(Fields::owners($child), $part, true) as $field) {
+				foreach ($this->records($child['part']) as $r) {
+					if (($r['data'][$field] ?? null) === $uuid) {
+						$out[] = $r;
+					}
 				}
 			}
 		}
@@ -167,9 +187,8 @@ class Store {
 
 	/** What people call a record: with the name of its parent in front. */
 	public function title(array $part, array $data): string {
-		$parent = $this->parentOf($part, $data);
-		$own = Fields::title($part['fields'], $data);
-		return $parent === null ? $own : Fields::title($this->part($part['parent'])['fields'], $parent['data']) . ' · ' . $own;
+		$names = array_map(fn (array $r) => Fields::title($this->part($r['part'])['fields'], $r['data']), $this->parentsOf($part, $data));
+		return implode(' · ', [...$names, Fields::title($part['fields'], $data)]);
 	}
 
 	/** Out of the bin, with what was deleted together with it. */
@@ -184,6 +203,14 @@ class Store {
 			}
 		}
 		return true;
+	}
+
+	/** Without the bin. */
+	public function forget(array $record): void {
+		$q = $this->db->getQueryBuilder();
+		$q->delete('ttcclub_record');
+		$this->where($q, ['id' => $record['id']]);
+		$q->executeStatement();
 	}
 
 	// --- issues --------------------------------------------------------------------------------

@@ -45,7 +45,8 @@ class Sync {
 			if ($p === null) {
 				$this->store->addPart($name, (string)$o['label'], $o['fields']);
 			}
-			$this->store->setPart($name, ['parent' => $o['parent'] ?? null, 'sort' => $sort++, 'key_fields' => $o['key'] ?? null]);
+			$this->store->setPart($name, ['parent' => $o['parent'] ?? null, 'sort' => $sort++, 'key_fields' => $o['key'] ?? null,
+				'rules' => ['readonly' => !empty($o['readonly']), 'nodelete' => !empty($o['nodelete'])]]);
 			$p = $this->store->part($name);
 			$fields = array_column($o['fields'], null, 'name');
 			$used = [];
@@ -158,6 +159,10 @@ class Sync {
 			// know at all got lost there (an older back-up was put back): it is sent again.
 			foreach ($this->store->records($part) as $here) {
 				if (!isset($seen[$here['uuid']]) && $here['version'] !== null && $here['deleted_at'] === null) {
+					if (!empty($p['rules']['readonly'])) {
+						$this->store->forget($here);
+						continue;
+					}
 					$this->store->setRecord($here, ['version' => null, 'base' => null, 'dirty' => 1]);
 				}
 			}
@@ -182,12 +187,17 @@ class Sync {
 		$remote = $deleted ? null : $r['data'];
 		$at = (int)round((float)(new \DateTimeImmutable($r['changed_at']))->format('U.v') * 1000);
 
+		$quiet = !empty($p['rules']['readonly']); // people's names: gone there is gone here, also from the log
+		if ($quiet && $here !== null && $remote === null) {
+			$this->store->forget($here);
+			return true;
+		}
 		if ($here === null) {
 			if ($remote !== null) {
 				$data = Fields::pick($fields, $remote);
 				$this->store->addRecord(['part' => $part, 'uuid' => $r['id'], 'data' => $data, 'base' => $remote, 'times' => [], 'version' => $r['version'],
 					'changed_at' => $at, 'changed_by' => self::APP]);
-				$this->store->log('app', self::APP, 'created', $part, $r['id'], $this->store->title($p, $data));
+				$quiet || $this->store->log('app', self::APP, 'created', $part, $r['id'], $this->store->title($p, $data));
 				$this->keepParent($p, $data);
 			}
 			return true;
@@ -200,7 +210,7 @@ class Sync {
 		}
 
 		if ($remote === null) {
-			if ($here['dirty'] && $here['deleted_at'] === null && ($this->store->parentOf($p, $here['data'])['deleted_at'] ?? null) === null) {
+			if ($here['dirty'] && $here['deleted_at'] === null && $this->store->goneParent($p, $here['data']) === null) {
 				// Changed here, deleted there: the change wins, and the record is made again there.
 				if (!$this->store->setRecord($here, ['version' => $r['version'], 'base' => null, 'blocked' => 0])) {
 					return false;
@@ -289,7 +299,7 @@ class Sync {
 				$this->store->closeIssue($i['id'], self::APP);
 			}
 		}
-		if ($taken !== []) {
+		if ($taken !== [] && !$quiet) {
 			$this->store->log('app', self::APP, 'changed', $part, $here['uuid'], $title, $taken);
 		}
 		return true;
@@ -297,9 +307,10 @@ class Sync {
 
 	/** Something new in the app, for a record that was deleted here in the meantime: that record comes back. */
 	private function keepParent(array $p, array $data): void {
-		$parent = $this->store->parentOf($p, $data);
-		if ($parent !== null && $parent['deleted_at'] !== null && $parent['dirty'] && $this->store->restore($parent, self::APP)) {
-			$this->store->addIssue($parent, $this->store->title($this->store->part($p['parent']), $parent['data']), 'undeleted', null, null, null, 'app');
+		foreach ($this->store->parentsOf($p, $data) as $parent) {
+			if ($parent['deleted_at'] !== null && $parent['dirty'] && $this->store->restore($parent, self::APP)) {
+				$this->store->addIssue($parent, $this->store->title($this->store->part($parent['part']), $parent['data']), 'undeleted', null, null, null, 'app');
+			}
 		}
 	}
 
@@ -359,8 +370,8 @@ class Sync {
 			return true; // something was added there: it arrives with the next round, and brings this record back
 		}
 		if ($a['status'] === 'rejected' && $a['reason'] === 'no_parent') {
-			$parent = $this->store->parentOf($p, $here['data']);
-			if ($parent !== null && $parent['deleted_at'] !== null) {
+			$parent = $this->store->goneParent($p, $here['data']);
+			if ($parent !== null) {
 				$this->store->setRecord($here, ['deleted_at' => $parent['deleted_at'], 'base' => null, 'dirty' => 0]);
 			}
 			return true; // else: wait until the parent is there

@@ -150,6 +150,52 @@ insert into public.sponsor (id, org_type, org_id, name) values ('0e300000-0000-0
 select pg_temp.expect('no deal at a sponsor of another club', public.link_v1_push(current_setting('test.key'), 'sponsor_deal', '0e300000-0000-0000-0000-000000000012', null,
   '{"sponsor":"0e300000-0000-0000-0000-000000000011","season":"x"}') ->> 'reason', 'no_parent');
 
+-- ===== Activities and events ===================================================================
+select pg_temp.expect('fields of ' || part, (select string_agg((f ->> 'name') || ':' || (f ->> 'type'), ' ' order by f ->> 'name') from jsonb_array_elements(public.link_v1_fields(part)) f), fields)
+from (values
+  ('club_activity', 'details:text end_time:time ends_on:date every_weeks:int location:text public:bool start_time:time starts_on:date title:text'),
+  ('volunteer_event', 'allow_when_full:bool details:text ends_on:date eval_improvements:text eval_strengths:text manager:text prev_improvements:text prev_strengths:text registration_open:bool starts_on:date template:bool title:text'),
+  ('volunteer_slot', 'day:date ends_at:time event:ref starts_at:time'),
+  ('volunteer_task', 'event:ref name:text sort:int'),
+  ('volunteer_need', 'event:ref needed:int slot:ref task:ref'),
+  ('volunteer_signup', 'event:ref guest:bool name:text slot:ref task:ref'),
+  ('volunteer_todo', 'days_before:int event:ref note:text owner:text status:choice title:text')) x (part, fields);
+select pg_temp.act_as(null);
+do $$
+declare
+  r record; v jsonb; e text := '0e400000-0000-0000-0000-000000000001'; s text := '0e400000-0000-0000-0000-000000000002'; t text := '0e400000-0000-0000-0000-000000000003';
+begin
+  for r in select * from (values
+    ('club_activity', '0e400000-0000-0000-0000-000000000009', '{"title":"Kaarten","starts_on":"2027-01-08","every_weeks":2,"ends_on":"2027-05-01","start_time":"19:00","end_time":"22:00","location":"Zaal","public":true,"details":"Kom"}'::jsonb),
+    ('volunteer_event', e, '{"title":"Eetdag","starts_on":"2027-03-13","ends_on":"2027-03-14","details":"Spaghetti","registration_open":true,"allow_when_full":true,"template":false,"manager":null,"eval_strengths":"a","eval_improvements":"b","prev_strengths":null,"prev_improvements":null}'),
+    ('volunteer_slot', s, jsonb_build_object('event', e, 'day', '2027-03-13', 'starts_at', '20:00', 'ends_at', '01:00')),
+    ('volunteer_task', t, jsonb_build_object('event', e, 'name', 'Toog', 'sort', 2)),
+    ('volunteer_need', md5(s || '|' || t)::uuid::text, jsonb_build_object('event', e, 'slot', s, 'task', t, 'needed', 3)),
+    ('volunteer_todo', '0e400000-0000-0000-0000-000000000004', jsonb_build_object('event', e, 'title', 'Zaal', 'days_before', 28, 'owner', 'An', 'status', 'busy', 'note', 'x'))) x (part, id, f)
+  loop
+    v := pg_temp.pushp(r.part, r.id, null, r.f);
+    perform pg_temp.expect(r.part || ': new', v ->> 'status', 'ok');
+    perform pg_temp.expect(r.part || ': comes back the same', (v -> 'data')::text, r.f::text);
+    v := pg_temp.pushp(r.part, r.id, (v ->> 'version')::bigint, '{}');
+    perform pg_temp.expect(r.part || ': nothing given, nothing changed', (v -> 'data')::text, r.f::text);
+  end loop;
+end $$;
+select pg_temp.expect('an event is deleted here only', pg_temp.pushp('volunteer_event', '0e400000-0000-0000-0000-000000000001', pg_temp.version('volunteer_event', '0e400000-0000-0000-0000-000000000001'), null, true) ->> 'reason', 'invalid');
+select pg_temp.expect('nobody signs up from Nextcloud', pg_temp.pushp('volunteer_signup', '0e400000-0000-0000-0000-000000000005', null, '{"name":"x"}') ->> 'reason', 'invalid');
+reset role;
+insert into public.volunteer_signup (id, event_id, slot_id, task_id, user_id) values ('0e400000-0000-0000-0000-000000000005', '0e400000-0000-0000-0000-000000000001', '0e400000-0000-0000-0000-000000000002', '0e400000-0000-0000-0000-000000000003', '0e000000-0000-0000-0000-000000000002');
+select pg_temp.expect('a helper: a name and nothing more', public.link_v1_data('volunteer_signup', '0e400000-0000-0000-0000-000000000005', '0e100000-0000-0000-0000-000000000001')::text,
+  '{"event":"0e400000-0000-0000-0000-000000000001","slot":"0e400000-0000-0000-0000-000000000002","task":"0e400000-0000-0000-0000-000000000003","name":"link-nobody","guest":false}'::jsonb::text);
+delete from public.volunteer_need where slot_id = '0e400000-0000-0000-0000-000000000002';
+select pg_temp.expect('a time block with helpers stays', pg_temp.pushp('volunteer_slot', '0e400000-0000-0000-0000-000000000002', pg_temp.version('volunteer_slot', '0e400000-0000-0000-0000-000000000002'), null, true) ->> 'reason', 'has_children');
+select set_config('test.v', pg_temp.version('volunteer_signup', '0e400000-0000-0000-0000-000000000005')::text, true);
+update public.profile set full_name = 'Nieuwe Naam' where id = '0e000000-0000-0000-0000-000000000002';
+select pg_temp.expect('a new name is a change', (pg_temp.version('volunteer_signup', '0e400000-0000-0000-0000-000000000005') > current_setting('test.v')::bigint)::text, 'true');
+delete from auth.users where id = '0e000000-0000-0000-0000-000000000002';
+select pg_temp.expect('someone who leaves, leaves the roster', (select deleted::text from public.link_state where record_id = '0e400000-0000-0000-0000-000000000005'), 'true');
+delete from public.volunteer_event where id = '0e400000-0000-0000-0000-000000000001';
+select pg_temp.expect('all of a deleted event is noted', (select count(*)::text from public.link_state where part like 'volunteer%' and club_id = '0e100000-0000-0000-0000-000000000001' and not deleted), '0');
+
 -- Withdrawn key
 select pg_temp.act_as('0e000000-0000-0000-0000-000000000001');
 select public.club_link_revoke(id) from public.club_link;

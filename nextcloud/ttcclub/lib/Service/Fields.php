@@ -15,14 +15,30 @@ class Fields {
 		return '';
 	}
 
-	/** The field that ties a record to its parent. */
-	public static function parentField(array $part): ?string {
-		foreach ($part['fields'] as $f) {
-			if ($f['type'] === 'ref' && $part['parent'] !== null && ($f['part'] ?? null) === $part['parent']) {
-				return $f['name'];
+	/** @return array<string, string> field => part: the records this one cannot do without */
+	public static function owners(array $part): array {
+		$out = [];
+		foreach ($part['parent'] === null ? [] : $part['fields'] as $f) {
+			if ($f['type'] === 'ref' && !empty($f['required'])) {
+				$out[$f['name']] = $f['part'];
 			}
 		}
-		return null;
+		return $out;
+	}
+
+	/** @throws \InvalidArgumentException when two fields do not fit together */
+	public static function compare(array $fields, array $data): void {
+		$labels = array_column($fields, 'label', 'name');
+		foreach ($fields as $f) {
+			$v = $data[$f['name']] ?? null;
+			$after = $data[$f['after'] ?? ''] ?? null;
+			if ($v !== null && $after !== null && $v < $after) {
+				throw new \InvalidArgumentException($f['label'] . ' mag niet vroeger zijn dan ' . $labels[$f['after']] . '.');
+			}
+			if ($v !== null && $v === ($data[$f['differs'] ?? ''] ?? null)) {
+				throw new \InvalidArgumentException($f['label'] . ' mag niet gelijk zijn aan ' . $labels[$f['differs']] . '.');
+			}
+		}
 	}
 
 	/** The id of a record of a part with key fields: the same on both sides. */
@@ -48,7 +64,7 @@ class Fields {
 		$out = [];
 		foreach ($fields as $f) {
 			$name = $f['name'];
-			if (!array_key_exists($name, $input)) {
+			if (!array_key_exists($name, $input) || !empty($f['readonly'])) {
 				continue;
 			}
 			$v = $input[$name];

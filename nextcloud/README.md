@@ -14,3 +14,7 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
 - Gekoppeld: materiaal, sponsors met hun afspraken, vergaderingen met agendapunten en aanwezigheden, acties en de
   jaarkalender (`supabase/migrations/20261229150000_club_link_board.sql`). Onderdelen die bij een ander horen, volgen de
   instellingen en rechten daarvan.
+- Ook gekoppeld: activiteiten en evenementen met tijdsblokken, taken, aantallen, helpers en draaiboek
+  (`supabase/migrations/20261229170000_club_link_events.sql`). Helpers zijn alleen te bekijken; een evenement wissen,
+  helpers inschrijven, oproepen en bestellingen gebeuren in de app.
+- Een nieuw onderdeel: een rij in de tabel `link_part`, de functies `link_v1_<onderdeel>_*` en een trigger op de tabel.

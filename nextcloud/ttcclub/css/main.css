@@ -63,4 +63,13 @@
 .ttc-agenda button { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 12px 6px; cursor: pointer; }
 .ttc-agenda button:hover { background: var(--color-background-hover); }
 .ttc-agenda button:focus-visible { outline: 2px solid var(--color-primary-element); outline-offset: -2px; border-radius: 6px; }
+.ttc-facts.ttc-wide { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.ttc-facts.ttc-wide dd { font-weight: 400; }
+.ttc-roster th[scope=row] { white-space: nowrap; border-bottom: 1px solid var(--color-border); }
+.ttc-roster td { min-width: 130px; }
+.ttc button.ttc-plain { all: unset; cursor: pointer; font-weight: 600; }
+.ttc button.ttc-plain:hover { text-decoration: underline; }
+.ttc button.ttc-plain:focus-visible { outline: 2px solid var(--color-primary-element); outline-offset: 3px; border-radius: 4px; }
+.ttc-need { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.ttc .ttc-need input:not([type=checkbox]) { width: 64px; }
 @media (max-width: 700px) { .ttc-search { max-width: none; } .ttc .opt { display: none; } }
