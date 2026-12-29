@@ -5,4 +5,5 @@ build
 data
 scripts
 supabase
+nextcloud
 .env*

@@ -1,0 +1,352 @@
+<?php
+declare(strict_types=1);
+namespace OCA\TtcClub\Service;
+
+/**
+ * Keeps the records here and in the app equal, in two directions.
+ *
+ * Every record has a "base": what both sides last agreed on. A field that differs from the base
+ * was changed on that side. Only one side changed it: that value wins. Both did: the latest wins and
+ * the other value stays with "Aandacht nodig"; an amount of money waits until someone decides.
+ */
+class Sync {
+	private const LOCK = 240;
+	private const APP = 'Tafeltennis App';
+
+	public function __construct(private Store $store, private Remote $remote) {
+	}
+
+	/** All linked parts; false = the app could not be reached or refused the key. */
+	public function all(int $timeout = 20): bool {
+		if (!$this->remote->connected()) {
+			return false;
+		}
+		try {
+			$about = $this->remote->call('describe', [], $timeout);
+		} catch (RemoteException $e) {
+			foreach ($this->store->parts() as $p) {
+				if ($p['enabled']) {
+					$this->store->setPart($p['part'], ['status' => $e->kind, 'message' => $e->getMessage()]);
+				}
+			}
+			return false;
+		}
+		$this->describe($about);
+		foreach ($this->store->parts() as $p) {
+			if ($p['enabled'] && $p['status'] !== 'changed') {
+				$this->part($p['part'], $timeout);
+			}
+		}
+		return true;
+	}
+
+	/** What the app offers now, against what is in use here. */
+	public function describe(array $about): void {
+		$offered = array_column($about['parts'] ?? [], null, 'part');
+		foreach ($offered as $name => $o) {
+			$p = $this->store->part($name);
+			if ($p === null) {
+				$this->store->addPart($name, (string)$o['label'], $o['fields']);
+				$p = $this->store->part($name);
+			}
+			$fields = array_column($o['fields'], null, 'name');
+			$used = [];
+			$wrong = [];
+			foreach ($p['fields'] as $f) {
+				$now = $fields[$f['name']] ?? null;
+				if ($now === null) {
+					$wrong[] = 'het veld "' . $f['label'] . '" ontbreekt';
+				} elseif ($now['type'] !== $f['type']) {
+					$wrong[] = 'het veld "' . $f['label'] . '" is van een ander soort';
+				}
+				$used[] = $now ?? $f;
+				unset($fields[$f['name']]);
+			}
+			$set = ['label' => (string)$o['label'], 'remote_count' => (int)($o['count'] ?? 0), 'new_fields' => array_values($fields)];
+			if ($wrong !== []) {
+				$set += ['status' => 'changed', 'message' => 'Gepauzeerd: ' . implode(', ', $wrong) . '. Er gaat niets verloren.'];
+			} else {
+				// Labels, limits and choices follow the app.
+				$set += ['fields' => $used];
+				if ($p['status'] === 'changed') {
+					$set += ['status' => 'waiting', 'message' => null];
+				}
+			}
+			$this->store->setPart($name, $set);
+		}
+		foreach ($this->store->parts() as $p) {
+			if (!isset($offered[$p['part']])) {
+				$this->store->setPart($p['part'], ['status' => 'changed', 'message' => 'Gepauzeerd: de app biedt dit onderdeel niet meer aan. Er gaat niets verloren.']);
+			}
+		}
+	}
+
+	public function part(string $part, int $timeout = 20): void {
+		if (!$this->store->lock($part, self::LOCK)) {
+			return; // busy
+		}
+		$end = time() + self::LOCK - 60;
+		try {
+			$this->pull($part, $timeout, $end);
+			if ($this->store->part($part)['direction'] === 'both') {
+				$this->push($part, $timeout, $end);
+			}
+			$this->store->setPart($part, ['status' => 'ok', 'message' => null, 'last_sync' => Store::now()]);
+		} catch (RemoteException $e) {
+			$this->store->setPart($part, ['status' => $e->kind, 'message' => $e->getMessage()]);
+		} finally {
+			$this->store->unlock($part);
+		}
+	}
+
+	// --- from the app --------------------------------------------------------------------------
+	private function pull(string $part, int $timeout, int $end): void {
+		$full = $this->store->part($part)['pull_cursor'] === null;
+		$seen = [];
+		do {
+			$p = $this->store->part($part);
+			$page = $this->remote->call('pull', ['part' => $part, 'cursor' => $p['pull_cursor'], 'limit' => 200], $timeout);
+			if (!empty($page['reset'])) {
+				throw new RemoteException('reset', 'De databank van de app is teruggezet uit een back-up. Kies "Alles opnieuw vergelijken" om verder te gaan.');
+			}
+			$this->store->atomic(function () use ($part, $p, $page) {
+				foreach ($page['records'] as $r) {
+					$this->receive($part, $p['fields'], $r);
+				}
+				// Not when someone asked for a new comparison meanwhile.
+				if ($this->store->part($part)['pull_cursor'] === $p['pull_cursor']) {
+					$this->store->setPart($part, ['pull_cursor' => $page['cursor']]);
+				}
+			});
+			foreach ($page['records'] as $r) {
+				$seen[$r['id']] = true;
+			}
+		} while ($page['more'] && time() < $end);
+		if ($full && !$page['more']) {
+			// The app keeps a note of every record it ever shared, also of deleted ones. What it does not
+			// know at all got lost there (an older back-up was put back): it is sent again.
+			foreach ($this->store->records($part) as $here) {
+				if (!isset($seen[$here['uuid']]) && $here['version'] !== null && $here['deleted_at'] === null) {
+					$this->store->setRecord($here, ['version' => null, 'base' => null, 'dirty' => 1]);
+				}
+			}
+		}
+	}
+
+	/** One record as it stands in the app. */
+	private function receive(string $part, array $fields, array $r): void {
+		for ($try = 0; $try < 5; $try++) {
+			$here = $this->store->record($part, $r['id']);
+			if ($this->merge($part, $fields, $here, $r)) {
+				return;
+			}
+		}
+		throw new RemoteException('offline', 'Een gegeven werd te vaak tegelijk gewijzigd. De volgende keer opnieuw.');
+	}
+
+	private function merge(string $part, array $fields, ?array $here, array $r): bool {
+		$deleted = $r['deleted'] || $r['data'] === null;
+		$remote = $deleted ? null : $r['data'];
+		$at = (int)round((float)(new \DateTimeImmutable($r['changed_at']))->format('U.v') * 1000);
+
+		if ($here === null) {
+			if ($remote !== null) {
+				$data = Fields::pick($fields, $remote);
+				$this->store->addRecord(['part' => $part, 'uuid' => $r['id'], 'data' => $data, 'base' => $remote, 'times' => [], 'version' => $r['version'],
+					'changed_at' => $at, 'changed_by' => self::APP]);
+				$this->store->log('app', self::APP, 'created', $part, $r['id'], Fields::title($fields, $data));
+			}
+			return true;
+		}
+		$title = Fields::title($fields, $here['data']);
+		// Our own change that comes back; a field that is new in use still has to be filled.
+		if ($here['version'] === $r['version'] && ($remote === null || Fields::changes($fields, $here['base'], $remote) === [])) {
+			$missing = $here['base'] !== null && array_diff(array_column($fields, 'name'), array_keys($here['data'])) !== [];
+			return !$missing || $this->store->setRecord($here, ['data' => Fields::pick($fields, $here['data'] + $here['base'])]);
+		}
+
+		if ($remote === null) {
+			if ($here['dirty'] && $here['deleted_at'] === null) {
+				// Changed here, deleted there: the change wins, and the record is made again there.
+				if (!$this->store->setRecord($here, ['version' => $r['version'], 'base' => null, 'blocked' => 0])) {
+					return false;
+				}
+				$this->store->addIssue($here, $title, 'undeleted', null, null, null, 'cloud');
+				return true;
+			}
+			if (!$this->store->setRecord($here, ['version' => $r['version'], 'base' => null, 'dirty' => 0, 'blocked' => 0,
+				'deleted_at' => $here['deleted_at'] ?? $at] + ($here['deleted_at'] === null ? ['changed_at' => $at, 'changed_by' => self::APP] : []))) {
+				return false;
+			}
+			$this->closeDecisions($here);
+			if ($here['deleted_at'] === null) {
+				$this->store->log('app', self::APP, 'deleted', $part, $here['uuid'], $title);
+			}
+			return true;
+		}
+
+		$new = Fields::pick($fields, $remote);
+		if ($here['deleted_at'] !== null) {
+			$changed = Fields::changes($fields, $here['base'], $remote) !== [];
+			if ($here['dirty'] && !$changed) {
+				return $this->store->setRecord($here, ['version' => $r['version'], 'base' => $remote]); // still to be deleted there
+			}
+			if (!$this->store->setRecord($here, ['version' => $r['version'], 'base' => $remote, 'data' => $new, 'times' => [], 'dirty' => 0, 'blocked' => 0,
+				'deleted_at' => null, 'changed_at' => $at, 'changed_by' => self::APP])) {
+				return false;
+			}
+			if ($here['dirty']) {
+				$this->store->addIssue($here, $title, 'undeleted', null, null, null, 'app');
+			}
+			$this->store->log('app', self::APP, 'restored', $part, $here['uuid'], $title);
+			return true;
+		}
+
+		$base = $here['base'] ?? [];
+		$data = $here['data'];
+		$times = $here['times'] ?? [];
+		$open = $this->store->decisions($part, $here['uuid']);
+		$issues = [];
+		$decide = [];
+		$taken = [];
+		foreach ($fields as $f) {
+			$k = $f['name'];
+			$mine = $data[$k] ?? null;
+			$theirs = $new[$k];
+			$was = $base[$k] ?? null;
+			if ($mine === $theirs || $theirs === $was && array_key_exists($k, $data)) {
+				$data[$k] = $mine;
+				continue;
+			}
+			if ($mine === $was) {
+				$taken[$k] = [$mine, $theirs];
+				$data[$k] = $theirs;
+			} elseif ($f['type'] === 'money') {
+				$decide[$k] = [$mine, $theirs];
+			} elseif (($times[$k] ?? $here['changed_at']) > $at) {
+				$issues[] = [$k, $mine, $theirs, 'cloud'];
+			} else {
+				$issues[] = [$k, $mine, $theirs, 'app'];
+				$taken[$k] = [$mine, $theirs];
+				$data[$k] = $theirs;
+			}
+		}
+		$dirty = Fields::changes($fields, $remote, $data) !== [];
+		$set = ['data' => $data, 'base' => $remote, 'version' => $r['version'], 'dirty' => (int)$dirty, 'blocked' => 0];
+		if ($taken !== []) {
+			$set += ['changed_at' => $at, 'changed_by' => self::APP];
+		}
+		if (!$this->store->setRecord($here, $set)) {
+			return false;
+		}
+		foreach ($issues as [$k, $mine, $theirs, $winner]) {
+			$this->store->addIssue($here, $title, 'double', $k, $mine, $theirs, $winner);
+		}
+		foreach ($decide as $k => [$mine, $theirs]) {
+			if (isset($open[$k])) {
+				$this->store->setIssue($open[$k]['id'], ['cloud' => $mine, 'app' => $theirs]);
+			} else {
+				$this->store->addIssue($here, $title, 'decide', $k, $mine, $theirs, null);
+			}
+		}
+		foreach ($open as $k => $i) {
+			if (!isset($decide[$k]) && ($data[$k] ?? null) === ($remote[$k] ?? null)) {
+				$this->store->closeIssue($i['id'], self::APP);
+			}
+		}
+		if ($taken !== []) {
+			$this->store->log('app', self::APP, 'changed', $part, $here['uuid'], $title, $taken);
+		}
+		return true;
+	}
+
+	private function closeDecisions(array $record): void {
+		foreach ($this->store->decisions($record['part'], $record['uuid']) as $i) {
+			$this->store->closeIssue($i['id'], self::APP);
+		}
+	}
+
+	// --- to the app ----------------------------------------------------------------------------
+	private function push(string $part, int $timeout, int $end): void {
+		$fields = $this->store->part($part)['fields'];
+		foreach ($this->store->dirty($part) as $here) {
+			if (time() >= $end) {
+				return; // the rest next time
+			}
+			for ($try = 0; $try < 3; $try++) {
+				if ($this->pushOne($part, $fields, $here, $timeout)) {
+					break;
+				}
+				$here = $this->store->record($part, $here['uuid']);
+				if ($here === null || !$here['dirty'] || $here['blocked']) {
+					break;
+				}
+			}
+		}
+	}
+
+	/** False = it changed on one of the sides meanwhile: look again. */
+	private function pushOne(string $part, array $fields, array $here, int $timeout): bool {
+		$body = ['part' => $part, 'id' => $here['uuid'], 'base' => $here['version']];
+		$open = $this->store->decisions($part, $here['uuid']);
+		if ($here['deleted_at'] !== null) {
+			if ($here['version'] === null || $here['base'] === null) {
+				return $this->store->setRecord($here, ['dirty' => 0]); // was never there, or is already gone there
+			}
+			$body['deleted'] = true;
+		} else {
+			$send = $here['base'] === null
+				? Fields::pick($fields, $here['data'])
+				: array_map(static fn (array $c) => $c[1], Fields::changes($fields, $here['base'], $here['data']));
+			$send = array_diff_key($send, $open); // these wait for a decision
+			if ($send === []) {
+				return $open !== [] || $this->store->setRecord($here, ['dirty' => 0]);
+			}
+			$body['fields'] = $send;
+		}
+
+		$a = $this->remote->call('push', $body, $timeout);
+
+		if ($a['status'] === 'rejected') {
+			$label = isset($a['detail']) ? (string)$a['detail'] : (string)($a['reason'] ?? '');
+			if ($this->store->setRecord($here, ['blocked' => 1])) {
+				$this->store->addIssue($here, Fields::title($fields, $here['data']), 'refused', null, $label, null, null);
+			}
+			return true;
+		}
+		if ($a['status'] === 'stale') {
+			if (($a['version'] ?? null) === null) {
+				// The app does not know it any more (its database was restored): send it as new.
+				$this->store->setRecord($here, ['version' => null, 'base' => null]);
+			} else {
+				$this->receive($part, $fields, ['id' => $here['uuid'], 'version' => $a['version'], 'changed_at' => $a['changed_at'], 'deleted' => $a['deleted'], 'data' => $a['data']]);
+			}
+			return false;
+		}
+
+		// Accepted. What was changed here during the call stays, and goes along next time.
+		for ($try = 0; $try < 5; $try++) {
+			$now = $try === 0 ? $here : $this->store->record($part, $here['uuid']);
+			if ($now === null) {
+				return true;
+			}
+			if ($here['deleted_at'] !== null) {
+				$set = ['version' => $a['version'], 'base' => null, 'dirty' => $now['deleted_at'] !== null ? 0 : 1];
+			} else {
+				$data = $now['data'];
+				foreach (array_keys($body['fields']) as $k) {
+					if (($now['data'][$k] ?? null) === ($here['data'][$k] ?? null)) {
+						$data[$k] = $a['data'][$k] ?? null; // as the app kept it
+					}
+				}
+				$dirty = $now['deleted_at'] !== null || Fields::changes($fields, $a['data'], $data) !== [];
+				$set = ['version' => $a['version'], 'base' => $a['data'], 'data' => $data, 'dirty' => (int)$dirty];
+			}
+			if ($this->store->setRecord($now, $set)) {
+				$this->store->closeRefused($part, $here['uuid']);
+				return true;
+			}
+		}
+		return true;
+	}
+}

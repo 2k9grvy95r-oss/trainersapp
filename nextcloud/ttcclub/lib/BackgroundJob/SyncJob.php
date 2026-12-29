@@ -1,0 +1,21 @@
+<?php
+declare(strict_types=1);
+namespace OCA\TtcClub\BackgroundJob;
+
+use OCA\TtcClub\Service\Store;
+use OCA\TtcClub\Service\Sync;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\BackgroundJob\TimedJob;
+
+class SyncJob extends TimedJob {
+	public function __construct(ITimeFactory $time, private Sync $sync, private Store $store) {
+		parent::__construct($time);
+		$this->setInterval(240); // every run of cron.php (5 minutes)
+		$this->setAllowParallelRuns(false);
+	}
+
+	protected function run($argument): void {
+		$this->sync->all();
+		$this->store->purge();
+	}
+}
