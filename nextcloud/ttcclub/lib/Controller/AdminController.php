@@ -40,7 +40,7 @@ class AdminController extends Controller {
 		foreach ($this->store->parts() as $p) {
 			$records = $this->store->records($p['part']);
 			$live = array_filter($records, static fn (array $r) => $r['deleted_at'] === null);
-			$parts[] = ['part' => $p['part'], 'label' => $p['label'], 'enabled' => $p['enabled'] === 1, 'direction' => $p['direction'], 'status' => $p['status'], 'message' => $p['message'],
+			$parts[] = ['part' => $p['part'], 'parent' => $p['parent'], 'label' => $p['label'], 'enabled' => $p['enabled'] === 1, 'direction' => $p['direction'], 'status' => $p['status'], 'message' => $p['message'],
 				'last_sync' => $p['last_sync'], 'count_app' => $p['remote_count'], 'count_cloud' => count($live), 'bin' => count($records) - count($live),
 				'waiting' => count(array_filter($records, static fn (array $r) => $r['dirty'] === 1)), 'fields' => $p['fields'], 'new_fields' => $p['new_fields'] ?? [], 'access' => (object)($p['access'] ?? [])];
 		}
@@ -89,7 +89,7 @@ class AdminController extends Controller {
 	#[FrontpageRoute(verb: 'POST', url: '/api/admin/part/{part}')]
 	public function part(string $part, bool $enabled, string $direction, array $access = []): JSONResponse {
 		$p = $this->store->part($part);
-		if ($p === null || !in_array($direction, ['both', 'in'], true)) {
+		if ($p === null || $p['parent'] !== null || !in_array($direction, ['both', 'in'], true)) {
 			return $this->no('Onbekend onderdeel.');
 		}
 		$clean = [];
@@ -149,7 +149,9 @@ class AdminController extends Controller {
 		if ($p === null) {
 			return $this->no('Onbekend onderdeel.');
 		}
-		$this->store->setPart($part, ['pull_cursor' => null]);
+		foreach ([$p, ...$this->store->childParts($part)] as $one) {
+			$this->store->setPart($one['part'], ['pull_cursor' => null]);
+		}
 		$this->store->log('cloud', $this->access->name(), 'compare', $part, null, $p['label']);
 		$this->sync->all();
 		return $this->state();

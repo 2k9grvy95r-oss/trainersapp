@@ -41,10 +41,20 @@
 		if (v === null || v === undefined || v === '') return '–'
 		if (!f) return String(v)
 		if (f.type === 'money') return euro(v)
+		if (f.type === 'bool') return v ? 'Ja' : 'Nee'
+		if (f.type === 'ref') return 'gekoppeld'
 		if (f.type === 'date') return new Intl.DateTimeFormat('nl-BE', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(v + 'T00:00:00Z'))
 		if (f.type === 'choice') return (f.options.find((o) => o[0] === v) || [v, v])[1]
 		return String(v)
 	}
+	const short = (f, v) => { const t = show(f, v); return t.length > 160 ? t.slice(0, 160) + '…' : t }
+	const by = (...keys) => (a, b) => { for (const k of keys) { const x = String(k(a) ?? '\uffff').localeCompare(String(k(b) ?? '\uffff'), 'nl', { numeric: true }); if (x) return x } return 0 }
+	const fieldOf = (p, name) => p.fields.find((f) => f.name === name)
+	const val = (p, r, name) => show(fieldOf(p, name), r.data[name])
+	const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Brussels' }).format(new Date())
+	const season = () => { const [y, m] = today().split('-').map(Number); const s = m >= 7 ? y : y - 1; return `${s}-${s + 1}` }
+	const link = (f, v) => f?.format === 'url' && /^https?:\/\//.test(v ?? '') ? h('a', { href: v, target: '_blank', rel: 'noopener noreferrer' }, v)
+		: f?.format === 'email' && v ? h('a', { href: 'mailto:' + v }, v) : show(f, v)
 	const STATUS = {
 		ok: ['ok', 'In orde'], new: ['wait', 'Nog niet gestart'], waiting: ['wait', 'Wacht op synchronisatie'], offline: ['wait', 'App niet bereikbaar'],
 		broken: ['bad', 'Gepauzeerd'], changed: ['bad', 'Gepauzeerd'], reset: ['bad', 'Gepauzeerd'], key: ['bad', 'Sleutel geweigerd'], request: ['bad', 'Fout'],
@@ -59,8 +69,10 @@
 
 	// --- navigation ---
 	const go = (hash) => { location.hash = hash }
+	const page = () => location.hash.slice(1).split('/')[0]
+	const sub = () => location.hash.slice(1).split('/')[1] || null
 	const drawNav = () => {
-		const here = location.hash.slice(1)
+		const here = page()
 		const item = (hash, text) => h('a', { href: '#' + hash, 'aria-current': here === hash ? 'page' : null }, text)
 		const items = [...start.parts.map((p) => item(p.part, p.label)), ...(start.admin ? [item('koppeling', 'Koppeling')] : [])]
 		nav.replaceChildren(...(items.length > 1 ? items : []))
@@ -74,11 +86,11 @@
 		let text, buttons
 		if (i.kind === 'decide') {
 			text = `${label} is aan beide kanten gewijzigd. Zolang niemand kiest, houdt elke kant zijn eigen bedrag.`
-			buttons = [btn(`Nextcloud: ${show(field, i.cloud)}`, settle('cloud')), btn(`App: ${show(field, i.app)}`, settle('app'))]
+			buttons = [btn(`Nextcloud: ${short(field, i.cloud)}`, settle('cloud')), btn(`App: ${short(field, i.app)}`, settle('app'))]
 		} else if (i.kind === 'double') {
 			const other = i.winner === 'cloud' ? 'app' : 'cloud'
-			text = `${label} is aan beide kanten gewijzigd. De laatste wijziging telt: ${show(field, i[i.winner])} (uit ${i.winner === 'cloud' ? 'Nextcloud' : 'de app'}).`
-			buttons = [btn('In orde', settle('keep')), btn(`Toch ${show(field, i[other])} nemen`, settle(other))]
+			text = `${label} is aan beide kanten gewijzigd. De laatste wijziging telt: ${short(field, i[i.winner])} (uit ${i.winner === 'cloud' ? 'Nextcloud' : 'de app'}).`
+			buttons = [btn('In orde', settle('keep')), btn(`Toch ${short(field, i[other])} nemen`, settle(other))]
 		} else if (i.kind === 'refused') {
 			text = `De app aanvaardt deze wijziging niet (${i.cloud}). Pas ze hier aan, dan wordt ze opnieuw verstuurd.`
 			buttons = [btn('Gezien', settle('keep'))]
@@ -90,47 +102,57 @@
 	}
 
 	// --- one part ---
-	const editor = (p, r, done) => {
+	// opt: set = values that are given and not asked, hide = fields not asked, deleted = after deleting
+	const editor = (p, r, done, opt = {}) => {
 		const inputs = {}
+		const asked = p.fields.filter((f) => f.type !== 'ref' && !(opt.hide || []).includes(f.name) && !(f.name in (opt.set || {})))
 		const field = (f) => {
-			const v = r ? r.data[f.name] : f.type === 'choice' && f.required ? f.options.find((o) => o[0] === 'good')?.[0] ?? f.options[0][0] : f.type === 'int' && f.required ? 1 : null
+			const v = r ? r.data[f.name] : opt.start?.[f.name] ?? f.default ?? (f.type === 'choice' && f.required ? f.options[0]?.[0] : null)
 			let el
 			if (f.type === 'choice') {
 				el = h('select', {}, !f.required && h('option', { value: '' }, '–'), f.options.map((o) => h('option', { value: o[0] }, o[1])))
 				el.value = v ?? ''
+			} else if (f.type === 'bool') {
+				el = h('input', { type: 'checkbox', checked: !!v })
+			} else if (f.long) {
+				el = h('textarea', { rows: f.max > 2000 ? 8 : 3, maxlength: f.max, value: v ?? '' })
 			} else if (f.type === 'money') {
 				el = h('input', { inputmode: 'decimal', placeholder: '0,00', value: v === null || v === undefined ? '' : (v / 100).toFixed(2).replace('.', ',') })
 			} else {
-				el = h('input', { type: { int: 'number', date: 'date' }[f.type] || 'text', min: f.min, max: f.type === 'int' ? f.max : null, maxlength: f.type === 'text' ? f.max : null, required: f.required, value: v ?? '' })
+				el = h('input', { type: { int: 'number', date: 'date', time: 'time' }[f.type] || f.format || 'text', min: f.min, max: f.type === 'int' ? f.max : null, maxlength: f.type === 'text' ? f.max : null, placeholder: f.format === 'url' ? 'https://' : null, required: f.required, value: v ?? '' })
 			}
 			el.disabled = !p.write
 			inputs[f.name] = el
-			return h('label', { class: f.name === 'note' || f === p.fields[0] ? 'wide' : null }, f.label + (f.required ? ' *' : ''), el)
+			return f.type === 'bool' ? h('label', { class: 'inline wide' }, el, f.label) : h('label', { class: f.long || f === asked[0] ? 'wide' : null }, f.label + (f.required ? ' *' : ''), el)
 		}
 		const error = h('p', { class: 'ttc-error', role: 'alert' })
 		const save = h('button', { type: 'submit', class: 'primary' }, 'Bewaren')
 		const form = h('form', {},
-			h('h3', {}, r ? r.data[p.fields[0].name] : 'Nieuw'),
-			h('div', { class: 'ttc-grid' }, p.fields.map(field)),
+			h('h3', {}, r ? show(asked[0], r.data[asked[0].name]) : opt.title || 'Nieuw'),
+			h('div', { class: 'ttc-grid' }, asked.map(field)),
 			r && h('p', { class: 'ttc-muted ttc-small' }, `Laatst gewijzigd door ${r.changed_by || 'onbekend'}, ${when(r.changed_at)}`),
 			error,
 			h('div', { class: 'ttc-row ttc-between' },
 				h('div', { class: 'ttc-row' }, p.write && save, h('button', { type: 'button', onclick: () => dialog.close() }, p.write ? 'Annuleren' : 'Sluiten')),
-				r && p.write && btn('Wissen', async () => { await api('POST', `part/${p.part}/record/${r.id}/delete`); dialog.close(); await done() }, 'error')))
+				r && p.write && btn('Wissen', async () => { await api('POST', `part/${p.part}/record/${r.id}/delete`); dialog.close(); await (opt.deleted || done)() }, 'error')))
 		form.addEventListener('submit', async (e) => {
 			e.preventDefault()
 			error.textContent = ''
 			save.disabled = true
 			try {
-				const values = {}
-				for (const f of p.fields) {
+				const values = r ? {} : { ...opt.set }
+				for (const f of asked) {
+					const was = r ? r.data[f.name] : null
+					if (f.type === 'bool') {
+						if (inputs[f.name].checked !== was) values[f.name] = inputs[f.name].checked
+						continue
+					}
 					let v = inputs[f.name].value.trim()
 					if (f.type === 'money' && v !== '') {
 						const m = v.replace(/[€\s]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')
 						if (!/^\d+(\.\d{1,2})?$/.test(m)) throw new Error(`${f.label} is geen geldig bedrag.`)
 						v = String(Math.round(Number(m) * 100))
 					}
-					const was = r ? r.data[f.name] : null
 					if (v !== String(was ?? '')) values[f.name] = v
 				}
 				if (!r || Object.keys(values).length) await api('POST', `part/${p.part}/record`, { id: r?.id ?? null, values })
@@ -144,47 +166,154 @@
 		main.append(dialog)
 		dialog.showModal()
 	}
+	const onTheWay = (r) => r.waiting && h('span', { class: 'ttc-tag wait', title: 'Nog niet in de app' }, 'onderweg')
+	const child = (p, name) => { const c = p.children[name]; return c && { ...c, write: p.write } }
+
+	// --- how each part looks ---
+	// columns: name of a field or [title, r => what to show, class]; sort: compares two records;
+	// open: 'page' = its own page, else the form; form: extra for the form; filter: [label, r => hide it].
+	const VIEWS = {
+		material: { columns: ['name', 'category', 'quantity', 'location', 'bought_on', 'value_cents', 'condition'], sort: by((r) => r.data.category, (r) => r.data.name) },
+		sponsor: {
+			add: 'Sponsor toevoegen', open: 'page', sort: by((r) => (r.data.active ? 0 : 1), (r) => r.data.name),
+			columns: (p) => ['name', 'contact', 'phone', [`Afspraak ${season()}`, (r) => deals(p, r).filter((d) => d.data.season === season() && d.data.status !== 'cancelled')
+				.map((d) => h('div', {}, val(child(p, 'sponsor_deal'), d, 'amount_cents'), ' ', h('span', { class: 'ttc-muted ttc-small' }, val(child(p, 'sponsor_deal'), d, 'status'))))], 'active'],
+			filter: ['Ook niet-actieve tonen', (r) => !r.data.active],
+			sum: (p) => {
+				const all = (p.children.sponsor_deal?.records || []).filter((d) => d.data.season === season() && d.data.status !== 'cancelled')
+				const total = (l) => euro(l.reduce((t, d) => t + (d.data.amount_cents || 0), 0))
+				return `Seizoen ${season()}: ${total(all)} afgesproken of voorgesteld, ${total(all.filter((d) => d.data.status === 'paid'))} betaald`
+			},
+			page: (p, r, refresh) => {
+				const c = child(p, 'sponsor_deal')
+				const list = deals(p, r)
+				return [facts(p, r, ['contact', 'email', 'phone', 'website', 'active', 'note']),
+					c && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Afspraken per seizoen'),
+						p.write && btn('Afspraak toevoegen', async () => editor(c, null, refresh, { title: 'Nieuwe afspraak', set: { sponsor: r.id }, start: { season: season() } }))),
+						table(c, list, ['season', 'amount_cents', 'status', 'in_kind', 'return_service', ['Contract', (d) => d.data.contract_url ? h('a', { href: d.data.contract_url, target: '_blank', rel: 'noopener noreferrer', onclick: (e) => e.stopPropagation() }, 'Openen') : '–']],
+							(d) => editor(c, d, refresh), 'Nog geen afspraken.'))]
+			},
+		},
+		board_meeting: {
+			add: 'Vergadering toevoegen', open: 'page', sort: by((r) => -Number((r.data.meeting_date || '').replace(/-/g, '')) + 99999999),
+			columns: ['title', 'meeting_date', 'start_time', 'location', 'kind', ['Verslag', (r) => r.data.minutes_approved ? 'Goedgekeurd' : 'Open']],
+			hideNew: ['notes', 'minutes_approved'],
+			page: (p, r, refresh) => {
+				const points = child(p, 'board_agenda_item')
+				const there = child(p, 'board_attendance')
+				const agenda = points ? points.records.filter((x) => x.data.meeting === r.id).sort((a, b) => a.data.sort - b.data.sort) : []
+				const people = there ? fieldOf(there, 'person').options : []
+				const known = new Map(there ? there.records.filter((x) => x.data.meeting === r.id).map((x) => [x.data.person, x]) : [])
+				const presence = (id, name) => {
+					const now = known.get(id)
+					const s = h('select', { 'aria-label': name, disabled: !p.write }, h('option', { value: '' }, '–'), fieldOf(there, 'status').options.map((o) => h('option', { value: o[0] }, o[1])))
+					s.value = now?.data.status || ''
+					s.addEventListener('change', run(s, async () => {
+						if (s.value === '') { if (now) await api('POST', `part/board_attendance/record/${now.id}/delete`) } else await api('POST', 'part/board_attendance/record', { id: now?.id ?? null, values: { meeting: r.id, person: id, status: s.value } })
+						await refresh()
+					}))
+					return [h('span', {}, name), s]
+				}
+				const actions = h('section', { class: 'ttc-card' })
+				if (start.parts.some((x) => x.part === 'board_action')) {
+					const draw = async () => {
+						const a = await api('GET', 'part/board_action')
+						actions.replaceChildren(h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Acties uit deze vergadering'), a.write && btn('Actie toevoegen', async () => editor(a, null, again, { title: 'Nieuwe actie', set: { meeting: r.id } }))),
+							table(a, a.records.filter((x) => x.data.meeting === r.id).sort(VIEWS.board_action.sort), VIEWS.board_action.columns, (x) => editor(a, x, again), 'Nog geen acties.'))
+					}
+					const again = async () => { await draw(); api('POST', 'part/board_action/sync').then(draw).catch(() => {}) }
+					draw().catch(() => actions.remove())
+				}
+				return [facts(p, r, ['meeting_date', 'start_time', 'location', 'kind', 'minutes_approved']),
+					points && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Dagorde en beslissingen'),
+						p.write && btn('Agendapunt toevoegen', async () => editor(points, null, refresh, { title: 'Nieuw agendapunt', set: { meeting: r.id, sort: Math.max(0, ...agenda.map((x) => x.data.sort)) + 1 } }))),
+						agenda.length ? h('ol', { class: 'ttc-agenda' }, agenda.map((x, n) => h('li', {}, h('button', { type: 'button', onclick: () => editor(points, x, refresh, { hide: ['sort'] }) },
+							h('span', {}, h('strong', {}, `${n + 1}. ${x.data.title}`), x.data.presenter && h('span', { class: 'ttc-muted ttc-small' }, ` · ${x.data.presenter}`), ' ', onTheWay(x)),
+							h('span', { class: 'ttc-text' + (x.data.decision ? '' : ' ttc-muted') }, x.data.decision || (p.write ? 'Beslissing toevoegen' : 'Nog geen beslissing')))))) : h('p', { class: 'ttc-muted' }, 'Nog geen agendapunten.')),
+					there && h('section', { class: 'ttc-card' }, h('h3', {}, 'Aanwezigheid'), people.length
+						? h('div', { class: 'ttc-access' }, people.filter(([id, name]) => known.has(id) || !/\(niet meer/.test(name)).map(([id, name]) => presence(id, name)))
+						: h('p', { class: 'ttc-muted' }, 'Geef de bestuursleden eerst hun functie in de app. Dan staan ze hier.')),
+					actions,
+					h('section', { class: 'ttc-card' }, h('h3', {}, 'Algemeen verslag'), h('p', { class: 'ttc-text' + (r.data.notes ? '' : ' ttc-muted') }, r.data.notes || 'Nog geen verslag.'))]
+			},
+		},
+		board_action: {
+			add: 'Actie toevoegen', sort: by((r) => ({ open: 0, busy: 0, done: 1 })[r.data.status], (r) => r.data.due_date, (r) => r.data.title),
+			columns: ['title', ['Wie', (r) => r.data.owner || '–'], ['Tegen', (r) => {
+				const f = { type: 'date' }
+				return r.data.due_date && r.data.due_date < today() && r.data.status !== 'done' ? h('span', { class: 'ttc-late' }, show(f, r.data.due_date) + ' (te laat)') : show(f, r.data.due_date)
+			}], 'status'],
+			filter: ['Ook afgewerkte tonen', (r) => r.data.status === 'done'],
+		},
+		board_calendar_item: { add: 'Taak toevoegen', columns: ['month', 'title', 'owner'], sort: by((r) => r.data.month, (r) => r.data.title) },
+	}
+	const deals = (p, r) => (p.children.sponsor_deal?.records || []).filter((d) => d.data.sponsor === r.id).sort((a, b) => b.data.season.localeCompare(a.data.season))
+	const viewOf = (p) => VIEWS[p.part] || { columns: p.fields.filter((f) => f.type !== 'ref' && !f.long).slice(0, 7).map((f) => f.name), sort: by((r) => r.data[p.fields[0].name]) }
+	const facts = (p, r, names) => h('section', { class: 'ttc-card' }, h('dl', { class: 'ttc-facts' }, names.map((n) => fieldOf(p, n)).filter(Boolean).map((f) => h('div', {}, h('dt', {}, f.label), h('dd', { class: 'ttc-text' }, link(f, r.data[f.name]))))))
+	const table = (p, list, columns, open, empty) => {
+		const cols = columns.filter((c) => typeof c !== 'string' || fieldOf(p, c)).map((c) => {
+			if (typeof c !== 'string') return { label: c[0], cell: c[1] }
+			const f = fieldOf(p, c)
+			return { label: f.label, cell: (r) => show(f, r.data[c]), cls: f.type === 'int' || f.type === 'money' ? 'num' : c === 'bought_on' ? 'opt' : null }
+		})
+		return h('div', { class: 'ttc-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, cols.map((c) => h('th', { class: c.cls }, c.label)))),
+			h('tbody', {}, list.length ? list.map((r) => h('tr', { class: 'click', onclick: () => open(r) }, cols.map((c, n) => h('td', { class: c.cls }, n === 0 ? [h('button', { type: 'button' }, c.cell(r)), ' ', onTheWay(r)] : c.cell(r)))))
+				: h('tr', {}, h('td', { colspan: cols.length, class: 'ttc-muted' }, empty)))))
+	}
 
 	let search = ''
+	let all = false
+	const notes = (p) => [
+		...(p.status !== 'ok' ? [h('p', { class: 'ttc-note' }, (p.message || 'Dit onderdeel is nog niet gesynchroniseerd.') + ' Je kunt hier voortwerken: je wijzigingen gaan later naar de app.')] : []),
+		...(p.direction === 'in' ? [h('p', { class: 'ttc-note' }, 'Dit onderdeel wijzig je in de app. Hier kun je alleen kijken.')] : [])]
 	const drawPart = (p) => {
-		if (location.hash.slice(1) !== p.part) return
+		if (page() !== p.part) return
+		const v = viewOf(p)
 		const refresh = async () => { drawPart(await api('GET', 'part/' + p.part)); sync(p.part) }
-		const columns = p.fields.filter((f) => f.name !== 'note')
-		const num = (f) => f.type === 'int' || f.type === 'money' ? 'num' : f.type === 'date' ? 'opt' : null
-		const rows = h('tbody')
+		if (sub() && v.page) {
+			const r = p.records.find((x) => x.id === sub())
+			if (!r) return go(p.part)
+			const first = p.fields.find((f) => f.type !== 'ref')
+			return main.replaceChildren(
+				h('p', { class: 'ttc-back' }, h('a', { href: '#' + p.part }, '← ' + p.label)),
+				h('div', { class: 'ttc-row ttc-between ttc-head' }, h('h2', {}, show(first, r.data[first.name]), ' ', onTheWay(r)),
+					btn(p.write ? 'Wijzigen' : 'Alles bekijken', async () => editor(p, r, refresh, { deleted: async () => { go(p.part) } }))),
+				...notes(p), ...v.page(p, r, refresh).filter(Boolean))
+		}
+		const open = (r) => v.open === 'page' ? go(p.part + '/' + r.id) : editor(p, r, refresh)
+		const columns = typeof v.columns === 'function' ? v.columns(p) : v.columns
+		const list = h('div')
 		const fill = () => {
 			const q = search.toLowerCase()
-			const list = p.records.filter((r) => !q || p.fields.some((f) => show(f, r.data[f.name]).toLowerCase().includes(q)))
-				.sort((a, b) => String(a.data.category ?? '~').localeCompare(String(b.data.category ?? '~'), 'nl') || String(a.data[p.fields[0].name]).localeCompare(String(b.data[p.fields[0].name]), 'nl'))
-			rows.replaceChildren(...list.map((r) => h('tr', { class: 'click', onclick: () => editor(p, r, refresh) },
-				columns.map((f, n) => h('td', { class: num(f) }, n === 0 ? [h('button', { type: 'button' }, show(f, r.data[f.name])), r.waiting && h('span', { class: 'ttc-tag wait', style: 'margin-inline-start:8px', title: 'Nog niet in de app' }, 'onderweg')] : show(f, r.data[f.name]))))))
-			if (!list.length) rows.append(h('tr', {}, h('td', { colspan: columns.length, class: 'ttc-muted' }, q ? 'Niets gevonden.' : 'Nog niets.')))
+			const found = p.records.filter((r) => (!q || p.fields.some((f) => f.type !== 'ref' && show(f, r.data[f.name]).toLowerCase().includes(q))) && (all || q || !v.filter || !v.filter[1](r))).sort(v.sort)
+			list.replaceChildren(table(p, found, columns, open, q ? 'Niets gevonden.' : 'Nog niets.'))
 		}
 		const find = h('input', { type: 'search', class: 'ttc-search', placeholder: 'Zoeken', 'aria-label': 'Zoeken', value: search, oninput: (e) => { search = e.target.value; fill() } })
+		const more = v.filter && p.records.some(v.filter[1]) && h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: all, onchange: (e) => { all = e.target.checked; drawPart(p) } }), v.filter[0])
+		const partFor = (name) => name === p.part ? p : p.children[name]
 		fill()
 		main.replaceChildren(
 			h('div', { class: 'ttc-row ttc-between ttc-head' },
-				h('div', {}, h('h2', {}, p.label), h('p', { class: 'ttc-muted ttc-small' }, `${p.records.length} in de lijst · gelijk met de app: ${when(p.last_sync)}`)),
-				h('div', { class: 'ttc-row' }, find, p.write && btn('Toevoegen', async () => editor(p, null, refresh), 'primary'))),
-			...(p.status !== 'ok' ? [h('p', { class: 'ttc-note' }, (p.message || 'Dit onderdeel is nog niet gesynchroniseerd.') + ' Je kunt hier voortwerken: je wijzigingen gaan later naar de app.')] : []),
-			...(p.direction === 'in' ? [h('p', { class: 'ttc-note' }, 'Dit onderdeel wijzig je in de app. Hier kun je alleen kijken.')] : []),
-			...(p.issues.length ? [h('section', { class: 'ttc-card' }, h('h3', {}, `Aandacht nodig (${p.issues.length})`), p.issues.map((i) => issueCard(i, p.fields.find((f) => f.name === i.field), refresh)))] : []),
-			h('div', { class: 'ttc-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, columns.map((f) => h('th', { class: num(f) }, f.label)))), rows)),
+				h('div', {}, h('h2', {}, p.label), v.sum && h('p', {}, v.sum(p)), h('p', { class: 'ttc-muted ttc-small' }, `${v.filter && !all ? p.records.filter((r) => !v.filter[1](r)).length : p.records.length} in de lijst · gelijk met de app: ${when(p.last_sync)}`)),
+				h('div', { class: 'ttc-row' }, more, find, p.write && btn(v.add || 'Toevoegen', async () => editor(p, null, refresh, { hide: v.hideNew }), 'primary'))),
+			...notes(p),
+			...(p.issues.length ? [h('section', { class: 'ttc-card' }, h('h3', {}, `Aandacht nodig (${p.issues.length})`), p.issues.map((i) => issueCard(i, partFor(i.part)?.fields.find((f) => f.name === i.field), refresh)))] : []),
+			list,
 			...(p.bin.length ? [h('details', { style: 'margin-top:24px' }, h('summary', {}, `Prullenbak (${p.bin.length})`), h('p', { class: 'ttc-muted ttc-small' }, 'Blijft 30 dagen bewaard.'),
-				p.bin.map((r) => h('div', { class: 'ttc-row ttc-between ttc-issue' }, h('span', {}, h('strong', {}, r.data[p.fields[0].name]), h('span', { class: 'ttc-muted ttc-small' }, ` gewist door ${r.changed_by || 'onbekend'}, ${when(r.deleted_at)}`)),
-					p.write && btn('Terugzetten', async () => { await api('POST', `part/${p.part}/record/${r.id}/restore`); await refresh() }))))] : []))
+				p.bin.map((r) => h('div', { class: 'ttc-row ttc-between ttc-issue' }, h('span', {}, h('strong', {}, r.title), h('span', { class: 'ttc-muted ttc-small' }, ` gewist door ${r.changed_by || 'onbekend'}, ${when(r.deleted_at)}`)),
+					p.write && btn('Terugzetten', async () => { await api('POST', `part/${r.part}/record/${r.id}/restore`); await refresh() }))))] : []))
 	}
 	const sync = async (part) => {
 		try {
 			const p = await api('POST', `part/${part}/sync`)
-			if (!main.querySelector('dialog')) drawPart(p) // never under someone's hands
+			if (!main.querySelector('dialog') && document.activeElement?.tagName !== 'SELECT') drawPart(p) // never under someone's hands
 		} catch { /* the page keeps what it shows */ }
 	}
 
 	// --- managing the link ---
 	const ACTIONS = { created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', connected: 'Verbinding gemaakt', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
 	const drawAdmin = (a) => {
-		if (location.hash.slice(1) !== 'koppeling') return
+		if (page() !== 'koppeling') return
 		const partOf = (name) => a.parts.find((p) => p.part === name)
 		const refresh = async () => { drawAdmin(await api('GET', 'admin')); start = await api('GET', 'start'); drawNav() }
 		const redraw = async (promise) => { drawAdmin(await promise); start = await api('GET', 'start'); drawNav() }
@@ -196,7 +325,14 @@
 			h('div', { class: 'ttc-grid' }, h('label', {}, 'Adres van de app', url), h('label', {}, 'Sleutel', key)),
 			h('p', { class: 'ttc-muted ttc-small', style: 'margin:10px 0' }, 'Maak de sleutel in de Tafeltennis App: Club, Koppeling met Nextcloud. Ze wordt hier versleuteld bewaard.'), connect)
 
+		const state = (p) => [
+			p.enabled && p.message && h('p', { class: 'ttc-note bad', style: 'margin:12px 0 0' }, p.message),
+			h('p', { class: 'ttc-muted', style: 'margin:8px 0 14px' }, p.parent && h('strong', {}, p.label + ': '), `App: ${p.count_app ?? '–'} · Nextcloud: ${p.count_cloud} · onderweg naar de app: ${p.waiting} · prullenbak: ${p.bin}`, !p.parent && ` · laatst gelijk: ${when(p.last_sync)}`),
+			p.enabled && p.status === 'changed' && h('p', { style: 'margin-top:10px' }, btn('Verdergaan met de velden van de app', () => redraw(api('POST', `admin/part/${p.part}/adapt`)))),
+			p.new_fields.map((f) => h('div', { class: 'ttc-note ttc-row ttc-between' }, h('span', {}, 'De app heeft een nieuw veld: ', h('strong', {}, f.label)), btn('In gebruik nemen', () => redraw(api('POST', `admin/part/${p.part}/field`, { name: f.name })))))]
 		const part = (p) => {
+			const kids = a.parts.filter((x) => x.parent === p.part)
+			const worst = [p, ...kids].find((x) => x.status !== 'ok') || p
 			const on = h('input', { type: 'checkbox', checked: p.enabled })
 			const dir = h('select', { 'aria-label': 'Richting' }, h('option', { value: 'both' }, 'In twee richtingen'), h('option', { value: 'in' }, 'Alleen van de app naar Nextcloud'))
 			dir.value = p.direction
@@ -206,11 +342,8 @@
 				return [g, s]
 			})
 			return h('section', { class: 'ttc-card' },
-				h('div', { class: 'ttc-row ttc-between' }, h('h3', { style: 'margin:0' }, p.label), p.enabled ? tag(p.status) : h('span', { class: 'ttc-tag' }, 'Uit')),
-				p.enabled && p.message && h('p', { class: 'ttc-note bad', style: 'margin:12px 0 0' }, p.message),
-				h('p', { class: 'ttc-muted', style: 'margin:8px 0 14px' }, `App: ${p.count_app ?? '–'} · Nextcloud: ${p.count_cloud} · onderweg naar de app: ${p.waiting} · prullenbak: ${p.bin} · laatst gelijk: ${when(p.last_sync)}`),
-				p.enabled && p.status === 'changed' && h('p', { style: 'margin-top:10px' }, btn('Verdergaan met de velden van de app', () => redraw(api('POST', `admin/part/${p.part}/adapt`)))),
-				p.new_fields.map((f) => h('div', { class: 'ttc-note ttc-row ttc-between' }, h('span', {}, 'De app heeft een nieuw veld: ', h('strong', {}, f.label)), btn('In gebruik nemen', () => redraw(api('POST', `admin/part/${p.part}/field`, { name: f.name }))))),
+				h('div', { class: 'ttc-row ttc-between' }, h('h3', { style: 'margin:0' }, p.label), p.enabled ? tag(worst.status) : h('span', { class: 'ttc-tag' }, 'Uit')),
+				[p, ...kids].map(state),
 				h('div', { class: 'ttc-row', style: 'margin-bottom:14px' }, h('label', { class: 'inline' }, on, 'Koppelen'), h('div', { style: 'width:280px' }, dir)),
 				h('details', { open: !p.enabled }, h('summary', {}, 'Wie mag dit zien of wijzigen?'),
 					h('p', { class: 'ttc-muted ttc-small', style: 'margin:6px 0 10px' }, 'Beheerders van Nextcloud mogen altijd alles.'),
@@ -224,7 +357,7 @@
 			const p = partOf(l.part)
 			const changes = l.detail && l.action !== 'settings' && p ? Object.entries(l.detail).map(([k, [o, n]]) => {
 				const f = p.fields.find((x) => x.name === k)
-				return h('div', { class: 'ttc-small' }, `${f?.label || k}: `, h('span', { class: 'ttc-old' }, show(f, o)), ' ', show(f, n))
+				return h('div', { class: 'ttc-small' }, `${f?.label || k}: `, h('span', { class: 'ttc-old' }, short(f, o)), ' ', short(f, n))
 			}) : null
 			return h('tr', {}, h('td', { style: 'white-space:nowrap' }, when(l.at)), h('td', {}, l.actor || '–'), h('td', { class: 'opt' }, l.side === 'app' ? 'App' : 'Nextcloud'), h('td', {}, l.title ? [h('strong', {}, l.title), ' '] : null, ACTIONS[l.action] || l.action, changes))
 		}
@@ -239,16 +372,17 @@
 						h('details', { style: 'margin-top:12px' }, h('summary', {}, 'Sleutel vervangen'), h('div', { style: 'margin-top:10px' }, form))]
 					: form),
 			...(a.issues.length ? [h('section', { class: 'ttc-card' }, h('h3', {}, `Aandacht nodig (${a.issues.length})`), a.issues.map((i) => issueCard(i, partOf(i.part)?.fields.find((f) => f.name === i.field), refresh)))] : []),
-			...a.parts.map(part),
+			...a.parts.filter((p) => !p.parent).map(part),
 			h('section', { class: 'ttc-card' }, h('h3', {}, 'Logboek'), a.log.length
 				? h('div', { class: 'ttc-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Wanneer'), h('th', {}, 'Wie'), h('th', { class: 'opt' }, 'Waar'), h('th', {}, 'Wat'))), h('tbody', {}, a.log.map(logRow))))
 				: h('p', { class: 'ttc-muted' }, 'Nog niets.')))
 	}
 
+	let shown = ''
 	const route = async () => {
 		drawNav()
-		const here = location.hash.slice(1)
-		search = ''
+		const here = page()
+		if (here !== shown) { search = ''; all = false; shown = here }
 		try {
 			if (here === 'koppeling' && start.admin) return drawAdmin(await api('GET', 'admin'))
 			if (start.parts.some((p) => p.part === here)) { drawPart(await api('GET', 'part/' + here)); return sync(here) }

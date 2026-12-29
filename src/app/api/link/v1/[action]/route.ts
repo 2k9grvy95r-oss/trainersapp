@@ -5,7 +5,7 @@ import { supabaseEnv } from "@/lib/env";
 // the key of the club is the login, sent as "Authorization: Bearer <key>". These addresses, their
 // input and their answers are a promise to the Nextcloud app: only add to them, never change them.
 //
-//   describe  {}                                     -> { interface, club, parts: [{ part, label, count, fields }] }
+//   describe  {}                                     -> { interface, club, parts: [{ part, label, count, fields, parent?, key? }] }
 //   pull      { part, cursor?, limit? }              -> { records, cursor, more } | { reset: true }
 //   push      { part, id, base, fields, deleted? }   -> { status: ok | stale | rejected, version, changed_at, deleted, data }
 //
