@@ -61,29 +61,28 @@ class RecordController extends Controller {
 		$write = $this->access->level($p) === 'write';
 		$all = [];
 		$bin = [];
+		$live = [];
 		$issues = $write ? $this->store->issues($part) : [];
 		$children = $this->store->childParts($part);
 		foreach ([$p, ...$children] as $one) {
-			$field = Fields::parentField($one);
-			$rows = $this->store->records($one['part']);
-			foreach ($rows as $r) {
+			$owners = Fields::owners($one);
+			foreach ($this->store->records($one['part']) as $r) {
 				if ($r['deleted_at'] === null) {
 					$all[$one['part']][] = ['id' => $r['uuid'], 'data' => $r['data'], 'waiting' => $r['dirty'] === 1, 'changed_at' => $r['changed_at'], 'changed_by' => $r['changed_by']];
-				} elseif ($write && ($field === null || isset($live[$r['data'][$field] ?? '']))) {
-					// What went together with its parent comes back together with it.
+				} elseif ($write && empty($one['key_fields']) && array_filter($owners, static fn (string $of, string $f) => !isset($live[$of][$r['data'][$f] ?? '']), ARRAY_FILTER_USE_BOTH) === []) {
+					// What went together with its parent comes back together with it. A number in a table is just typed again.
 					$bin[] = ['part' => $one['part'], 'id' => $r['uuid'], 'title' => $this->store->title($one, $r['data']), 'deleted_at' => $r['deleted_at'], 'changed_by' => $r['changed_by']];
 				}
 			}
-			if ($one === $p) {
-				$live = array_flip(array_column($all[$part] ?? [], 'id'));
-			} elseif ($write) {
+			$live[$one['part']] = array_flip(array_column($all[$one['part']] ?? [], 'id'));
+			if ($one !== $p && $write) {
 				$issues = [...$issues, ...$this->store->issues($one['part'])];
 			}
 		}
 		$wrong = array_values(array_filter([$p, ...$children], static fn (array $x) => $x['status'] !== 'ok'))[0] ?? $p;
 		return new JSONResponse([
 			'part' => $part, 'label' => $p['label'], 'fields' => $p['fields'], 'status' => $wrong['status'], 'message' => $wrong['message'], 'last_sync' => $p['last_sync'],
-			'write' => $write && $p['direction'] === 'both', 'direction' => $p['direction'], 'records' => $all[$part] ?? [], 'bin' => $bin, 'issues' => $issues,
+			'write' => $write && $p['direction'] === 'both', 'nodelete' => !empty($p['rules']['nodelete']), 'direction' => $p['direction'], 'records' => $all[$part] ?? [], 'bin' => $bin, 'issues' => $issues,
 			'children' => (object)array_combine(array_column($children, 'part'), array_map(static fn (array $c) => ['part' => $c['part'], 'label' => $c['label'], 'fields' => $c['fields'],
 				'records' => $all[$c['part']] ?? []], $children)),
 		]);
@@ -117,6 +116,7 @@ class RecordController extends Controller {
 					}
 				}
 				$data = Fields::pick($p['fields'], $values);
+				Fields::compare($p['fields'], $data);
 				$id = $keys === [] ? self::uuid() : Fields::keyId($keys, $data);
 				$old = $keys === [] ? null : $this->store->record($part, $id);
 				if ($old !== null) {
@@ -136,6 +136,7 @@ class RecordController extends Controller {
 					return $this->no('Dit bestaat niet meer.', Http::STATUS_NOT_FOUND);
 				}
 				$data = array_merge($r['data'], $values);
+				Fields::compare($p['fields'], $data);
 				$changes = Fields::changes($p['fields'], $r['data'], $data);
 				if ($changes === []) {
 					return new JSONResponse(['id' => $id]);
@@ -166,6 +167,14 @@ class RecordController extends Controller {
 			return $this->no('Je mag dit onderdeel hier niet wijzigen.');
 		}
 		$delete = $todo === 'delete';
+		if ($delete && !empty($p['rules']['nodelete'])) {
+			return $this->no('Dit wis je in de app, omdat er ook inschrijvingen en bestellingen aan vasthangen.');
+		}
+		foreach ($delete ? $this->store->childrenOf($part, $id) : [] as $child) {
+			if (!empty($this->store->part($child['part'])['rules']['readonly'])) {
+				return $this->no('Er zijn hier al helpers ingeschreven. Haal die eerst weg in de app.', Http::STATUS_CONFLICT);
+			}
+		}
 		for ($try = 0; $try < 5; $try++) {
 			$r = $this->store->record($part, $id);
 			if ($r === null) {
@@ -174,7 +183,7 @@ class RecordController extends Controller {
 			if (($r['deleted_at'] !== null) === $delete) {
 				return new JSONResponse(['id' => $id]);
 			}
-			if (!$delete && ($this->store->parentOf($p, $r['data'])['deleted_at'] ?? null) !== null) {
+			if (!$delete && $this->store->goneParent($p, $r['data']) !== null) {
 				return $this->no('Zet eerst terug waar dit bij hoort.', Http::STATUS_CONFLICT);
 			}
 			$who = $this->access->name();
