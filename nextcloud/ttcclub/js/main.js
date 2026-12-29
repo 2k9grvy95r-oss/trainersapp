@@ -678,6 +678,28 @@
 			}, 'primary']])
 		}, 'primary']])
 	}
+	// The same kind of file, with those who left.
+	const readPast = (refresh) => {
+		const file = h('input', { type: 'file', accept: '.csv,text/csv,text/plain' })
+		const names = (title, list) => list.length > 0 && h('details', {}, h('summary', {}, `${title} (${list.length})`), h('p', { class: 'ttc-small' }, list.join(', ')))
+		ask('Oud-leden inlezen', [h('p', {}, 'Kies de CSV-export van de niet-actieve leden, met de kolomnamen op de eerste rij. Ze komen alleen in deze lijst, niet bij Leden en niet in de app.'), file], [['Nakijken', async () => {
+			if (!file.files[0]) throw new Error('Kies eerst een bestand.')
+			const { fields } = await api('GET', 'part/member_past'), keep = new Set(fields.map((f) => f.name))
+			const rows = memberRows(await readFile(file.files[0])).rows.map((r) => ({ player: Object.fromEntries(Object.entries({ ...r.card, ...r.player }).filter(([k]) => keep.has(k))) }))
+			const a = await api('POST', 'past', { rows, dry: true })
+			ask('Klopt dit?', [h('p', {}, h('strong', {}, `${a.new} nieuwe oud-leden, ${a.known} staan er al.`), ' Er is nog niets gewijzigd.'),
+				h('p', { class: 'ttc-muted ttc-small' }, `Alleen dit wordt bewaard: ${fields.map((f) => f.label.toLowerCase()).join(', ')}.`),
+				names('Nieuw', a.names), names('Staan nog bij Leden, worden overgeslagen', a.member), names('Dubbel of niet zeker wie dit is, wordt overgeslagen', a.doubt), names('Niet overgenomen waarden', a.skipped)],
+			a.new + a.known > 0 ? [['Inlezen', async () => { const b = await api('POST', 'past', { rows, dry: false }); say(`${b.new} oud-leden toegevoegd, ${b.known} aangevuld.`); await refresh() }, 'primary']] : [])
+		}, 'primary']])
+	}
+	const comeBack = async (r) => {
+		const p = await api('GET', 'part/player'), d = r.data
+		editor(p, null, null, { title: 'Weer lid maken', hide: ['active'], set: { active: true }, start: { last_name: d.last_name, first_name: d.first_name, birth_date: d.birth_date, member_number: d.member_number }, saved: async (id) => {
+			await api('POST', `part/member_past/record/${r.id}/delete`)
+			go('player/' + id)
+		} })
+	}
 	const newMember = (p, refresh) => editor(p, null, refresh, { title: 'Nieuw lid', hide: ['active'], set: { active: true }, saved: async (id) => { go(`${p.part}/${id}`) } })
 	// One fee: paid, not paid after all, or another amount.
 	const settleFee = (p, r, f, refresh) => {
@@ -800,6 +822,17 @@
 			}),
 			p.write && btn('Ledenlijst inlezen', async () => readMembers(refresh))],
 	}
+	VIEWS.member_past = {
+		add: 'Oud-lid toevoegen', open: 'page', title: fullName, sort: by(fullName),
+		columns: (p) => [['Naam', fullName], ['Geboortedatum', (r) => val(p, r, 'birth_date'), 'opt'], ['Soort lid', (r) => val(p, r, 'statute'), 'opt'], ['Lid sinds', (r) => val(p, r, 'member_since'), 'opt'], ['Uitgeschreven op', (r) => val(p, r, 'left_on')]],
+		sum: (p) => { const none = p.records.filter((r) => !r.data.left_on).length; return `${p.records.length} oud-leden` + (none ? `, ${none} zonder uitschrijfdatum` : '') },
+		page: (p, r) => [facts(p, r, p.fields.map((f) => f.name)),
+			p.write && start.parts.some((x) => x.part === 'player' && x.level === 'write') && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('p', {}, `Komt ${r.data.first_name} terug? Dan verhuist deze persoon naar Leden, en dus ook naar de app.`), btn('Weer lid maken', async () => comeBack(r))))],
+		wipe: 'Alles over dit oud-lid wordt meteen gewist. Dat kan niet terug.',
+		tools: (p, refresh, visible) => [
+			btn('Lijst voor Excel', async () => download(`oud-leden-${today()}.csv`, [p.fields.map((f) => f.label), ...visible().map((r) => p.fields.map((f) => r.data[f.name] ?? ''))])),
+			p.write && btn('Oud-leden inlezen', async () => readPast(refresh))],
+	}
 	const viewOf = (p) => VIEWS[p.part] || { columns: p.fields.filter((f) => f.type !== 'ref' && !f.long).slice(0, 7).map((f) => f.name), sort: by((r) => r.data[p.fields[0].name]) }
 	const facts = (p, r, names) => h('section', { class: 'ttc-card' }, h('dl', { class: 'ttc-facts' }, names.map((n) => fieldOf(p, n)).filter(Boolean).map((f) => h('div', {}, h('dt', {}, f.label), h('dd', { class: 'ttc-text' }, link(f, r.data[f.name]))))))
 	const table = (p, list, columns, open, empty) => {
@@ -857,7 +890,7 @@
 		fill()
 		main.replaceChildren(
 			h('div', { class: 'ttc-row ttc-between ttc-head' },
-				h('div', {}, h('h2', {}, p.label), v.sum && h('p', {}, v.sum(p)), h('p', { class: 'ttc-muted ttc-small' }, `${v.filter && !all ? p.records.filter((r) => !v.filter[1](r)).length : p.records.length} in de lijst · gelijk met de app: ${when(p.last_sync)}`)),
+				h('div', {}, h('h2', {}, p.label), v.sum && h('p', {}, v.sum(p)), h('p', { class: 'ttc-muted ttc-small' }, `${v.filter && !all ? p.records.filter((r) => !v.filter[1](r)).length : p.records.length} in de lijst · ${p.own ? 'staat alleen in Nextcloud' : 'gelijk met de app: ' + when(p.last_sync)}`)),
 				h('div', { class: 'ttc-row' }, more, find, p.write && btn(v.add || 'Toevoegen', async () => v.new ? v.new(p, refresh) : editor(p, null, refresh, { hide: v.hideNew }), 'primary'))),
 			...(v.tools ? [h('div', { class: 'ttc-row', style: 'margin-bottom:18px' }, v.tools(p, refresh, () => found))] : []),
 			...notes(p),
@@ -889,7 +922,7 @@
 
 		const state = (p) => [
 			p.enabled && p.message && h('p', { class: 'ttc-note bad', style: 'margin:12px 0 0' }, p.message),
-			h('p', { class: 'ttc-muted', style: 'margin:8px 0 14px' }, p.parent && h('strong', {}, p.label + ': '), p.own ? `${p.count_cloud}, alleen in Nextcloud` : `App: ${p.count_app ?? '–'} · Nextcloud: ${p.count_cloud} · onderweg naar de app: ${p.waiting} · prullenbak: ${p.bin}`, !p.parent && ` · laatst gelijk: ${when(p.last_sync)}`),
+			h('p', { class: 'ttc-muted', style: 'margin:8px 0 14px' }, p.parent && h('strong', {}, p.label + ': '), p.own ? `${p.count_cloud}, alleen in Nextcloud` : `App: ${p.count_app ?? '–'} · Nextcloud: ${p.count_cloud} · onderweg naar de app: ${p.waiting} · prullenbak: ${p.bin}`, !p.parent && !p.own && ` · laatst gelijk: ${when(p.last_sync)}`),
 			p.enabled && p.status === 'changed' && h('p', { style: 'margin-top:10px' }, btn('Verdergaan met de velden van de app', () => redraw(api('POST', `admin/part/${p.part}/adapt`)))),
 			p.new_fields.map((f) => h('div', { class: 'ttc-note ttc-row ttc-between' }, h('span', {}, 'De app heeft een nieuw veld: ', h('strong', {}, f.label)), btn('In gebruik nemen', () => redraw(api('POST', `admin/part/${p.part}/field`, { name: f.name })))))]
 		const part = (p) => {
@@ -906,14 +939,14 @@
 			return h('section', { class: 'ttc-card' },
 				h('div', { class: 'ttc-row ttc-between' }, h('h3', { style: 'margin:0' }, p.label), p.enabled ? tag(worst.status) : h('span', { class: 'ttc-tag' }, 'Uit')),
 				[p, ...kids].map(state),
-				h('div', { class: 'ttc-row', style: 'margin-bottom:14px' }, h('label', { class: 'inline' }, on, 'Koppelen'), p.readonly ? h('span', { class: 'ttc-muted' }, 'Alleen van de app naar Nextcloud') : h('div', { style: 'width:280px' }, dir)),
+				h('div', { class: 'ttc-row', style: 'margin-bottom:14px' }, h('label', { class: 'inline' }, on, p.own ? 'Gebruiken' : 'Koppelen'), p.own ? null : p.readonly ? h('span', { class: 'ttc-muted' }, 'Alleen van de app naar Nextcloud') : h('div', { style: 'width:280px' }, dir)),
 				p.lead && h('p', { class: 'ttc-muted ttc-small', style: 'margin:-6px 0 14px' }, 'Bij “Alleen in Nextcloud beheren” toont de app een verwijzing naar hier. Wijzigen kan daar dan niet meer. Er wordt niets gewist, en je kunt altijd terug.'),
 				h('details', { open: !p.enabled }, h('summary', {}, 'Wie mag dit zien of wijzigen?'),
 					h('p', { class: 'ttc-muted ttc-small', style: 'margin:6px 0 10px' }, 'Beheerders van Nextcloud mogen altijd alles.'),
 					h('div', { class: 'ttc-access' }, levels.map(([g, s]) => [h('span', {}, g.name), s]))),
 				h('div', { class: 'ttc-row', style: 'margin-top:16px' },
 					btn('Bewaren', () => redraw(api('POST', `admin/part/${p.part}`, { enabled: on.checked, direction: dir.value, access: Object.fromEntries(levels.filter(([, s]) => s.value).map(([g, s]) => [g.id, s.value])) })), 'primary'),
-					p.enabled && btn('Alles opnieuw vergelijken', () => redraw(api('POST', `admin/part/${p.part}/compare`)))))
+					p.enabled && !p.own && btn('Alles opnieuw vergelijken', () => redraw(api('POST', `admin/part/${p.part}/compare`)))))
 		}
 
 		const logRow = (l) => {
