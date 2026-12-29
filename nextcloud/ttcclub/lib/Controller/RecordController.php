@@ -320,6 +320,79 @@ class RecordController extends Controller {
 		return new JSONResponse(['new' => (int)$a['new'], 'matched' => (int)$a['matched']]);
 	}
 
+	/**
+	 * Takes over an earlier journal: rows of [date, description, category, account, income, expense] in cents.
+	 * All of it or nothing. What is in the journal already stays out, so the same file can be read twice.
+	 */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/journal')]
+	public function journal(array $rows): JSONResponse {
+		$top = $this->may('fin_category', true);
+		$p = $this->may('fin_entry', true);
+		if ($top === null || $p === null || $p['direction'] !== 'both') {
+			return $this->no('Je mag hier geen dagboek inlezen.');
+		}
+		if ($rows === [] || count($rows) > 5000) {
+			return $this->no('Lees tussen 1 en 5000 boekingen in.', Http::STATUS_BAD_REQUEST);
+		}
+		$cats = [];
+		foreach ($this->store->records('fin_category') as $c) {
+			if ($c['deleted_at'] === null) {
+				$cats[$c['data']['kind']][mb_strtolower($c['data']['name'])] = $c['uuid'];
+			}
+		}
+		$key = static fn (array $d): string => implode('|', [$d['entry_date'], $d['kind'], $d['amount_cents'], $d['account'], mb_strtolower($d['description'])]);
+		$there = [];
+		foreach ($this->store->records('fin_entry') as $e) {
+			if ($e['deleted_at'] === null) {
+				$k = $key($e['data']);
+				$there[$k] = ($there[$k] ?? 0) + 1;
+			}
+		}
+		$add = [];
+		$known = 0;
+		foreach (array_values($rows) as $i => $row) {
+			try {
+				if (!is_array($row) || (($row['income'] ?? '') === '') === (($row['expense'] ?? '') === '')) {
+					throw new \InvalidArgumentException('Vul een inkomst of een uitgave in, niet allebei.');
+				}
+				$kind = ($row['income'] ?? '') !== '' ? 'income' : 'expense';
+				$data = Fields::pick($p['fields'], Fields::clean($p['fields'], ['entry_date' => $row['date'] ?? '', 'description' => $row['description'] ?? '',
+					'kind' => $kind, 'amount_cents' => $row[$kind], 'account' => $row['account'] ?? 'bank']));
+				$category = $row['category'] ?? '';
+				$name = $category === '' ? '' : Fields::clean($top['fields'], ['name' => $category])['name'];
+			} catch (\InvalidArgumentException $e) {
+				return $this->no('Boeking ' . ($i + 1) . ': ' . $e->getMessage() . ' Er is niets ingelezen.', Http::STATUS_BAD_REQUEST);
+			}
+			$k = $key($data);
+			if (($there[$k] ?? 0) > 0) {
+				$there[$k]--;
+				$known++;
+				continue;
+			}
+			$add[] = [$data, $kind, (string)$name];
+		}
+		$now = Store::now();
+		$who = $this->access->name();
+		$this->store->atomic(function () use ($add, $cats, $top, $now, $who): void {
+			$put = function (string $part, array $data) use ($now, $who): string {
+				$id = self::uuid();
+				$this->store->addRecord(['part' => $part, 'uuid' => $id, 'data' => $data, 'times' => array_fill_keys(array_keys($data), $now), 'dirty' => 1, 'changed_at' => $now, 'changed_by' => $who]);
+				return $id;
+			};
+			foreach ($add as [$data, $kind, $name]) {
+				if ($name !== '') {
+					$low = mb_strtolower($name);
+					$cats[$kind][$low] ??= $put('fin_category', Fields::pick($top['fields'], ['name' => $name, 'kind' => $kind, 'sort' => 50]));
+					$data['category'] = $cats[$kind][$low];
+				}
+				$put('fin_entry', $data);
+			}
+			$this->store->log('cloud', $who, 'journal', 'fin_entry', null, count($add) . ' boekingen');
+		});
+		return new JSONResponse(['new' => count($add), 'known' => $known]);
+	}
+
 	private static function uuid(): string {
 		$b = random_bytes(16);
 		$b[6] = chr(ord($b[6]) & 0x0f | 0x40);

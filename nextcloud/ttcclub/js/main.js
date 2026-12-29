@@ -376,6 +376,34 @@
 		const text = new TextDecoder('utf-8').decode(buf)
 		return text.includes('\ufffd') ? new TextDecoder('windows-1252').decode(buf) : text // some banks still use the old one
 	}
+	// A file for Excel, as rows of cells.
+	const parseCsv = (text) => {
+		const line1 = text.split('\n', 1)[0]
+		const sep = line1.split(';').length >= line1.split(',').length ? ';' : ','
+		const rows = [[]]
+		let cell = '', quoted = false
+		for (let i = text.charCodeAt(0) === 0xfeff ? 1 : 0; i < text.length; i++) {
+			const c = text[i]
+			if (quoted) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += c; i++ } else quoted = false }
+			else if (c === '"') quoted = true
+			else if (c === sep) { rows.at(-1).push(cell); cell = '' }
+			else if (c === '\n') { rows.at(-1).push(cell); cell = ''; rows.push([]) }
+			else if (c !== '\r') cell += c
+		}
+		rows.at(-1).push(cell)
+		return rows.map((r) => r.map((x) => x.trim().replace(/^'(?=[=+\-@])/, ''))).filter((r) => r.some(Boolean))
+	}
+	const journalRows = (text) => {
+		const [head, ...rows] = parseCsv(text)
+		const at = Object.fromEntries((head || []).map((x, i) => [x.toLowerCase(), i]))
+		for (const x of ['Datum', 'Omschrijving', 'Inkomst', 'Uitgave']) if (!(x.toLowerCase() in at)) throw new Error(`De kolom “${x}” ontbreekt in dit bestand.`)
+		return rows.filter((r) => r[at.datum] || (r[at.omschrijving] || '').toLowerCase() !== 'totaal').map((r, i) => {
+			const get = (x) => r[at[x]] || ''
+			const d = get('datum').match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/)
+			return { date: d ? `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}` : get('datum'), description: get('omschrijving'), category: get('categorie'),
+				account: /^(kas|cash)$/i.test(get('rekening')) ? 'cash' : 'bank', income: cents(get('inkomst'), `Inkomst van boeking ${i + 1}`), expense: cents(get('uitgave'), `Uitgave van boeking ${i + 1}`) }
+		})
+	}
 	const download = (name, rows) => {
 		// A text that begins like a formula stays a text.
 		const cell = (v) => { const t = typeof v === 'number' ? (v / 100).toFixed(2).replace('.', ',') : String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1"); return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t }
@@ -485,6 +513,16 @@
 					await refresh()
 				}, 'primary']])
 		}
+		const takeOver = () => {
+			const file = h('input', { type: 'file', accept: '.csv,text/csv,text/plain' })
+			ask('Dagboek inlezen', [h('p', {}, 'Neem boekingen over uit een vorige boekhouding. Gebruik een CSV-bestand met de kolommen van “Dagboek voor Excel”: Datum, Omschrijving, Categorie, Rekening, Inkomst en Uitgave. Een categorie die nog niet bestaat, komt erbij. Boekingen die er al staan, komen er geen tweede keer bij.'), file],
+				[['Inlezen', async () => {
+					if (!file.files[0]) throw new Error('Kies eerst een bestand.')
+					const a = await api('POST', 'journal', { rows: journalRows(await readFile(file.files[0])) })
+					say(`${a.new} boekingen ingelezen${a.known ? `, ${a.known} stonden er al` : ''}.`)
+					await refresh()
+				}, 'primary']])
+		}
 		const settleClaim = (c) => {
 			const cat = choose(catsOf('expense'), c.data.category)
 			const set = (values) => async () => { await api('POST', 'part/expense_claim/record', { id: c.id, values }); await refresh() }
@@ -553,7 +591,8 @@
 				btn('Dagboek voor Excel', async () => download(`dagboek-${name(year)}.csv`, [['Datum', 'Omschrijving', 'Categorie', 'Evenement', 'Rekening', 'Inkomst', 'Uitgave', 'Bewijsstuk'],
 					...[...inYear].sort(by((e) => e.data.entry_date)).map((e) => [e.data.entry_date, e.data.description, known.get(e.data.category), eventOf(e), val(entry, e, 'account'), e.data.kind === 'income' ? e.data.amount_cents : '', e.data.kind === 'expense' ? e.data.amount_cents : '', e.data.document_url]),
 					['', 'Totaal', '', '', '', all('income'), all('expense'), '']])),
-				start0?.records[0] && start0.write && btn('Boekjaar en beginsaldo', async () => editor(start0, start0.records[0], refresh, { title: 'Boekjaar en beginsaldo' }))),
+				start0?.records[0] && start0.write && btn('Boekjaar en beginsaldo', async () => editor(start0, start0.records[0], refresh, { title: 'Boekjaar en beginsaldo' })),
+				p.write && btn('Dagboek inlezen', async () => takeOver())),
 			bank && (bank.write || toBook.length + booked.length > 0) && card(toBook.length ? `Bank: nog te boeken (${toBook.length})` : 'Bank', bank.write && btn('Afschrift inlezen', async () => upload()),
 				toBook.length ? table(bank, toBook, lineColumns, settleLine, '') : h('p', { class: 'ttc-muted' }, 'Er is niets meer te boeken.'),
 				booked.length > 0 && more(`Afgehandeld (${booked.length})`, table(bank, booked, [...lineColumns.slice(0, 2), ['Status', (l) => val(bank, l, 'status')], lineColumns[3]], settleLine, ''))),
@@ -639,7 +678,7 @@
 	}
 
 	// --- managing the link ---
-	const ACTIONS = { created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', bank: 'afschrift ingelezen', connected: 'Verbinding gemaakt', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
+	const ACTIONS = { created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', bank: 'afschrift ingelezen', journal: 'dagboek ingelezen', connected: 'Verbinding gemaakt', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
 	const drawAdmin = (a) => {
 		if (page() !== 'koppeling') return
 		const partOf = (name) => a.parts.find((p) => p.part === name)

@@ -20,6 +20,8 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
 - En de boekhouding (categorieën, begroting, dagboek, bankafschriften, onkostennota's, kassatellingen, beginsaldo) en
   de maaltijdbestellingen (`supabase/migrations/20261229190000_club_link_money.sql` en `..._210000_club_link_lead.sql`).
   Leden en lidgelden zijn niet gekoppeld: een betaald lidgeld staat in het dagboek zonder naam.
+- "Dagboek inlezen" (bij Boekhouding) neemt boekingen over uit een vorige boekhouding: een CSV met de kolommen van "Dagboek
+  voor Excel". Alles of niets, en dezelfde boekingen komen er geen tweede keer bij.
 - "Alleen in Nextcloud beheren" (bij Koppeling, nu voor de boekhouding): de app toont dan een verwijzing en haar databank
   weigert wijzigingen. Lidgelden, bestellingen en het indienen van een nota gaan daar gewoon door. Zet je de koppeling uit
   of trek je de sleutel in, dan neemt de app het vanzelf over. Er wordt niets gewist.
