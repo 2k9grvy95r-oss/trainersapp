@@ -32,23 +32,21 @@ class Sync {
 			return false;
 		}
 		$this->describe($about);
-		foreach ($this->store->parts() as $p) {
-			if ($p['enabled'] && $p['status'] !== 'changed') {
-				$this->part($p['part'], $timeout);
-			}
-		}
+		$this->run($this->store->parts(), $timeout);
 		return true;
 	}
 
 	/** What the app offers now, against what is in use here. */
 	public function describe(array $about): void {
 		$offered = array_column($about['parts'] ?? [], null, 'part');
+		$sort = 1;
 		foreach ($offered as $name => $o) {
 			$p = $this->store->part($name);
 			if ($p === null) {
 				$this->store->addPart($name, (string)$o['label'], $o['fields']);
-				$p = $this->store->part($name);
 			}
+			$this->store->setPart($name, ['parent' => $o['parent'] ?? null, 'sort' => $sort++, 'key_fields' => $o['key'] ?? null]);
+			$p = $this->store->part($name);
 			$fields = array_column($o['fields'], null, 'name');
 			$used = [];
 			$wrong = [];
@@ -81,21 +79,54 @@ class Sync {
 		}
 	}
 
+	/** One part, with the parts that belong to it. */
 	public function part(string $part, int $timeout = 20): void {
-		if (!$this->store->lock($part, self::LOCK)) {
-			return; // busy
-		}
+		$this->run(array_filter($this->store->parts(), static fn (array $p) => $p['part'] === $part || $p['parent'] === $part), $timeout);
+	}
+
+	/**
+	 * First everything from the app, then everything to the app. A parent is made before what belongs
+	 * to it and deleted after it.
+	 */
+	private function run(array $parts, int $timeout): void {
 		$end = time() + self::LOCK - 60;
-		try {
-			$this->pull($part, $timeout, $end);
-			if ($this->store->part($part)['direction'] === 'both') {
-				$this->push($part, $timeout, $end);
+		$busy = [];
+		$failed = [];
+		foreach ($parts as $p) {
+			if ($p['enabled'] && $p['status'] !== 'changed' && $this->store->lock($p['part'], self::LOCK)) {
+				$busy[$p['part']] = $p['direction'];
 			}
-			$this->store->setPart($part, ['status' => 'ok', 'message' => null, 'last_sync' => Store::now()]);
-		} catch (RemoteException $e) {
-			$this->store->setPart($part, ['status' => $e->kind, 'message' => $e->getMessage()]);
+		}
+		$steps = array_map(fn (string $n) => [$n, fn () => $this->pull($n, $timeout, $end)], array_keys($busy));
+		$send = array_keys(array_filter($busy, static fn (string $d) => $d === 'both'));
+		foreach ($send as $n) {
+			$steps[] = [$n, fn () => $this->push($n, false, $timeout, $end)];
+		}
+		foreach (array_reverse($send) as $n) {
+			$steps[] = [$n, fn () => $this->push($n, true, $timeout, $end)];
+		}
+		try {
+			foreach ($steps as [$n, $step]) {
+				if (isset($failed[$n])) {
+					continue;
+				}
+				try {
+					$step();
+				} catch (RemoteException $e) {
+					// Without the app there is no point in trying the others.
+					foreach (in_array($e->kind, ['offline', 'key'], true) ? array_keys($busy) : [$n] as $name) {
+						$failed[$name] ??= $e;
+					}
+				}
+			}
+			foreach ($busy as $n => $_) {
+				$e = $failed[$n] ?? null;
+				$this->store->setPart($n, $e === null ? ['status' => 'ok', 'message' => null, 'last_sync' => Store::now()] : ['status' => $e->kind, 'message' => $e->getMessage()]);
+			}
 		} finally {
-			$this->store->unlock($part);
+			foreach ($busy as $n => $_) {
+				$this->store->unlock($n);
+			}
 		}
 	}
 
@@ -111,7 +142,7 @@ class Sync {
 			}
 			$this->store->atomic(function () use ($part, $p, $page) {
 				foreach ($page['records'] as $r) {
-					$this->receive($part, $p['fields'], $r);
+					$this->receive($p, $r);
 				}
 				// Not when someone asked for a new comparison meanwhile.
 				if ($this->store->part($part)['pull_cursor'] === $p['pull_cursor']) {
@@ -134,17 +165,19 @@ class Sync {
 	}
 
 	/** One record as it stands in the app. */
-	private function receive(string $part, array $fields, array $r): void {
+	private function receive(array $p, array $r): void {
 		for ($try = 0; $try < 5; $try++) {
-			$here = $this->store->record($part, $r['id']);
-			if ($this->merge($part, $fields, $here, $r)) {
+			$here = $this->store->record($p['part'], $r['id']);
+			if ($this->merge($p, $here, $r)) {
 				return;
 			}
 		}
 		throw new RemoteException('offline', 'Een gegeven werd te vaak tegelijk gewijzigd. De volgende keer opnieuw.');
 	}
 
-	private function merge(string $part, array $fields, ?array $here, array $r): bool {
+	private function merge(array $p, ?array $here, array $r): bool {
+		$part = $p['part'];
+		$fields = $p['fields'];
 		$deleted = $r['deleted'] || $r['data'] === null;
 		$remote = $deleted ? null : $r['data'];
 		$at = (int)round((float)(new \DateTimeImmutable($r['changed_at']))->format('U.v') * 1000);
@@ -154,11 +187,12 @@ class Sync {
 				$data = Fields::pick($fields, $remote);
 				$this->store->addRecord(['part' => $part, 'uuid' => $r['id'], 'data' => $data, 'base' => $remote, 'times' => [], 'version' => $r['version'],
 					'changed_at' => $at, 'changed_by' => self::APP]);
-				$this->store->log('app', self::APP, 'created', $part, $r['id'], Fields::title($fields, $data));
+				$this->store->log('app', self::APP, 'created', $part, $r['id'], $this->store->title($p, $data));
+				$this->keepParent($p, $data);
 			}
 			return true;
 		}
-		$title = Fields::title($fields, $here['data']);
+		$title = $this->store->title($p, $here['data']);
 		// Our own change that comes back; a field that is new in use still has to be filled.
 		if ($here['version'] === $r['version'] && ($remote === null || Fields::changes($fields, $here['base'], $remote) === [])) {
 			$missing = $here['base'] !== null && array_diff(array_column($fields, 'name'), array_keys($here['data'])) !== [];
@@ -166,7 +200,7 @@ class Sync {
 		}
 
 		if ($remote === null) {
-			if ($here['dirty'] && $here['deleted_at'] === null) {
+			if ($here['dirty'] && $here['deleted_at'] === null && ($this->store->parentOf($p, $here['data'])['deleted_at'] ?? null) === null) {
 				// Changed here, deleted there: the change wins, and the record is made again there.
 				if (!$this->store->setRecord($here, ['version' => $r['version'], 'base' => null, 'blocked' => 0])) {
 					return false;
@@ -199,6 +233,7 @@ class Sync {
 				$this->store->addIssue($here, $title, 'undeleted', null, null, null, 'app');
 			}
 			$this->store->log('app', self::APP, 'restored', $part, $here['uuid'], $title);
+			$this->keepParent($p, $new);
 			return true;
 		}
 
@@ -260,6 +295,14 @@ class Sync {
 		return true;
 	}
 
+	/** Something new in the app, for a record that was deleted here in the meantime: that record comes back. */
+	private function keepParent(array $p, array $data): void {
+		$parent = $this->store->parentOf($p, $data);
+		if ($parent !== null && $parent['deleted_at'] !== null && $parent['dirty'] && $this->store->restore($parent, self::APP)) {
+			$this->store->addIssue($parent, $this->store->title($this->store->part($p['parent']), $parent['data']), 'undeleted', null, null, null, 'app');
+		}
+	}
+
 	private function closeDecisions(array $record): void {
 		foreach ($this->store->decisions($record['part'], $record['uuid']) as $i) {
 			$this->store->closeIssue($i['id'], self::APP);
@@ -267,14 +310,17 @@ class Sync {
 	}
 
 	// --- to the app ----------------------------------------------------------------------------
-	private function push(string $part, int $timeout, int $end): void {
-		$fields = $this->store->part($part)['fields'];
+	private function push(string $part, bool $deletes, int $timeout, int $end): void {
+		$p = $this->store->part($part);
 		foreach ($this->store->dirty($part) as $here) {
+			if (($here['deleted_at'] !== null) !== $deletes) {
+				continue;
+			}
 			if (time() >= $end) {
 				return; // the rest next time
 			}
 			for ($try = 0; $try < 3; $try++) {
-				if ($this->pushOne($part, $fields, $here, $timeout)) {
+				if ($this->pushOne($p, $here, $timeout)) {
 					break;
 				}
 				$here = $this->store->record($part, $here['uuid']);
@@ -286,7 +332,9 @@ class Sync {
 	}
 
 	/** False = it changed on one of the sides meanwhile: look again. */
-	private function pushOne(string $part, array $fields, array $here, int $timeout): bool {
+	private function pushOne(array $p, array $here, int $timeout): bool {
+		$part = $p['part'];
+		$fields = $p['fields'];
 		$body = ['part' => $part, 'id' => $here['uuid'], 'base' => $here['version']];
 		$open = $this->store->decisions($part, $here['uuid']);
 		if ($here['deleted_at'] !== null) {
@@ -307,10 +355,20 @@ class Sync {
 
 		$a = $this->remote->call('push', $body, $timeout);
 
+		if ($a['status'] === 'rejected' && $a['reason'] === 'has_children') {
+			return true; // something was added there: it arrives with the next round, and brings this record back
+		}
+		if ($a['status'] === 'rejected' && $a['reason'] === 'no_parent') {
+			$parent = $this->store->parentOf($p, $here['data']);
+			if ($parent !== null && $parent['deleted_at'] !== null) {
+				$this->store->setRecord($here, ['deleted_at' => $parent['deleted_at'], 'base' => null, 'dirty' => 0]);
+			}
+			return true; // else: wait until the parent is there
+		}
 		if ($a['status'] === 'rejected') {
 			$label = isset($a['detail']) ? (string)$a['detail'] : (string)($a['reason'] ?? '');
 			if ($this->store->setRecord($here, ['blocked' => 1])) {
-				$this->store->addIssue($here, Fields::title($fields, $here['data']), 'refused', null, $label, null, null);
+				$this->store->addIssue($here, $this->store->title($p, $here['data']), 'refused', null, $label, null, null);
 			}
 			return true;
 		}
@@ -319,7 +377,7 @@ class Sync {
 				// The app does not know it any more (its database was restored): send it as new.
 				$this->store->setRecord($here, ['version' => null, 'base' => null]);
 			} else {
-				$this->receive($part, $fields, ['id' => $here['uuid'], 'version' => $a['version'], 'changed_at' => $a['changed_at'], 'deleted' => $a['deleted'], 'data' => $a['data']]);
+				$this->receive($p, ['id' => $here['uuid'], 'version' => $a['version'], 'changed_at' => $a['changed_at'], 'deleted' => $a['deleted'], 'data' => $a['data']]);
 			}
 			return false;
 		}
@@ -334,8 +392,8 @@ class Sync {
 				$set = ['version' => $a['version'], 'base' => null, 'dirty' => $now['deleted_at'] !== null ? 0 : 1];
 			} else {
 				$data = $now['data'];
-				foreach (array_keys($body['fields']) as $k) {
-					if (($now['data'][$k] ?? null) === ($here['data'][$k] ?? null)) {
+				foreach (array_column($fields, 'name') as $k) {
+					if (!isset($open[$k]) && ($now['data'][$k] ?? null) === ($here['data'][$k] ?? null)) {
 						$data[$k] = $a['data'][$k] ?? null; // as the app kept it
 					}
 				}

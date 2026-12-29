@@ -4,9 +4,31 @@ namespace OCA\TtcClub\Service;
 
 /** Values of a record, checked against the fields the app describes. */
 class Fields {
+	/** The first field that is no link to another record. */
 	public static function title(array $fields, array $data): string {
-		$first = $fields[0]['name'] ?? 'name';
-		return (string)($data[$first] ?? '');
+		foreach ($fields as $f) {
+			if ($f['type'] !== 'ref') {
+				$v = $data[$f['name']] ?? '';
+				return (string)($f['type'] === 'choice' ? (array_column($f['options'] ?? [], 1, 0)[$v] ?? $v) : $v);
+			}
+		}
+		return '';
+	}
+
+	/** The field that ties a record to its parent. */
+	public static function parentField(array $part): ?string {
+		foreach ($part['fields'] as $f) {
+			if ($f['type'] === 'ref' && $part['parent'] !== null && ($f['part'] ?? null) === $part['parent']) {
+				return $f['name'];
+			}
+		}
+		return null;
+	}
+
+	/** The id of a record of a part with key fields: the same on both sides. */
+	public static function keyId(array $keys, array $data): string {
+		$h = md5(implode('|', array_map(static fn (string $k) => (string)($data[$k] ?? ''), $keys)));
+		return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split($h, 4));
 	}
 
 	/** Only the fields in use, all of them present. */
@@ -56,6 +78,21 @@ class Fields {
 						throw new \InvalidArgumentException("$label is geen geldige datum.");
 					}
 					break;
+				case 'time':
+					if (!is_string($v) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v)) {
+						throw new \InvalidArgumentException("$label is geen geldig uur.");
+					}
+					break;
+				case 'bool':
+					if (!is_bool($v)) {
+						throw new \InvalidArgumentException("$label is ongeldig.");
+					}
+					break;
+				case 'ref':
+					if (!is_string($v) || !preg_match('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/', $v)) {
+						throw new \InvalidArgumentException("$label is ongeldig.");
+					}
+					break;
 				case 'choice':
 					if (!in_array($v, array_column($f['options'] ?? [], 0), true)) {
 						throw new \InvalidArgumentException("Kies een geldige waarde voor $label.");
@@ -67,6 +104,12 @@ class Fields {
 					}
 					if (mb_strlen($v) > ($f['max'] ?? 5000)) {
 						throw new \InvalidArgumentException("$label is te lang.");
+					}
+					if (($f['format'] ?? '') === 'url' && !preg_match('~^https?://\S+$~', $v)) {
+						throw new \InvalidArgumentException("$label moet met https:// beginnen.");
+					}
+					if (($f['format'] ?? '') === 'email' && !filter_var($v, FILTER_VALIDATE_EMAIL)) {
+						throw new \InvalidArgumentException("$label is geen geldig e-mailadres.");
 					}
 			}
 			$out[$name] = $v;

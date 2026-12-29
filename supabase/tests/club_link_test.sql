@@ -88,6 +88,68 @@ select set_config('test.v', (select seq::text from public.link_state where recor
 update public.material set updated_at = now() + interval '1 hour', name = 'Tafel' where id = '0e200000-0000-0000-0000-000000000001';
 select pg_temp.expect('no change, same version', (select seq::text from public.link_state where record_id = '0e200000-0000-0000-0000-000000000001'), current_setting('test.v'));
 
+-- ===== The board: every part makes the round trip ================================================
+create function pg_temp.pushp(p_part text, p_id text, p_base bigint, p_fields jsonb, p_deleted boolean default false) returns jsonb language sql as $$
+  select public.link_v1_push(current_setting('test.key'), p_part, p_id::uuid, p_base, p_fields, p_deleted) $$;
+create function pg_temp.version(p_part text, p_id text) returns bigint language sql security definer as $$
+  select seq from public.link_state where part = p_part and record_id = p_id::uuid $$;
+reset role;
+-- The names and kinds of the fields are the promise.
+select pg_temp.expect('fields of ' || part, (select string_agg((f ->> 'name') || ':' || (f ->> 'type'), ' ' order by f ->> 'name') from jsonb_array_elements(public.link_v1_fields(part)) f), fields)
+from (values
+  ('sponsor', 'active:bool contact:text email:text name:text note:text phone:text website:text'),
+  ('sponsor_deal', 'amount_cents:money contract_url:text in_kind:text return_service:text season:text sponsor:ref status:choice'),
+  ('board_meeting', 'kind:choice location:text meeting_date:date minutes_approved:bool notes:text start_time:time title:text'),
+  ('board_agenda_item', 'decision:text meeting:ref presenter:text sort:int title:text'),
+  ('board_attendance', 'meeting:ref person:choice status:choice'),
+  ('board_action', 'due_date:date meeting:ref note:text owner:text person:choice status:choice title:text'),
+  ('board_calendar_item', 'month:choice owner:text title:text')) x (part, fields);
+
+select pg_temp.act_as(null);
+select pg_temp.expect('a deal waits for its sponsor', pg_temp.pushp('sponsor_deal', '0e300000-0000-0000-0000-000000000002', null,
+  '{"sponsor":"0e300000-0000-0000-0000-000000000001","season":"2026-2027"}') ->> 'reason', 'no_parent');
+do $$
+declare
+  r record; v jsonb; att text := md5('0e300000-0000-0000-0000-000000000003|0e000000-0000-0000-0000-000000000001')::uuid::text;
+begin
+  for r in select * from (values
+    ('sponsor', '0e300000-0000-0000-0000-000000000001', '{"name":"Bakker","contact":"An","email":"an@test","phone":"011","website":"https://b.test","active":false,"note":"Trouw"}'::jsonb),
+    ('sponsor_deal', '0e300000-0000-0000-0000-000000000002', '{"sponsor":"0e300000-0000-0000-0000-000000000001","season":"2026-2027","amount_cents":25000,"in_kind":"Ballen","return_service":"Logo","status":"agreed","contract_url":"https://c.test"}'),
+    ('board_meeting', '0e300000-0000-0000-0000-000000000003', '{"title":"Bestuur","meeting_date":"2027-01-05","start_time":"20:00","location":"Zaal","kind":"other","notes":"Lang","minutes_approved":true}'),
+    ('board_agenda_item', '0e300000-0000-0000-0000-000000000004', '{"meeting":"0e300000-0000-0000-0000-000000000003","sort":2,"title":"Kas","presenter":"An","decision":"Ja"}'),
+    ('board_attendance', att, '{"meeting":"0e300000-0000-0000-0000-000000000003","person":"0e000000-0000-0000-0000-000000000001","status":"excused"}'),
+    ('board_action', '0e300000-0000-0000-0000-000000000005', '{"title":"Bellen","person":"0e000000-0000-0000-0000-000000000001","owner":"link-admin","due_date":"2027-02-01","status":"busy","meeting":"0e300000-0000-0000-0000-000000000003","note":"Snel"}'),
+    ('board_calendar_item', '0e300000-0000-0000-0000-000000000006', '{"title":"Verzekering","month":"9","owner":"An"}')) x (part, id, f)
+  loop
+    v := pg_temp.pushp(r.part, r.id, null, r.f);
+    perform pg_temp.expect(r.part || ': new', v ->> 'status', 'ok');
+    perform pg_temp.expect(r.part || ': comes back the same', (v -> 'data')::text, r.f::text);
+    v := pg_temp.pushp(r.part, r.id, (v ->> 'version')::bigint, '{}');
+    perform pg_temp.expect(r.part || ': nothing given, nothing changed', (v -> 'data')::text, r.f::text);
+  end loop;
+end $$;
+select pg_temp.expect('the name goes with the person', pg_temp.pushp('board_action', '0e300000-0000-0000-0000-000000000005', pg_temp.version('board_action', '0e300000-0000-0000-0000-000000000005'), '{"owner":"Iemand"}') #>> '{data,person}', null);
+select pg_temp.expect('... and the person gives the name', pg_temp.pushp('board_action', '0e300000-0000-0000-0000-000000000005', pg_temp.version('board_action', '0e300000-0000-0000-0000-000000000005'), '{"person":"0e000000-0000-0000-0000-000000000001"}') #>> '{data,owner}', 'link-admin');
+select pg_temp.expect('only someone of the board', pg_temp.pushp('board_action', '0e300000-0000-0000-0000-000000000005', pg_temp.version('board_action', '0e300000-0000-0000-0000-000000000005'), '{"person":"0e000000-0000-0000-0000-000000000002"}') ->> 'reason', 'invalid');
+select pg_temp.expect('names of the board only', (select jsonb_path_query_first(public.link_v1_describe(current_setting('test.key')), '$.parts[*] ? (@.part == "board_action").fields[*] ? (@.name == "person").options')::text),
+  '[["0e000000-0000-0000-0000-000000000001", "link-admin"]]');
+select pg_temp.expect('a meeting with points stays', pg_temp.pushp('board_meeting', '0e300000-0000-0000-0000-000000000003', pg_temp.version('board_meeting', '0e300000-0000-0000-0000-000000000003'), null, true) ->> 'reason', 'has_children');
+reset role;
+
+-- What this app changes itself: reminders and invitations are no change, a deleted meeting takes its points along.
+select set_config('test.v', pg_temp.version('board_action', '0e300000-0000-0000-0000-000000000005')::text, true);
+update public.board_action set reminded_on = current_date where id = '0e300000-0000-0000-0000-000000000005';
+select pg_temp.expect('a reminder is no change', pg_temp.version('board_action', '0e300000-0000-0000-0000-000000000005')::text, current_setting('test.v'));
+delete from public.board_meeting where id = '0e300000-0000-0000-0000-000000000003';
+select pg_temp.expect('points and attendance are noted as deleted', (select string_agg(part, ' ' order by part) from public.link_state where club_id = '0e100000-0000-0000-0000-000000000001' and deleted and part like 'board%'),
+  'board_agenda_item board_attendance board_meeting');
+select pg_temp.expect('the action loses its meeting', public.link_v1_data('board_action', '0e300000-0000-0000-0000-000000000005', '0e100000-0000-0000-0000-000000000001') ->> 'meeting', null);
+select pg_temp.expect('... also when Nextcloud still sends it', public.link_v1_push(current_setting('test.key'), 'board_action', '0e300000-0000-0000-0000-000000000005', pg_temp.version('board_action', '0e300000-0000-0000-0000-000000000005'),
+  '{"meeting":"0e300000-0000-0000-0000-000000000003"}') ->> 'status', 'ok');
+insert into public.sponsor (id, org_type, org_id, name) values ('0e300000-0000-0000-0000-000000000011', 'club', '0e100000-0000-0000-0000-000000000002', 'Geheim');
+select pg_temp.expect('no deal at a sponsor of another club', public.link_v1_push(current_setting('test.key'), 'sponsor_deal', '0e300000-0000-0000-0000-000000000012', null,
+  '{"sponsor":"0e300000-0000-0000-0000-000000000011","season":"x"}') ->> 'reason', 'no_parent');
+
 -- Withdrawn key
 select pg_temp.act_as('0e000000-0000-0000-0000-000000000001');
 select public.club_link_revoke(id) from public.club_link;

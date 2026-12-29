@@ -7,8 +7,8 @@ use OCP\IDBConnection;
 
 /** The four tables of this app, as plain arrays. JSON columns go in and out as arrays. */
 class Store {
-	private const JSON = ['data', 'base', 'times', 'fields', 'new_fields', 'access', 'detail', 'cloud', 'app'];
-	private const INT = ['id', 'enabled', 'last_sync', 'remote_count', 'locked_until', 'version', 'dirty', 'blocked', 'rev', 'changed_at', 'deleted_at', 'is_open', 'created_at', 'at'];
+	private const JSON = ['data', 'base', 'times', 'fields', 'new_fields', 'key_fields', 'access', 'detail', 'cloud', 'app'];
+	private const INT = ['id', 'sort', 'enabled', 'last_sync', 'remote_count', 'locked_until', 'version', 'dirty', 'blocked', 'rev', 'changed_at', 'deleted_at', 'is_open', 'created_at', 'at'];
 
 	public function __construct(private IDBConnection $db) {
 	}
@@ -81,12 +81,25 @@ class Store {
 	}
 
 	// --- parts ---------------------------------------------------------------------------------
+	/** In the order of the app: a parent before what belongs to it. A part with a parent follows its settings and rights. */
 	public function parts(): array {
-		return $this->select('part', [], 'label');
+		$parts = array_column($this->select('part', [], 'sort'), null, 'part');
+		foreach ($parts as &$p) {
+			$parent = $p['parent'] === null ? null : $parts[$p['parent']] ?? null;
+			if ($parent !== null) {
+				$p = array_merge($p, array_intersect_key($parent, ['enabled' => 1, 'direction' => 1, 'access' => 1]));
+			}
+		}
+		return array_values($parts);
 	}
 
 	public function part(string $part): ?array {
-		return $this->select('part', ['part' => $part])[0] ?? null;
+		return array_column($this->parts(), null, 'part')[$part] ?? null;
+	}
+
+	/** @return list<array> the parts that belong to this one */
+	public function childParts(string $part): array {
+		return array_values(array_filter($this->parts(), static fn (array $p) => $p['parent'] === $part));
 	}
 
 	public function addPart(string $part, string $label, array $fields): void {
@@ -130,6 +143,47 @@ class Store {
 	/** Only when nobody wrote the record since it was read; false = read it again. */
 	public function setRecord(array $record, array $values): bool {
 		return $this->update('record', $values + ['rev' => $record['rev'] + 1], ['id' => $record['id'], 'rev' => $record['rev']]) === 1;
+	}
+
+	/** The record this one belongs to; null = none, or it is not known here. */
+	public function parentOf(array $part, array $data): ?array {
+		$field = Fields::parentField($part);
+		return $field === null || empty($data[$field]) ? null : $this->record($part['parent'], $data[$field]);
+	}
+
+	/** @return list<array> the records that belong to this one, also those in the bin */
+	public function childrenOf(string $part, string $uuid): array {
+		$out = [];
+		foreach ($this->childParts($part) as $child) {
+			$field = Fields::parentField($child);
+			foreach ($field === null ? [] : $this->records($child['part']) as $r) {
+				if (($r['data'][$field] ?? null) === $uuid) {
+					$out[] = $r;
+				}
+			}
+		}
+		return $out;
+	}
+
+	/** What people call a record: with the name of its parent in front. */
+	public function title(array $part, array $data): string {
+		$parent = $this->parentOf($part, $data);
+		$own = Fields::title($part['fields'], $data);
+		return $parent === null ? $own : Fields::title($this->part($part['parent'])['fields'], $parent['data']) . ' · ' . $own;
+	}
+
+	/** Out of the bin, with what was deleted together with it. */
+	public function restore(array $record, string $who): bool {
+		$set = ['deleted_at' => null, 'dirty' => 1, 'blocked' => 0, 'changed_at' => self::now(), 'changed_by' => $who];
+		if (!$this->setRecord($record, $set)) {
+			return false;
+		}
+		foreach ($this->childrenOf($record['part'], $record['uuid']) as $child) {
+			if ($child['deleted_at'] !== null && abs($child['deleted_at'] - $record['deleted_at']) < 2000) {
+				$this->setRecord($child, $set);
+			}
+		}
+		return true;
 	}
 
 	// --- issues --------------------------------------------------------------------------------

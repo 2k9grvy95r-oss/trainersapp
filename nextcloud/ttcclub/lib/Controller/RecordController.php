@@ -44,7 +44,7 @@ class RecordController extends Controller {
 		$parts = [];
 		foreach ($this->store->parts() as $p) {
 			$level = $this->access->level($p);
-			if ($level !== 'none') {
+			if ($level !== 'none' && $p['parent'] === null) {
 				$parts[] = ['part' => $p['part'], 'label' => $p['label'], 'level' => $level];
 			}
 		}
@@ -59,14 +59,33 @@ class RecordController extends Controller {
 			return $this->no('Je hebt geen toegang tot dit onderdeel.');
 		}
 		$write = $this->access->level($p) === 'write';
-		$records = array_map(static fn (array $r) => ['id' => $r['uuid'], 'data' => $r['data'], 'waiting' => $r['dirty'] === 1, 'changed_at' => $r['changed_at'],
-			'changed_by' => $r['changed_by'], 'deleted_at' => $r['deleted_at']], $this->store->records($part));
+		$all = [];
+		$bin = [];
+		$issues = $write ? $this->store->issues($part) : [];
+		$children = $this->store->childParts($part);
+		foreach ([$p, ...$children] as $one) {
+			$field = Fields::parentField($one);
+			$rows = $this->store->records($one['part']);
+			foreach ($rows as $r) {
+				if ($r['deleted_at'] === null) {
+					$all[$one['part']][] = ['id' => $r['uuid'], 'data' => $r['data'], 'waiting' => $r['dirty'] === 1, 'changed_at' => $r['changed_at'], 'changed_by' => $r['changed_by']];
+				} elseif ($write && ($field === null || isset($live[$r['data'][$field] ?? '']))) {
+					// What went together with its parent comes back together with it.
+					$bin[] = ['part' => $one['part'], 'id' => $r['uuid'], 'title' => $this->store->title($one, $r['data']), 'deleted_at' => $r['deleted_at'], 'changed_by' => $r['changed_by']];
+				}
+			}
+			if ($one === $p) {
+				$live = array_flip(array_column($all[$part] ?? [], 'id'));
+			} elseif ($write) {
+				$issues = [...$issues, ...$this->store->issues($one['part'])];
+			}
+		}
+		$wrong = array_values(array_filter([$p, ...$children], static fn (array $x) => $x['status'] !== 'ok'))[0] ?? $p;
 		return new JSONResponse([
-			'part' => $part, 'label' => $p['label'], 'fields' => $p['fields'], 'status' => $p['status'], 'message' => $p['message'], 'last_sync' => $p['last_sync'],
-			'write' => $write && $p['direction'] === 'both', 'direction' => $p['direction'],
-			'records' => array_values(array_filter($records, static fn (array $r) => $r['deleted_at'] === null)),
-			'bin' => $write ? array_values(array_filter($records, static fn (array $r) => $r['deleted_at'] !== null)) : [],
-			'issues' => $write ? $this->store->issues($part) : [],
+			'part' => $part, 'label' => $p['label'], 'fields' => $p['fields'], 'status' => $wrong['status'], 'message' => $wrong['message'], 'last_sync' => $p['last_sync'],
+			'write' => $write && $p['direction'] === 'both', 'direction' => $p['direction'], 'records' => $all[$part] ?? [], 'bin' => $bin, 'issues' => $issues,
+			'children' => (object)array_combine(array_column($children, 'part'), array_map(static fn (array $c) => ['part' => $c['part'], 'label' => $c['label'], 'fields' => $c['fields'],
+				'records' => $all[$c['part']] ?? []], $children)),
 		]);
 	}
 
@@ -79,20 +98,38 @@ class RecordController extends Controller {
 		}
 		try {
 			$values = Fields::clean($p['fields'], $values);
+			foreach ($p['fields'] as $f) {
+				if ($f['type'] === 'ref' && isset($values[$f['name']]) && $this->store->part($f['part']) !== null) {
+					$to = $this->store->record($f['part'], $values[$f['name']]);
+					if ($to === null || $to['deleted_at'] !== null) {
+						return $this->no($f['label'] . ' bestaat niet meer.', Http::STATUS_BAD_REQUEST);
+					}
+				}
+			}
+			$keys = $p['key_fields'] ?? [];
 			$now = Store::now();
 			$who = $this->access->name();
 			if ($id === null) {
 				foreach ($p['fields'] as $f) {
+					$values[$f['name']] ??= $f['default'] ?? null;
 					if (!empty($f['required']) && !isset($values[$f['name']])) {
 						return $this->no('Vul ' . $f['label'] . ' in.', Http::STATUS_BAD_REQUEST);
 					}
 				}
-				$id = self::uuid();
 				$data = Fields::pick($p['fields'], $values);
+				$id = $keys === [] ? self::uuid() : Fields::keyId($keys, $data);
+				$old = $keys === [] ? null : $this->store->record($part, $id);
+				if ($old !== null) {
+					if ($old['deleted_at'] !== null && !$this->store->restore($old, $who)) {
+						return $this->no('Iemand anders wijzigt dit nu ook. Probeer opnieuw.', Http::STATUS_CONFLICT);
+					}
+					return $this->save($part, $id, $values);
+				}
 				$this->store->addRecord(['part' => $part, 'uuid' => $id, 'data' => $data, 'times' => array_fill_keys(array_keys($values), $now), 'dirty' => 1, 'changed_at' => $now, 'changed_by' => $who]);
-				$this->store->log('cloud', $who, 'created', $part, $id, Fields::title($p['fields'], $data));
+				$this->store->log('cloud', $who, 'created', $part, $id, $this->store->title($p, $data));
 				return new JSONResponse(['id' => $id]);
 			}
+			$values = array_diff_key($values, array_flip($keys)); // these make the record what it is
 			for ($try = 0; $try < 5; $try++) {
 				$r = $this->store->record($part, $id);
 				if ($r === null || $r['deleted_at'] !== null) {
@@ -111,7 +148,7 @@ class RecordController extends Controller {
 							$this->store->setIssue($i['id'], ['cloud' => $data[$field]]);
 						}
 					}
-					$this->store->log('cloud', $who, 'changed', $part, $id, Fields::title($p['fields'], $data), $changes);
+					$this->store->log('cloud', $who, 'changed', $part, $id, $this->store->title($p, $data), $changes);
 					return new JSONResponse(['id' => $id]);
 				}
 			}
@@ -137,19 +174,36 @@ class RecordController extends Controller {
 			if (($r['deleted_at'] !== null) === $delete) {
 				return new JSONResponse(['id' => $id]);
 			}
-			$now = Store::now();
-			if ($this->store->setRecord($r, ['deleted_at' => $delete ? $now : null, 'dirty' => 1, 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $this->access->name()])) {
-				if ($delete) {
-					$this->store->closeRefused($part, $id);
-					foreach ($this->store->decisions($part, $id) as $i) {
-						$this->store->closeIssue($i['id'], $this->access->name());
-					}
-				}
-				$this->store->log('cloud', $this->access->name(), $delete ? 'deleted' : 'restored', $part, $id, Fields::title($p['fields'], $r['data']));
+			if (!$delete && ($this->store->parentOf($p, $r['data'])['deleted_at'] ?? null) !== null) {
+				return $this->no('Zet eerst terug waar dit bij hoort.', Http::STATUS_CONFLICT);
+			}
+			$who = $this->access->name();
+			$done = $this->store->atomic(fn () => $delete ? $this->remove([$r, ...$this->store->childrenOf($part, $id)], $who) : $this->store->restore($r, $who));
+			if ($done) {
+				$this->store->log('cloud', $this->access->name(), $delete ? 'deleted' : 'restored', $part, $id, $this->store->title($p, $r['data']));
 				return new JSONResponse(['id' => $id]);
 			}
 		}
 		return $this->no('Iemand anders wijzigt dit nu ook. Probeer opnieuw.', Http::STATUS_CONFLICT);
+	}
+
+	/** The first one, and what belongs to it, at the same moment. */
+	private function remove(array $records, string $who): bool {
+		$now = Store::now();
+		foreach ($records as $n => $r) {
+			if ($r['deleted_at'] !== null) {
+				continue;
+			}
+			$set = $this->store->setRecord($r, ['deleted_at' => $now, 'dirty' => 1, 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who]);
+			if (!$set && $n === 0) {
+				return false;
+			}
+			$this->store->closeRefused($r['part'], $r['uuid']);
+			foreach ($this->store->decisions($r['part'], $r['uuid']) as $i) {
+				$this->store->closeIssue($i['id'], $who);
+			}
+		}
+		return true;
 	}
 
 	/** Settles one point of attention: keep it as it is, or take the value of one side. */
@@ -200,7 +254,7 @@ class RecordController extends Controller {
 		}
 		// Reading alone asks the app at most once every 30 seconds.
 		if ($this->remote->connected() && $p['status'] !== 'changed'
-			&& ($this->store->dirty($part) !== [] || ($p['last_sync'] ?? 0) < Store::now() - 30000)) {
+			&& (array_filter([$p, ...$this->store->childParts($part)], fn (array $x) => $this->store->dirty($x['part']) !== []) !== [] || ($p['last_sync'] ?? 0) < Store::now() - 30000)) {
 			$this->sync->part($part, 8);
 		}
 		return $this->show($part);
