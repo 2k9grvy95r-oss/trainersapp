@@ -40,12 +40,12 @@ reset role;
 
 -- The promise: these fields exist with this type, and what goes out has exactly the described fields.
 select pg_temp.expect('fields of material (v1)',
-  (select string_agg((f ->> 'name') || ':' || (f ->> 'type'), ' ' order by f ->> 'name') from jsonb_array_elements(public.link_v1_fields('material')) f
+  (select string_agg((f ->> 'name') || ':' || (f ->> 'type'), ' ' order by (f ->> 'name') collate "C") from jsonb_array_elements(public.link_v1_fields('material')) f
    where f ->> 'name' in ('name', 'category', 'quantity', 'location', 'bought_on', 'value_cents', 'condition', 'note')),
   'bought_on:date category:text condition:choice location:text name:text note:text quantity:int value_cents:money');
 select pg_temp.expect('material gives what it describes',
-  (select string_agg(k, ' ' order by k) from jsonb_object_keys(public.link_v1_data('material', '0e200000-0000-0000-0000-000000000001', '0e100000-0000-0000-0000-000000000001')) k),
-  (select string_agg(f ->> 'name', ' ' order by f ->> 'name') from jsonb_array_elements(public.link_v1_fields('material')) f));
+  (select string_agg(k, ' ' order by k collate "C") from jsonb_object_keys(public.link_v1_data('material', '0e200000-0000-0000-0000-000000000001', '0e100000-0000-0000-0000-000000000001')) k),
+  (select string_agg(f ->> 'name', ' ' order by (f ->> 'name') collate "C") from jsonb_array_elements(public.link_v1_fields('material')) f));
 
 select pg_temp.act_as(null);
 select set_config('test.d', public.link_v1_describe(current_setting('test.key'))::text, true);
@@ -95,7 +95,7 @@ create function pg_temp.version(p_part text, p_id text) returns bigint language 
   select seq from public.link_state where part = p_part and record_id = p_id::uuid $$;
 reset role;
 -- The names and kinds of the fields are the promise.
-select pg_temp.expect('fields of ' || part, (select string_agg((f ->> 'name') || ':' || (f ->> 'type'), ' ' order by f ->> 'name') from jsonb_array_elements(public.link_v1_fields(part)) f), fields)
+select pg_temp.expect('fields of ' || part, (select string_agg((f ->> 'name') || ':' || (f ->> 'type'), ' ' order by (f ->> 'name') collate "C") from jsonb_array_elements(public.link_v1_fields(part)) f), fields)
 from (values
   ('sponsor', 'active:bool contact:text email:text name:text note:text phone:text website:text'),
   ('sponsor_deal', 'amount_cents:money contract_url:text in_kind:text return_service:text season:text sponsor:ref status:choice'),
@@ -141,7 +141,7 @@ select set_config('test.v', pg_temp.version('board_action', '0e300000-0000-0000-
 update public.board_action set reminded_on = current_date where id = '0e300000-0000-0000-0000-000000000005';
 select pg_temp.expect('a reminder is no change', pg_temp.version('board_action', '0e300000-0000-0000-0000-000000000005')::text, current_setting('test.v'));
 delete from public.board_meeting where id = '0e300000-0000-0000-0000-000000000003';
-select pg_temp.expect('points and attendance are noted as deleted', (select string_agg(part, ' ' order by part) from public.link_state where club_id = '0e100000-0000-0000-0000-000000000001' and deleted and part like 'board%'),
+select pg_temp.expect('points and attendance are noted as deleted', (select string_agg(part, ' ' order by part collate "C") from public.link_state where club_id = '0e100000-0000-0000-0000-000000000001' and deleted and part like 'board%'),
   'board_agenda_item board_attendance board_meeting');
 select pg_temp.expect('the action loses its meeting', public.link_v1_data('board_action', '0e300000-0000-0000-0000-000000000005', '0e100000-0000-0000-0000-000000000001') ->> 'meeting', null);
 select pg_temp.expect('... also when Nextcloud still sends it', public.link_v1_push(current_setting('test.key'), 'board_action', '0e300000-0000-0000-0000-000000000005', pg_temp.version('board_action', '0e300000-0000-0000-0000-000000000005'),
@@ -151,7 +151,7 @@ select pg_temp.expect('no deal at a sponsor of another club', public.link_v1_pus
   '{"sponsor":"0e300000-0000-0000-0000-000000000011","season":"x"}') ->> 'reason', 'no_parent');
 
 -- ===== Activities and events ===================================================================
-select pg_temp.expect('fields of ' || part, (select string_agg((f ->> 'name') || ':' || (f ->> 'type'), ' ' order by f ->> 'name') from jsonb_array_elements(public.link_v1_fields(part)) f), fields)
+select pg_temp.expect('fields of ' || part, (select string_agg((f ->> 'name') || ':' || (f ->> 'type'), ' ' order by (f ->> 'name') collate "C") from jsonb_array_elements(public.link_v1_fields(part)) f), fields)
 from (values
   ('club_activity', 'details:text end_time:time ends_on:date every_weeks:int location:text public:bool start_time:time starts_on:date title:text'),
   ('volunteer_event', 'allow_when_full:bool details:text ends_on:date eval_improvements:text eval_strengths:text manager:text prev_improvements:text prev_strengths:text registration_open:bool starts_on:date template:bool title:text'),
