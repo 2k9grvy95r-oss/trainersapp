@@ -196,6 +196,95 @@ select pg_temp.expect('someone who leaves, leaves the roster', (select deleted::
 delete from public.volunteer_event where id = '0e400000-0000-0000-0000-000000000001';
 select pg_temp.expect('all of a deleted event is noted', (select count(*)::text from public.link_state where part like 'volunteer%' and club_id = '0e100000-0000-0000-0000-000000000001' and not deleted), '0');
 
+-- ===== Bookkeeping and meal orders =============================================================
+select pg_temp.expect('fields of ' || part, (select string_agg((f ->> 'name') || ':' || (f ->> 'type'), ' ' order by (f ->> 'name') collate "C") from jsonb_array_elements(public.link_v1_fields(part)) f), fields)
+from (values
+  ('event_menu_item', 'active:bool event:ref name:text price_cents:money sort:int'),
+  ('event_order_shift', 'event:ref label:text sort:int'),
+  ('fin_category', 'kind:choice name:text sort:int'),
+  ('fin_budget', 'amount_cents:money category:ref year:int'),
+  ('fin_entry', 'account:choice amount_cents:money auto:bool category:ref description:text document_url:text entry_date:date event:ref kind:choice'),
+  ('fin_setting', 'opening_bank_cents:money opening_cash_cents:money year_start_month:int'),
+  ('expense_claim', 'amount_cents:money claim_date:date description:text document_url:text name:text status:choice'),
+  ('till_count', 'count_date:date counted_cents:money left_cents:money note:text opening_cents:money'),
+  ('event_order', 'event:ref event_title:text items:text name:text note:text ordered_on:date paid_cents:money shift:text status:choice total_cents:money')) x (part, fields);
+select pg_temp.act_as(null);
+do $$
+declare
+  r record; v jsonb; e text := '0e500000-0000-0000-0000-000000000001'; c text := '0e500000-0000-0000-0000-000000000002';
+begin
+  perform pg_temp.pushp('volunteer_event', e, null, '{"title":"Eetdag","starts_on":"2027-03-13"}');
+  for r in select * from (values
+    ('fin_category', c, '{"name":"Drank","kind":"expense","sort":3}'::jsonb),
+    ('fin_budget', md5(c || '|2026')::uuid::text, jsonb_build_object('category', c, 'year', 2026, 'amount_cents', 50000)),
+    ('fin_entry', '0e500000-0000-0000-0000-000000000003', jsonb_build_object('description', 'Bier', 'entry_date', '2027-01-05', 'kind', 'expense', 'amount_cents', 12050, 'account', 'cash',
+      'category', c, 'event', e, 'document_url', 'https://voorbeeld.be/bon', 'auto', false)),
+    ('event_menu_item', '0e500000-0000-0000-0000-000000000004', jsonb_build_object('event', e, 'name', 'Spaghetti', 'price_cents', 1500, 'sort', 1, 'active', true)),
+    ('event_order_shift', '0e500000-0000-0000-0000-000000000005', jsonb_build_object('event', e, 'label', 'Middag', 'sort', 1))) x (part, id, f)
+  loop
+    v := pg_temp.pushp(r.part, r.id, null, r.f);
+    perform pg_temp.expect(r.part || ': new', v ->> 'status', 'ok');
+    perform pg_temp.expect(r.part || ': comes back the same', (v -> 'data')::text, r.f::text);
+    v := pg_temp.pushp(r.part, r.id, (v ->> 'version')::bigint, '{}');
+    perform pg_temp.expect(r.part || ': nothing given, nothing changed', (v -> 'data')::text, r.f::text);
+  end loop;
+end $$;
+select pg_temp.expect('a category in use stays', pg_temp.pushp('fin_category', '0e500000-0000-0000-0000-000000000002', pg_temp.version('fin_category', '0e500000-0000-0000-0000-000000000002'), null, true) ->> 'reason', 'has_children');
+select pg_temp.expect('no two categories with the same name', pg_temp.pushp('fin_category', '0e500000-0000-0000-0000-000000000006', null, '{"name":"Drank","kind":"expense"}') ->> 'detail', 'deze categorie bestaat al');
+select pg_temp.expect('an unknown category waits', pg_temp.pushp('fin_entry', '0e500000-0000-0000-0000-000000000007', null,
+  '{"description":"x","entry_date":"2027-01-05","kind":"expense","amount_cents":1,"category":"0e500000-0000-0000-0000-0000000000ff"}') ->> 'reason', 'no_parent');
+select pg_temp.expect('a dish is deleted here only', pg_temp.pushp('event_menu_item', '0e500000-0000-0000-0000-000000000004', pg_temp.version('event_menu_item', '0e500000-0000-0000-0000-000000000004'), null, true) ->> 'reason', 'invalid');
+select pg_temp.expect('looking only: ' || part, pg_temp.pushp(part, '0e500000-0000-0000-0000-000000000008', null, '{}') ->> 'reason', 'invalid')
+from unnest(array['fin_setting', 'expense_claim', 'till_count', 'event_order']) part;
+reset role;
+insert into public.event_order (id, event_id, shift_id, name, email, phone, total_cents) values
+  ('0e500000-0000-0000-0000-000000000010', '0e500000-0000-0000-0000-000000000001', '0e500000-0000-0000-0000-000000000005', 'Jan', 'geheim@voorbeeld.be', '0400', 3000);
+insert into public.event_order_line values ('0e500000-0000-0000-0000-000000000010', '0e500000-0000-0000-0000-000000000004', 2, 1500);
+select pg_temp.expect('an order: no address or number', (public.link_v1_data('event_order', '0e500000-0000-0000-0000-000000000010', '0e100000-0000-0000-0000-000000000001') - 'ordered_on')::text,
+  '{"name":"Jan","event":"0e500000-0000-0000-0000-000000000001","event_title":"Eetdag","shift":"Middag","items":"2 x Spaghetti","total_cents":3000,"paid_cents":0,"note":null,"status":"open"}'::jsonb::text);
+select set_config('test.v', pg_temp.version('event_order', '0e500000-0000-0000-0000-000000000010')::text, true);
+update public.event_menu_item set name = 'Spaghetti bolognaise' where id = '0e500000-0000-0000-0000-000000000004';
+select pg_temp.expect('another name of a dish changes the order', (pg_temp.version('event_order', '0e500000-0000-0000-0000-000000000010') > current_setting('test.v')::bigint)::text, 'true');
+-- A payment that this app booked itself.
+insert into public.fin_entry (id, org_type, org_id, entry_date, description, kind, amount_cents, volunteer_event_id, event_order_id)
+values ('0e500000-0000-0000-0000-000000000011', 'club', '0e100000-0000-0000-0000-000000000001', '2027-03-01', 'Bestelling Jan', 'income', 3000, '0e500000-0000-0000-0000-000000000001', '0e500000-0000-0000-0000-000000000010');
+select pg_temp.expect('a payment without the name of who paid', d ->> 'description' || ' ' || (d ->> 'auto'), 'Bestelling Eetdag true') from public.link_v1_data('fin_entry', '0e500000-0000-0000-0000-000000000011', '0e100000-0000-0000-0000-000000000001') d;
+select pg_temp.expect('the order is paid', public.link_v1_data('event_order', '0e500000-0000-0000-0000-000000000010', '0e100000-0000-0000-0000-000000000001') ->> 'status', 'paid');
+select pg_temp.act_as(null);
+select pg_temp.expect('its amount stays', pg_temp.pushp('fin_entry', '0e500000-0000-0000-0000-000000000011', pg_temp.version('fin_entry', '0e500000-0000-0000-0000-000000000011'), '{"amount_cents":1}') ->> 'reason', 'invalid');
+select pg_temp.expect('it is not deleted', pg_temp.pushp('fin_entry', '0e500000-0000-0000-0000-000000000011', pg_temp.version('fin_entry', '0e500000-0000-0000-0000-000000000011'), null, true) ->> 'reason', 'invalid');
+select pg_temp.expect('it may get a category', pg_temp.pushp('fin_entry', '0e500000-0000-0000-0000-000000000011', pg_temp.version('fin_entry', '0e500000-0000-0000-0000-000000000011'),
+  '{"category":"0e500000-0000-0000-0000-000000000002","description":"Bestelling Eetdag"}') ->> 'status', 'ok');
+select pg_temp.expect('taken away here, it does not come back loose', pg_temp.pushp('fin_entry', '0e500000-0000-0000-0000-000000000012', null,
+  '{"description":"Lidgeld","entry_date":"2027-01-05","kind":"income","amount_cents":1,"auto":true}') ->> 'reason', 'invalid');
+reset role;
+select pg_temp.expect('the text here still has the name', (select description from public.fin_entry where id = '0e500000-0000-0000-0000-000000000011'), 'Bestelling Jan');
+-- A bank statement, an expense note and a till count make a booking automatic, also afterwards.
+insert into public.bank_line (id, org_type, org_id, booked_on, amount_cents, hash, status, fin_entry_id) values
+  ('0e500000-0000-0000-0000-000000000013', 'club', '0e100000-0000-0000-0000-000000000001', '2027-01-05', -12050, 'x', 'booked', '0e500000-0000-0000-0000-000000000003');
+select pg_temp.expect('booked from the bank', (public.link_v1_data('fin_entry', '0e500000-0000-0000-0000-000000000003', '0e100000-0000-0000-0000-000000000001') ->> 'auto'), 'true');
+select set_config('test.v', pg_temp.version('fin_entry', '0e500000-0000-0000-0000-000000000003')::text, true);
+delete from public.bank_line where id = '0e500000-0000-0000-0000-000000000013';
+select pg_temp.expect('... and that is a change', (pg_temp.version('fin_entry', '0e500000-0000-0000-0000-000000000003') > current_setting('test.v')::bigint)::text, 'true');
+insert into public.expense_claim (id, org_type, org_id, user_id, claim_date, description, amount_cents, iban) values
+  ('0e500000-0000-0000-0000-000000000014', 'club', '0e100000-0000-0000-0000-000000000001', '0e000000-0000-0000-0000-000000000001', '2027-01-02', 'Ballen', 4000, 'BE00geheim');
+select pg_temp.expect('an expense note without account number', public.link_v1_data('expense_claim', '0e500000-0000-0000-0000-000000000014', '0e100000-0000-0000-0000-000000000001')::text,
+  '{"name":"link-admin","description":"Ballen","claim_date":"2027-01-02","amount_cents":4000,"status":"submitted","document_url":null}'::jsonb::text);
+insert into public.fin_setting values ('club', '0e100000-0000-0000-0000-000000000001', 7, 10000, 500);
+insert into public.till_count (org_type, org_id, count_date, counts, opening_cents, counted_cents, left_cents) values ('club', '0e100000-0000-0000-0000-000000000001', '2027-01-08', '{"1000": 5}', 1000, 5000, 1000);
+insert into public.fin_category (org_type, org_id, name, kind) values ('club', '0e100000-0000-0000-0000-000000000002', 'Van een ander', 'income'), ('federation', '0e100000-0000-0000-0000-000000000001', 'Van de federatie', 'income');
+select pg_temp.expect('settings and till counts are noted, another club is not', (select string_agg(part || ':' || n, ' ' order by part collate "C") from
+  (select part, count(*) n from public.link_state where club_id = '0e100000-0000-0000-0000-000000000001' and part in ('fin_setting', 'till_count', 'fin_category') and not deleted group by part) x), 'fin_category:1 fin_setting:1 till_count:1');
+delete from public.fin_category where id = '0e500000-0000-0000-0000-000000000002';
+select pg_temp.expect('a category deleted here: its budget goes, its booking stays', (select string_agg(part || ':' || deleted, ' ' order by part collate "C") from public.link_state
+  where record_id in (md5('0e500000-0000-0000-0000-000000000002|2026')::uuid, '0e500000-0000-0000-0000-000000000003')), 'fin_budget:true fin_entry:false');
+select pg_temp.expect('... also when Nextcloud still sends it', public.link_v1_push(current_setting('test.key'), 'fin_entry', '0e500000-0000-0000-0000-000000000003', pg_temp.version('fin_entry', '0e500000-0000-0000-0000-000000000003'),
+  '{"category":"0e500000-0000-0000-0000-000000000002","amount_cents":12100}') #>> '{data,amount_cents}', '12100');
+delete from public.fin_entry where id = '0e500000-0000-0000-0000-000000000011'; -- an event with orders can't be deleted
+delete from public.event_order where id = '0e500000-0000-0000-0000-000000000010';
+delete from public.volunteer_event where id = '0e500000-0000-0000-0000-000000000001';
+select pg_temp.expect('orders go with their event', (select count(*)::text from public.link_state where part like 'event_%' and club_id = '0e100000-0000-0000-0000-000000000001' and not deleted), '0');
+
 -- Withdrawn key
 select pg_temp.act_as('0e000000-0000-0000-0000-000000000001');
 select public.club_link_revoke(id) from public.club_link;

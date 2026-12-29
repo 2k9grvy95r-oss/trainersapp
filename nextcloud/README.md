@@ -17,4 +17,7 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
 - Ook gekoppeld: activiteiten en evenementen met tijdsblokken, taken, aantallen, helpers en draaiboek
   (`supabase/migrations/20261229170000_club_link_events.sql`). Helpers zijn alleen te bekijken; een evenement wissen,
   helpers inschrijven, oproepen en bestellingen gebeuren in de app.
+- En de boekhouding (categorieën, begroting, dagboek, onkostennota's, kassatellingen) en de maaltijdbestellingen
+  (`supabase/migrations/20261229190000_club_link_money.sql`). Leden en lidgelden zijn niet gekoppeld: een betaald lidgeld
+  staat in het dagboek zonder naam. Wat de app zelf boekt, wijzig of wis je alleen in de app.
 - Een nieuw onderdeel: een rij in de tabel `link_part`, de functies `link_v1_<onderdeel>_*` en een trigger op de tabel.

@@ -40,7 +40,7 @@ class AdminController extends Controller {
 		foreach ($this->store->parts() as $p) {
 			$records = $this->store->records($p['part']);
 			$live = array_filter($records, static fn (array $r) => $r['deleted_at'] === null);
-			$parts[] = ['part' => $p['part'], 'parent' => $p['parent'], 'label' => $p['label'], 'enabled' => $p['enabled'] === 1, 'direction' => $p['direction'], 'status' => $p['status'], 'message' => $p['message'],
+			$parts[] = ['part' => $p['part'], 'parent' => $p['parent'], 'label' => $p['label'], 'enabled' => $p['enabled'] === 1, 'direction' => $p['direction'], 'readonly' => !empty($p['rules']['readonly']), 'status' => $p['status'], 'message' => $p['message'],
 				'last_sync' => $p['last_sync'], 'count_app' => $p['remote_count'], 'count_cloud' => count($live), 'bin' => count($records) - count($live),
 				'waiting' => count(array_filter($records, static fn (array $r) => $r['dirty'] === 1)), 'fields' => $p['fields'], 'new_fields' => $p['new_fields'] ?? [], 'access' => (object)($p['access'] ?? [])];
 		}

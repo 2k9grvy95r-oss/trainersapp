@@ -26,6 +26,20 @@ class Fields {
 		return $out;
 	}
 
+	/** @return array<string, string> field => part: a record this one points to stays while this one is there */
+	public static function holds(array $part): array {
+		return array_column(array_filter($part['fields'], static fn (array $f) => $f['type'] === 'ref' && !empty($f['holds'])), 'part', 'name');
+	}
+
+	/** @throws \InvalidArgumentException when a value changes that has to stay as it is */
+	public static function locked(array $fields, array $before, array $changes): void {
+		foreach ($fields as $f) {
+			if (isset($changes[$f['name']]) && !empty($before[$f['unless'] ?? ''])) {
+				throw new \InvalidArgumentException($f['label'] . ' is automatisch ingevuld. Dat wijzig je in de app.');
+			}
+		}
+	}
+
 	/** @throws \InvalidArgumentException when two fields do not fit together */
 	public static function compare(array $fields, array $data): void {
 		$labels = array_column($fields, 'label', 'name');
