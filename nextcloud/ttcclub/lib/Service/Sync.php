@@ -46,7 +46,7 @@ class Sync {
 				$this->store->addPart($name, (string)$o['label'], $o['fields']);
 			}
 			$this->store->setPart($name, ['parent' => $o['parent'] ?? null, 'sort' => $sort++, 'key_fields' => $o['key'] ?? null,
-				'rules' => ['readonly' => !empty($o['readonly']), 'nodelete' => !empty($o['nodelete'])]]);
+				'rules' => ['readonly' => !empty($o['readonly']), 'nodelete' => !empty($o['nodelete']), 'keep' => $o['keep'] ?? null]]);
 			$p = $this->store->part($name);
 			$fields = array_column($o['fields'], null, 'name');
 			$used = [];
@@ -210,7 +210,8 @@ class Sync {
 		}
 
 		if ($remote === null) {
-			if ($here['dirty'] && $here['deleted_at'] === null && $this->store->goneParent($p, $here['data']) === null) {
+			$kept = !empty($here['data'][$p['rules']['keep'] ?? '']); // made by the app: gone there is gone
+			if ($here['dirty'] && !$kept && $here['deleted_at'] === null && $this->store->goneParent($p, $here['data']) === null) {
 				// Changed here, deleted there: the change wins, and the record is made again there.
 				if (!$this->store->setRecord($here, ['version' => $r['version'], 'base' => null, 'blocked' => 0])) {
 					return false;
@@ -307,7 +308,8 @@ class Sync {
 
 	/** Something new in the app, for a record that was deleted here in the meantime: that record comes back. */
 	private function keepParent(array $p, array $data): void {
-		foreach ($this->store->parentsOf($p, $data) as $parent) {
+		$held = array_filter(array_map(fn (string $f, string $of) => empty($data[$f]) ? null : $this->store->record($of, $data[$f]), array_keys(Fields::holds($p)), Fields::holds($p)));
+		foreach ([...$this->store->parentsOf($p, $data), ...$held] as $parent) {
 			if ($parent['deleted_at'] !== null && $parent['dirty'] && $this->store->restore($parent, self::APP)) {
 				$this->store->addIssue($parent, $this->store->title($this->store->part($parent['part']), $parent['data']), 'undeleted', null, null, null, 'app');
 			}
