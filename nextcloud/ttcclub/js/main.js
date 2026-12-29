@@ -213,7 +213,7 @@
 					}
 					if (v !== String(was ?? '')) values[f.name] = v
 				}
-				const saved = !r || Object.keys(values).length ? await api('POST', `part/${p.part}/record`, { id: r?.id ?? null, values }) : r
+				const saved = !r || Object.keys(values).length ? await (opt.save || ((v) => api('POST', `part/${p.part}/record`, { id: r?.id ?? null, values: v })))(values) : r
 				dialog.close()
 				await (opt.saved ? opt.saved(saved.id) : done())
 			} catch (err) { error.textContent = err.message }
@@ -430,7 +430,7 @@
 		rows.at(-1).push(cell)
 		return rows.map((r) => r.map((x) => x.trim().replace(/^'(?=[=+\-@])/, ''))).filter((r) => r.some(Boolean))
 	}
-	const journalRows = (text) => {
+	const journalRows = (text, names = {}) => {
 		const [head, ...rows] = parseCsv(text)
 		const at = Object.fromEntries((head || []).map((x, i) => [x.toLowerCase(), i]))
 		for (const x of ['Datum', 'Omschrijving', 'Inkomst', 'Uitgave']) if (!(x.toLowerCase() in at)) throw new Error(`De kolom “${x}” ontbreekt in dit bestand.`)
@@ -438,7 +438,7 @@
 			const get = (x) => r[at[x]] || ''
 			const d = get('datum').match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/)
 			return { date: d ? `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}` : get('datum'), description: get('omschrijving'), category: get('categorie'),
-				account: /^(kas|cash)$/i.test(get('rekening')) ? 'cash' : 'bank', income: cents(get('inkomst'), `Inkomst van boeking ${i + 1}`), expense: cents(get('uitgave'), `Uitgave van boeking ${i + 1}`) }
+				account: ((x) => { const id = { '': 'bank', bank: 'bank', kas: 'cash', cash: 'cash', ...names }[x.toLowerCase()]; if (!id) throw new Error(`Boeking ${i + 1}: de rekening “${x}” kan hier niet ingelezen worden. Enkel boekingen van de gewone bankrekening en de kas.`); return id })(get('rekening')), income: cents(get('inkomst'), `Inkomst van boeking ${i + 1}`), expense: cents(get('uitgave'), `Uitgave van boeking ${i + 1}`) }
 		})
 	}
 	const download = (name, rows) => {
@@ -448,6 +448,23 @@
 		a.click()
 		setTimeout(() => URL.revokeObjectURL(a.href), 10000)
 	}
+	// Where the money is: the two accounts the app knows, and those that are only here. at(day) = what is on it when that day begins.
+	const accountsOf = (p) => {
+		const of = (name) => p.children[name]?.records || [], set = of('fin_setting')[0]?.data || {}
+		const signed = (t, e) => t + (e.data.kind === 'income' ? 1 : -1) * e.data.amount_cents
+		const main = (id, name) => {
+			const rec = of('fin_account').find((r) => r.data.journal === id), mine = of('fin_entry').filter((e) => e.data.account === id)
+			const later = id === 'cash' && rec?.data.start_on ? rec.data : null
+			return { id, rec, name: rec?.data.name || name, bank: rec?.data.bank, used: id === 'bank' || !!rec || mine.length > 0 || !!set.opening_cash_cents, start_on: later?.start_on, start: later?.start_cents || 0,
+				at: (day = '9999') => mine.filter((e) => e.data.entry_date < day).reduce(signed, (set[`opening_${id}_cents`] || 0) + (later && later.start_on <= day ? later.start_cents || 0 : 0)) }
+		}
+		const own = of('fin_account').filter((r) => r.data.journal === 'own').sort(by((r) => r.data.name)).map((rec) => ({ id: rec.id, rec, name: rec.data.name, bank: rec.data.bank, used: true, own: true, start_on: rec.data.start_on, start: rec.data.start_cents || 0,
+			at: (day = '9999') => rec.data.start_on > day ? 0 : of('fin_move').filter((e) => e.data.account === rec.id && e.data.entry_date >= rec.data.start_on && e.data.entry_date < day).reduce(signed, rec.data.start_cents || 0) }))
+		return [main('bank', 'Bank'), main('cash', 'Kas'), ...own].filter((x) => x.used)
+	}
+	// The lines of the annual report in the treasurer's order: the name on paper, then the categories that go with it.
+	const REPORT = [['Drank'], ['Bank', 'bankkosten'], ['Lidgeld en verzekering', 'lidgeld & verzekering', 'lidgeld'], ['Lokalen'], ['Investeringen materiaal', 'investeringen', 'materiaal leden', 'materiaal'], ['Kledij'], ['Evenementen allerlei', 'evenementen'],
+		['Spaghetti-dag', 'spaghetti-avond', 'spaghettidag'], ['Secretariaat'], ['Subsidie', 'subsidies'], ['Sponsoring'], ['Transfer'], ['TTLK (Limburgse federatie)', 'ttlk'], ['VTTL']]
 	const books = (p, refresh, redraw, above = []) => {
 		const kid = (name) => p.children[name]?.records || []
 		const setting = kid('fin_setting')[0]?.data
@@ -473,9 +490,11 @@
 		const refs = { category: cats.map((c) => [c.id, `${val(p, c, 'kind')}: ${c.data.name}`]), ...(events.length ? { event: eventRefs } : {}) }
 		const catsOf = (kind) => cats.filter((c) => c.data.kind === kind).map((c) => [c.id, c.data.name])
 		const signed = (e) => (e.data.kind === 'income' ? 1 : -1) * e.data.amount_cents
-		const inYear = kid('fin_entry').filter((e) => e.data.entry_date >= from && e.data.entry_date < until)
+		const accounts = accountsOf(p), accountName = (e) => accounts.find((x) => x.id === e.data.account)?.name || '–'
+		const holder = child(p, 'fin_account'), move = child(p, 'fin_move'), more1 = !!holder?.records.length
+		const entries = [...kid('fin_entry'), ...kid('fin_move').map((e) => ({ ...e, own: true }))]
+		const inYear = entries.filter((e) => e.data.entry_date >= from && e.data.entry_date < until)
 		const total = (list, f) => list.reduce((t, x) => t + f(x), 0)
-		const balance = (account, before = '9999') => (setting?.[`opening_${account}_cents`] || 0) + total(kid('fin_entry').filter((e) => e.data.account === account && e.data.entry_date < before), signed)
 		const known = new Map(cats.map((c) => [c.id, c.data.name]))
 		const spent = (id) => total(inYear.filter((e) => e.data.category === id), (e) => e.data.amount_cents)
 		const loose = (kind) => total(inYear.filter((e) => e.data.kind === kind && !known.has(e.data.category)), (e) => e.data.amount_cents)
@@ -503,31 +522,106 @@
 				h('tr', { class: 'ttc-total' }, h('td', {}, 'Totaal'), h('td', { class: 'num' }, euro(total(cats.filter((c) => c.data.kind === kind), (c) => plan(c)?.data.amount_cents || 0))), h('td', { class: 'num' }, euro(all(kind)))))))
 		const eventOf = (e) => events.find((x) => x.id === e.data.event)?.data.title
 		const plus = (e) => h('span', { class: e.data.kind === 'income' ? 'ttc-in' : null }, (e.data.kind === 'income' ? '+ ' : '− ') + euro(e.data.amount_cents))
-		const columns = [['Omschrijving', (e) => [e.data.description, h('span', { class: 'ttc-phone ttc-muted ttc-small' }, val(entry, e, 'entry_date'))]], ['Datum', (e) => val(entry, e, 'entry_date'), 'opt'], ['Categorie', (e) => [known.get(e.data.category) || '–', eventOf(e) && h('div', { class: 'ttc-muted ttc-small' }, eventOf(e))], 'opt'], ['Rekening', (e) => val(entry, e, 'account'), 'opt'], ['Bedrag', plus, 'num']]
+		const columns = [['Omschrijving', (e) => [e.data.description, h('span', { class: 'ttc-phone ttc-muted ttc-small' }, val(entry, e, 'entry_date'))]], ['Datum', (e) => val(entry, e, 'entry_date'), 'opt'], ['Categorie', (e) => [known.get(e.data.category) || '–', eventOf(e) && h('div', { class: 'ttc-muted ttc-small' }, eventOf(e))], 'opt'], ['Rekening', accountName, 'opt'], ['Bedrag', plus, 'num']]
+		// The form of a booking: the account is chosen by its name, and decides where the booking is kept.
+		const named = (list) => ({ ...entry, fields: entry.fields.map((f) => f.name === 'account' ? { ...f, options: list.map((x) => [x.id, x.name]) } : f) })
+		const known2 = [...accounts.filter((x) => !x.own), ...(accounts.some((x) => x.id === 'cash') ? [] : [{ id: 'cash', name: 'Kas' }])]
+		const editEntry = (e) => e.own ? editor(move, e, refresh, { refs, title: `${e.data.description} (${accountName(e)})`, save: (v) => { checkDay(accounts.find((x) => x.id === e.data.account), v.entry_date || e.data.entry_date); return api('POST', 'part/fin_move/record', { id: e.id, values: v }) } }) : editor(named(known2), e, refresh, { refs })
+		const checkDay = (a, day) => { if (a?.own && day < a.start_on) throw new Error(`${a.name} begint hier op ${show({ type: 'date' }, a.start_on)}. Kies een latere datum, of pas het beginsaldo aan.`) }
+		const book = (v) => {
+			const a = accounts.find((x) => x.id === v.account)
+			checkDay(a, v.entry_date)
+			return api('POST', a?.own ? 'part/fin_move/record' : 'part/fin_entry/record', { id: null, values: v })
+		}
+		const newEntry = () => editor(named([...known2, ...accounts.filter((x) => x.own)]), null, refresh, { title: 'Nieuwe boeking', refs, start: { entry_date: today() }, save: book })
+		// Money from one account to another: a line on both.
+		const between = (kind) => cats.find((c) => c.data.kind === kind && /transfer|overboeking/i.test(c.data.name))?.id || ''
+		const halves = (from, to, date, amount, text) => [{ account: from.id, kind: 'expense', description: text || `Overboeking naar ${to.name}`, entry_date: date, amount_cents: amount, category: between('expense') }, { account: to.id, kind: 'income', description: text || `Overboeking van ${from.name}`, entry_date: date, amount_cents: amount, category: between('income') }]
+		const transfer = () => {
+			const pick = (v) => choose(accounts.map((x) => [x.id, x.name]), v), from = pick('bank'), to = pick(accounts.find((x) => x.own)?.id)
+			const date = h('input', { type: 'date', value: today() }), amount = h('input', { inputmode: 'decimal', placeholder: '0,00' }), text = h('input', { type: 'text', maxlength: 300 })
+			ask('Overboeking tussen je rekeningen', [h('p', { class: 'ttc-muted ttc-small' }, 'Dit komt als uitgave op de ene en als inkomst op de andere rekening. Staat de overboeking ook in een bankafschrift dat je inleest? Boek ze dan bij die regel van het afschrift, anders staat ze er twee keer.'),
+				h('div', { class: 'ttc-grid' }, h('label', {}, 'Van', from), h('label', {}, 'Naar', to), h('label', {}, 'Bedrag', amount), h('label', {}, 'Datum', date), h('label', { class: 'wide' }, 'Omschrijving', text))],
+			[['Bewaren', async () => {
+				const a = accounts.find((x) => x.id === from.value), b = accounts.find((x) => x.id === to.value), v = cents(amount.value, 'Bedrag')
+				if (!a || !b || a === b) throw new Error('Kies twee verschillende rekeningen.')
+				if (!(Number(v) > 0)) throw new Error('Vul het bedrag in.')
+				if (!date.value) throw new Error('Vul de datum in.')
+				checkDay(a, date.value); checkDay(b, date.value)
+				const [one, two] = halves(a, b, date.value, v, text.value.trim())
+				const first = await book(one)
+				try { await book(two) } catch (e) { await api('POST', `part/${a.own ? 'fin_move' : 'fin_entry'}/record/${first.id}/delete`); throw e }
+				await refresh()
+			}, 'primary']])
+		}
+		const account = (x) => {
+			const rec = x?.rec, id = x?.id
+			const taken = accounts.some((q) => q.id === 'cash')
+			const form = { ...holder, fields: holder.fields.map((f) => f.name === 'journal' ? { ...f, options: f.options.filter(([k]) => k === 'own' || (k === 'cash' && !taken)) } : f) }
+			const fixed = rec ? rec.data.journal : id && id.length === 4 ? id : null
+			editor(form, rec || null, refresh, { title: rec ? rec.data.name : x ? `${x.name}: naam en bank` : 'Nieuwe rekening', set: fixed && !rec ? { journal: fixed } : {}, hide: [...(fixed ? ['journal'] : []), ...(fixed === 'bank' ? ['start_on', 'start_cents'] : [])], start: { start_on: from },
+				save: (v) => {
+					const now = { ...rec?.data, ...v }
+					if (accounts.some((y) => y.rec?.id !== rec?.id && y.name.toLowerCase() === String(now.name).toLowerCase())) throw new Error('Er is al een rekening met die naam.')
+					if (now.journal === 'own' && !now.start_on) throw new Error('Vul in op welke dag het beginsaldo geldt.')
+					if (now.journal === 'own' && kid('fin_move').some((e) => e.data.account === rec?.id && e.data.entry_date < now.start_on)) throw new Error('Er staan al boekingen van voor die dag op deze rekening.')
+					return api('POST', 'part/fin_account/record', { id: rec?.id ?? null, values: v })
+				} })
+		}
 		const back = h('p', { class: 'ttc-back' }, h('a', { href: '#' + p.part }, '← ' + p.label))
 		const print = btn('Afdrukken of als PDF bewaren', async () => window.print())
 
-		// The year on paper, for the general assembly.
+		// The year on one page, for the general assembly: laid out like the sheet the treasurer always made.
 		if (sub() === 'jaarverslag') {
-			const line = (label, account) => h('tr', {}, h('td', {}, label), h('td', { class: 'num' }, euro(balance(account, from))), h('td', { class: 'num' }, euro(balance(account, until))))
-			const day = (d) => show({ type: 'date' }, d)
-			const last = new Date(until + 'T00:00:00Z'); last.setUTCDate(0)
-			return [back, h('div', { class: 'ttc-row ttc-between ttc-head' }, h('div', {}, h('h2', {}, `Jaarverslag ${name(year)}`), h('p', { class: 'ttc-muted' }, `${day(from)} tot ${day(last.toISOString().slice(0, 10))}`)), print),
-				side('income', 'Inkomsten', false), side('expense', 'Uitgaven', false),
-				h('section', { class: 'ttc-card' }, h('h3', {}, 'Geld op de bank en in kas'), h('table', {}, h('thead', {}, h('tr', {}, h('th'), h('th', { class: 'num' }, 'Begin'), h('th', { class: 'num' }, 'Einde'))),
-					h('tbody', {}, line('Bank', 'bank'), line('Kas', 'cash'), h('tr', { class: 'ttc-total' }, h('td', {}, 'Totaal'), h('td', { class: 'num' }, euro(balance('bank', from) + balance('cash', from))), h('td', { class: 'num' }, euro(balance('bank', until) + balance('cash', until)))))),
-				h('p', { style: 'margin-top:12px' }, h('strong', {}, `Resultaat: ${euro(all('income') - all('expense'))}`)))]
+			const notes = kid('fin_report').sort((a, b) => b.data.year - a.data.year)
+			const own = notes.find((r) => r.data.year === year), like = own || notes.find((r) => r.data.year < year) || notes[0]
+			const top = own?.data || { ...like?.data, foot: null }
+			// An account that is followed from a day in this year comes in with what was on it that day.
+			const start1 = total(accounts, (x) => x.at(from) + (x.start_on > from && x.start_on <= until ? x.start : 0)), end1 = total(accounts, (x) => x.at(until))
+			const names = new Map(cats.map((c) => [c.id, c.data.name.trim().toLowerCase()]))
+			const taken = new Set(REPORT.flatMap(([label, ...from]) => [label.toLowerCase(), ...from]))
+			const sums = (test) => ['income', 'expense'].map((kind) => total(inYear.filter((e) => e.data.kind === kind && test(names.get(e.data.category))), (e) => e.data.amount_cents))
+			const rest = [...new Map(cats.map((c) => [c.data.name.trim().toLowerCase(), c.data.name.trim()])).entries()].filter(([n]) => !taken.has(n)).sort((a, b) => a[1].localeCompare(b[1], 'nl'))
+			const rows = [...REPORT.map(([label, ...from]) => [label, ...sums((n) => n === label.toLowerCase() || from.includes(n))]),
+				...[...rest.map(([n, label]) => [label, ...sums((x) => x === n)]), ['Zonder categorie', ...sums((n) => n === undefined)]].filter((r) => r[1] || r[2])]
+			const num = (c) => new Intl.NumberFormat('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((c || 0) / 100)
+			const cell = (v) => h('td', { class: 'num' }, v === null ? '' : num(v))
+			const row = (label, i, o, d, cls) => h('tr', { class: cls }, h('th', { scope: 'row' }, label), cell(i), cell(o), cell(d))
+			const sumIn = total(rows, (r) => r[1]), sumOut = total(rows, (r) => r[2])
+			const owned = accounts.filter((x) => !(x.start_on > until)).map((x) => [x.name, x.at(until)])
+			const lined = (t) => (t || '').split('\n').map((x) => h('span', {}, x))
+			const about = child(p, 'fin_report')
+			const fillIn = () => {
+				const field = (name, value, rows) => rows ? h('textarea', { rows, maxlength: fieldOf(about, name).max }, value || '') : h('input', { type: 'text', maxlength: fieldOf(about, name).max, value: value || '' })
+				const f = { club: field('club', top.club, 2), account: field('account', top.account, 2), mark: field('mark', top.mark), foot: field('foot', top.foot) }
+				ask(`Jaarverslag ${name(year)}: tekst op het blad`, [
+					h('div', { class: 'ttc-grid' }, Object.entries(f).map(([k, el]) => h('label', {}, fieldOf(about, k).label, el)))],
+				[['Bewaren', async () => {
+					await api('POST', 'part/fin_report/record', { id: own?.id ?? null, values: { ...(own ? {} : { year: String(year) }), ...Object.fromEntries(Object.entries(f).map(([k, el]) => [k, el.value.trim()])) } })
+					await refresh()
+				}, 'primary']])
+			}
+			return [back, h('div', { class: 'ttc-row ttc-between ttc-head' }, h('h2', {}, `Jaarverslag ${name(year)}`), h('div', { class: 'ttc-row' }, about?.write && btn('Tekst op het blad', async () => fillIn()), print)),
+				h('article', { class: 'ttc-paper' },
+					(top.club || top.account || top.mark) && h('header', {}, h('p', {}, lined(top.club)), h('p', {}, lined(top.account)), h('p', {}, lined(top.mark))),
+					h('h3', {}, `Inkomsten - uitgaven ${name(year)}`),
+					h('div', { class: 'ttc-wide' }, h('table', {}, h('thead', {}, h('tr', {}, h('td'), h('th', { class: 'num', scope: 'col' }, 'inkomsten'), h('th', { class: 'num', scope: 'col' }, 'uitgaven'), h('th', { class: 'num', scope: 'col' }, 'verschil'))),
+						h('tbody', {}, rows.map(([label, i, o]) => row(label, i, -o, i - o)),
+							row(`overdracht ${name(year - 1)}`, start1, null, null, 'gap'), row(`overdracht ${name(year + 1)}`, null, -end1, sumIn - sumOut),
+							row('TOTAAL', sumIn + start1, -sumOut - end1, sumIn + start1 - sumOut - end1, 'sum')))),
+					h('div', { class: 'ttc-owned' }, h('strong', {}, 'tegoeden'), h('table', {}, h('tbody', {}, owned.map(([n, v]) => h('tr', {}, h('td', {}, n), cell(v))), h('tr', { class: 'sum' }, h('td', {}, 'TOTAAL'), cell(total(owned, (x) => x[1])))))),
+					top.foot && h('footer', {}, top.foot))]
 		}
 		// What one event brought in and cost.
 		const eventId = (sub() || '').startsWith('evenement-') ? sub().slice(10) : null
 		if (eventId) {
-			const mine = kid('fin_entry').filter((e) => e.data.event === eventId).sort(by((e) => e.data.entry_date))
+			const mine = entries.filter((e) => e.data.event === eventId).sort(by((e) => e.data.entry_date))
 			const sum = (kind) => total(mine.filter((e) => e.data.kind === kind), (e) => e.data.amount_cents)
 			const open = total(orders.filter((o) => o.data.event === eventId), (o) => Math.max(0, o.data.total_cents - o.data.paid_cents))
 			const fact = (label, v) => h('div', {}, h('dt', {}, label), h('dd', {}, euro(v)))
 			return [back, h('div', { class: 'ttc-row ttc-between ttc-head' }, h('h2', {}, `Afrekening: ${events.find((e) => e.id === eventId)?.data.title || 'evenement'}`), print),
 				h('section', { class: 'ttc-card' }, h('dl', { class: 'ttc-facts' }, fact('Inkomsten', sum('income')), fact('Uitgaven', sum('expense')), fact('Resultaat', sum('income') - sum('expense')), open > 0 && fact('Bestellingen nog te betalen', open))),
-				h('section', { class: 'ttc-card' }, h('h3', {}, 'Boekingen'), table(entry, mine, columns, (e) => editor(entry, e, refresh, { refs }), 'Nog geen boekingen voor dit evenement.'))]
+				h('section', { class: 'ttc-card' }, h('h3', {}, 'Boekingen'), table(entry, mine, columns, editEntry, 'Nog geen boekingen voor dit evenement.'))]
 		}
 
 		// A line of the bank: book it, leave it out, or undo that.
@@ -535,12 +629,22 @@
 			const cat = choose(catsOf(l.data.amount_cents > 0 ? 'income' : 'expense'), l.data.category)
 			const text = h('input', { type: 'text', maxlength: 300, value: '', placeholder: [l.data.counterparty, l.data.message].filter(Boolean).join(' - ').slice(0, 300) })
 			const set = (values) => async () => { await api('POST', 'part/bank_line/record', { id: l.id, values }); await refresh() }
-			const open = l.data.status === 'open'
+			const open = l.data.status === 'open', others = accounts.filter((x) => x.id !== 'bank'), other = choose(others.map((x) => [x.id, x.name]))
+			const mirrored = async () => {
+				const x = others.find((y) => y.id === other.value), main = accounts[0], into = l.data.amount_cents > 0
+				if (!x) return set({ status: 'booked', category: cat.value, description: text.value })()
+				checkDay(x, l.data.booked_on)
+				const [one, two] = halves(into ? x : main, into ? main : x, l.data.booked_on, String(Math.abs(l.data.amount_cents)), text.value.trim())
+				const mine = into ? two : one
+				const first = await book(into ? one : two)
+				try { await set({ status: 'booked', category: cat.value || mine.category, description: mine.description })() } catch (e) { await api('POST', `part/${x.own ? 'fin_move' : 'fin_entry'}/record/${first.id}/delete`); throw e }
+			}
 			ask(`${l.data.counterparty || 'Onbekend'}: ${euro(l.data.amount_cents)}`, [
 				h('p', { class: 'ttc-muted' }, [val(bank, l, 'booked_on'), l.data.message, !open && val(bank, l, 'status')].filter(Boolean).join(' · ')),
-				open && bank.write && h('div', { class: 'ttc-grid' }, h('label', {}, 'Categorie', cat), h('label', {}, 'Omschrijving in het dagboek', text)),
+				open && bank.write && h('div', { class: 'ttc-grid' }, h('label', {}, 'Categorie', cat), h('label', {}, 'Omschrijving in het dagboek', text), others.length > 0 && h('label', { class: 'wide' }, l.data.amount_cents > 0 ? 'Komt van een eigen rekening' : 'Gaat naar een eigen rekening', other)),
+				!open && others.some((x) => x.own) && l.data.status === 'booked' && h('p', { class: 'ttc-muted ttc-small' }, 'Was dit een overboeking? Wis dan ook de boeking op de andere rekening.'),
 				l.data.status === 'matched' && h('p', { class: 'ttc-note' }, 'Dit hoort bij een lidgeld of bestelling. Maak je het ongedaan, dan staat die weer als niet betaald.'),
-			], bank.write ? open ? [['Boeken', async () => { await set({ status: 'booked', category: cat.value, description: text.value })() }, 'primary'], ['Niet boeken', set({ status: 'ignored', category: '', description: '' })]] : [['Ongedaan maken', set({ status: 'open', category: '', description: '' })]] : [])
+			], bank.write ? open ? [['Boeken', mirrored, 'primary'], ['Niet boeken', set({ status: 'ignored', category: '', description: '' })]] : [['Ongedaan maken', set({ status: 'open', category: '', description: '' })]] : [])
 		}
 		const upload = () => {
 			const file = h('input', { type: 'file', accept: '.csv,text/csv,text/plain' })
@@ -557,7 +661,7 @@
 			ask('Dagboek inlezen', [h('p', {}, 'Neem boekingen over uit een vorige boekhouding. Gebruik een CSV-bestand met de kolommen van “Dagboek voor Excel”: Datum, Omschrijving, Categorie, Rekening, Inkomst en Uitgave. Een categorie die nog niet bestaat, komt erbij. Boekingen die er al staan, komen er geen tweede keer bij.'), file],
 				[['Inlezen', async () => {
 					if (!file.files[0]) throw new Error('Kies eerst een bestand.')
-					const a = await api('POST', 'journal', { rows: journalRows(await readFile(file.files[0])) })
+					const a = await api('POST', 'journal', { rows: journalRows(await readFile(file.files[0]), Object.fromEntries(accounts.filter((x) => !x.own).map((x) => [x.name.toLowerCase(), x.id]))) })
 					say(`${a.new} boekingen ingelezen${a.known ? `, ${a.known} stonden er al` : ''}.`)
 					await refresh()
 				}, 'primary']])
@@ -608,7 +712,7 @@
 			const text = (e) => [e.data.description, known.get(e.data.category), eventOf(e), euro(e.data.amount_cents), show({ type: 'date' }, e.data.entry_date)].join(' ').toLowerCase()
 			const found = inYear.filter((e) => !q || text(e).includes(q)).sort((a, b) => b.data.entry_date.localeCompare(a.data.entry_date) || b.changed_at - a.changed_at)
 			const few = q || allEntries || found.length <= 25 ? found : found.slice(0, 20)
-			list.replaceChildren(table(entry, few, columns, (e) => editor(entry, e, refresh, { refs }), q ? 'Niets gevonden.' : 'Nog geen boekingen in dit boekjaar.'),
+			list.replaceChildren(table(entry, few, columns, editEntry, q ? 'Niets gevonden.' : 'Nog geen boekingen in dit boekjaar.'),
 				...(few.length < found.length ? [h('div', { class: 'ttc-row', style: 'margin-top:12px' }, btn(`Alle ${found.length} boekingen tonen`, async () => { allEntries = true; fill() }))] : []))
 		}
 		fill()
@@ -634,20 +738,22 @@
 		const toPay = kid('expense_claim').filter((c) => ['submitted', 'approved'].includes(c.data.status)).sort(newest('claim_date'))
 		const settled = kid('expense_claim').filter((c) => !toPay.includes(c) && c.data.claim_date >= from && c.data.claim_date < until).sort(newest('claim_date'))
 		const counts = kid('till_count').filter((t) => t.data.count_date >= from && t.data.count_date < until).sort(newest('count_date'))
-		const settle = [...new Set(inYear.map((e) => e.data.event).filter((id) => events.some((e) => e.id === id)))].map((id) => ({ id, name: events.find((e) => e.id === id).data.title, result: total(kid('fin_entry').filter((e) => e.data.event === id), signed) }))
+		const settle = [...new Set(inYear.map((e) => e.data.event).filter((id) => events.some((e) => e.id === id)))].map((id) => ({ id, name: events.find((e) => e.id === id).data.title, result: total(entries.filter((e) => e.data.event === id), signed) }))
 		return [
 			h('div', { class: 'ttc-row ttc-between ttc-head' }, h('div', {}, h('h2', {}, p.label), h('p', { class: 'ttc-muted ttc-small' }, `gelijk met de app: ${when(p.last_sync)}`)),
 				h('div', { class: 'ttc-row' }, h('div', { class: 'ttc-year', role: 'group', 'aria-label': 'Boekjaar' }, turn(year - 1, '‹', 'Vorig boekjaar'), h('strong', {}, name(year)), turn(year + 1, '›', 'Volgend boekjaar')),
 					menu('Meer', btn('Jaarverslag', async () => go(p.part + '/jaarverslag')),
 						btn('Dagboek voor Excel', async () => download(`dagboek-${name(year)}.csv`, [['Datum', 'Omschrijving', 'Categorie', 'Evenement', 'Rekening', 'Inkomst', 'Uitgave', 'Bewijsstuk'],
-							...[...inYear].sort(by((e) => e.data.entry_date)).map((e) => [e.data.entry_date, e.data.description, known.get(e.data.category), eventOf(e), val(entry, e, 'account'), e.data.kind === 'income' ? e.data.amount_cents : '', e.data.kind === 'expense' ? e.data.amount_cents : '', e.data.document_url]),
+							...[...inYear].sort(by((e) => e.data.entry_date)).map((e) => [e.data.entry_date, e.data.description, known.get(e.data.category), eventOf(e), accountName(e), e.data.kind === 'income' ? e.data.amount_cents : '', e.data.kind === 'expense' ? e.data.amount_cents : '', e.data.document_url]),
 							['', 'Totaal', '', '', '', all('income'), all('expense'), '']])),
 						p.write && btn('Categorie toevoegen', async () => editor(p, null, refresh, { title: 'Nieuwe categorie' })),
 						start0?.records[0] && start0.write && btn('Boekjaar en beginsaldo', async () => editor(start0, start0.records[0], refresh, { title: 'Boekjaar en beginsaldo' })),
 						p.write && btn('Dagboek inlezen', async () => takeOver())),
-					p.write && btn('Boeking toevoegen', async () => editor(entry, null, refresh, { title: 'Nieuwe boeking', refs, start: { entry_date: today() } }), 'primary'))),
+					p.write && btn('Boeking toevoegen', async () => newEntry(), 'primary'))),
 			...above,
-			h('section', { class: 'ttc-band' }, h('dl', {}, fact('Nu op de bank', balance('bank')), fact('Nu in kas', balance('cash')), fact(`Resultaat ${name(year)}`, all('income') - all('expense'))), chart),
+			h('section', { class: 'ttc-band' }, h('dl', {}, ...(more1 ? [fact('Nu op alle rekeningen', total(accounts, (x) => x.at()))] : [fact('Nu op de bank', accounts[0].at()), fact('Nu in kas', accounts.find((x) => x.id === 'cash')?.at() || 0)]), fact(`Resultaat ${name(year)}`, all('income') - all('expense'))), chart),
+			holder && (holder.write || more1) && card('Rekeningen', holder.write && h('div', { class: 'ttc-row' }, accounts.length > 1 && btn('Overboeking', async () => transfer()), btn('Rekening toevoegen', async () => account())),
+				table(holder, accounts, [['Rekening', (x) => [x.name, x.bank && h('span', { class: 'ttc-under ttc-muted ttc-small' }, x.bank)]], ['Saldo nu', (x) => euro(x.at()), 'num']], (x) => account(x), '')),
 			bank && (bank.write || toBook.length + booked.length > 0) && card(toBook.length ? `Bank: nog te boeken (${toBook.length})` : 'Bank', bank.write && btn('Afschrift inlezen', async () => upload()),
 				toBook.length ? table(bank, toBook, lineColumns, settleLine, '') : h('p', { class: 'ttc-muted' }, 'Er is niets meer te boeken.'),
 				booked.length > 0 && more(`Afgehandeld (${booked.length})`, table(bank, booked, [...lineColumns.slice(0, 2), ['Status', (l) => val(bank, l, 'status')], lineColumns[3]], settleLine, ''))),
@@ -1063,9 +1169,9 @@
 			if (members.children.member_fee) facts.push(['player/lidgelden', 'Lidgeld nog te betalen', euro(open.reduce((t, f) => t + Math.max(0, f.data.amount_cents - (f.data.paid_cents || 0)), 0)), open.length ? many(open.length, 'lid', 'leden') : 'alles is betaald'])
 		}
 		if (money?.children.fin_entry) {
-			const set = kids('fin_category', 'fin_setting')[0]?.data || {}
-			const stand = (account) => kids('fin_category', 'fin_entry').filter((e) => e.data.account === account).reduce((t, e) => t + (e.data.kind === 'income' ? 1 : -1) * e.data.amount_cents, set[`opening_${account}_cents`] || 0)
-			facts.push(['fin_category', 'Op de bank', euro(stand('bank')), `${euro(stand('cash'))} in kas`])
+			const own = accountsOf(money), cash = own.find((x) => x.id === 'cash')
+			if (own.length > 2) facts.push(['fin_category', 'Op alle rekeningen', euro(own.reduce((t, x) => t + x.at(), 0)), `${euro(own[0].at())} op ${own[0].name}`])
+			else facts.push(['fin_category', 'Op de bank', euro(own[0].at()), `${euro(cash?.at() || 0)} in kas`])
 			const lines = kids('fin_category', 'bank_line').filter((l) => l.data.status === 'open').length, claims = kids('fin_category', 'expense_claim').filter((c) => ['submitted', 'approved'].includes(c.data.status)).length
 			if (lines) todo.push(['fin_category', many(lines, 'bankverrichting te boeken', 'bankverrichtingen te boeken')])
 			if (claims) todo.push(['fin_category', many(claims, 'onkostennota te betalen', 'onkostennota’s te betalen')])
