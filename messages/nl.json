@@ -2711,6 +2711,11 @@
     "divisionPlaceholder": "bv. Beker van Limburg - Heren"
   },
   "finance": {
+    "cloudTitle": "De boekhouding staat in Nextcloud",
+    "cloudHelp": "Het dagboek, de begroting, de bankafschriften, de onkostennota's en de kassa houdt je club bij in Nextcloud. Lidgelden beheer je hier: een betaling komt vanzelf in het dagboek.",
+    "cloudOpen": "Boekhouding openen in Nextcloud",
+    "cloudClaimSub": "Een nota indienen en volgen",
+    "cloudClaims": "Nota's van anderen keur je goed in Nextcloud.",
     "myFeesHelp": "Betaal met een overschrijving met de gestructureerde mededeling; de penningmeester duidt aan wanneer het betaald is.",
     "paidOn": "Betaald op {date}",
     "dueOn": "Te betalen voor {date}",

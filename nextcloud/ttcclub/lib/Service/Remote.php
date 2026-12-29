@@ -85,6 +85,7 @@ class Remote {
 			$status === 401 && $error === 'key' => new RemoteException('key', 'De app aanvaardt de sleutel niet meer. Maak een nieuwe sleutel in de app en verbind opnieuw.'),
 			$error === 'part_broken' => new RemoteException('broken', 'De databank van de app is gewijzigd en dit onderdeel past niet meer. Het hervat vanzelf zodra de app hersteld is.'),
 			$error === 'unknown_part' => new RemoteException('broken', 'De app kent dit onderdeel niet meer.'),
+			$error === 'bad_csv' => new RemoteException('csv', 'Dit bestand is geen leesbaar afschrift. Kies in je bank de uitvoer als CSV, met een kolom datum en een kolom bedrag.'),
 			$error === 'bad_request' => new RemoteException('request', 'De app begreep de vraag niet.'),
 			default => new RemoteException('offline', 'De app geeft tijdelijk geen geldig antwoord (code ' . $status . ').'),
 		};

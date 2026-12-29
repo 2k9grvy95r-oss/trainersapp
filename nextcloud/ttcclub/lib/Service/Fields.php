@@ -34,8 +34,11 @@ class Fields {
 	/** @throws \InvalidArgumentException when a value changes that has to stay as it is */
 	public static function locked(array $fields, array $before, array $changes): void {
 		foreach ($fields as $f) {
+			if (isset($changes[$f['name']]) && !empty($f['once'])) {
+				throw new \InvalidArgumentException($f['label'] . ' ligt vast. Wis dit en maak het opnieuw.');
+			}
 			if (isset($changes[$f['name']]) && !empty($before[$f['unless'] ?? ''])) {
-				throw new \InvalidArgumentException($f['label'] . ' is automatisch ingevuld. Dat wijzig je in de app.');
+				throw new \InvalidArgumentException($f['label'] . ' is automatisch ingevuld en ligt vast.');
 			}
 		}
 	}

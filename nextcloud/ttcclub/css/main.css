@@ -77,3 +77,11 @@
 .ttc-total td { font-weight: 700; border-top: 2px solid var(--color-border); }
 .ttc-phone { display: none; }
 @media (max-width: 700px) { .ttc-phone { display: block; font-weight: 400; } .ttc-two td, .ttc-two th { padding-left: 4px; padding-right: 4px; } .ttc .ttc-two .ttc-amount input:not([type=checkbox]) { width: 82px; padding: 0 8px; } .ttc-two td:first-child, .ttc-two td:first-child button { white-space: normal; overflow-wrap: anywhere; } .ttc-search { max-width: none; } .ttc .opt { display: none; } }
+.ttc-coins { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+@media print {
+	#header, #ttc-nav, .ttc-back, .ttc button, .toastify { display: none !important; }
+	html, body, #content, #content-vue, #app-content, .ttc-page { position: static !important; overflow: visible !important; height: auto !important; width: 100% !important; margin: 0 !important; background: #fff !important; border-radius: 0 !important; box-shadow: none !important; }
+	.ttc, .ttc * { color: #000 !important; }
+	.ttc tr.click td:first-child button { display: inline !important; }
+	.ttc-card { break-inside: avoid; background: #fff; }
+}

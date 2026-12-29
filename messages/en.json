@@ -2711,6 +2711,11 @@
     "divisionPlaceholder": "e.g. Beker van Limburg - Heren"
   },
   "finance": {
+    "cloudTitle": "The books are in Nextcloud",
+    "cloudHelp": "Your club keeps the journal, the budget, the bank statements, the expense notes and the till in Nextcloud. You manage membership fees here: a payment goes to the journal by itself.",
+    "cloudOpen": "Open the books in Nextcloud",
+    "cloudClaimSub": "Hand in a note and follow it",
+    "cloudClaims": "You approve notes of others in Nextcloud.",
     "myFeesHelp": "Pay by bank transfer with the structured reference; the treasurer marks it as paid.",
     "paidOn": "Paid on {date}",
     "dueOn": "Due by {date}",

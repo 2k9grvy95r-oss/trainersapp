@@ -6,6 +6,7 @@ import { Flash } from "@/components/flash";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
 import { bookYear, isOrgType } from "@/lib/club";
+import { booksUrl } from "@/lib/books";
 import { dayDate, euro, todayBrussels } from "@/lib/volunteer";
 import {
   addCategory,
@@ -50,7 +51,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
   if (!isOrgType(type)) notFound();
   const sp = await searchParams;
   const path = `/org/${type}/${id}/finance`;
-  const tab = await pickTab(sp, path, TABS);
+  const asked = await pickTab(sp, path, TABS);
   const t = await getTranslations("finance");
   const tm = await getTranslations("members");
   const ts = await getTranslations("memberStatus");
@@ -62,13 +63,16 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
   const { supabase, user } = await requireUser();
   const today = todayBrussels();
 
-  const [{ data: name }, { data: board }, { data: money }, { data: setting }] = await Promise.all([
+  const [{ data: name }, { data: board }, { data: money }, { data: setting }, cloud] = await Promise.all([
     supabase.rpc("org_name", { p_type: type, p_org: id }),
     supabase.rpc("org_is_board", { p_type: type, p_org: id }),
     supabase.rpc("org_can_money", { p_type: type, p_org: id }),
     supabase.from("fin_setting").select("year_start_month, opening_bank_cents, opening_cash_cents").eq("org_type", type).eq("org_id", id).maybeSingle(),
+    booksUrl(supabase, type, id),
   ]);
   if (!name) notFound();
+  // Kept in the club's Nextcloud: here only the fees, and handing in an expense note.
+  const tab = cloud && asked !== "fees" && asked !== "claims" ? null : asked;
   const startMonth = setting?.year_start_month ?? 7;
   const year = Number(typeof sp.year === "string" ? sp.year : bookYear(today, startMonth)) || bookYear(today, startMonth);
   const yearLabel = startMonth === 1 ? String(year) : `${year}-${year + 1}`;
@@ -84,7 +88,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
   const effectiveTab = board ? tab : "claims";
 
   const [{ data: ov }, { data: entries }, { data: claims }, { data: plans }, { data: fees }, { data: events }] = await Promise.all([
-    board && (!tab || tab === "overview" || tab === "budget" || tab === "journal" || tab === "claims")
+    board && !cloud && (!tab || tab === "overview" || tab === "budget" || tab === "journal" || tab === "claims")
       ? supabase.rpc("fin_overview", { p_type: type, p_org: id, p_year: year })
       : Promise.resolve({ data: null }),
     board && tab === "journal"
@@ -102,7 +106,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
   ]);
   const overview = ov as Overview | null;
   const cats = overview?.categories ?? [];
-  const claimList = (claims ?? []) as Claim[];
+  const claimList = ((claims ?? []) as Claim[]).filter((c) => !cloud || c.user_id === user.id);
   const openClaims = claimList.filter((c) => c.status === "submitted" || c.status === "approved").length;
   const income = cats.filter((c) => c.kind === "income").reduce((s, c) => s + c.actual, 0) + (overview?.uncategorised.income ?? 0);
   const expense = cats.filter((c) => c.kind === "expense").reduce((s, c) => s + c.actual, 0) + (overview?.uncategorised.expense ?? 0);
@@ -141,7 +145,26 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
       <TabBack href={tab && board ? path : "/club"} label={tab && board ? tc("finance") : tc("title")} tab={tab} />
       <Flash msg={sp.msg} />
 
-      {!tab && board && (
+      {!tab && board && cloud && (
+        <>
+          <section className="card flex flex-col gap-3">
+            <h2 className="section-title">{t("cloudTitle")}</h2>
+            <p className="text-sm">{t("cloudHelp")}</p>
+            <a href={cloud} target="_blank" rel="noopener noreferrer" className="btn-primary self-start">{t("cloudOpen")}</a>
+          </section>
+          <Tiles
+            items={[
+              type === "club" && { href: `${path}?tab=fees`, title: t("fees"), sub: t("feesSub"), icon: "tag", tone: "amber" },
+              { href: `${path}?tab=claims`, title: t("myClaims"), sub: t("cloudClaimSub"), icon: "copy", tone: "slate" },
+              type === "club" && money && { href: `/club/${id}/attest`, title: ty("attest"), sub: ty("attestSub"), icon: "shield", tone: "violet" },
+              { href: `/org/${type}/${id}/sponsors`, title: tg("sponsors"), sub: tg("sponsorsSub"), icon: "star", tone: "amber" },
+              { href: `/org/${type}/${id}/material`, title: tg("material"), sub: tg("materialSub"), icon: "list", tone: "slate" },
+            ]}
+          />
+        </>
+      )}
+
+      {!tab && board && !cloud && (
         <>
           <section className="hero grid grid-cols-2 gap-3">
             <div>
@@ -507,6 +530,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
             {back("claims")}
             <h2 className="font-semibold">{t("newClaim")}</h2>
             <p className="text-xs text-slate-500">{t("claimHelp")}</p>
+            {board && cloud && <p className="text-xs text-slate-500">{t("cloudClaims")} <a href={cloud} target="_blank" rel="noopener noreferrer" className="text-brand">{t("cloudOpen")}</a></p>}
             <div className="flex flex-wrap gap-2">
               <input name="claim_date" type="date" className="input" defaultValue={today} aria-label={t("date")} />
               <input name="amount" required inputMode="decimal" className="input w-28" placeholder="0,00" aria-label={t("amount")} />
@@ -517,7 +541,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
             <button className="btn-primary self-start">{t("submitClaim")}</button>
           </form>
           <section className="card flex flex-col gap-1 text-sm">
-            <h2 className="font-semibold">{board ? t("claims") : t("myClaims")}</h2>
+            <h2 className="font-semibold">{board && !cloud ? t("claims") : t("myClaims")}</h2>
             <ul className="flex flex-col divide-y divide-slate-100">
               {claimList.map((c) => (
                 <li key={c.id} className="flex flex-col gap-1 py-2">
@@ -530,7 +554,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                     {c.document_url && (<> · <a href={c.document_url} target="_blank" rel="noopener noreferrer" className="text-brand">{t("document")}</a></>)}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {money && c.status !== "paid" &&
+                    {money && !cloud && c.status !== "paid" &&
                       (["approved", "rejected", "paid"] as const).filter((s) => s !== c.status).map((s) => (
                         <form key={s} action={decideClaim}>
                           <input type="hidden" name="id" value={c.id} />
@@ -540,7 +564,7 @@ export default async function FinancePage({ params, searchParams }: PageProps<"/
                           <button className="chip text-xs">{t(`do_${s}`)}</button>
                         </form>
                       ))}
-                    {((c.user_id === user.id && c.status === "submitted") || (money && c.status !== "paid")) && (
+                    {((c.user_id === user.id && c.status === "submitted") || (money && !cloud && c.status !== "paid")) && (
                       <form action={deleteClaim} data-confirm>
                         <input type="hidden" name="id" value={c.id} />
                         {back("claims")}

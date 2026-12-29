@@ -15,6 +15,7 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 
 /** Managing the link. No NoAdminRequired here: Nextcloud lets only administrators in. */
 class AdminController extends Controller {
@@ -26,6 +27,7 @@ class AdminController extends Controller {
 		private Access $access,
 		private IGroupManager $groups,
 		private IAppConfig $config,
+		private IURLGenerator $urls,
 	) {
 		parent::__construct(Application::ID, $request);
 	}
@@ -40,7 +42,7 @@ class AdminController extends Controller {
 		foreach ($this->store->parts() as $p) {
 			$records = $this->store->records($p['part']);
 			$live = array_filter($records, static fn (array $r) => $r['deleted_at'] === null);
-			$parts[] = ['part' => $p['part'], 'parent' => $p['parent'], 'label' => $p['label'], 'enabled' => $p['enabled'] === 1, 'direction' => $p['direction'], 'readonly' => !empty($p['rules']['readonly']), 'status' => $p['status'], 'message' => $p['message'],
+			$parts[] = ['part' => $p['part'], 'parent' => $p['parent'], 'label' => $p['label'], 'enabled' => $p['enabled'] === 1, 'direction' => $p['direction'], 'lead' => !empty($p['rules']['lead']), 'led' => Store::led($p), 'readonly' => !empty($p['rules']['readonly']), 'status' => $p['status'], 'message' => $p['message'],
 				'last_sync' => $p['last_sync'], 'count_app' => $p['remote_count'], 'count_cloud' => count($live), 'bin' => count($records) - count($live),
 				'waiting' => count(array_filter($records, static fn (array $r) => $r['dirty'] === 1)), 'fields' => $p['fields'], 'new_fields' => $p['new_fields'] ?? [], 'access' => (object)($p['access'] ?? [])];
 		}
@@ -74,6 +76,13 @@ class AdminController extends Controller {
 
 	#[FrontpageRoute(verb: 'POST', url: '/api/admin/disconnect')]
 	public function disconnect(): JSONResponse {
+		foreach (array_filter($this->store->parts(), Store::led(...)) as $p) {
+			try {
+				$this->lead($p, null);
+			} catch (RemoteException) {
+				// Without this key the app leads again by itself, once the key is withdrawn there.
+			}
+		}
 		$this->remote->disconnect();
 		$this->store->log('cloud', $this->access->name(), 'disconnected');
 		return $this->state();
@@ -85,11 +94,20 @@ class AdminController extends Controller {
 		return $this->state();
 	}
 
-	/** @param array<string, string> $access group => read | write */
+	/** Tells the app that it leaves this part to us (with the address to refer to), or no longer. */
+	private function lead(array $p, ?string $url): void {
+		$this->remote->call('lead', ['part' => $p['part'], 'url' => $url]);
+		$this->store->setPart($p['part'], ['rules' => array_merge($this->store->part($p['part'])['rules'] ?? [], ['led' => $url])]);
+	}
+
+	/**
+	 * @param string $direction both | in | lead (both, and only changed here)
+	 * @param array<string, string> $access group => read | write
+	 */
 	#[FrontpageRoute(verb: 'POST', url: '/api/admin/part/{part}')]
 	public function part(string $part, bool $enabled, string $direction, array $access = []): JSONResponse {
 		$p = $this->store->part($part);
-		if ($p === null || $p['parent'] !== null || !in_array($direction, ['both', 'in'], true)) {
+		if ($p === null || $p['parent'] !== null || !in_array($direction, ['both', 'in', ...(empty($p['rules']['lead']) ? [] : ['lead'])], true)) {
 			return $this->no('Onbekend onderdeel.');
 		}
 		$clean = [];
@@ -98,8 +116,31 @@ class AdminController extends Controller {
 				$clean[(string)$group] = $level;
 			}
 		}
-		$this->store->setPart($part, ['enabled' => (int)$enabled, 'direction' => $direction, 'access' => $clean] + ($enabled && !$p['enabled'] ? ['status' => 'waiting', 'message' => null] : []));
-		$this->store->log('cloud', $this->access->name(), 'settings', $part, null, $p['label'], ['enabled' => [$p['enabled'] === 1, $enabled], 'direction' => [$p['direction'], $direction], 'access' => [$p['access'] ?? [], $clean]]);
+		$lead = $enabled && $direction === 'lead';
+		$was = Store::led($p) ? 'lead' : $p['direction'];
+		if (Store::led($p) && !$lead) {
+			try {
+				$this->lead($p, null); // first, so there is always a side where it can be changed
+			} catch (RemoteException $e) {
+				return $this->no($e->getMessage() . ' Er is niets gewijzigd.');
+			}
+		}
+		$this->store->setPart($part, ['enabled' => (int)$enabled, 'direction' => $direction === 'lead' ? 'both' : $direction, 'access' => $clean] + ($enabled && !$p['enabled'] ? ['status' => 'waiting', 'message' => null] : []));
+		$this->store->log('cloud', $this->access->name(), 'settings', $part, null, $p['label'], ['enabled' => [$p['enabled'] === 1, $enabled], 'direction' => [$was, $direction], 'access' => [$p['access'] ?? [], $clean]]);
+		if ($lead && !Store::led($p)) {
+			// Only when everything is here.
+			$this->sync->part($part);
+			foreach ([$this->store->part($part), ...$this->store->childParts($part)] as $one) {
+				if ($one['status'] !== 'ok') {
+					return $this->no($one['label'] . ' is nog niet gelijk met de app. De rest is bewaard. Kies daarna opnieuw "Alleen in Nextcloud".');
+				}
+			}
+			try {
+				$this->lead($p, $this->urls->linkToRouteAbsolute('ttcclub.page.index') . '#' . $part);
+			} catch (RemoteException $e) {
+				return $this->no($e->getMessage());
+			}
+		}
 		return $this->state();
 	}
 

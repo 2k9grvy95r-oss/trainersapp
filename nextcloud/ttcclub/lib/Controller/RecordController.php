@@ -6,6 +6,7 @@ use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Access;
 use OCA\TtcClub\Service\Fields;
 use OCA\TtcClub\Service\Remote;
+use OCA\TtcClub\Service\RemoteException;
 use OCA\TtcClub\Service\Store;
 use OCA\TtcClub\Service\Sync;
 use OCP\AppFramework\Controller;
@@ -81,9 +82,9 @@ class RecordController extends Controller {
 		}
 		$wrong = array_values(array_filter([$p, ...$children], static fn (array $x) => $x['status'] !== 'ok'))[0] ?? $p;
 		return new JSONResponse([
-			'part' => $part, 'label' => $p['label'], 'fields' => $p['fields'], 'status' => $wrong['status'], 'message' => $wrong['message'], 'last_sync' => $p['last_sync'],
+			'part' => $part, 'label' => $p['label'], 'fields' => $p['fields'], 'led' => Store::led($p), 'status' => $wrong['status'], 'message' => $wrong['message'], 'last_sync' => $p['last_sync'],
 			'write' => $write && $p['direction'] === 'both', 'nodelete' => !empty($p['rules']['nodelete']), 'direction' => $p['direction'], 'records' => $all[$part] ?? [], 'bin' => $bin, 'issues' => $issues,
-			'children' => (object)array_combine(array_column($children, 'part'), array_map(static fn (array $c) => ['part' => $c['part'], 'label' => $c['label'], 'fields' => $c['fields'], 'nodelete' => !empty($c['rules']['nodelete']), 'keep' => $c['rules']['keep'] ?? null, 'readonly' => !empty($c['rules']['readonly']),
+			'children' => (object)array_combine(array_column($children, 'part'), array_map(static fn (array $c) => ['part' => $c['part'], 'label' => $c['label'], 'fields' => $c['fields'], 'nodelete' => !empty($c['rules']['nodelete']), 'nocreate' => !empty($c['rules']['nocreate']), 'keep' => $c['rules']['keep'] ?? null, 'readonly' => !empty($c['rules']['readonly']),
 				'records' => $all[$c['part']] ?? []], $children)),
 		]);
 	}
@@ -109,6 +110,9 @@ class RecordController extends Controller {
 			$now = Store::now();
 			$who = $this->access->name();
 			if ($id === null) {
+				if (!empty($p['rules']['nocreate'])) {
+					return $this->no('Dit komt uit de app of van de bank. Je kunt het hier niet zelf toevoegen.');
+				}
 				foreach ($p['fields'] as $f) {
 					$values[$f['name']] ??= $f['default'] ?? null;
 					if (!empty($f['required']) && !isset($values[$f['name']])) {
@@ -169,7 +173,7 @@ class RecordController extends Controller {
 		}
 		$delete = $todo === 'delete';
 		if ($delete && !empty($p['rules']['nodelete'])) {
-			return $this->no('Dit wis je in de app, omdat er ook inschrijvingen en bestellingen aan vasthangen.');
+			return $this->no(str_starts_with($part, 'volunteer') || str_starts_with($part, 'event') ? 'Dit wis je in de app, omdat er ook inschrijvingen en bestellingen aan vasthangen.' : 'Dit blijft bewaard. Je kunt het niet wissen.');
 		}
 		foreach ($delete ? $this->store->childrenOf($part, $id) : [] as $child) {
 			if (!empty($this->store->part($child['part'])['rules']['readonly'])) {
@@ -193,7 +197,7 @@ class RecordController extends Controller {
 				return new JSONResponse(['id' => $id]);
 			}
 			if (!empty($r['data'][$p['rules']['keep'] ?? '']) && (!$delete || $r['base'] !== null)) {
-				return $this->no('Dit is automatisch geboekt. Dat wis je in de app.');
+				return $this->no('Dit is automatisch geboekt. Maak het ongedaan bij het afschrift, de telling of de betaling.');
 			}
 			if (!$delete && $this->store->goneParent($p, $r['data']) !== null) {
 				return $this->no('Zet eerst terug waar dit bij hoort.', Http::STATUS_CONFLICT);
@@ -276,9 +280,44 @@ class RecordController extends Controller {
 		// Reading alone asks the app at most once every 30 seconds.
 		if ($this->remote->connected() && $p['status'] !== 'changed'
 			&& (array_filter([$p, ...$this->store->childParts($part)], fn (array $x) => $this->store->dirty($x['part']) !== []) !== [] || ($p['last_sync'] ?? 0) < Store::now() - 30000)) {
-			$this->sync->part($part, 8);
+			$this->update($part, 8);
 		}
 		return $this->show($part);
+	}
+
+	/** What was changed here may change another part in the app (a line that is booked): that one once more. */
+	private function update(string $part, int $timeout): void {
+		$more = [];
+		foreach ([$this->store->part($part), ...$this->store->childParts($part)] as $x) {
+			if (!empty($x['rules']['touches']) && $this->store->dirty($x['part']) !== []) {
+				$more[$x['rules']['touches']] = true;
+			}
+		}
+		$this->sync->part($part, $timeout);
+		foreach (array_keys($more) as $name) {
+			$this->sync->part($name, $timeout);
+		}
+	}
+
+	/** Reads the export of a bank: the app finds the fees and orders in it, the rest is booked here. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/bank')]
+	public function bank(string $csv): JSONResponse {
+		$p = $this->may('bank_line', true);
+		if ($p === null || $p['direction'] !== 'both') {
+			return $this->no('Je mag hier geen afschrift inlezen.');
+		}
+		if (strlen($csv) > 2000000) {
+			return $this->no('Dit bestand is te groot.', Http::STATUS_BAD_REQUEST);
+		}
+		try {
+			$a = $this->remote->call('bank', ['csv' => $csv], 40);
+		} catch (RemoteException $e) {
+			return $this->no($e->getMessage(), Http::STATUS_BAD_REQUEST);
+		}
+		$this->store->log('cloud', $this->access->name(), 'bank', 'bank_line', null, (int)$a['new'] . ' nieuwe regels, ' . (int)$a['matched'] . ' automatisch geboekt');
+		$this->sync->part($p['parent'], 15);
+		return new JSONResponse(['new' => (int)$a['new'], 'matched' => (int)$a['matched']]);
 	}
 
 	private static function uuid(): string {

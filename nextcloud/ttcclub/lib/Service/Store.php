@@ -100,6 +100,16 @@ class Store {
 		return array_column($this->parts(), null, 'part')[$part] ?? null;
 	}
 
+	/** The app then leaves this part to us and only refers to it. */
+	public static function led(array $part): bool {
+		return !empty($part['rules']['led']);
+	}
+
+	/** People's names and accounts: gone in the app is gone here, without the bin and the log. */
+	public static function quiet(array $part): bool {
+		return !empty($part['rules']['readonly']) || !empty($part['rules']['forget']);
+	}
+
 	/** @return list<array> the parts that belong to this one */
 	public function childParts(string $part): array {
 		return array_values(array_filter($this->parts(), static fn (array $p) => $p['parent'] === $part));

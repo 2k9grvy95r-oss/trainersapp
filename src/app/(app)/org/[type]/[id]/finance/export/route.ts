@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { bookYear, isOrgType } from "@/lib/club";
+import { booksUrl } from "@/lib/books";
 import { loadEntries } from "@/lib/fin-entries";
 import { todayBrussels } from "@/lib/volunteer";
 import { excelResponse, writeXlsx, type Cell } from "@/lib/xlsx";
@@ -11,6 +12,7 @@ export async function GET(request: Request, { params }: RouteContext<"/org/[type
   const notFound = () => new Response("Not found", { status: 404 });
   if (!isOrgType(type) || !/^[0-9a-f-]{36}$/.test(id)) return notFound();
   const supabase = await createClient();
+  if (await booksUrl(supabase, type, id)) return notFound();
   const { data: setting } = await supabase.from("fin_setting").select("year_start_month").eq("org_type", type).eq("org_id", id).maybeSingle();
   const year = Number(new URL(request.url).searchParams.get("year")) || bookYear(todayBrussels(), setting?.year_start_month ?? 7);
   if (!Number.isInteger(year) || year < 2000 || year > 2100) return notFound();
