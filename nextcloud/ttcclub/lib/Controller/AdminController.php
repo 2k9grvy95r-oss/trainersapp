@@ -1,0 +1,157 @@
+<?php
+declare(strict_types=1);
+namespace OCA\TtcClub\Controller;
+
+use OCA\TtcClub\AppInfo\Application;
+use OCA\TtcClub\Service\Access;
+use OCA\TtcClub\Service\Remote;
+use OCA\TtcClub\Service\RemoteException;
+use OCA\TtcClub\Service\Store;
+use OCA\TtcClub\Service\Sync;
+use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\FrontpageRoute;
+use OCP\AppFramework\Http\JSONResponse;
+use OCP\IAppConfig;
+use OCP\IGroupManager;
+use OCP\IRequest;
+
+/** Managing the link. No NoAdminRequired here: Nextcloud lets only administrators in. */
+class AdminController extends Controller {
+	public function __construct(
+		IRequest $request,
+		private Store $store,
+		private Remote $remote,
+		private Sync $sync,
+		private Access $access,
+		private IGroupManager $groups,
+		private IAppConfig $config,
+	) {
+		parent::__construct(Application::ID, $request);
+	}
+
+	private function no(string $text): JSONResponse {
+		return new JSONResponse(['error' => $text], Http::STATUS_BAD_REQUEST);
+	}
+
+	#[FrontpageRoute(verb: 'GET', url: '/api/admin')]
+	public function state(): JSONResponse {
+		$parts = [];
+		foreach ($this->store->parts() as $p) {
+			$records = $this->store->records($p['part']);
+			$live = array_filter($records, static fn (array $r) => $r['deleted_at'] === null);
+			$parts[] = ['part' => $p['part'], 'label' => $p['label'], 'enabled' => $p['enabled'] === 1, 'direction' => $p['direction'], 'status' => $p['status'], 'message' => $p['message'],
+				'last_sync' => $p['last_sync'], 'count_app' => $p['remote_count'], 'count_cloud' => count($live), 'bin' => count($records) - count($live),
+				'waiting' => count(array_filter($records, static fn (array $r) => $r['dirty'] === 1)), 'fields' => $p['fields'], 'new_fields' => $p['new_fields'] ?? [], 'access' => (object)($p['access'] ?? [])];
+		}
+		return new JSONResponse([
+			'url' => $this->remote->url(), 'connected' => $this->remote->connected(), 'club' => $this->config->getValueString(Application::ID, 'club'),
+			'parts' => $parts, 'issues' => $this->store->issues(), 'log' => $this->store->logs(100),
+			'groups' => array_values(array_map(static fn ($g) => ['id' => $g->getGID(), 'name' => $g->getDisplayName()],
+				array_filter($this->groups->search(''), static fn ($g) => $g->getGID() !== 'admin'))),
+		]);
+	}
+
+	#[FrontpageRoute(verb: 'POST', url: '/api/admin/connect')]
+	public function connect(string $url, string $key): JSONResponse {
+		try {
+			$about = $this->remote->connect($url, $key);
+		} catch (\InvalidArgumentException|RemoteException $e) {
+			return $this->no($e->getMessage());
+		}
+		$club = (string)($about['club']['id'] ?? '');
+		$known = $this->config->getValueString(Application::ID, 'club_id');
+		if ($known !== '' && $known !== $club) {
+			$this->remote->disconnect();
+			return $this->no('Deze sleutel is van een andere club. De verbinding is niet gemaakt.');
+		}
+		$this->config->setValueString(Application::ID, 'club_id', $club);
+		$this->config->setValueString(Application::ID, 'club', (string)($about['club']['name'] ?? ''));
+		$this->sync->describe($about);
+		$this->store->log('cloud', $this->access->name(), 'connected');
+		return $this->state();
+	}
+
+	#[FrontpageRoute(verb: 'POST', url: '/api/admin/disconnect')]
+	public function disconnect(): JSONResponse {
+		$this->remote->disconnect();
+		$this->store->log('cloud', $this->access->name(), 'disconnected');
+		return $this->state();
+	}
+
+	#[FrontpageRoute(verb: 'POST', url: '/api/admin/sync')]
+	public function sync(): JSONResponse {
+		$this->sync->all();
+		return $this->state();
+	}
+
+	/** @param array<string, string> $access group => read | write */
+	#[FrontpageRoute(verb: 'POST', url: '/api/admin/part/{part}')]
+	public function part(string $part, bool $enabled, string $direction, array $access = []): JSONResponse {
+		$p = $this->store->part($part);
+		if ($p === null || !in_array($direction, ['both', 'in'], true)) {
+			return $this->no('Onbekend onderdeel.');
+		}
+		$clean = [];
+		foreach ($access as $group => $level) {
+			if (in_array($level, ['read', 'write'], true) && $this->groups->groupExists((string)$group)) {
+				$clean[(string)$group] = $level;
+			}
+		}
+		$this->store->setPart($part, ['enabled' => (int)$enabled, 'direction' => $direction, 'access' => $clean] + ($enabled && !$p['enabled'] ? ['status' => 'waiting', 'message' => null] : []));
+		$this->store->log('cloud', $this->access->name(), 'settings', $part, null, $p['label'], ['enabled' => [$p['enabled'] === 1, $enabled], 'direction' => [$p['direction'], $direction], 'access' => [$p['access'] ?? [], $clean]]);
+		return $this->state();
+	}
+
+	/** Starts using a field that the app added. */
+	#[FrontpageRoute(verb: 'POST', url: '/api/admin/part/{part}/field')]
+	public function field(string $part, string $name): JSONResponse {
+		$p = $this->store->part($part);
+		$new = array_column($p['new_fields'] ?? [], null, 'name');
+		if (!isset($new[$name])) {
+			return $this->no('Dit veld is er niet meer.');
+		}
+		$field = $new[$name];
+		unset($new[$name]);
+		// Everything is read again, to fill the field.
+		$this->store->setPart($part, ['fields' => [...$p['fields'], $field], 'new_fields' => array_values($new), 'pull_cursor' => null]);
+		$this->store->log('cloud', $this->access->name(), 'field', $part, null, $p['label'] . ': ' . $field['label']);
+		$this->sync->all();
+		return $this->state();
+	}
+
+	/** Goes on with the fields as the app offers them now, when one was taken away or became another kind. */
+	#[FrontpageRoute(verb: 'POST', url: '/api/admin/part/{part}/adapt')]
+	public function adapt(string $part): JSONResponse {
+		$p = $this->store->part($part);
+		try {
+			$about = $this->remote->call('describe');
+		} catch (RemoteException $e) {
+			return $this->no($e->getMessage());
+		}
+		$offer = array_column($about['parts'] ?? [], null, 'part')[$part] ?? null;
+		if ($p === null || $offer === null) {
+			return $this->no('De app biedt dit onderdeel niet meer aan.');
+		}
+		$now = array_column($offer['fields'], null, 'name');
+		$fields = array_values(array_filter(array_map(static fn (array $f) => $now[$f['name']] ?? null, $p['fields'])));
+		$gone = array_values(array_diff(array_column($p['fields'], 'label'), array_column($fields, 'label')));
+		$this->store->setPart($part, ['fields' => $fields, 'pull_cursor' => null, 'status' => 'waiting', 'message' => null]);
+		$this->store->log('cloud', $this->access->name(), 'adapt', $part, null, $p['label'] . ($gone === [] ? '' : ': zonder ' . implode(', ', $gone)));
+		$this->sync->all();
+		return $this->state();
+	}
+
+	/** Compares every record again (after a restored back-up of the app). */
+	#[FrontpageRoute(verb: 'POST', url: '/api/admin/part/{part}/compare')]
+	public function compare(string $part): JSONResponse {
+		$p = $this->store->part($part);
+		if ($p === null) {
+			return $this->no('Onbekend onderdeel.');
+		}
+		$this->store->setPart($part, ['pull_cursor' => null]);
+		$this->store->log('cloud', $this->access->name(), 'compare', $part, null, $p['label']);
+		$this->sync->all();
+		return $this->state();
+	}
+}

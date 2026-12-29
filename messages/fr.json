@@ -4480,5 +4480,21 @@
     "ladderAdd": "Mettre des joueurs sur l'échelle",
     "ladderAddButton": "Mettre sur l'échelle",
     "payLater": "À payer : {amount}. L'organisateur vous dira comment payer."
+  },
+  "clubLink": {
+    "title": "Lien avec Nextcloud",
+    "tileSub": "Clé pour le cloud du club",
+    "club": "Club",
+    "help": "Avec une clé, le Nextcloud de votre club lit et modifie les données du club. Vous l'introduisez là-bas sous Club, Koppeling. Qui possède la clé a accès aux données liées : ne la partagez avec personne.",
+    "address": "Adresse de l'application :",
+    "label": "Nom du lien",
+    "create": "Créer une clé",
+    "once": "Copiez cette clé maintenant. Elle ne s'affiche qu'une seule fois.",
+    "error": "Cela n'a pas fonctionné. Réessayez.",
+    "active": "Clés actives",
+    "made": "créée le {date}",
+    "seen": "utilisée pour la dernière fois le {date}",
+    "never": "pas encore utilisée",
+    "revoke": "Retirer"
   }
 }

@@ -4480,5 +4480,21 @@
     "ladderAdd": "Put players on the ladder",
     "ladderAddButton": "Put on the ladder",
     "payLater": "To pay: {amount}. The organiser will tell you how to pay."
+  },
+  "clubLink": {
+    "title": "Link with Nextcloud",
+    "tileSub": "Key for the club's cloud",
+    "club": "Club",
+    "help": "With a key, your club's Nextcloud reads and changes the club data. Enter it there under Club, Koppeling. Whoever has the key can reach the linked data: share it with no one.",
+    "address": "Address of the app:",
+    "label": "Name of the link",
+    "create": "Make a key",
+    "once": "Copy this key now. You only see it once.",
+    "error": "That did not work. Try again.",
+    "active": "Active keys",
+    "made": "made on {date}",
+    "seen": "last used on {date}",
+    "never": "not used yet",
+    "revoke": "Withdraw"
   }
 }

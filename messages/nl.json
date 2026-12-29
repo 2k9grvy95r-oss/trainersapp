@@ -4480,5 +4480,21 @@
     "ladderAdd": "Spelers op de ladder zetten",
     "ladderAddButton": "Zet op de ladder",
     "payLater": "Te betalen: {amount}. De organisator laat je weten hoe je betaalt."
+  },
+  "clubLink": {
+    "title": "Koppeling met Nextcloud",
+    "tileSub": "Sleutel voor de cloud van de club",
+    "club": "Club",
+    "help": "Met een sleutel leest en wijzigt de Nextcloud van je club de clubgegevens. Je geeft ze daar in bij Club, Koppeling. Wie de sleutel heeft, kan aan de gekoppelde gegevens: deel ze met niemand.",
+    "address": "Adres van de app:",
+    "label": "Naam van de koppeling",
+    "create": "Sleutel maken",
+    "once": "Kopieer deze sleutel nu. Je ziet hem maar één keer.",
+    "error": "Dat lukte niet. Probeer opnieuw.",
+    "active": "Actieve sleutels",
+    "made": "gemaakt op {date}",
+    "seen": "laatst gebruikt op {date}",
+    "never": "nog niet gebruikt",
+    "revoke": "Intrekken"
   }
 }
