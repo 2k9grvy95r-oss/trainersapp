@@ -387,6 +387,88 @@ select pg_temp.act_as(null);
 select public.link_v1_lead(current_setting('test.key'), 'fin_category', 'https://cloud.voorbeeld.be/club');
 reset role;
 
+-- Members, their parents and the fees
+insert into auth.users (id, email) values ('0e000000-0000-0000-0000-000000000009', 'link-ouder@test');
+insert into public.player (id, club_id, first_name, last_name, member_number, tabt_status) values
+  ('0e700000-0000-0000-0000-000000000001', '0e100000-0000-0000-0000-000000000001', 'An', 'Peeters', 'LT1', 'A'),
+  ('0e700000-0000-0000-0000-000000000002', '0e100000-0000-0000-0000-000000000002', 'Els', 'Elders', 'LT2', null);
+select pg_temp.expect('players of a club without a key are not noted', (select count(*)::text from public.link_state where record_id = '0e700000-0000-0000-0000-000000000002'), '0');
+select pg_temp.act_as(null);
+select pg_temp.expect('a member', (pg_temp.next('player', '0e700000-0000-0000-0000-000000000001', '{}') -> 'data')::text,
+  '{"last_name":"Peeters","first_name":"An","birth_date":null,"member_number":"LT1","ranking":null,"member_status":null,"membership":"competition","login_email":null,"active":true}'::jsonb::text);
+select pg_temp.expect('a member changed', (pg_temp.next('player', '0e700000-0000-0000-0000-000000000001', '{"birth_date":"2015-03-02","ranking":"d6","member_status":"reserve"}') -> 'data') #>> '{membership}', 'reserve');
+select pg_temp.expect('a new member', pg_temp.pushp('player', '0e700000-0000-0000-0000-000000000003', null, '{"last_name":"Nieuw","first_name":"Bo","active":true}') ->> 'status', 'ok');
+select pg_temp.expect('no number of someone else', pg_temp.next('player', '0e700000-0000-0000-0000-000000000003', '{"member_number":"LT1"}') ->> 'detail', 'een ander lid heeft dit federatienummer al');
+select pg_temp.expect('... nor of another club', pg_temp.next('player', '0e700000-0000-0000-0000-000000000003', '{"member_number":"LT2"}') ->> 'detail', 'dit federatienummer staat in de app nog bij een andere club');
+select pg_temp.expect('no player of another club', pg_temp.pushp('player', '0e700000-0000-0000-0000-000000000002', null, '{"first_name":"x"}') ->> 'reason', 'invalid');
+select pg_temp.expect('a parent', pg_temp.pushp('guardian', '0e710000-0000-0000-0000-000000000001', null,
+  '{"player":"0e700000-0000-0000-0000-000000000001","last_name":"Peeters","first_name":"Jan","relationship":"father","email":"Link-Ouder@test","is_primary":true}') #>> '{data,email}', 'link-ouder@test');
+select pg_temp.expect('no parent for someone of another club', pg_temp.pushp('guardian', '0e710000-0000-0000-0000-000000000002', null,
+  '{"player":"0e700000-0000-0000-0000-000000000002","last_name":"x","first_name":"x","email":"x@test"}') ->> 'reason', 'no_parent');
+reset role;
+select pg_temp.expect('that parent sees the child', (select count(*)::text from public.parent_child where player_id = '0e700000-0000-0000-0000-000000000001' and parent_id = '0e000000-0000-0000-0000-000000000009'), '1');
+select pg_temp.act_as(null);
+select pg_temp.next('guardian', '0e710000-0000-0000-0000-000000000001', '{"email":"iemand-anders@test"}');
+reset role;
+select pg_temp.expect('... and no longer with another address', (select count(*)::text from public.parent_child where player_id = '0e700000-0000-0000-0000-000000000001'), '0');
+select pg_temp.act_as(null);
+select pg_temp.expect('a kind of fee', pg_temp.pushp('fee_plan', '0e720000-0000-0000-0000-000000000001', null, '{"season":"2026-2027","name":"Jeugd","amount_cents":12000}') ->> 'status', 'ok');
+select pg_temp.expect('a fee', pg_temp.pushp('member_fee', '0e730000-0000-0000-0000-000000000001', null,
+  '{"player":"0e700000-0000-0000-0000-000000000001","plan":"0e720000-0000-0000-0000-000000000001","amount_cents":10000,"state":"open"}') #>> '{data,state}', 'open');
+select pg_temp.expect('not twice', pg_temp.pushp('member_fee', '0e730000-0000-0000-0000-000000000002', null,
+  '{"player":"0e700000-0000-0000-0000-000000000001","plan":"0e720000-0000-0000-0000-000000000001","amount_cents":10000}') ->> 'detail', 'dit lid heeft dit lidgeld al');
+select pg_temp.expect('a kind of fee in use stays', pg_temp.next('fee_plan', '0e720000-0000-0000-0000-000000000001', null, true) ->> 'reason', 'has_children');
+select pg_temp.expect('paid', (select concat_ws(' ', d ->> 'state', d ->> 'paid_on', d ->> 'paid_cents') from (select pg_temp.next('member_fee', '0e730000-0000-0000-0000-000000000001', '{"state":"paid","paid_on":"2026-09-01"}') -> 'data' d) x), 'paid 2026-09-01 10000');
+reset role;
+select pg_temp.expect('... and booked on that day', (select entry_date || ' ' || amount_cents || ' ' || kind from public.fin_entry where member_fee_id = '0e730000-0000-0000-0000-000000000001'), '2026-09-01 10000 income');
+select pg_temp.act_as(null);
+select pg_temp.expect('a paid fee is not deleted', pg_temp.next('member_fee', '0e730000-0000-0000-0000-000000000001', null, true) ->> 'reason', 'invalid');
+select pg_temp.expect('not paid after all', (pg_temp.next('member_fee', '0e730000-0000-0000-0000-000000000001', '{"state":"open"}') -> 'data' ->> 'paid_cents'), '0');
+reset role;
+select pg_temp.expect('... and not booked', (select count(*)::text from public.fin_entry where member_fee_id = '0e730000-0000-0000-0000-000000000001'), '0');
+select pg_temp.act_as(null);
+select pg_temp.expect('paid in an earlier journal', (select concat_ws(' ', d ->> 'state', d ->> 'paid_on', d ->> 'paid_cents') from (select pg_temp.next('member_fee', '0e730000-0000-0000-0000-000000000001', '{"state":"booked","paid_on":"2026-08-20"}') -> 'data' d) x), 'booked 2026-08-20 10000');
+reset role;
+select pg_temp.expect('... without a second booking', (select count(*)::text from public.fin_entry where member_fee_id = '0e730000-0000-0000-0000-000000000001'), '0');
+
+-- Members led by Nextcloud
+select pg_temp.act_as(null);
+select public.link_v1_lead(current_setting('test.key'), 'player', 'https://cloud.voorbeeld.be/leden');
+select pg_temp.act_as('0e000000-0000-0000-0000-000000000001');
+select pg_temp.expect('the app knows where the members are', public.link_lead_url('player', 'club', '0e100000-0000-0000-0000-000000000001'), 'https://cloud.voorbeeld.be/leden');
+select pg_temp.refused('no new member in the app', $q$insert into public.player (club_id, first_name, last_name) values ('0e100000-0000-0000-0000-000000000001', 'x', 'x')$q$);
+select pg_temp.refused('no new parent in the app', $q$insert into public.guardian (player_id, first_name, last_name, email) values ('0e700000-0000-0000-0000-000000000001', 'x', 'x', 'x@test')$q$);
+select pg_temp.refused('no kind of fee in the app', $q$insert into public.fee_plan (club_id, season, name, amount_cents) values ('0e100000-0000-0000-0000-000000000001', 'x', 'x', 1)$q$);
+select pg_temp.refused('no fee in the app', $q$select public.add_member_fees('0e720000-0000-0000-0000-000000000001', array['0e700000-0000-0000-0000-000000000003'::uuid])$q$);
+select pg_temp.refused('no fee paid in the app', $q$select public.set_fee_paid('0e730000-0000-0000-0000-000000000001', true)$q$);
+select pg_temp.refused('no status in the app', $q$select public.set_member_statuses('0e100000-0000-0000-0000-000000000001', '{"0e700000-0000-0000-0000-000000000003":"leisure"}')$q$);
+with a as (update public.player set active = false returning 1), b as (delete from public.guardian returning 1), c as (delete from public.member_fee returning 1), d as (delete from public.fee_plan returning 1), e as (update public.member_fee set note = 'x' returning 1)
+select pg_temp.expect('no member changed in the app', ((select count(*) from a) + (select count(*) from b) + (select count(*) from c) + (select count(*) from d) + (select count(*) from e))::text, '0');
+reset role;
+
+-- To another club and back
+update public.player set club_id = '0e100000-0000-0000-0000-000000000002' where id = '0e700000-0000-0000-0000-000000000001';
+select pg_temp.expect('nothing of a player who left', coalesce(public.link_v1_player_out('0e700000-0000-0000-0000-000000000001', '0e100000-0000-0000-0000-000000000001'),
+  public.link_v1_guardian_out('0e710000-0000-0000-0000-000000000001', '0e100000-0000-0000-0000-000000000001'), public.link_v1_member_fee_out('0e730000-0000-0000-0000-000000000001', '0e100000-0000-0000-0000-000000000001'))::text, null);
+select pg_temp.expect('... and the old club hears it', (select string_agg(part, ' ' order by part) from public.link_left where club_id = '0e100000-0000-0000-0000-000000000001') || ' '
+  || (select deleted from public.link_state where record_id = '0e730000-0000-0000-0000-000000000001'), 'guardian player true');
+update public.player set club_id = '0e100000-0000-0000-0000-000000000001' where id = '0e700000-0000-0000-0000-000000000001';
+select pg_temp.expect('back again', (select count(*) from public.link_left where club_id = '0e100000-0000-0000-0000-000000000001')::text || ' '
+  || (select count(*) from public.link_state where not deleted and record_id in ('0e700000-0000-0000-0000-000000000001', '0e710000-0000-0000-0000-000000000001', '0e730000-0000-0000-0000-000000000001')), '0 3');
+-- Deleted in Nextcloud
+select pg_temp.act_as(null);
+select pg_temp.expect('a member deleted', (select (a ->> 'status') || ' ' || (a ->> 'deleted') from (select pg_temp.next('player', '0e700000-0000-0000-0000-000000000001', null, true) a) x), 'ok true');
+reset role;
+select pg_temp.expect('... goes after 30 days, and until then can come back', (select (confirmed_at is not null) || ' ' || (purge_after > now() + interval '29 days') from public.erasure_request where player_id = '0e700000-0000-0000-0000-000000000001'), 'true true');
+select pg_temp.expect('... with the parents and fees', (select count(*)::text from public.link_state where deleted and record_id in ('0e710000-0000-0000-0000-000000000001', '0e730000-0000-0000-0000-000000000001')), '2');
+insert into public.role_assignment (user_id, role, club_id) values ('0e000000-0000-0000-0000-000000000001', 'club_manager', '0e100000-0000-0000-0000-000000000001');
+select pg_temp.act_as('0e000000-0000-0000-0000-000000000001');
+select public.cancel_erasure((select id from public.erasure_request where player_id = '0e700000-0000-0000-0000-000000000001'));
+reset role;
+select pg_temp.expect('... and is back when the club cancels it', (select count(*)::text from public.link_state where not deleted and record_id in ('0e700000-0000-0000-0000-000000000001', '0e710000-0000-0000-0000-000000000001', '0e730000-0000-0000-0000-000000000001')), '3');
+-- A new key follows the members from scratch.
+select public.link_members_start('0e100000-0000-0000-0000-000000000001');
+
 -- Withdrawn key
 select pg_temp.act_as('0e000000-0000-0000-0000-000000000001');
 select public.club_link_revoke(id) from public.club_link;

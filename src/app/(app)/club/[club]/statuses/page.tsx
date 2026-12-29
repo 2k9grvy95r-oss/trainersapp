@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
+import { membersUrl } from "@/lib/books";
+import { MembersCloud } from "@/components/members-cloud";
 import { TabBack } from "@/components/tiles";
 import { RuleLink } from "@/components/rule-link";
 import { bookYear, rankingStrength } from "@/lib/club";
@@ -33,6 +35,7 @@ export default async function StatusesPage({ params, searchParams }: PageProps<"
       .eq("club_id", club).eq("active", true).is("deleted_at", null),
   ]);
   if (!clubRow || !admin) notFound();
+  const cloud = await membersUrl(supabase, club);
   const season = bookYear(todayBrussels());
   const vttl = (clubRow.province as unknown as { wing: { code: string } | null } | null)?.wing?.code === "VTTL";
   const rows = ((data ?? []) as Row[]).sort((a, b) => rankingStrength(a.ranking) - rankingStrength(b.ranking) || a.last_name.localeCompare(b.last_name));
@@ -71,6 +74,8 @@ export default async function StatusesPage({ params, searchParams }: PageProps<"
         {unknown > 0 && <p className="text-xs text-slate-500">{t("unknownHelp", { count: unknown })}</p>}
       </section>
 
+      {cloud && <MembersCloud url={cloud} />}
+
       <form action={saveStatuses} className="card flex flex-col gap-3 text-sm">
         <input type="hidden" name="club_id" value={club} />
         <input type="hidden" name="back" value={path} />
@@ -86,7 +91,7 @@ export default async function StatusesPage({ params, searchParams }: PageProps<"
                   <span className="block text-xs text-slate-500">{[r.ranking, age ? t(`age_${age}`) : t("noBirthDate"), r.tabt_status === "D" && t("dual")].filter(Boolean).join(" · ")}</span>
                 </span>
                 <input type="hidden" name={`was_${r.id}`} value={r.member_status ?? ""} />
-                <select name={`status_${r.id}`} defaultValue={r.member_status ?? ""} aria-label={t("statusOf", { name: `${r.first_name} ${r.last_name}` })} className="input w-full py-1 sm:w-64">
+                <select name={`status_${r.id}`} defaultValue={r.member_status ?? ""} aria-label={t("statusOf", { name: `${r.first_name} ${r.last_name}` })} disabled={!!cloud} className="input w-full py-1 sm:w-64">
                   <option value="">{auto ? t("auto", { status: t(auto) }) : t("autoUnknown")}</option>
                   {MEMBERSHIPS.map((m) => <option key={m} value={m}>{t(m)}</option>)}
                 </select>
@@ -94,7 +99,7 @@ export default async function StatusesPage({ params, searchParams }: PageProps<"
             );
           })}
         </ul>
-        <button className="btn-primary self-start">{t("save")}</button>
+        {!cloud && <button className="btn-primary self-start">{t("save")}</button>}
       </form>
     </div>
   );

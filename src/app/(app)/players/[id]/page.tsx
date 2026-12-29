@@ -19,6 +19,8 @@ import { RankingHistory } from "@/components/ranking-history";
 import { PointsHistory } from "@/components/points-history";
 import { TabBack, Tiles } from "@/components/tiles";
 import { pickTab } from "@/lib/tabs";
+import { membersUrl } from "@/lib/books";
+import { MembersCloud } from "@/components/members-cloud";
 import { bookYear } from "@/lib/club";
 import { ageCategory, type Membership } from "@/lib/member-status";
 import { todayBrussels } from "@/lib/volunteer";
@@ -60,6 +62,8 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
     supabase.from("current_consent").select("consent_type, active, granted_at, expires_at").eq("player_id", id),
     supabase.rpc("player_access", { p_player: id }),
   ]);
+  // Managed only in the club's Nextcloud: here to see.
+  const cloud = await membersUrl(supabase, player.club_id);
   const consentByType = new Map((consents ?? []).map((c) => [c.consent_type as string, c]));
   const ts = await getTranslations("memberStatus");
   const age = details ? ageCategory(player.birth_date, bookYear(todayBrussels())) : null;
@@ -119,12 +123,12 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
       {tab === "details" && access === "staff" && (
         <section className="card flex flex-col gap-2">
           <h2 className="font-semibold">{t("detailsTitle")}</h2>
-          <p className="text-sm text-slate-600">{t("detailsHelp")}</p>
+          <p className="text-sm text-slate-600">{t(cloud ? "detailsCloud" : "detailsHelp")}</p>
           <form action={setPlayerDetails} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="player_id" value={id} />
             <label className="flex flex-col text-xs text-slate-600">
               {t("birthDate")}
-              <input name="birth_date" type="date" defaultValue={player.birth_date ?? ""} className="input" />
+              <input name="birth_date" type="date" defaultValue={player.birth_date ?? ""} readOnly={!!cloud} className="input" />
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input name="left_handed" type="checkbox" defaultChecked={player.left_handed} /> {t("leftHanded")}
@@ -134,7 +138,8 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
         </section>
       )}
 
-      {tab === "details" && canManage && (
+      {tab === "details" && canManage && cloud && <MembersCloud url={cloud} />}
+      {tab === "details" && canManage && !cloud && (
         <section className="card flex flex-col gap-2">
           <h2 className="font-semibold">{t("ownLogin")}</h2>
           <p className="text-sm text-slate-600">{player.user_id ? t("loginLinked") : t("loginHelp")}</p>
@@ -190,11 +195,13 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
                         <input type="hidden" name="guardian_id" value={g.id} />
                         <button className="text-brand hover:underline">{t("createInvite")}</button>
                       </form>
-                      <form action={removeGuardian} data-confirm>
-                        <input type="hidden" name="player_id" value={id} />
-                        <input type="hidden" name="guardian_id" value={g.id} />
-                        <button className="text-red-700 hover:underline">{t("remove")}</button>
-                      </form>
+                      {!cloud && (
+                        <form action={removeGuardian} data-confirm>
+                          <input type="hidden" name="player_id" value={id} />
+                          <input type="hidden" name="guardian_id" value={g.id} />
+                          <button className="text-red-700 hover:underline">{t("remove")}</button>
+                        </form>
+                      )}
                     </div>
                   )}
                 </li>
@@ -203,7 +210,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
           ) : (
             <p className="text-sm text-slate-600">{t("noGuardians")}</p>
           )}
-          {canManage && (
+          {canManage && !cloud && (
             <form action={addGuardian} className="grid gap-2 grid-cols-1 sm:grid-cols-2">
               <input type="hidden" name="player_id" value={id} />
               <input name="first_name" required placeholder={t("firstName")} aria-label={t("firstName")} className="input" />

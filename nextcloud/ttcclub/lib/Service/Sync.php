@@ -39,6 +39,7 @@ class Sync {
 	/** What the app offers now, against what is in use here. */
 	public function describe(array $about): void {
 		$offered = array_column($about['parts'] ?? [], null, 'part');
+		$offered += Own::with($offered);
 		$sort = 1;
 		foreach ($offered as $name => $o) {
 			$p = $this->store->part($name);
@@ -47,8 +48,8 @@ class Sync {
 			}
 			$this->store->setPart($name, ['parent' => $o['parent'] ?? null, 'sort' => $sort++, 'key_fields' => $o['key'] ?? null,
 				'rules' => ['readonly' => !empty($o['readonly']), 'nodelete' => !empty($o['nodelete']), 'keep' => $o['keep'] ?? null, 'nocreate' => !empty($o['nocreate']),
-					'forget' => !empty($o['forget']), 'touches' => $o['touches'] ?? null, 'lead' => !empty($o['lead']), 'led' => $o['led'] ?? null]]);
-			if ($p !== null && !$this->store->part($name)['enabled'] && $p['pull_cursor'] === null) {
+					'forget' => !empty($o['forget']), 'touches' => $o['touches'] ?? null, 'lead' => !empty($o['lead']), 'led' => $o['led'] ?? null, 'own' => !empty($o['own'])]]);
+			if (!empty($o['own']) || $p !== null && !$this->store->part($name)['enabled'] && $p['pull_cursor'] === null) {
 				$this->store->setPart($name, ['fields' => $o['fields']]); // never used yet: as the app offers it now
 			}
 			$p = $this->store->part($name);
@@ -98,6 +99,10 @@ class Sync {
 		$busy = [];
 		$failed = [];
 		foreach ($parts as $p) {
+			if (Own::has($p)) {
+				$this->store->setPart($p['part'], ['status' => 'ok', 'message' => null, 'last_sync' => Store::now()]);
+				continue;
+			}
 			if ($p['enabled'] && $p['status'] !== 'changed' && $this->store->lock($p['part'], self::LOCK)) {
 				$busy[$p['part']] = $p['direction'];
 			}
@@ -163,7 +168,7 @@ class Sync {
 			// know at all got lost there (an older back-up was put back): it is sent again.
 			foreach ($this->store->records($part) as $here) {
 				if (!isset($seen[$here['uuid']]) && $here['version'] !== null && $here['deleted_at'] === null) {
-					if (Store::quiet($p)) {
+					if (!empty($p['rules']['readonly']) || !empty($p['rules']['nocreate'])) { // cannot be made from here
 						$this->store->forget($here);
 						continue;
 					}
@@ -244,6 +249,7 @@ class Sync {
 				'deleted_at' => null, 'changed_at' => $at, 'changed_by' => self::APP])) {
 				return false;
 			}
+			$quiet && $this->store->revive($here);
 			if ($here['dirty']) {
 				$this->store->addIssue($here, $title, 'undeleted', null, null, null, 'app');
 			}
@@ -356,14 +362,19 @@ class Sync {
 		$open = $this->store->decisions($part, $here['uuid']);
 		if ($here['deleted_at'] !== null) {
 			if ($here['version'] === null || $here['base'] === null) {
-				return $this->store->setRecord($here, ['dirty' => 0]); // was never there, or is already gone there
+				// Was never there, or is already gone there.
+				if (Store::quiet($p)) {
+					$this->store->forget($here);
+					return true;
+				}
+				return $this->store->setRecord($here, ['dirty' => 0]);
 			}
 			$body['deleted'] = true;
 		} else {
 			$send = $here['base'] === null
 				? Fields::pick($fields, $here['data'])
 				: array_map(static fn (array $c) => $c[1], Fields::changes($fields, $here['base'], $here['data']));
-			$send = array_diff_key($send, $open); // these wait for a decision
+			$send = array_diff_key($send, $open, array_filter(array_column($fields, 'readonly', 'name'))); // these wait for a decision, or are the app's own
 			if ($send === []) {
 				return $open !== [] || $this->store->setRecord($here, ['dirty' => 0]);
 			}
@@ -384,7 +395,10 @@ class Sync {
 		}
 		if ($a['status'] === 'rejected') {
 			$label = isset($a['detail']) ? (string)$a['detail'] : (string)($a['reason'] ?? '');
-			if ($this->store->setRecord($here, ['blocked' => 1])) {
+			// Without a bin nobody would find it back: a delete that is refused is undone.
+			$back = $here['deleted_at'] !== null && Store::quiet($p);
+			if ($this->store->setRecord($here, $back ? ['deleted_at' => null, 'dirty' => 0] : ['blocked' => 1])) {
+				$back && $this->store->revive($here);
 				$this->store->addIssue($here, $this->store->title($p, $here['data']), 'refused', null, $label, null, null);
 			}
 			return true;
@@ -403,6 +417,10 @@ class Sync {
 		for ($try = 0; $try < 5; $try++) {
 			$now = $try === 0 ? $here : $this->store->record($part, $here['uuid']);
 			if ($now === null) {
+				return true;
+			}
+			if ($here['deleted_at'] !== null && $now['deleted_at'] !== null && Store::quiet($p)) {
+				$this->store->forget($now);
 				return true;
 			}
 			if ($here['deleted_at'] !== null) {

@@ -141,6 +141,9 @@ class Fields {
 					if (($f['format'] ?? '') === 'url' && !preg_match('~^https?://\S+$~', $v)) {
 						throw new \InvalidArgumentException("$label moet met https:// beginnen.");
 					}
+					if (($f['format'] ?? '') === 'tel' && !preg_match('~^[0-9+(][0-9 ()./+-]{4,}$~', $v)) {
+						throw new \InvalidArgumentException("$label is geen geldig nummer.");
+					}
 					if (($f['format'] ?? '') === 'email' && !filter_var($v, FILTER_VALIDATE_EMAIL)) {
 						throw new \InvalidArgumentException("$label is geen geldig e-mailadres.");
 					}

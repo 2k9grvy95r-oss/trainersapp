@@ -5,6 +5,7 @@ namespace OCA\TtcClub\Controller;
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Access;
 use OCA\TtcClub\Service\Fields;
+use OCA\TtcClub\Service\Own;
 use OCA\TtcClub\Service\Remote;
 use OCA\TtcClub\Service\RemoteException;
 use OCA\TtcClub\Service\Store;
@@ -70,7 +71,7 @@ class RecordController extends Controller {
 			foreach ($this->store->records($one['part']) as $r) {
 				if ($r['deleted_at'] === null) {
 					$all[$one['part']][] = ['id' => $r['uuid'], 'data' => $r['data'], 'waiting' => $r['dirty'] === 1, 'changed_at' => $r['changed_at'], 'changed_by' => $r['changed_by']];
-				} elseif ($write && empty($one['key_fields']) && empty($r['data'][$one['rules']['keep'] ?? '']) && array_filter($owners, static fn (string $of, string $f) => !isset($live[$of][$r['data'][$f] ?? '']), ARRAY_FILTER_USE_BOTH) === []) {
+				} elseif ($write && empty($one['rules']['forget']) && empty($one['key_fields']) && empty($r['data'][$one['rules']['keep'] ?? '']) && array_filter($owners, static fn (string $of, string $f) => !isset($live[$of][$r['data'][$f] ?? '']), ARRAY_FILTER_USE_BOTH) === []) {
 					// What went together with its parent comes back together with it. A number in a table is just typed again.
 					$bin[] = ['part' => $one['part'], 'id' => $r['uuid'], 'title' => $this->store->title($one, $r['data']), 'deleted_at' => $r['deleted_at'], 'changed_by' => $r['changed_by']];
 				}
@@ -83,8 +84,8 @@ class RecordController extends Controller {
 		$wrong = array_values(array_filter([$p, ...$children], static fn (array $x) => $x['status'] !== 'ok'))[0] ?? $p;
 		return new JSONResponse([
 			'part' => $part, 'label' => $p['label'], 'fields' => $p['fields'], 'led' => Store::led($p), 'status' => $wrong['status'], 'message' => $wrong['message'], 'last_sync' => $p['last_sync'],
-			'write' => $write && $p['direction'] === 'both', 'nodelete' => !empty($p['rules']['nodelete']), 'direction' => $p['direction'], 'records' => $all[$part] ?? [], 'bin' => $bin, 'issues' => $issues,
-			'children' => (object)array_combine(array_column($children, 'part'), array_map(static fn (array $c) => ['part' => $c['part'], 'label' => $c['label'], 'fields' => $c['fields'], 'nodelete' => !empty($c['rules']['nodelete']), 'nocreate' => !empty($c['rules']['nocreate']), 'keep' => $c['rules']['keep'] ?? null, 'readonly' => !empty($c['rules']['readonly']),
+			'write' => $write && $p['direction'] === 'both', 'nodelete' => !empty($p['rules']['nodelete']), 'forget' => !empty($p['rules']['forget']), 'direction' => $p['direction'], 'records' => $all[$part] ?? [], 'bin' => $bin, 'issues' => $issues,
+			'children' => (object)array_combine(array_column($children, 'part'), array_map(static fn (array $c) => ['part' => $c['part'], 'label' => $c['label'], 'fields' => $c['fields'], 'nodelete' => !empty($c['rules']['nodelete']), 'nocreate' => !empty($c['rules']['nocreate']), 'forget' => !empty($c['rules']['forget']), 'keep' => $c['rules']['keep'] ?? null, 'readonly' => !empty($c['rules']['readonly']),
 				'records' => $all[$c['part']] ?? []], $children)),
 		]);
 	}
@@ -129,7 +130,7 @@ class RecordController extends Controller {
 					}
 					return $this->save($part, $id, $values);
 				}
-				$this->store->addRecord(['part' => $part, 'uuid' => $id, 'data' => $data, 'times' => array_fill_keys(array_keys($values), $now), 'dirty' => 1, 'changed_at' => $now, 'changed_by' => $who]);
+				$this->store->addRecord(['part' => $part, 'uuid' => $id, 'data' => $data, 'times' => array_fill_keys(array_keys($values), $now), 'dirty' => (int)!Own::has($p), 'changed_at' => $now, 'changed_by' => $who]);
 				$this->store->log('cloud', $who, 'created', $part, $id, $this->store->title($p, $data));
 				return new JSONResponse(['id' => $id]);
 			}
@@ -147,7 +148,7 @@ class RecordController extends Controller {
 				}
 				Fields::locked($p['fields'], $r['data'], $changes);
 				$times = array_merge($r['times'] ?? [], array_fill_keys(array_keys($changes), $now));
-				if ($this->store->setRecord($r, ['data' => $data, 'times' => $times, 'dirty' => 1, 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who])) {
+				if ($this->store->setRecord($r, ['data' => $data, 'times' => $times, 'dirty' => (int)!Own::has($p), 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who])) {
 					$this->store->closeRefused($part, $id);
 					foreach ($this->store->decisions($part, $id) as $field => $i) {
 						if (isset($changes[$field])) {
@@ -197,13 +198,16 @@ class RecordController extends Controller {
 				return new JSONResponse(['id' => $id]);
 			}
 			if (!empty($r['data'][$p['rules']['keep'] ?? '']) && (!$delete || $r['base'] !== null)) {
-				return $this->no('Dit is automatisch geboekt. Maak het ongedaan bij het afschrift, de telling of de betaling.');
+				return $this->no($part === 'member_fee' ? 'Dit lidgeld is al betaald. Zet het eerst terug op te betalen.' : 'Dit is automatisch geboekt. Maak het ongedaan bij het afschrift, de telling of de betaling.');
+			}
+			if (!$delete && !empty($p['rules']['forget'])) {
+				return $this->no('Dit wordt gewist en kan niet meer terug.');
 			}
 			if (!$delete && $this->store->goneParent($p, $r['data']) !== null) {
 				return $this->no('Zet eerst terug waar dit bij hoort.', Http::STATUS_CONFLICT);
 			}
 			$who = $this->access->name();
-			$done = $this->store->atomic(fn () => $delete ? $this->remove([$r, ...$this->store->childrenOf($part, $id)], $who) : $this->store->restore($r, $who));
+			$done = $this->store->atomic(fn () => $delete ? $this->remove([$r, ...$this->store->childrenOf($part, $id)], $who, !empty($p['rules']['forget'])) : $this->store->restore($r, $who));
 			if ($done) {
 				$this->store->log('cloud', $this->access->name(), $delete ? 'deleted' : 'restored', $part, $id, $this->store->title($p, $r['data']));
 				return new JSONResponse(['id' => $id]);
@@ -212,14 +216,14 @@ class RecordController extends Controller {
 		return $this->no('Iemand anders wijzigt dit nu ook. Probeer opnieuw.', Http::STATUS_CONFLICT);
 	}
 
-	/** The first one, and what belongs to it, at the same moment. */
-	private function remove(array $records, string $who): bool {
+	/** The first one, and what belongs to it, at the same moment. $alone: the app takes the rest along by itself. */
+	private function remove(array $records, string $who, bool $alone): bool {
 		$now = Store::now();
 		foreach ($records as $n => $r) {
 			if ($r['deleted_at'] !== null) {
 				continue;
 			}
-			$set = $this->store->setRecord($r, ['deleted_at' => $now, 'dirty' => 1, 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who]);
+			$set = $this->store->setRecord($r, ['deleted_at' => $now, 'dirty' => (int)($n === 0 || !$alone), 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who]);
 			if (!$set && $n === 0) {
 				return false;
 			}
@@ -391,6 +395,111 @@ class RecordController extends Controller {
 			$this->store->log('cloud', $who, 'journal', 'fin_entry', null, count($add) . ' boekingen');
 		});
 		return new JSONResponse(['new' => count($add), 'known' => $known]);
+	}
+
+	/**
+	 * Takes over the members of an earlier list: rows of ['player' => fields, 'card' => fields]. Finds who is here already
+	 * by federation number, then by name and birth date; for those it only fills what is still empty. $dry = only look.
+	 */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/members')]
+	public function members(array $rows, bool $dry = true): JSONResponse {
+		$p = $this->may('player', true);
+		$c = $this->may('member_card', true);
+		if ($p === null || $c === null || $p['direction'] !== 'both') {
+			return $this->no('Je mag hier geen leden inlezen.');
+		}
+		if ($rows === [] || count($rows) > 2000) {
+			return $this->no('Lees tussen 1 en 2000 leden in.', Http::STATUS_BAD_REQUEST);
+		}
+		$name = static fn (array $d): string => self::plain(($d['last_name'] ?? '') . ' ' . ($d['first_name'] ?? ''));
+		$here = array_values(array_filter($this->store->records('player'), static fn (array $r) => $r['deleted_at'] === null));
+		$skipped = [];
+		$todo = [];
+		$used = [];
+		$doubt = [];
+		foreach (array_values($rows) as $i => $row) {
+			$who = trim(($row['player']['last_name'] ?? '') . ' ' . ($row['player']['first_name'] ?? ''));
+			// One value that is wrong does not stop the rest.
+			$clean = static function (array $fields, mixed $in) use (&$skipped, $who, $i): array {
+				$out = [];
+				foreach ($fields as $f) {
+					if ($f['type'] !== 'ref' && $f['name'] !== 'login_email' && is_array($in) && !in_array($in[$f['name']] ?? null, [null, ''], true)) {
+						try {
+							$out += Fields::clean([$f], $in);
+						} catch (\InvalidArgumentException $e) {
+							$skipped[] = ($who ?: 'Rij ' . ($i + 1)) . ': ' . $e->getMessage();
+						}
+					}
+				}
+				return $out;
+			};
+			$data = $clean($p['fields'], $row['player'] ?? null);
+			$card = $clean($c['fields'], $row['card'] ?? null);
+			if (empty($data['last_name']) || empty($data['first_name'])) {
+				$skipped[] = ($who ?: 'Rij ' . ($i + 1)) . ': naam of voornaam ontbreekt, dit lid is overgeslagen.';
+				continue;
+			}
+			$number = $data['member_number'] ?? null;
+			$match = $number === null ? [] : array_filter($here, static fn (array $r) => $r['data']['member_number'] === $number);
+			if ($match === []) {
+				$same = array_filter($here, static fn (array $r) => $name($r['data']) === $name($data) && ($number === null || $r['data']['member_number'] === null));
+				$birth = $data['birth_date'] ?? null;
+				$match = $birth === null ? $same : array_filter($same, static fn (array $r) => in_array($r['data']['birth_date'], [$birth, null], true));
+			}
+			$match = array_values(array_filter($match, static fn (array $r) => !isset($used[$r['uuid']])));
+			if (count($match) > 1) {
+				$doubt[] = $who;
+				continue;
+			}
+			if ($match !== []) {
+				$used[$match[0]['uuid']] = true;
+			}
+			$todo[] = [$match[0] ?? null, $data, $card];
+		}
+		$new = count(array_filter($todo, static fn (array $t) => $t[0] === null));
+		$missing = array_values(array_map(static fn (array $r) => $r['data']['last_name'] . ' ' . $r['data']['first_name'],
+			array_filter($here, static fn (array $r) => !empty($r['data']['active']) && !isset($used[$r['uuid']]))));
+		$answer = ['new' => $new, 'known' => count($todo) - $new, 'names' => array_values(array_map(static fn (array $t) => $t[1]['last_name'] . ' ' . $t[1]['first_name'], array_filter($todo, static fn (array $t) => $t[0] === null))),
+			'missing' => $missing, 'doubt' => $doubt, 'skipped' => $skipped];
+		if ($dry) {
+			return new JSONResponse($answer);
+		}
+		$now = Store::now();
+		$who = $this->access->name();
+		$fill = static fn (array $old, array $in): array => array_filter($in, static fn (mixed $v, string $k) => ($old[$k] ?? null) === null || $old[$k] === '' || $old[$k] === false, ARRAY_FILTER_USE_BOTH);
+		$this->store->atomic(function () use ($todo, $p, $c, $now, $who, $fill): void {
+			foreach ($todo as [$r, $data, $card]) {
+				if ($r === null) {
+					$id = self::uuid();
+					$data += ['active' => true];
+					$this->store->addRecord(['part' => 'player', 'uuid' => $id, 'data' => Fields::pick($p['fields'], $data), 'times' => array_fill_keys(array_keys($data), $now), 'dirty' => 1, 'changed_at' => $now, 'changed_by' => $who]);
+				} else {
+					$id = $r['uuid'];
+					$add = $fill($r['data'], array_intersect_key($data, ['birth_date' => 1, 'member_number' => 1, 'ranking' => 1]));
+					if ($add !== []) {
+						$this->store->setRecord($r, ['data' => array_merge($r['data'], $add), 'times' => array_merge($r['times'] ?? [], array_fill_keys(array_keys($add), $now)), 'dirty' => 1, 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who]);
+					}
+				}
+				$key = Fields::keyId(['player'], ['player' => $id]);
+				$old = $this->store->record('member_card', $key);
+				if ($old === null) {
+					$this->store->addRecord(['part' => 'member_card', 'uuid' => $key, 'data' => Fields::pick($c['fields'], ['player' => $id] + $card), 'changed_at' => $now, 'changed_by' => $who]);
+				} elseif (($add = $fill($old['data'], $card)) !== []) {
+					$this->store->setRecord($old, ['data' => array_merge($old['data'], $add), 'changed_at' => $now, 'changed_by' => $who]);
+				}
+			}
+			$this->store->log('cloud', $who, 'members', 'player', null, count($todo) . ' leden');
+		});
+		return new JSONResponse($answer);
+	}
+
+	/** A name without capitals, accents and spaces, with its words in a fixed order. */
+	private static function plain(string $name): string {
+		$ascii = \Normalizer::normalize(mb_strtolower($name), \Normalizer::FORM_D);
+		$words = preg_split('/[^a-z]+/', preg_replace('/\p{Mn}+/u', '', $ascii), -1, PREG_SPLIT_NO_EMPTY);
+		sort($words);
+		return implode(' ', $words);
 	}
 
 	private static function uuid(): string {
