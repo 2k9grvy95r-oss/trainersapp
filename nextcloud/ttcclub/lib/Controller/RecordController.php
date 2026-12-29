@@ -519,7 +519,7 @@ class RecordController extends Controller {
 		};
 		$live = fn (string $part): array => array_values(array_filter($this->store->records($part), static fn (array $r) => $r['deleted_at'] === null));
 		$here = $live('member_past');
-		$members = $live('player');
+		$members = array_filter($live('player'), static fn (array $r) => !empty($r['data']['active']));
 		$skipped = $member = $doubt = $new = $fill = $used = [];
 		foreach (array_values($rows) as $i => $row) {
 			$in = array_merge(is_array($row['card'] ?? null) ? $row['card'] : [], is_array($row['player'] ?? null) ? $row['player'] : []);
@@ -569,6 +569,57 @@ class RecordController extends Controller {
 		}
 		return new JSONResponse(['new' => count($new), 'known' => count($fill), 'names' => array_map(static fn (array $d) => $d['last_name'] . ' ' . $d['first_name'], $new),
 			'member' => $member, 'doubt' => $doubt, 'skipped' => $skipped]);
+	}
+
+	/** A member who stops: with card and parents to the members of the past, and not active any more in the app. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/leave')]
+	public function leave(string $id, ?string $left_on = null): JSONResponse {
+		$p = $this->may('player', true);
+		$past = $this->may('member_past', true);
+		$r = $this->store->record('player', $id);
+		if ($p === null || $past === null || $p['direction'] !== 'both') {
+			return $this->no('Je mag leden hier niet naar de oud-leden verhuizen.');
+		}
+		if ($r === null || $r['deleted_at'] !== null) {
+			return $this->no('Dit lid bestaat niet meer.', Http::STATUS_NOT_FOUND);
+		}
+		$family = array_values(array_filter($this->store->childrenOf('player', $id), static fn (array $c) => $c['deleted_at'] === null));
+		$card = array_values(array_filter($family, static fn (array $c) => $c['part'] === 'member_card'))[0] ?? null;
+		$from = array_filter(array_merge($card['data'] ?? [], $r['data']), static fn (mixed $v) => $v !== null && $v !== '');
+		$kind = $from['membership'] ?? $from['member_status'] ?? null;
+		foreach ($p['fields'] as $f) {
+			if ($f['name'] === 'member_status') {
+				$from['statute'] ??= array_column($f['options'], 1, 0)[$kind] ?? null;
+			}
+		}
+		$parents = array_values(array_filter($family, static fn (array $c) => $c['part'] === 'guardian'));
+		$lines = array_map(static fn (array $g) => implode(', ', array_filter([trim($g['data']['first_name'] . ' ' . $g['data']['last_name']), $g['data']['email'] ?? null])), $parents);
+		$from['parents'] = mb_substr(implode("\n", array_filter([$from['parents'] ?? null, ...$lines])), 0, 500);
+		$from['left_on'] = $left_on ?: $from['left_on'] ?? null;
+		try {
+			$data = Fields::pick($past['fields'], Fields::clean($past['fields'], array_intersect_key($from, array_flip(array_column($past['fields'], 'name')))));
+		} catch (\InvalidArgumentException $e) {
+			return $this->no($e->getMessage(), Http::STATUS_BAD_REQUEST);
+		}
+		$now = Store::now();
+		$who = $this->access->name();
+		$new = self::uuid();
+		$done = $this->store->atomic(function () use ($r, $card, $parents, $data, $now, $who, $new): bool {
+			if (!$this->store->setRecord($r, ['data' => array_merge($r['data'], ['active' => false]), 'times' => array_merge($r['times'] ?? [], ['active' => $now]), 'dirty' => 1, 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who])) {
+				return false;
+			}
+			$this->store->addRecord(['part' => 'member_past', 'uuid' => $new, 'data' => $data, 'changed_at' => $now, 'changed_by' => $who]);
+			if ($card !== null) {
+				$this->store->forget($card);
+			}
+			$this->store->log('cloud', $who, 'left', 'player', $r['uuid'], $data['last_name'] . ' ' . $data['first_name']);
+			foreach ($parents as $g) {
+				$this->remove([$g], $who, true);
+			}
+			return true;
+		});
+		return $done ? new JSONResponse(['id' => $new]) : $this->no('Iemand anders wijzigt dit nu ook. Probeer opnieuw.', Http::STATUS_CONFLICT);
 	}
 
 	/** A name without capitals, accents and spaces, with its words in a fixed order. */

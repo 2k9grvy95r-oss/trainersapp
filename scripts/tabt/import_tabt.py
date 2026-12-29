@@ -789,6 +789,9 @@ def save_club_players(cur, club_id, members: dict, season, report: Report):
     report.player_clubs += 1
     report.players_seen += len(idx)
     if idx:
+        # A club that manages its members in its Nextcloud decides itself who is active.
+        cur.execute("select public.link_led('player', 'club', %s)", (club_id,))
+        led = bool(cur.fetchone()[0])
         cur.execute(
             """
             insert into public.player (club_id, first_name, last_name, member_number, ranking, birth_date, list_index, tabt_status)
@@ -802,15 +805,17 @@ def save_club_players(cur, club_id, members: dict, season, report: Report):
               birth_date = coalesce(excluded.birth_date, public.player.birth_date),
               list_index = excluded.list_index,
               tabt_status = excluded.tabt_status,
-              active = true
+              active = case when %s and public.player.club_id = excluded.club_id then public.player.active else true end
             where (public.player.club_id, public.player.first_name, public.player.last_name,
                    public.player.ranking, public.player.birth_date, public.player.active, public.player.list_index, public.player.tabt_status)
               is distinct from
                   (excluded.club_id, excluded.first_name, excluded.last_name,
-                   excluded.ranking, coalesce(excluded.birth_date, public.player.birth_date), true, excluded.list_index, excluded.tabt_status)
+                   excluded.ranking, coalesce(excluded.birth_date, public.player.birth_date),
+                   case when %s and public.player.club_id = excluded.club_id then public.player.active else true end,
+                   excluded.list_index, excluded.tabt_status)
             returning (xmax = 0)
             """,
-            (club_id, firsts, lasts, idx, rankings, births, indexes, statuses),
+            (club_id, firsts, lasts, idx, rankings, births, indexes, statuses, led, led),
         )
         for (inserted,) in cur.fetchall():
             if inserted:

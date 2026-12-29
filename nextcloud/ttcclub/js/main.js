@@ -688,14 +688,30 @@
 			const rows = memberRows(await readFile(file.files[0])).rows.map((r) => ({ player: Object.fromEntries(Object.entries({ ...r.card, ...r.player }).filter(([k]) => keep.has(k))) }))
 			const a = await api('POST', 'past', { rows, dry: true })
 			ask('Klopt dit?', [h('p', {}, h('strong', {}, `${a.new} nieuwe oud-leden, ${a.known} staan er al.`), ' Er is nog niets gewijzigd.'),
-				h('p', { class: 'ttc-muted ttc-small' }, `Alleen dit wordt bewaard: ${fields.map((f) => f.label.toLowerCase()).join(', ')}.`),
+				h('p', { class: 'ttc-muted ttc-small' }, 'Rijksregisternummer, identiteitskaart en bankrekening worden nooit meegenomen.'),
 				names('Nieuw', a.names), names('Staan nog bij Leden, worden overgeslagen', a.member), names('Dubbel of niet zeker wie dit is, wordt overgeslagen', a.doubt), names('Niet overgenomen waarden', a.skipped)],
 			a.new + a.known > 0 ? [['Inlezen', async () => { const b = await api('POST', 'past', { rows, dry: false }); say(`${b.new} oud-leden toegevoegd, ${b.known} aangevuld.`); await refresh() }, 'primary']] : [])
 		}, 'primary']])
 	}
+	const leaves = (r) => {
+		const day = h('input', { type: 'date', value: today() })
+		ask(`${fullName(r)} naar oud-leden`, [h('p', {}, 'De ledenkaart en de ouders verhuizen mee en staan dan alleen nog bij Oud-leden. In de app is dit lid niet meer actief.'), h('label', {}, 'Uitgeschreven op', day)],
+		[['Naar oud-leden', async () => { const x = await api('POST', 'leave', { id: r.id, left_on: day.value || null }); api('POST', 'part/player/sync').catch(() => {}); go('member_past/' + x.id) }, 'primary']])
+	}
 	const comeBack = async (r) => {
 		const p = await api('GET', 'part/player'), d = r.data
+		const c = p.children.member_card
+		const cardBack = async (id) => c && api('POST', 'part/member_card/record', { id: null, values: { player: id, ...Object.fromEntries(c.fields.filter((f) => f.type !== 'ref' && f.name !== 'left_on' && ![null, undefined, false].includes(d[f.name])).map((f) => [f.name, d[f.name]])) } })
+		// Who left from here is still in the app, not active.
+		const was = p.records.filter((x) => !x.data.active && (d.member_number ? x.data.member_number === d.member_number : fullName(x).toLowerCase() === fullName(r).toLowerCase() && x.data.birth_date === d.birth_date))
+		if (was.length === 1) return ask('Weer lid maken', h('p', {}, `${fullName(r)} wordt weer een actief lid, ook in de app. De ledenkaart verhuist mee. Ouders die in de app meekijken, voeg je opnieuw toe.`), [['Weer lid maken', async () => {
+			await api('POST', 'part/player/record', { id: was[0].id, values: { active: true } })
+			await cardBack(was[0].id)
+			await api('POST', `part/member_past/record/${r.id}/delete`)
+			go('player/' + was[0].id)
+		}, 'primary']])
 		editor(p, null, null, { title: 'Weer lid maken', hide: ['active'], set: { active: true }, start: { last_name: d.last_name, first_name: d.first_name, birth_date: d.birth_date, member_number: d.member_number }, saved: async (id) => {
+			await cardBack(id)
 			await api('POST', `part/member_past/record/${r.id}/delete`)
 			go('player/' + id)
 		} })
@@ -747,6 +763,7 @@
 			fee && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Lidgeld'), fee.write && plansOf(p).length > 0 && btn('Lidgeld aanrekenen', async () => askCharge(p, r, refresh))),
 				table(fee, fees.map((f) => ({ ...f, plan: plansOf(p).find((x) => x.id === f.data.plan) })).sort(by((f) => f.plan?.data.season)).reverse(), [['Lidgeld', (f) => f.plan ? `${f.plan.data.name} ${f.plan.data.season}` : 'Lidgeld'], ['Status', feeTag], ['Betaald op', (f) => val(fee, f, 'paid_on'), 'opt'], ['Bedrag', (f) => euro(f.data.amount_cents), 'num']],
 					(f) => settleFee(p, r, f, refresh), 'Nog geen lidgeld.')),
+			p.write && r.data.active && start.parts.some((x) => x.part === 'member_past' && x.level === 'write') && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('p', {}, `Is ${r.data.first_name} gestopt?`), btn('Naar oud-leden', async () => leaves(r)))),
 		]
 	}
 	let feeSeason = null
@@ -824,13 +841,13 @@
 	}
 	VIEWS.member_past = {
 		add: 'Oud-lid toevoegen', open: 'page', title: fullName, sort: by(fullName),
-		columns: (p) => [['Naam', fullName], ['Geboortedatum', (r) => val(p, r, 'birth_date'), 'opt'], ['Soort lid', (r) => val(p, r, 'statute'), 'opt'], ['Lid sinds', (r) => val(p, r, 'member_since'), 'opt'], ['Uitgeschreven op', (r) => val(p, r, 'left_on')]],
+		columns: (p) => [['Naam', fullName], ['Geboortedatum', (r) => val(p, r, 'birth_date'), 'opt'], ['Soort lid', (r) => val(p, r, 'statute'), 'opt'], ['Gemeente', (r) => val(p, r, 'city'), 'opt'], ['Gsm', (r) => val(p, r, r.data.mobile ? 'mobile' : 'phone'), 'opt'], ['Uitgeschreven op', (r) => val(p, r, 'left_on')]],
 		sum: (p) => { const none = p.records.filter((r) => !r.data.left_on).length; return `${p.records.length} oud-leden` + (none ? `, ${none} zonder uitschrijfdatum` : '') },
-		page: (p, r) => [facts(p, r, p.fields.map((f) => f.name)),
+		page: (p, r) => [facts(p, r, p.fields.filter((f) => r.data[f.name] || ['birth_date', 'left_on'].includes(f.name)).map((f) => f.name)),
 			p.write && start.parts.some((x) => x.part === 'player' && x.level === 'write') && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('p', {}, `Komt ${r.data.first_name} terug? Dan verhuist deze persoon naar Leden, en dus ook naar de app.`), btn('Weer lid maken', async () => comeBack(r))))],
 		wipe: 'Alles over dit oud-lid wordt meteen gewist. Dat kan niet terug.',
 		tools: (p, refresh, visible) => [
-			btn('Lijst voor Excel', async () => download(`oud-leden-${today()}.csv`, [p.fields.map((f) => f.label), ...visible().map((r) => p.fields.map((f) => r.data[f.name] ?? ''))])),
+			btn('Lijst voor Excel', async () => download(`oud-leden-${today()}.csv`, [p.fields.map((f) => f.label), ...visible().map((r) => p.fields.map((f) => { const v = r.data[f.name]; return v === null || v === undefined ? '' : f.type === 'date' ? v : show(f, v) }))])),
 			p.write && btn('Oud-leden inlezen', async () => readPast(refresh))],
 	}
 	const viewOf = (p) => VIEWS[p.part] || { columns: p.fields.filter((f) => f.type !== 'ref' && !f.long).slice(0, 7).map((f) => f.name), sort: by((r) => r.data[p.fields[0].name]) }
@@ -906,7 +923,7 @@
 	}
 
 	// --- managing the link ---
-	const ACTIONS = { created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', bank: 'afschrift ingelezen', journal: 'dagboek ingelezen', connected: 'Verbinding gemaakt', members: 'ledenlijst ingelezen', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
+	const ACTIONS = { created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', bank: 'afschrift ingelezen', journal: 'dagboek ingelezen', connected: 'Verbinding gemaakt', members: 'ledenlijst ingelezen', left: 'naar oud-leden verhuisd', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
 	const drawAdmin = (a) => {
 		if (page() !== 'koppeling') return
 		const partOf = (name) => a.parts.find((p) => p.part === name)
