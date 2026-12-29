@@ -46,7 +46,11 @@ class Sync {
 				$this->store->addPart($name, (string)$o['label'], $o['fields']);
 			}
 			$this->store->setPart($name, ['parent' => $o['parent'] ?? null, 'sort' => $sort++, 'key_fields' => $o['key'] ?? null,
-				'rules' => ['readonly' => !empty($o['readonly']), 'nodelete' => !empty($o['nodelete']), 'keep' => $o['keep'] ?? null]]);
+				'rules' => ['readonly' => !empty($o['readonly']), 'nodelete' => !empty($o['nodelete']), 'keep' => $o['keep'] ?? null, 'nocreate' => !empty($o['nocreate']),
+					'forget' => !empty($o['forget']), 'touches' => $o['touches'] ?? null, 'lead' => !empty($o['lead']), 'led' => $o['led'] ?? null]]);
+			if ($p !== null && !$this->store->part($name)['enabled'] && $p['pull_cursor'] === null) {
+				$this->store->setPart($name, ['fields' => $o['fields']]); // never used yet: as the app offers it now
+			}
 			$p = $this->store->part($name);
 			$fields = array_column($o['fields'], null, 'name');
 			$used = [];
@@ -159,7 +163,7 @@ class Sync {
 			// know at all got lost there (an older back-up was put back): it is sent again.
 			foreach ($this->store->records($part) as $here) {
 				if (!isset($seen[$here['uuid']]) && $here['version'] !== null && $here['deleted_at'] === null) {
-					if (!empty($p['rules']['readonly'])) {
+					if (Store::quiet($p)) {
 						$this->store->forget($here);
 						continue;
 					}
@@ -187,7 +191,7 @@ class Sync {
 		$remote = $deleted ? null : $r['data'];
 		$at = (int)round((float)(new \DateTimeImmutable($r['changed_at']))->format('U.v') * 1000);
 
-		$quiet = !empty($p['rules']['readonly']); // people's names: gone there is gone here, also from the log
+		$quiet = Store::quiet($p);
 		if ($quiet && $here !== null && $remote === null) {
 			$this->store->forget($here);
 			return true;

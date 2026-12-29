@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
 import { isOrgType } from "@/lib/club";
+import { booksHere } from "@/lib/books";
 import { dayDate } from "@/lib/volunteer";
 import { bookBankLine, importBankCsv } from "../../../money-actions";
 
@@ -20,6 +21,7 @@ export default async function BankPage({ params, searchParams }: PageProps<"/org
   const t = await getTranslations("money");
   const format = await getFormatter();
   const { supabase } = await requireUser();
+  await booksHere(supabase, type, id);
 
   const [{ data: name }, { data: money }, { data: linesData }, { data: cats }] = await Promise.all([
     supabase.rpc("org_name", { p_type: type, p_org: id }),

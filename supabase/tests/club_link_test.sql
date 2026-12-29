@@ -205,8 +205,9 @@ from (values
   ('fin_budget', 'amount_cents:money category:ref year:int'),
   ('fin_entry', 'account:choice amount_cents:money auto:bool category:ref description:text document_url:text entry_date:date event:ref kind:choice'),
   ('fin_setting', 'opening_bank_cents:money opening_cash_cents:money year_start_month:int'),
-  ('expense_claim', 'amount_cents:money claim_date:date description:text document_url:text name:text status:choice'),
-  ('till_count', 'count_date:date counted_cents:money left_cents:money note:text opening_cents:money'),
+  ('expense_claim', 'amount_cents:money category:ref claim_date:date description:text document_url:text iban:text name:text status:choice'),
+  ('till_count', 'category:ref count_date:date counted_cents:money counts:text event:ref left_cents:money note:text opening_cents:money'),
+  ('bank_line', 'amount_cents:money booked_on:date category:ref counterparty:text description:text message:text status:choice'),
   ('event_order', 'event:ref event_title:text items:text name:text note:text ordered_on:date paid_cents:money shift:text status:choice total_cents:money')) x (part, fields);
 select pg_temp.act_as(null);
 do $$
@@ -234,8 +235,8 @@ select pg_temp.expect('no two categories with the same name', pg_temp.pushp('fin
 select pg_temp.expect('an unknown category waits', pg_temp.pushp('fin_entry', '0e500000-0000-0000-0000-000000000007', null,
   '{"description":"x","entry_date":"2027-01-05","kind":"expense","amount_cents":1,"category":"0e500000-0000-0000-0000-0000000000ff"}') ->> 'reason', 'no_parent');
 select pg_temp.expect('a dish is deleted here only', pg_temp.pushp('event_menu_item', '0e500000-0000-0000-0000-000000000004', pg_temp.version('event_menu_item', '0e500000-0000-0000-0000-000000000004'), null, true) ->> 'reason', 'invalid');
-select pg_temp.expect('looking only: ' || part, pg_temp.pushp(part, '0e500000-0000-0000-0000-000000000008', null, '{}') ->> 'reason', 'invalid')
-from unnest(array['fin_setting', 'expense_claim', 'till_count', 'event_order']) part;
+select pg_temp.expect('not made in Nextcloud, or not without its fields: ' || part, pg_temp.pushp(part, '0e500000-0000-0000-0000-000000000008', null, '{}') ->> 'reason', 'invalid')
+from unnest(array['fin_setting', 'expense_claim', 'till_count', 'bank_line', 'event_order']) part;
 reset role;
 insert into public.event_order (id, event_id, shift_id, name, email, phone, total_cents) values
   ('0e500000-0000-0000-0000-000000000010', '0e500000-0000-0000-0000-000000000001', '0e500000-0000-0000-0000-000000000005', 'Jan', 'geheim@voorbeeld.be', '0400', 3000);
@@ -268,9 +269,9 @@ delete from public.bank_line where id = '0e500000-0000-0000-0000-000000000013';
 select pg_temp.expect('... and that is a change', (pg_temp.version('fin_entry', '0e500000-0000-0000-0000-000000000003') > current_setting('test.v')::bigint)::text, 'true');
 insert into public.expense_claim (id, org_type, org_id, user_id, claim_date, description, amount_cents, iban) values
   ('0e500000-0000-0000-0000-000000000014', 'club', '0e100000-0000-0000-0000-000000000001', '0e000000-0000-0000-0000-000000000001', '2027-01-02', 'Ballen', 4000, 'BE00geheim');
-select pg_temp.expect('an expense note without account number', public.link_v1_data('expense_claim', '0e500000-0000-0000-0000-000000000014', '0e100000-0000-0000-0000-000000000001')::text,
-  '{"name":"link-admin","description":"Ballen","claim_date":"2027-01-02","amount_cents":4000,"status":"submitted","document_url":null}'::jsonb::text);
-insert into public.fin_setting values ('club', '0e100000-0000-0000-0000-000000000001', 7, 10000, 500);
+select pg_temp.expect('an expense note, with where to pay it to', public.link_v1_data('expense_claim', '0e500000-0000-0000-0000-000000000014', '0e100000-0000-0000-0000-000000000001')::text,
+  '{"name":"link-admin","description":"Ballen","claim_date":"2027-01-02","amount_cents":4000,"status":"submitted","document_url":null,"iban":"BE00geheim","category":null}'::jsonb::text);
+update public.fin_setting set opening_bank_cents = 10000, opening_cash_cents = 500 where org_id = '0e100000-0000-0000-0000-000000000001'; -- made together with the key
 insert into public.till_count (org_type, org_id, count_date, counts, opening_cents, counted_cents, left_cents) values ('club', '0e100000-0000-0000-0000-000000000001', '2027-01-08', '{"1000": 5}', 1000, 5000, 1000);
 insert into public.fin_category (org_type, org_id, name, kind) values ('club', '0e100000-0000-0000-0000-000000000002', 'Van een ander', 'income'), ('federation', '0e100000-0000-0000-0000-000000000001', 'Van de federatie', 'income');
 select pg_temp.expect('settings and till counts are noted, another club is not', (select string_agg(part || ':' || n, ' ' order by part collate "C") from
@@ -285,6 +286,107 @@ delete from public.event_order where id = '0e500000-0000-0000-0000-000000000010'
 delete from public.volunteer_event where id = '0e500000-0000-0000-0000-000000000001';
 select pg_temp.expect('orders go with their event', (select count(*)::text from public.link_state where part like 'event_%' and club_id = '0e100000-0000-0000-0000-000000000001' and not deleted), '0');
 
+-- ===== Books that are led by Nextcloud =========================================================
+create function pg_temp.next(p_part text, p_id text, p_fields jsonb, p_deleted boolean default false) returns jsonb language sql as $$
+  select pg_temp.pushp(p_part, p_id, pg_temp.version(p_part, p_id), p_fields, p_deleted) $$;
+create function pg_temp.refused(label text, q text) returns void language plpgsql as $$
+begin
+  execute q;
+  raise exception 'FAILED: %', label;
+exception when insufficient_privilege then raise notice 'ok: %', label;
+end $$;
+delete from public.till_count; delete from public.expense_claim; delete from public.bank_line; delete from public.fin_entry where org_id = '0e100000-0000-0000-0000-000000000001';
+insert into public.player (id, club_id, first_name, last_name) values ('0e600000-0000-0000-0000-000000000001', '0e100000-0000-0000-0000-000000000001', 'Mia', 'Geheim');
+insert into public.fee_plan (id, club_id, season, name, amount_cents) values ('0e600000-0000-0000-0000-000000000002', '0e100000-0000-0000-0000-000000000001', '2026-2027', 'Jeugd', 12000);
+insert into public.member_fee (id, club_id, plan_id, player_id, amount_cents, reference) values ('0e600000-0000-0000-0000-000000000003', '0e100000-0000-0000-0000-000000000001', '0e600000-0000-0000-0000-000000000002', '0e600000-0000-0000-0000-000000000001', 12000, '+++000/0000/00101+++');
+insert into public.expense_claim (id, org_type, org_id, user_id, claim_date, description, amount_cents, iban) values
+  ('0e600000-0000-0000-0000-000000000004', 'club', '0e100000-0000-0000-0000-000000000001', '0e000000-0000-0000-0000-000000000001', '2027-01-02', 'Netten', 4000, 'BE00'),
+  ('0e600000-0000-0000-0000-000000000005', 'club', '0e100000-0000-0000-0000-000000000001', '0e000000-0000-0000-0000-000000000001', '2027-01-03', 'Taart', 900, 'BE00');
+select pg_temp.act_as(null);
+select pg_temp.pushp('fin_category', '0e600000-0000-0000-0000-000000000010', null, '{"name":"Bar","kind":"income"}'), pg_temp.pushp('fin_category', '0e600000-0000-0000-0000-000000000011', null, '{"name":"Kosten","kind":"expense"}');
+
+select pg_temp.expect('a statement: three lines, the fee finds its way', public.link_v1_bank(current_setting('test.key'), '[
+  {"date":"2027-01-10","amount_cents":12000,"counterparty":"Papa Geheim","message":"+++000/0000/00101+++"},
+  {"date":"2027-01-11","amount_cents":-2500,"counterparty":"Bakker","message":"factuur 7"},
+  {"date":"2027-01-12","amount_cents":5000,"counterparty":"Eigen rekening","message":"overschrijving"}]')::text, '{"new": 3, "matched": 1}'::jsonb::text);
+select pg_temp.expect('the same statement again adds nothing', public.link_v1_bank(current_setting('test.key'), '[{"date":"2027-01-11","amount_cents":-2500,"counterparty":"Bakker","message":"factuur 7"}]') ->> 'new', '0');
+reset role;
+select set_config('test.fee', (select id::text from public.bank_line where amount_cents = 12000), true), set_config('test.cake', (select id::text from public.bank_line where amount_cents = -2500), true),
+       set_config('test.own', (select id::text from public.bank_line where amount_cents = 5000), true);
+select pg_temp.expect('who paid a fee stays here', (public.link_v1_data('bank_line', current_setting('test.fee')::uuid, '0e100000-0000-0000-0000-000000000001'))::text,
+  '{"booked_on":"2027-01-10","amount_cents":12000,"status":"matched","counterparty":"Lidgeld","message":null,"category":null,"description":null}'::jsonb::text);
+select pg_temp.act_as(null);
+select pg_temp.expect('booked from Nextcloud', (pg_temp.next('bank_line', current_setting('test.cake'), '{"status":"booked","category":"0e600000-0000-0000-0000-000000000011","description":"Taarten"}') -> 'data')::text,
+  '{"booked_on":"2027-01-11","amount_cents":-2500,"status":"booked","counterparty":"Bakker","message":"factuur 7","category":"0e600000-0000-0000-0000-000000000011","description":"Taarten"}'::jsonb::text);
+select pg_temp.expect('left out', pg_temp.next('bank_line', current_setting('test.own'), '{"status":"ignored"}') -> 'data' ->> 'status', 'ignored');
+select pg_temp.expect('the amount of a statement stays', pg_temp.next('bank_line', current_setting('test.own'), '{"amount_cents":1}') ->> 'reason', 'invalid');
+select pg_temp.expect('matched is not a choice', pg_temp.next('bank_line', current_setting('test.own'), '{"status":"matched"}') ->> 'reason', 'invalid');
+reset role;
+select pg_temp.expect('one booking for the bakery', (select string_agg(description || ' ' || kind || ' ' || amount_cents || ' ' || entry_date, ',') from public.fin_entry where category_id = '0e600000-0000-0000-0000-000000000011'), 'Taarten expense 2500 2027-01-11');
+select set_config('test.v', pg_temp.version('bank_line', current_setting('test.cake'))::text, true);
+update public.fin_entry set description = 'Taart' where description = 'Taarten';
+select pg_temp.expect('another text in the journal changes the line', (public.link_v1_data('bank_line', current_setting('test.cake')::uuid, '0e100000-0000-0000-0000-000000000001') ->> 'description') || (pg_temp.version('bank_line', current_setting('test.cake')) > current_setting('test.v')::bigint), 'Taarttrue');
+select pg_temp.act_as(null);
+select pg_temp.expect('back to be booked', pg_temp.next('bank_line', current_setting('test.cake'), '{"status":"open"}') -> 'data' ->> 'status', 'open'), pg_temp.expect('also a fee', pg_temp.next('bank_line', current_setting('test.fee'), '{"status":"open"}') -> 'data' ->> 'counterparty', 'Papa Geheim');
+reset role;
+select pg_temp.expect('their bookings are gone, the fee is open again', (select count(*)::text from public.fin_entry where org_id = '0e100000-0000-0000-0000-000000000001') || (select paid_at is null and paid_cents = 0 from public.member_fee where id = '0e600000-0000-0000-0000-000000000003'), '0true');
+
+select pg_temp.act_as(null);
+select pg_temp.expect('a note approved', pg_temp.next('expense_claim', '0e600000-0000-0000-0000-000000000004', '{"status":"approved"}') -> 'data' ->> 'iban', 'BE00');
+select pg_temp.expect('paid: booked, and the account number is gone', ((pg_temp.next('expense_claim', '0e600000-0000-0000-0000-000000000004', '{"status":"paid","category":"0e600000-0000-0000-0000-000000000011"}') -> 'data') - array['name', 'claim_date', 'document_url', 'description', 'amount_cents'])::text,
+  '{"status":"paid","iban":null,"category":"0e600000-0000-0000-0000-000000000011"}'::jsonb::text);
+select pg_temp.expect('paid stays paid', pg_temp.next('expense_claim', '0e600000-0000-0000-0000-000000000004', '{"status":"rejected"}') ->> 'reason', 'invalid');
+select pg_temp.expect('the amount of a note stays', pg_temp.next('expense_claim', '0e600000-0000-0000-0000-000000000005', '{"amount_cents":1}') ->> 'reason', 'invalid');
+
+select pg_temp.expect('the till, counted', (pg_temp.pushp('till_count', '0e600000-0000-0000-0000-000000000006', null,
+  '{"count_date":"2027-01-15","counts":"2000x4 50x5","opening_cents":5000,"left_cents":null,"note":"Clubavond","category":"0e600000-0000-0000-0000-000000000010","event":null}') -> 'data')::text,
+  '{"count_date":"2027-01-15","counts":"2000x4 50x5","counted_cents":8250,"opening_cents":5000,"left_cents":5000,"note":"Clubavond","category":"0e600000-0000-0000-0000-000000000010","event":null}'::jsonb::text);
+select pg_temp.expect('a count does not change', pg_temp.next('till_count', '0e600000-0000-0000-0000-000000000006', '{"note":"x"}') ->> 'reason', 'invalid');
+select pg_temp.expect('no unknown coins', pg_temp.pushp('till_count', '0e600000-0000-0000-0000-000000000007', null, '{"count_date":"2027-01-15","counts":"3x4"}') ->> 'reason', 'invalid');
+reset role;
+select pg_temp.expect('the takings are in the journal', (select description || ' ' || kind || ' ' || amount_cents || ' ' || account from public.fin_entry where category_id = '0e600000-0000-0000-0000-000000000010'), 'Kassatelling: Clubavond income 3250 cash');
+select pg_temp.act_as(null);
+select pg_temp.expect('a count deleted', pg_temp.next('till_count', '0e600000-0000-0000-0000-000000000006', null, true) ->> 'deleted', 'true');
+reset role;
+select pg_temp.expect('... with its booking', (select count(*)::text from public.fin_entry where category_id = '0e600000-0000-0000-0000-000000000010'), '0');
+select pg_temp.act_as(null);
+select pg_temp.expect('the book year', (pg_temp.next('fin_setting', md5('club|0e100000-0000-0000-0000-000000000001')::uuid::text, '{"year_start_month":1,"opening_bank_cents":-500}') -> 'data')::text, '{"year_start_month":1,"opening_bank_cents":-500,"opening_cash_cents":500}'::jsonb::text);
+
+-- Who leads
+select pg_temp.expect('nobody leads yet', (select p ->> 'led' from jsonb_array_elements(public.link_v1_describe(current_setting('test.key')) -> 'parts') p where p ->> 'part' = 'fin_category'), null);
+do $$ begin
+  perform public.link_v1_lead(current_setting('test.key'), 'material', 'https://cloud.voorbeeld.be');
+  raise exception 'FAILED: a part without lead';
+exception when invalid_parameter_value then raise notice 'ok: only a part that offers it'; end $$;
+select public.link_v1_lead(current_setting('test.key'), 'fin_category', 'https://cloud.voorbeeld.be/club');
+select pg_temp.expect('now Nextcloud leads', (select p ->> 'led' from jsonb_array_elements(public.link_v1_describe(current_setting('test.key')) -> 'parts') p where p ->> 'part' = 'fin_category'), 'https://cloud.voorbeeld.be/club');
+select pg_temp.act_as('0e000000-0000-0000-0000-000000000001');
+select pg_temp.expect('the app knows where', public.link_lead_url('fin_category', 'club', '0e100000-0000-0000-0000-000000000001'), 'https://cloud.voorbeeld.be/club');
+select pg_temp.refused('no booking in the app', $q$insert into public.fin_entry (org_type, org_id, entry_date, description, kind, amount_cents) values ('club', '0e100000-0000-0000-0000-000000000001', '2027-01-20', 'x', 'income', 1)$q$);
+select pg_temp.refused('no category in the app', $q$insert into public.fin_category (org_type, org_id, name, kind) values ('club', '0e100000-0000-0000-0000-000000000001', 'x', 'income')$q$);
+select pg_temp.refused('no budget in the app', $q$insert into public.fin_budget values ('0e600000-0000-0000-0000-000000000010', 2027, 1)$q$);
+select pg_temp.refused('no statement in the app', $q$select public.import_bank_lines('club', '0e100000-0000-0000-0000-000000000001', '[]')$q$);
+select pg_temp.refused('no line booked in the app', format($q$select public.book_bank_line(%L, null, null, false)$q$, current_setting('test.cake')));
+select pg_temp.refused('no note decided in the app', $q$select public.decide_expense_claim('0e600000-0000-0000-0000-000000000005', 'approved', null)$q$);
+select pg_temp.refused('no till counted in the app', $q$select public.add_till_count('club', '0e100000-0000-0000-0000-000000000001', '2027-01-20', '{"1000": 1}', 0, 0, 'x')$q$);
+select pg_temp.refused('no default categories in the app', $q$select public.fin_default_categories('club', '0e100000-0000-0000-0000-000000000001')$q$);
+with x as (delete from public.fin_category returning 1), y as (update public.fin_setting set opening_bank_cents = 9 returning 1), z as (delete from public.fin_entry returning 1)
+select pg_temp.expect('nothing deleted or changed in the app', ((select count(*) from x) + (select count(*) from y) + (select count(*) from z))::text, '0');
+select public.set_fee_paid('0e600000-0000-0000-0000-000000000003', true);
+insert into public.expense_claim (id, org_type, org_id, user_id, claim_date, description, amount_cents) values ('0e600000-0000-0000-0000-000000000008', 'club', '0e100000-0000-0000-0000-000000000001', auth.uid(), '2027-01-20', 'Bus', 100);
+delete from public.expense_claim where id = '0e600000-0000-0000-0000-000000000008';
+reset role;
+select pg_temp.expect('a fee is still booked, and an own note comes and goes', (select count(*)::text from public.fin_entry where member_fee_id = '0e600000-0000-0000-0000-000000000003') || (select count(*) from public.expense_claim where id = '0e600000-0000-0000-0000-000000000008'), '10');
+select pg_temp.act_as('0e000000-0000-0000-0000-000000000002');
+select pg_temp.expect('a stranger does not learn the address', public.link_lead_url('fin_category', 'club', '0e100000-0000-0000-0000-000000000001'), null);
+select pg_temp.act_as(null);
+select public.link_v1_lead(current_setting('test.key'), 'fin_category', null);
+select pg_temp.act_as('0e000000-0000-0000-0000-000000000001');
+insert into public.fin_entry (org_type, org_id, entry_date, description, kind, amount_cents) values ('club', '0e100000-0000-0000-0000-000000000001', '2027-01-20', 'Weer hier', 'income', 1);
+select pg_temp.act_as(null);
+select public.link_v1_lead(current_setting('test.key'), 'fin_category', 'https://cloud.voorbeeld.be/club');
+reset role;
+
 -- Withdrawn key
 select pg_temp.act_as('0e000000-0000-0000-0000-000000000001');
 select public.club_link_revoke(id) from public.club_link;
@@ -295,5 +397,6 @@ do $$ begin
   raise exception 'FAILED: a withdrawn key works';
 exception when invalid_authorization_specification then raise notice 'ok: a withdrawn key does not work'; end $$;
 reset role;
+select pg_temp.expect('without a key the app leads again', public.link_led('fin_category', 'club', '0e100000-0000-0000-0000-000000000001')::text, 'false');
 rollback;
 \echo 'Club link tests passed.'

@@ -2711,6 +2711,11 @@
     "divisionPlaceholder": "p. ex. Coupe du Hainaut - Messieurs"
   },
   "finance": {
+    "cloudTitle": "La comptabilité se trouve dans Nextcloud",
+    "cloudHelp": "Votre club tient le journal, le budget, les extraits de compte, les notes de frais et la caisse dans Nextcloud. Vous gérez les cotisations ici : un paiement arrive automatiquement dans le journal.",
+    "cloudOpen": "Ouvrir la comptabilité dans Nextcloud",
+    "cloudClaimSub": "Introduire une note et la suivre",
+    "cloudClaims": "Vous approuvez les notes des autres dans Nextcloud.",
     "myFeesHelp": "Payez par virement avec la communication structurée ; le trésorier indique quand c'est payé.",
     "paidOn": "Payé le {date}",
     "dueOn": "À payer avant le {date}",

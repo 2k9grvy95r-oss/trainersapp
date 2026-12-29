@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { TabBack } from "@/components/tiles";
 import { PrintButton } from "@/components/print-button";
 import { bookYear, isOrgType } from "@/lib/club";
+import { booksHere } from "@/lib/books";
 import { balanceAfter, loadEntries } from "@/lib/fin-entries";
 import { dayDate, euro, todayBrussels } from "@/lib/volunteer";
 
@@ -21,6 +22,7 @@ export default async function YearReportPage({ params, searchParams }: PageProps
   const format = await getFormatter();
   const locale = await getLocale();
   const { supabase } = await requireUser();
+  await booksHere(supabase, type, id);
 
   const [{ data: name }, { data: setting }] = await Promise.all([
     supabase.rpc("org_name", { p_type: type, p_org: id }),

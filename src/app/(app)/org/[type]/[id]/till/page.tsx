@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { Flash } from "@/components/flash";
 import { TabBack } from "@/components/tiles";
 import { isOrgType } from "@/lib/club";
+import { booksHere } from "@/lib/books";
 import { DENOMINATIONS } from "@/lib/till";
 import { dayDate, euro, todayBrussels } from "@/lib/volunteer";
 import { deleteTill, saveTill } from "../../../../club/year-actions";
@@ -24,6 +25,7 @@ export default async function TillPage({ params, searchParams }: PageProps<"/org
   const format = await getFormatter();
   const locale = await getLocale();
   const { supabase } = await requireUser();
+  await booksHere(supabase, type, id);
   const [{ data: name }, { data: board }, { data: money }, { data: countData }, { data: cats }, { data: events }] = await Promise.all([
     supabase.rpc("org_name", { p_type: type, p_org: id }),
     supabase.rpc("org_is_board", { p_type: type, p_org: id }),

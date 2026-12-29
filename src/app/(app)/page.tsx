@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { booksUrl } from "@/lib/books";
 import { getHeaderInfo, requireUser } from "@/lib/supabase/server";
 import { getCurrentContext, hasTask, TRAINING_ROLES, type AppContext } from "@/lib/context";
 import { Tiles, type Tile } from "@/components/tiles";
@@ -228,7 +229,7 @@ async function Todo({ supabase, ctx }: { supabase: SupabaseClient; ctx: AppConte
   const club = ctx.scope_type === "club";
   const none = Promise.resolve({ data: null, count: 0 });
   const [{ data: claims }, { count: applications }, { data: erasures }] = await Promise.all([
-    hasTask(ctx, ["club_manager", "chair", "treasurer"]) ? supabase.rpc("expense_claims", { p_type: ctx.scope_type, p_org: id }) : none,
+    hasTask(ctx, ["club_manager", "chair", "treasurer"]) && !(await booksUrl(supabase, ctx.scope_type ?? "", id ?? "")) ? supabase.rpc("expense_claims", { p_type: ctx.scope_type, p_org: id }) : none,
     club && hasTask(ctx, ["club_manager", "chair", "secretary"])
       ? supabase.from("member_application").select("id", { count: "exact", head: true }).eq("club_id", id).eq("status", "new") : none,
     club && hasTask(ctx, ["club_manager"]) ? supabase.rpc("pending_erasures", { p_club: id }) : none,
