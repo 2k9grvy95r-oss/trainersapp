@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace OCA\TtcClub\AppInfo;
 
+use OCA\TtcClub\Dashboard\ClubWidget;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -15,6 +16,7 @@ class Application extends App implements IBootstrap {
 	}
 
 	public function register(IRegistrationContext $context): void {
+		$context->registerDashboardWidget(ClubWidget::class);
 	}
 
 	public function boot(IBootContext $context): void {

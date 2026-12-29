@@ -1,0 +1,25 @@
+@font-face { font-family: "Archivo Kop"; src: url("fonts/archivo-kop.woff2") format("woff2"); font-display: swap; }
+.icon-ttcclub { background-image: url("../img/app-dark.svg"); filter: var(--background-invert-if-dark); }
+.ttcw { height: 100%; box-sizing: border-box; overflow-y: auto; padding: 0 4px 2px; }
+.ttcw p { margin: 8px; }
+.ttcw a { color: var(--color-main-text); }
+.ttcw a:focus-visible { outline: 2px solid var(--color-main-text); outline-offset: -2px; }
+.ttcw-small { display: block; font-size: 13px; color: var(--color-text-maxcontrast); overflow-wrap: anywhere; }
+.ttcw-facts { display: flex; margin: 0 4px 6px; border-radius: 12px; overflow: hidden; background: #07142f linear-gradient(112deg, transparent 0 91%, #0a4fc4 91% 97%, #ffe01b 97% 98.4%, transparent 98.4%); }
+.ttcw-facts a { flex: 0 1 auto; min-width: 0; padding: 9px 12px; color: #fff; border-radius: 12px; font-size: 13px; line-height: 1.35; }
+.ttcw-facts a:hover { background: rgba(255, 255, 255, .1); }
+.ttcw-facts a:focus-visible { outline-color: #fff; }
+.ttcw-facts a > span { display: block; color: #c3d2f0; }
+.ttcw-facts strong { display: block; font-family: "Archivo Kop", var(--font-face, sans-serif); font-weight: 400; font-size: 18px; line-height: 1.3; white-space: nowrap; }
+.ttcw h3 { margin: 6px 8px 2px; font-size: 14px; font-weight: 700; }
+.ttcw li a { display: flex; align-items: center; gap: 12px; padding: 4px 8px; border-radius: 9px; }
+.ttcw li a:hover { background: var(--color-background-hover); }
+.ttcw-text { flex: 1; min-width: 0; line-height: 1.3; }
+.ttcw-text strong { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ttcw-day { flex: none; width: 44px; min-height: 40px; box-sizing: border-box; padding: 3px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 9px; font-size: 12px; line-height: 1.15; background: var(--color-background-dark); }
+.ttcw-day b { font-size: 17px; font-weight: 700; }
+.ttcw-year { font-size: 11px; }
+.ttcw-todo::before { content: ""; flex: none; width: 8px; height: 8px; margin: 0 2px 0 4px; border-radius: 50%; background: #ffe01b; box-shadow: 0 0 0 1px color-mix(in srgb, #a86400 60%, transparent); }
+.ttcw-late { flex: none; padding: 1px 9px; border-radius: 20px; font-size: 12px; font-weight: 600; background: color-mix(in srgb, #d92c2c 17%, var(--color-main-background)); color: color-mix(in srgb, #c01d1d 60%, var(--color-main-text)); }
+.ttcw-more { display: block; width: fit-content; margin: 6px auto 0; padding: 7px 18px; border-radius: 9px; font-weight: 600; background: var(--color-background-dark); }
+.ttcw-more:hover { background: var(--color-background-hover); }

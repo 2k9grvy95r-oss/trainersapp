@@ -5,6 +5,7 @@ namespace OCA\TtcClub\Controller;
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Access;
 use OCA\TtcClub\Service\Fields;
+use OCA\TtcClub\Service\Overview;
 use OCA\TtcClub\Service\Own;
 use OCA\TtcClub\Service\Remote;
 use OCA\TtcClub\Service\RemoteException;
@@ -25,6 +26,7 @@ class RecordController extends Controller {
 		private Access $access,
 		private Sync $sync,
 		private Remote $remote,
+		private Overview $overview,
 	) {
 		parent::__construct(Application::ID, $request);
 	}
@@ -51,6 +53,13 @@ class RecordController extends Controller {
 			}
 		}
 		return new JSONResponse(['parts' => $parts, 'admin' => $this->access->admin()]);
+	}
+
+	/** The widget on the dashboard; it only holds what this user may see. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/widget')]
+	public function widget(): JSONResponse {
+		return new JSONResponse($this->overview->get());
 	}
 
 	#[NoAdminRequired]
