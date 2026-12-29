@@ -450,7 +450,7 @@
 	}
 	// The lines of the annual report in the treasurer's order: the name on paper, then the categories that go with it.
 	const REPORT = [['Drank'], ['Bank', 'bankkosten'], ['Lidgeld en verzekering', 'lidgeld & verzekering', 'lidgeld'], ['Lokalen'], ['Investeringen materiaal', 'investeringen', 'materiaal leden', 'materiaal'], ['Kledij'], ['Evenementen allerlei', 'evenementen'],
-		['Spaghetti-dag', 'spaghetti-avond', 'spaghettidag'], ['Secretariaat'], ['Subsidie en sponsoring', 'subsidie', 'sponsoring'], ['Transfer'], ['TTLK (Limburgse federatie)', 'ttlk'], ['VTTL']]
+		['Spaghetti-dag', 'spaghetti-avond', 'spaghettidag'], ['Secretariaat'], ['Subsidie', 'subsidies'], ['Sponsoring'], ['Transfer'], ['TTLK (Limburgse federatie)', 'ttlk'], ['VTTL']]
 	const books = (p, refresh, redraw, above = []) => {
 		const kid = (name) => p.children[name]?.records || []
 		const setting = kid('fin_setting')[0]?.data
