@@ -257,7 +257,7 @@ class Store {
 			$this->forget($child);
 		}
 		$which = ['part' => $record['part'], 'uuid' => $record['uuid']];
-		foreach (['record' => ['id' => $record['id']], 'issue' => $which, 'log' => $which] as $table => $where) {
+		foreach (['record' => ['id' => $record['id']], 'issue' => $which, 'log' => $which] + ($record['part'] === 'player' ? ['game' => ['player' => $record['uuid']]] : []) as $table => $where) {
 			$q = $this->db->getQueryBuilder();
 			$q->delete('ttcclub_' . $table);
 			$this->where($q, $where);

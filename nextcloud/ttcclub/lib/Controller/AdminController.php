@@ -10,6 +10,7 @@ use OCA\TtcClub\Service\RemoteException;
 use OCA\TtcClub\Service\Store;
 use OCA\TtcClub\Service\Sync;
 use OCA\TtcClub\Service\Vttl;
+use OCA\TtcClub\Service\VttlPlan;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -31,6 +32,7 @@ class AdminController extends Controller {
 		private IAppConfig $config,
 		private IURLGenerator $urls,
 		private Vttl $vttl,
+		private VttlPlan $plan,
 	) {
 		parent::__construct(Application::ID, $request);
 	}
@@ -158,6 +160,18 @@ class AdminController extends Controller {
 		} catch (\InvalidArgumentException|\RuntimeException $e) {
 			return $this->no($e->getMessage());
 		}
+		return $this->state();
+	}
+
+	/** When what is read there. */
+	#[FrontpageRoute(verb: 'POST', url: '/api/admin/vttl/plan')]
+	public function vttlPlan(array $plan): JSONResponse {
+		try {
+			$this->plan->set($plan);
+		} catch (\InvalidArgumentException $e) {
+			return $this->no($e->getMessage());
+		}
+		$this->store->log('cloud', $this->access->name(), 'vttl_plan');
 		return $this->state();
 	}
 

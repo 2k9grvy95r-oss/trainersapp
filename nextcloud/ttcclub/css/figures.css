@@ -1,0 +1,42 @@
+/* The figures of a player, in the Club app and on the page of members. */
+.fi { display: flex; flex-direction: column; gap: 14px; }
+.fi-out { display: flex; flex-direction: column; gap: 14px; }
+.fi-choose { display: grid; max-width: 520px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.fi-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.fi-tiles > div { padding: 12px 14px; border: 1px solid #8b9bb855; border-radius: 14px; background: var(--color-main-background, #fff); }
+.fi-tiles span, .fi-tiles small { display: block; font-size: 14px; opacity: .85; }
+.fi-tiles strong { display: block; font: 400 28px/1.25 "Archivo Kop", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.fi-cols { columns: 2 360px; column-gap: 14px; }
+.fi-cols > * { break-inside: avoid; margin: 0 0 14px !important; min-width: 0; }
+.fi-list, .fi-scores { list-style: none; margin: 0; padding: 0; }
+.fi-list > li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid #8b9bb855; }
+.fi-list > li:first-child { border-top: 0; }
+.fi-text { flex: 1; min-width: 0; }
+.fi-text > * { display: block; overflow-wrap: anywhere; }
+.fi-text > span { font-size: 14px; opacity: .85; }
+.fi-text > .fi-sets { white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+.fi button.fi-name.fi-name { width: auto; min-height: 32px; height: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; font-size: inherit; font-weight: 700; text-align: start; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #8b9bb8; white-space: normal; justify-content: flex-start; }
+.fi-score { flex: none; display: inline-block; min-width: 46px; padding: 3px 9px; border-radius: 16px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fi-score.won { background: #d5f0df; color: #0c5a2e; }
+.fi-score.lost { background: #fbdcdc; color: #8f1616; }
+.fi-balance { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fi-scores { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.fi table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fi table + table { margin-top: 12px; }
+.fi table th, .fi table td { padding: 6px 8px 6px 0; border: 0; text-align: start; font-size: 15px; white-space: nowrap; }
+.fi table thead th { font-size: 14px; font-weight: 500; opacity: .85; }
+.fi table.fi-bars tbody th { font-weight: 600; color: inherit; }
+.fi table.fi-bars .fi-bar { width: 60%; vertical-align: middle; }
+.fi-bar > span { display: block; height: 12px; border-radius: 0 4px 4px 0; background: #8b9bb833; }
+.fi-bar i { display: block; height: 100%; min-width: 0; border-radius: 0 4px 4px 0; background: #2f6fe0; }
+.fi table :is(td, th):last-child:not(.fi-bar) { padding-right: 0; text-align: end; }
+.fi-curve { margin: 0; }
+.fi-curve svg { width: 100%; height: auto; }
+.fi-curve polyline { fill: none; stroke: #2f6fe0; stroke-width: 2.5; }
+.fi-curve circle { fill: #2f6fe0; stroke: var(--color-main-background, #fff); stroke-width: 2; }
+.fi-curve circle.hit { fill: transparent; stroke: none; }
+.fi-curve figcaption { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.fi-duel { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.fi-duel strong { font: 400 34px/1.1 "Archivo Kop", system-ui, sans-serif; }
+.fi-duel strong:nth-of-type(2) { margin-left: 18px; }
+.fi-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

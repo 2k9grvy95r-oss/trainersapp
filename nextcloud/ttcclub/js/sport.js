@@ -144,12 +144,12 @@ window.ttcSport = (k) => {
 		const next = all.find((m) => m.data.date >= now), f = p.federation || {}
 		const fetched = f.club && h('p', { class: 'ttc-small ' + (f.error ? 'ttc-error' : 'ttc-muted'), style: 'margin-bottom:14px' }, f.error || (f.at ? `Laatst opgehaald bij de federatie: ${new Intl.DateTimeFormat('nl-BE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(f.at * 1000))}` : 'Nog niets opgehaald bij de federatie.'))
 		const again = start().admin && f.club && btn('Nu ophalen', async () => { say('Bezig met ophalen. Dat kan een halve minuut duren.'); try { await api('POST', 'admin/vttl', { club: f.club }) } finally { await refresh() } say('Bijgewerkt.') })
-		return [head('Competitie', p.records.length ? `Seizoen ${p.records[0].data.season}` : null, again, next && btn('Ploegen opstellen', async () => go('ic_team/opstelling')), all.some((m) => m.data.date === now) && btn('Live vandaag', async () => go('ic_team/live'), 'primary')), ...notes, fetched,
+		return [head('Competitie', p.records.length ? `Seizoen ${p.records[0].data.season}` : null, again, p.records.length > 0 && btn('Spelerscijfers', async () => go('ic_team/cijfers')), next && btn('Ploegen opstellen', async () => go('ic_team/opstelling')), all.some((m) => m.data.date === now) && btn('Live vandaag', async () => go('ic_team/live'), 'primary')), ...notes, fetched,
 			!p.records.length ? card('Nog geen ploegen', null, h('p', {}, f.club ? `Bij de federatie zijn geen ploegen gevonden voor clubnummer ${f.club}.` : start().admin ? ['Vul bij ', h('a', { href: '#koppeling' }, start().alone ? 'Instellingen' : 'Koppeling'), ' het clubnummer van de federatie in. Dan komen de ploegen, de kalender en de uitslagen vanzelf.'] : 'Een beheerder moet eerst het clubnummer van de federatie invullen.')) : [
 				card(soon.length ? 'Deze week' : 'Volgende wedstrijden', null, table(p, soon.length ? soon : next ? all.filter((m) => m.data.date >= next.data.date && m.data.date <= plus(next.data.date, 3)) : [], matchColumns(p, true), openMatch, 'Er zijn geen wedstrijden meer dit seizoen.')),
 				last.length > 0 && card('Laatste uitslagen', null, table(p, last, matchColumns(p, true).filter((c) => c[0] !== 'Opstelling'), openMatch, '')),
 				card('Ploegen', null, table(p, p.records.slice().sort(by((t) => t.data.name, (t) => t.data.division)), [['Ploeg', (t) => [teamName(t), h('span', { class: 'ttc-under ttc-muted ttc-small' }, pool(t))]], ['Plaats', (t) => { const rows = tableOf(p, t), me = rows.find((r) => r.ours); return me ? `${me.pos} van ${rows.length}` : '–' }, 'num'], ['Spelers', (t) => String(kids(p, 'ic_member').filter((x) => x.data.team === t.id).length), 'num'], ['Kapitein', (t) => t.data.captain ? nameOf(p, t.data.captain) : '–', 'opt']], (t) => go(`ic_team/${t.id}`), '')),
-				h('p', { class: 'ttc-muted ttc-small' }, 'Kalender, uitslagen en stand komen van de federatie: elke nacht, en tijdens een wedstrijd om de vijf minuten.')]]
+				h('p', { class: 'ttc-muted ttc-small' }, 'Kalender, uitslagen en stand komen vanzelf van de federatie, ook tijdens een wedstrijd.')]]
 	}
 	const standing = (rows) => h('div', { class: 'ttc-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['', 'Ploeg', 'Gespeeld', 'Punten'].map((x, n) => h('th', { class: n > 1 ? 'num' : null }, x)))), h('tbody', {}, rows.map((r) => h('tr', { class: r.ours ? 'ttc-ours' : null }, h('td', { class: 'num' }, String(r.pos)), h('td', {}, r.team), h('td', { class: 'num' }, String(r.played)), h('td', { class: 'num' }, String(r.points)))))))
 	const teamPage = (p, t, refresh) => {
@@ -158,7 +158,7 @@ window.ttcSport = (k) => {
 			h('div', { class: 'ttc-cols' }, card('Wedstrijden', null, table(p, matchesOf(p, t), matchColumns(p, false), openMatch, 'Nog geen kalender.')), h('div', {},
 				rows.length > 0 && card('Stand', null, standing(rows)),
 				card(`Spelers (${members.length})`, p.write && btn('Spelers toevoegen', async () => pickPlayers(p, `Spelers van ploeg ${t.data.name}`, members.map((m) => m.data.player), async (ids) => { for (const id of ids) await api('POST', 'part/ic_member/record', { id: null, values: { team: t.id, player: id } }); await refresh() })),
-					table(p, members, [['Naam', (m) => [nameOf(p, m.data.player), t.data.captain === m.data.player && h('span', { class: 'ttc-muted ttc-small' }, ' (kapitein)')]], ['Klassement', (m) => p.names[m.data.player]?.ranking || '–']], (m) => ask(nameOf(p, m.data.player), h('p', {}, `Speelt bij ploeg ${t.data.name}.`), [p.write && ['Uit deze ploeg halen', async () => { await api('POST', `part/ic_member/record/${m.id}/delete`); await refresh() }, 'error']]), 'Nog niemand. Alleen wie hier staat, krijgt de vraag of hij of zij kan spelen.'))))]
+					table(p, members, [['Naam', (m) => [nameOf(p, m.data.player), t.data.captain === m.data.player && h('span', { class: 'ttc-muted ttc-small' }, ' (kapitein)')]], ['Klassement', (m) => p.names[m.data.player]?.ranking || '–']], (m) => ask(nameOf(p, m.data.player), h('p', {}, `Speelt bij ploeg ${t.data.name}.`), [['Cijfers bekijken', async () => go(`ic_team/c-${m.data.player}`)], p.write && ['Uit deze ploeg halen', async () => { await api('POST', `part/ic_member/record/${m.id}/delete`); await refresh() }, 'error']]), 'Nog niemand. Alleen wie hier staat, krijgt de vraag of hij of zij kan spelen.'))))]
 	}
 	/** The games of a match as the federation has them. */
 	const games = (l) => {
@@ -172,11 +172,45 @@ window.ttcSport = (k) => {
 		const line = (text, ids) => ids.length > 0 && h('div', {}, h('dt', {}, text), h('dd', {}, ids.map((id) => { const note = x.answers.get(id)?.note; return h('div', {}, nameOf(p, id), note && h('span', { class: 'ttc-muted ttc-small' }, ` “${note}”`)) })))
 		return [back(`ic_team/${t.id}`, teamName(t)), head(`${m.data.home_team} – ${m.data.away_team}`, [long(m.data.date), m.data.start_time, pool(t)].filter(Boolean).join(' · '), m.data.date === today() && btn('Live', async () => go('ic_team/live'), 'primary')),
 			result(m) && h('p', { class: 'sc-score', style: 'margin-bottom:16px' }, result(m)),
-			h('div', { class: 'ttc-cols' }, h('div', {}, box, lineup.box(p, b, x, refresh), m.data.score_home === null && card('Wie kan er?', null, x.team.members.size || x.answers.size ? h('dl', { class: 'ttc-facts' }, line('Kan spelen', names('yes')), line('Misschien', names('maybe')), line('Kan niet', names('no')), line('Geen antwoord', quiet)) : h('p', { class: 'ttc-muted' }, 'Voeg eerst spelers toe aan de ploeg.'))),
+			h('div', { class: 'ttc-cols' }, h('div', {}, box, lineup.box(p, b, x, refresh), m.data.score_home === null && before(p, m), m.data.score_home === null && card('Wie kan er?', null, x.team.members.size || x.answers.size ? h('dl', { class: 'ttc-facts' }, line('Kan spelen', names('yes')), line('Misschien', names('maybe')), line('Kan niet', names('no')), line('Geen antwoord', quiet)) : h('p', { class: 'ttc-muted' }, 'Voeg eerst spelers toe aan de ploeg.'))),
 			h('div', {},
 				card('Afspraak voor de ploeg', p.write && btn('Wijzigen', async () => editor({ ...M, nodelete: true }, m, refresh, { title: 'Afspraak voor de ploeg' })), h('p', { class: 'ttc-text' + (m.data.note ? '' : ' ttc-muted') }, m.data.note || 'Bijvoorbeeld waar en wanneer jullie vertrekken.')),
 				m.data.score_home === null && lineup.rides(p, m),
 				card('Zaal', null, m.data.venue ? h('a', { href: 'https://www.openstreetmap.org/search?query=' + encodeURIComponent(m.data.venue.split(', ').slice(1).join(', ') || m.data.venue), target: '_blank', rel: 'noopener noreferrer' }, m.data.venue) : h('p', { class: 'ttc-muted' }, 'Niet bekend.'))))]
+	}
+	// --- figures of the players ---
+	const figures = window.ttcFigures(h)
+	const later = (f) => { const box = h('div', {}, h('p', { class: 'ttc-muted' }, 'Laden…')); f().then((x) => box.replaceChildren(...[x].flat().filter(Boolean))).catch((e) => box.replaceChildren(h('p', { class: 'ttc-note bad' }, e.message))); return box }
+	const WRONG = { none: 'Geen federatienummer', odd: 'Dit is geen geldig nummer', double: 'Staat bij twee leden', unknown: 'Niet gevonden bij de federatie' }
+	const figuresPage = (p) => {
+		let sort = 'name', q = ''
+		const box = h('div'), top = h('div', { class: 'ttc-row ttc-find' })
+		const load = async (season) => {
+			const d = await api('GET', `figures?season=${season}`)
+			const list = d.rows.filter((r) => p.names[r.id]), cols = { name: byName(p), ranking: (a, b) => (figures.rank(a.ranking) ?? 999) - (figures.rank(b.ranking) ?? 999), played: (a, b) => b.played - a.played, won: (a, b) => (b.played ? b.won / b.played : -1) - (a.played ? a.won / a.played : -1) || b.played - a.played }
+			const pick = h('select', { 'aria-label': 'Seizoen', onchange: () => load(pick.value).catch((e) => say(e.message, true)) }, d.seasons.map(([n, text]) => h('option', { value: String(n) }, text)))
+			const order = h('select', { 'aria-label': 'Volgorde', onchange: () => { sort = order.value; fill() } }, [['name', 'Op naam'], ['ranking', 'Op klassement'], ['played', 'Meeste partijen'], ['won', 'Meest gewonnen']].map(([v, t]) => h('option', { value: v }, t)))
+			const find = h('input', { type: 'search', class: 'ttc-search', placeholder: 'Zoeken', 'aria-label': 'Zoeken', value: q, oninput: () => { q = find.value; fill() } })
+			pick.value = String(d.season); order.value = sort
+			const now = d.season === d.seasons[0][0]
+			const out = h('div')
+			const fill = () => out.replaceChildren(table(p, list.filter((r) => nameOf(p, r.id).toLowerCase().includes(q.toLowerCase())).sort((a, b) => sort === 'name' ? cols.name(a.id, b.id) : cols[sort](a, b) || cols.name(a.id, b.id)).map((r) => ({ id: r.id, data: {}, ...r })),
+				[['Speler', (r) => `${p.names[r.id].last} ${p.names[r.id].first}`], ['Klassement', (r) => r.ranking || '–'], now && ['Punten', (r) => r.points ? String(r.points) : '–', 'num'], ['Partijen', (r) => String(r.played), 'num'], ['Gewonnen', (r) => r.played ? `${r.won} (${figures.pct(r.won, r.played)})` : '–', 'num'], ['Sets', (r) => r.played ? `${r.sets_won}–${r.sets_lost}` : '–', 'num']].filter(Boolean), (r) => go(`ic_team/c-${r.id}`), 'Niemand gevonden.'))
+			fill()
+			top.replaceChildren(h('div', {}, pick), h('div', {}, order), find)
+			const mayFix = start().parts.some((x) => x.part === 'player' && x.level === 'write')
+			box.replaceChildren(...[d.left !== 0 && h('p', { class: 'ttc-note' }, d.left === null ? 'De cijfers worden vannacht of bij de volgende ophaling binnengehaald.' : 'Vroegere seizoenen worden nog opgehaald. Dat gaat vanzelf en duurt enkele uren.'), h('div', { class: 'ttc-sheet', style: 'margin-bottom:18px' }, out),
+				d.check.length > 0 && card(`Federatienummers na te kijken (${d.check.length})`, null, h('p', { class: 'ttc-muted ttc-small', style: 'margin-bottom:8px' }, 'Een lid is met de VTTL verbonden door het federatienummer op de ledenfiche.' + (mayFix ? ' Kies een lid om het nummer aan te passen.' : '')),
+					table(p, d.check.filter((c) => p.names[c.id]).sort((a, b) => cols.name(a.id, b.id)).map((c) => ({ data: {}, ...c })), [['Lid', (c) => nameOf(p, c.id)], ['Nummer', (c) => c.number || '–'], ['Wat', (c) => c.what === 'double' ? `${WRONG.double}${c.name ? `, bij de federatie is dit ${c.name}` : ''}` : c.name ? `Bij de federatie is dit ${c.name}` : WRONG[c.what]]], mayFix ? (c) => go(`player/${c.id}`) : null, ''))].filter(Boolean))
+		}
+		load(0).catch((e) => box.replaceChildren(h('p', { class: 'ttc-note bad' }, e.message)))
+		return [back('ic_team', 'Competitie'), head('Spelerscijfers', 'Alle partijen bij de federatie, interclub en tornooien'), top, box]
+	}
+	const playerPage = (p, id) => [back('ic_team/cijfers', 'Spelerscijfers'), head(nameOf(p, id), p.names[id].ranking && `Klassement ${p.names[id].ranking}`), later(async () => figures.view(await api('GET', `figures/player/${id}`), (title, ...rest) => card(title, null, ...rest), (title, body) => ask(title, body, [])))]
+	const before = (p, m) => {
+		const box = h('div')
+		api('GET', `figures/match/${m.id}`).then((d) => { if (d.pairs.length) box.replaceChildren(card(`Eerder tegen ${d.club}`, null, table(p, d.pairs.filter((x) => p.names[x.player]).sort((a, b) => byName(p)(a.player, b.player) || b.played - a.played).map((x) => ({ id: x.player, data: {}, ...x })), [['Onze speler', (x) => nameOf(p, x.player)], ['Tegenstander', (x) => `${x.name}${x.ranking ? ` (${x.ranking})` : ''}`], ['Gewonnen', (x) => `${x.won} van ${x.played}`, 'num'], ['Laatst', (x) => figures.day(x.last), 'opt']], (x) => go(`ic_team/c-${x.player}`), ''))) }).catch(() => {})
+		return box
 	}
 	const livePage = () => {
 		clearInterval(liveTimer)
@@ -228,6 +262,8 @@ window.ttcSport = (k) => {
 			const s = sub()
 			if (!s) return teamsPage(p, refresh, notes || []).flat()
 			if (s === 'live') return livePage()
+			if (s === 'cijfers') return figuresPage(p)
+			if (s.startsWith('c-')) return p.names[s.slice(2)] ? playerPage(p, s.slice(2)) : gone('ic_team')
 			if (s === 'opstelling') return lineup.board(p, refresh)
 			const m = s.startsWith('m-') && kids(p, 'ic_match').find((x) => x.id === s.slice(2)), t = p.records.find((x) => x.id === s)
 			return m ? matchPage(p, m, refresh) : t ? teamPage(p, t, refresh) : gone('ic_team')

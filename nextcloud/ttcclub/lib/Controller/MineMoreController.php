@@ -9,6 +9,7 @@ use OCA\TtcClub\Service\Chat;
 use OCA\TtcClub\Service\Claims;
 use OCA\TtcClub\Service\Door;
 use OCA\TtcClub\Service\Extra;
+use OCA\TtcClub\Service\Figures;
 use OCA\TtcClub\Service\Kit;
 use OCA\TtcClub\Service\Lineup;
 use OCA\TtcClub\Service\Mine;
@@ -32,13 +33,28 @@ class MineMoreController extends Controller {
 	use InsideMine;
 
 	public function __construct(IRequest $request, private Door $door, private Mine $mine, private Chat $chat, private Notes $notes, private WebPush $push, private Extra $extra, private IAppConfig $config,
-		private Claims $claims, private Orders $orders, private Calls $calls, private Lineup $lineup, private Attest $attest) {
+		private Claims $claims, private Orders $orders, private Calls $calls, private Lineup $lineup, private Attest $attest, private Figures $figures) {
 		parent::__construct(Application::ID, $request);
 	}
 
 	/** A file for this page only: it asks for it with its header, so it never opens by a link. */
 	public static function file(array $f, string $name = ''): Response {
 		return new DataDisplayResponse($f[0], Http::STATUS_OK, ['Content-Type' => $f[1], 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; sandbox"] + ($name === '' ? [] : ['Content-Disposition' => 'attachment; filename="' . $name . '"']));
+	}
+
+	/** Only of who they see: themselves, or their child. */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 120, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/figures/{player}')]
+	public function figures(string $player): Response {
+		return $this->in(function (array $people) use ($player) {
+			$m = $this->one($people, $player);
+			if (!$this->figures->open()) {
+				throw new \InvalidArgumentException('De cijfers staan niet aan.');
+			}
+			return new JSONResponse($this->figures->player($m['r']['uuid']));
+		});
 	}
 
 	/** @param array<string, mixed> $note see Claims::hand */

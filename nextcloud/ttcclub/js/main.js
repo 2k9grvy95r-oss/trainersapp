@@ -1330,7 +1330,7 @@
 	}
 
 	// --- managing the link ---
-	const ACTIONS = { vttl: 'Clubnummer van de federatie bewaard', alone: 'Club werkt zonder de Tafeltennis App', codes: 'codes gemaakt', closed: 'toegang ingetrokken', door_open: 'Toegang voor leden geopend', door_shut: 'Toegang voor leden gesloten', created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', bank: 'afschrift ingelezen', journal: 'dagboek ingelezen', connected: 'Verbinding gemaakt', members: 'ledenlijst ingelezen', left: 'naar oud-leden verhuisd', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
+	const ACTIONS = { vttl_plan: 'Tijden voor de VTTL gewijzigd', vttl: 'Clubnummer van de federatie bewaard', alone: 'Club werkt zonder de Tafeltennis App', codes: 'codes gemaakt', closed: 'toegang ingetrokken', door_open: 'Toegang voor leden geopend', door_shut: 'Toegang voor leden gesloten', created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', bank: 'afschrift ingelezen', journal: 'dagboek ingelezen', connected: 'Verbinding gemaakt', members: 'ledenlijst ingelezen', left: 'naar oud-leden verhuisd', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
 	const drawAdmin = (a) => {
 		if (page() !== 'koppeling') return
 		const partOf = (name) => a.parts.find((p) => p.part === name)
@@ -1349,10 +1349,47 @@
 			h('p', { class: 'ttc-muted', style: 'margin:8px 0 14px' }, p.parent && h('strong', {}, p.label + ': '), p.part === 'chat' ? 'Alleen in Nextcloud' : p.own ? `${p.count_cloud}${start.alone ? '' : ', alleen in Nextcloud'}${p.bin ? ` · prullenbak: ${p.bin}` : ''}` : `App: ${p.count_app ?? '–'} · Nextcloud: ${p.count_cloud} · onderweg naar de app: ${p.waiting} · prullenbak: ${p.bin}`, !p.parent && !p.own && ` · laatst gelijk: ${when(p.last_sync)}`),
 			p.enabled && p.status === 'changed' && h('p', { style: 'margin-top:10px' }, btn('Verdergaan met de velden van de app', () => redraw(api('POST', `admin/part/${p.part}/adapt`)))),
 			p.new_fields.map((f) => h('div', { class: 'ttc-note ttc-row ttc-between' }, h('span', {}, 'De app heeft een nieuw veld: ', h('strong', {}, f.label)), btn('In gebruik nemen', () => redraw(api('POST', `admin/part/${p.part}/field`, { name: f.name })))))]
+		// Everything that comes from the federation: what, how much, when and where it is kept.
 		const vttl = () => {
-			const club = h('input', { type: 'text', maxlength: 12, placeholder: 'bijvoorbeeld LK092', value: a.vttl.club })
-			return h('div', { class: 'ttc-row', style: 'margin-bottom:16px;align-items:flex-end' }, h('label', {}, 'Clubnummer bij de federatie (VTTL)', club), btn(a.vttl.club ? 'Nu ophalen' : 'Bewaren en ophalen', async () => { const v = club.value.trim(); if (!v && !a.vttl.club) { club.focus(); throw new Error('Typ eerst het clubnummer in het vak, bijvoorbeeld LK092.') } await redraw(api('POST', 'admin/vttl', { club: v })); say(v ? 'Opgehaald. Kijk bij Competitie.' : 'Het clubnummer is weg. Er wordt niets meer opgehaald.') }),
-				h('p', { class: 'ttc-small ' + (a.vttl.error ? 'ttc-error' : 'ttc-muted'), style: 'flex-basis:100%' }, a.vttl.error || (a.vttl.club ? `Laatst opgehaald: ${when(a.vttl.at * 1000)}` : 'Ploegen, kalender, uitslagen, stand en punten komen dan vanzelf. Er is geen wachtwoord nodig.')))
+			const club = h('input', { type: 'text', maxlength: 12, placeholder: 'bijvoorbeeld LK092', value: a.vttl.club }), kept = h('div'), going = h('p', { class: 'ttc-small', role: 'status' })
+			const left = (n) => n === null ? 'De cijfers van de spelers moeten nog opgehaald worden.' : n > 0 ? `Nog ${n} ${n === 1 ? 'vraag' : 'vragen'} aan de federatie over de cijfers van de spelers. Dat gaat vanzelf verder, ook als je deze pagina sluit.` : ''
+			const draw = (k) => {
+				kept.replaceChildren(...[h('div', { class: 'ttc-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Wat'), h('th', { class: 'num' }, 'Aantal'), h('th', {}, 'Laatst opgehaald'), h('th', { class: 'opt' }, 'Bewaard in'))), h('tbody', {}, k.rows.map((r) => h('tr', {}, h('td', {}, r.what), h('td', { class: 'num' }, r.count.toLocaleString('nl-BE')), h('td', {}, r.at ? when(r.at * 1000) : 'Nog niet'), h('td', { class: 'opt' }, h('code', {}, r.table))))))),
+					h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, `Alles staat in de databank van Nextcloud, in de tabellen hierboven. Het blijft daar staan, ook als de federatie het later niet meer geeft.${k.since ? ` De partijen gaan terug tot ${k.since}.` : ''}`),
+					h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:6px' }, `Leden worden herkend aan hun federatienummer: ${k.members} actieve leden hebben er een. Er gaat niets van de club naar de federatie, behalve het clubnummer en die nummers om te kunnen zoeken.`)])
+				going.textContent = left(k.left)
+			}
+			if (a.vttl.club) api('GET', 'admin/figures').then(draw).catch((e) => { kept.textContent = e.message })
+			const fetchAll = async () => {
+				const v = club.value.trim()
+				if (!v && !a.vttl.club) { club.focus(); throw new Error('Typ eerst het clubnummer in het vak, bijvoorbeeld LK092.') }
+				going.textContent = 'Ploegen, wedstrijden en stand ophalen…'
+				let got
+				try { got = await api('POST', 'admin/vttl', { club: v }) } catch (e) { going.textContent = ''; throw e }
+				if (!v) { await redraw(Promise.resolve(got)); return say('Het clubnummer is weg. Er wordt niets meer opgehaald.') }
+				going.textContent = 'Cijfers van de spelers ophalen…'
+				let k = await api('POST', 'admin/figures', { again: true })
+				while (k.left > 0 && kept.isConnected) { draw(k); k = await api('POST', 'admin/figures', {}) }
+				if (kept.isConnected) { await redraw(Promise.resolve(got)); say('Alles van de federatie is opgehaald.') }
+			}
+			const list = (label, options, value) => { const s = h('select', { 'aria-label': label }, options.map(([v, t]) => h('option', { value: String(v) }, t))); s.value = String(value); return s }
+			const plan = a.vttl.plan, every = list('Live stand: hoe vaak', [[5, 'Elke 5 minuten'], [10, 'Elke 10 minuten'], [15, 'Elke 15 minuten'], [30, 'Elke 30 minuten'], [60, 'Elk uur'], [0, 'Niet ophalen']], plan.live.every), before = list('Live stand: vanaf wanneer', [[0, 'vanaf de start'], [15, 'vanaf 15 min. ervoor'], [30, 'vanaf 30 min. ervoor'], [60, 'vanaf 1 uur ervoor']], plan.live.before)
+			const moments = [['matches', 'Wedstrijden, uitslagen en stand'], ['points', 'Punten en sterktelijst'], ['games', 'Partijen en cijfers van de spelers']].map(([k, text]) => {
+				const on = list(`${text}: wanneer`, [['day', 'Elke dag'], ...['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'].map((d, n) => [n + 1, `Elke ${d}`]), ['never', 'Niet vanzelf']], plan[k].on), hour = list(`${text}: hoe laat`, Array.from({ length: 24 }, (_, n) => [n, `om ${n} uur`]), plan[k].hour)
+				const off = () => { hour.disabled = on.value === 'never' }
+				on.addEventListener('change', off); off()
+				return { k, text, on, hour }
+			})
+			const liveOff = () => { before.disabled = every.value === '0' }
+			every.addEventListener('change', liveOff); liveOff()
+			const times = h('details', { style: 'margin-bottom:14px' }, h('summary', {}, 'Wanneer ophalen?'),
+				h('div', { class: 'ttc-times' }, h('span', {}, 'Live stand op de wedstrijddag, tot de uitslag afgesloten is'), every, before, moments.map((m) => [h('span', {}, m.text), m.on, m.hour])),
+				h('p', { class: 'ttc-muted ttc-small', style: 'margin:0 0 10px' }, 'Nextcloud kijkt om de vijf minuten of er iets moet gebeuren, dus het kan enkele minuten later zijn.'),
+				btn('Tijden bewaren', async () => { await redraw(api('POST', 'admin/vttl/plan', { plan: { live: { every: Number(every.value), before: Number(before.value) }, ...Object.fromEntries(moments.map((m) => [m.k, { on: m.on.value, hour: Number(m.hour.value) }])) } })); say('Bewaard.') }))
+			return h('section', { class: 'ttc-card', id: 'ttc-vttl' }, h('h3', {}, 'Synchronisatie met de VTTL'),
+				h('p', { style: 'margin-bottom:12px' }, 'Club haalt vanzelf op wat de tafeltennisfederatie van onze club weet. Er is geen wachtwoord nodig.'),
+				h('div', { class: 'ttc-row', style: 'margin-bottom:12px;align-items:flex-end' }, h('label', {}, 'Clubnummer bij de federatie', club), btn(a.vttl.club ? 'Nu ophalen' : 'Bewaren en ophalen', fetchAll, 'primary')),
+				a.vttl.error && h('p', { class: 'ttc-error' }, a.vttl.error), going, a.vttl.club && times, kept)
 		}
 		const part = (p) => {
 			const kids = a.parts.filter((x) => x.parent === p.part)
@@ -1370,7 +1407,7 @@
 				[p, ...kids].map(state),
 				h('div', { class: 'ttc-row', style: 'margin-bottom:14px' }, h('label', { class: 'inline' }, on, p.own ? 'Gebruiken' : 'Koppelen'), p.own ? null : p.readonly ? h('span', { class: 'ttc-muted' }, 'Alleen van de app naar Nextcloud') : h('div', { style: 'width:280px' }, dir)),
 				p.lead && h('p', { class: 'ttc-muted ttc-small', style: 'margin:-6px 0 14px' }, 'Bij “Alleen in Nextcloud beheren” toont de app een verwijzing naar hier. Wijzigen kan daar dan niet meer. Er wordt niets gewist, en je kunt altijd terug.'),
-				p.part === 'ic_team' && p.enabled && vttl(),
+				p.part === 'ic_team' && p.enabled && h('p', { style: 'margin-bottom:14px' }, 'Het clubnummer en wat er van de federatie komt, staan bovenaan bij “Synchronisatie met de VTTL”.'),
 				h('details', { open: !p.enabled }, h('summary', {}, 'Wie mag dit zien of wijzigen?'),
 					h('p', { class: 'ttc-muted ttc-small', style: 'margin:6px 0 10px' }, p.part === 'chat' ? 'Trainers chatten mee met de groepen en ploegen. Wie gemelde berichten opvolgt, ziet alleen die berichten. Leden en ouders chatten via “Toegang leden”. Kies minstens één groep voor elk.' : p.strict ? 'Dit is gevoelig. Ook een beheerder ziet het pas als een groep waar die in zit hier toegang heeft.' : 'Beheerders van Nextcloud mogen altijd alles.'),
 					h('div', { class: 'ttc-access' }, levels.map(([g, s]) => [h('span', {}, g.name), s]))),
@@ -1400,6 +1437,7 @@
 			a.connected && h('section', { class: 'ttc-card' }, h('h3', {}, 'Verder zonder de Tafeltennis App'),
 				h('p', { style: 'margin-bottom:12px' }, 'Club kan ook zelfstandig werken. Alles staat dan alleen nog in Nextcloud, ook wat de app nu nog vanzelf doet, zoals een betaald lidgeld boeken.'), btn('Nakijken of alles klaar is', async () => goAlone(redraw))),
 			...(a.issues.length ? [h('section', { class: 'ttc-card' }, h('h3', {}, `Aandacht nodig (${a.issues.length})`), a.issues.map((i) => issueCard(i, partOf(i.part)?.fields.find((f) => f.name === i.field), refresh)))] : []),
+			partOf('ic_team')?.enabled && vttl(),
 			...a.parts.filter((p) => !p.parent).map(part),
 			h('section', { class: 'ttc-card' }, h('h3', {}, 'Logboek'), a.log.length
 				? h('div', { class: 'ttc-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Wanneer'), h('th', {}, 'Wie'), h('th', { class: 'opt' }, 'Waar'), h('th', {}, 'Wat'))), h('tbody', {}, a.log.map(logRow))))

@@ -40,7 +40,7 @@ class Sport {
 			'ic_team' => $r['data']['season'] === $season,
 			'ic_match', 'ic_member' => isset($live['ic_team'][$r['data']['team']]),
 			'ic_pick' => isset($live['ic_match'][$r['data']['match']]),
-			'ic_live' => false,
+			'ic_live', 'ic_season' => false,
 			default => true,
 		};
 	}
@@ -434,7 +434,7 @@ class Sport {
 			$seen = $of('assessment', static fn (array $d) => !empty($d['shared']));
 			usort($seen, static fn (array $a, array $b) => $b['day'] <=> $a['day']);
 			$out[$id] = ['assessments' => $pick(array_slice($seen, 0, 6), ['day', 'author', 'technique', 'physical', 'mental', 'behaviour', 'strengths', 'next']), 'goals' => $pick($of('goal', static fn (array $d) => !empty($d['shared']) && $d['status'] !== 'dropped'), ['title', 'target_date', 'status', 'note']),
-				'injuries' => $pick($of('injury', static fn (array $d) => $d['status'] === 'active'), ['what', 'start_date', 'expected_return', 'training']), 'points' => $pick(array_slice($mine, -30), ['date', 'points'])];
+				'injuries' => $pick($of('injury', static fn (array $d) => $d['status'] === 'active'), ['what', 'start_date', 'expected_return', 'training']), 'points' => $pick(array_slice($mine, -30), ['date', 'points']), 'figures' => $this->on('ic_team') && !empty($m['r']['data']['member_number'])];
 		}
 		return $out;
 	}
