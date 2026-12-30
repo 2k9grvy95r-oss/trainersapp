@@ -42,6 +42,9 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
 - Dashboard: Club heeft een eigen vak op het startscherm van Nextcloud (`lib/Dashboard`, `lib/Service/Overview.php`, `js/widget.js`), met alleen
   wat iemand mag zien. Wie niets mag zien, krijgt het vak niet. Bij het bijwerken komt het één keer bij iedereen vooraan te staan
   (`lib/Migration/PlaceWidget.php`); wie het daarna weghaalt, houdt het weg. Het totaal van de rekeningen volgt `accountsOf()` in `js/main.js`.
+- Afschrift inlezen (Boekhouding): CODA-bestanden of zips daarvan, ook van meer rekeningen tegelijk. `js/coda.js` leest ze in de browser, controleert de saldo's
+  en stelt per verrichting een boeking voor op basis van wat eerder geboekt is. Pas na bevestiging boekt `POST /api/statement`, alles of niets per rekening.
+  Afgehandelde verrichtingen staan in het onderdeel `fin_bank` (enkel in Nextcloud), zodat ze nooit twee keer komen.
 - Website: `/apps/ttcclub/public/activities` geeft zonder inloggen de komende activiteiten met het vinkje "Tonen op de openbare clubpagina"
   (`lib/Controller/PublicController.php`). Alleen de velden die daar opgesomd staan, gaan naar buiten. Het thema van de clubsite leest dit adres.
   Datums die in de app bij een herhaalde activiteit zijn overgeslagen, kent Nextcloud niet.
