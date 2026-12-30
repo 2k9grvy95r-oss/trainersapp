@@ -2,9 +2,9 @@
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
 	<id>ttcclub</id>
 	<name>Club</name>
-	<summary>Clubgegevens, gekoppeld met de Tafeltennis App</summary>
-	<description><![CDATA[Toont en wijzigt de clubgegevens in Nextcloud en houdt ze gelijk met de Tafeltennis App. De koppeling wordt beheerd onder Koppeling.]]></description>
-	<version>0.12.0</version>
+	<summary>De clubgegevens in Nextcloud, met een eigen ingang voor leden en ouders</summary>
+	<description><![CDATA[Toont en wijzigt de clubgegevens in Nextcloud, zelfstandig of gelijk met de Tafeltennis App. Leden en ouders zien hun eigen gegevens op een eigen pagina, zonder account van Nextcloud.]]></description>
+	<version>0.13.0</version>
 	<licence>agpl</licence>
 	<author>TTC Sint-Truiden</author>
 	<namespace>TtcClub</namespace>

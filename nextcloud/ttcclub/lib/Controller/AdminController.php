@@ -48,7 +48,7 @@ class AdminController extends Controller {
 				'waiting' => count(array_filter($records, static fn (array $r) => $r['dirty'] === 1)), 'fields' => $p['fields'], 'new_fields' => $p['new_fields'] ?? [], 'access' => (object)($p['access'] ?? [])];
 		}
 		return new JSONResponse([
-			'url' => $this->remote->url(), 'connected' => $this->remote->connected(), 'club' => $this->config->getValueString(Application::ID, 'club'),
+			'url' => $this->remote->url(), 'connected' => $this->remote->connected(), 'club' => $this->config->getValueString(Application::ID, 'club'), 'alone' => $this->store->alone(),
 			'parts' => $parts, 'issues' => $this->store->issues(), 'log' => $this->store->logs(100),
 			'groups' => array_values(array_map(static fn ($g) => ['id' => $g->getGID(), 'name' => $g->getDisplayName()],
 				array_filter($this->groups->search(''), static fn ($g) => $g->getGID() !== 'admin'))),
@@ -57,6 +57,9 @@ class AdminController extends Controller {
 
 	#[FrontpageRoute(verb: 'POST', url: '/api/admin/connect')]
 	public function connect(string $url, string $key): JSONResponse {
+		if ($this->store->alone()) {
+			return $this->no('Deze club werkt zonder de Tafeltennis App.');
+		}
 		try {
 			$about = $this->remote->connect($url, $key);
 		} catch (\InvalidArgumentException|RemoteException $e) {
@@ -86,6 +89,55 @@ class AdminController extends Controller {
 		}
 		$this->remote->disconnect();
 		$this->store->log('cloud', $this->access->name(), 'disconnected');
+		return $this->state();
+	}
+
+	/**
+	 * Goes on without the Tafeltennis App. $sure = false only looks whether everything is here. Nothing is changed or
+	 * deleted there; the link is not taken up again afterwards, because both sides then go their own way.
+	 */
+	#[FrontpageRoute(verb: 'POST', url: '/api/admin/alone')]
+	public function alone(bool $sure = false): JSONResponse {
+		if ($this->store->alone()) {
+			return $this->state();
+		}
+		$why = [];
+		if (!$this->remote->connected() || !$this->sync->all()) {
+			$why[] = 'De app is nu niet bereikbaar. Eerst moet alles nog één keer gelijk staan.';
+		}
+		$off = [];
+		foreach ($this->store->parts() as $p) {
+			if (Own::has($p)) {
+				continue;
+			}
+			if ($p['enabled'] !== 1) {
+				if (($p['remote_count'] ?? 0) > 0) {
+					$off[] = $p['label'] . ' (' . $p['remote_count'] . ')';
+				}
+				continue;
+			}
+			if ($p['status'] !== 'ok') {
+				$why[] = $p['label'] . ' is nog niet gelijk met de app.';
+			}
+			$n = count(array_filter($this->store->records($p['part']), static fn (array $r) => $r['dirty'] === 1));
+			if ($n > 0) {
+				$why[] = $p['label'] . ': ' . $n . ($n === 1 ? ' wijziging is' : ' wijzigingen zijn') . ' nog onderweg naar de app.';
+			}
+		}
+		$n = count($this->store->issues());
+		if ($n > 0) {
+			$why[] = $n . ($n === 1 ? ' punt vraagt' : ' punten vragen') . ' nog aandacht.';
+		}
+		if (!$sure || $why !== []) {
+			return $sure ? $this->no(implode(' ', $why)) : new JSONResponse(['ready' => $why === [], 'why' => $why, 'off' => $off]);
+		}
+		$this->config->setValueBool(Application::ID, 'alone', true);
+		$this->remote->disconnect();
+		foreach ($this->store->parts() as $p) {
+			$this->store->setPart($p['part'], ['direction' => 'both']);
+		}
+		$this->sync->alone();
+		$this->store->log('cloud', $this->access->name(), 'alone');
 		return $this->state();
 	}
 

@@ -2,7 +2,9 @@
 declare(strict_types=1);
 namespace OCA\TtcClub\Service;
 
+use OCA\TtcClub\AppInfo\Application;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\IAppConfig;
 use OCP\IDBConnection;
 
 /** The four tables of this app, as plain arrays. JSON columns go in and out as arrays. */
@@ -10,7 +12,16 @@ class Store {
 	private const JSON = ['data', 'base', 'times', 'fields', 'new_fields', 'key_fields', 'rules', 'access', 'detail', 'cloud', 'app'];
 	private const INT = ['id', 'sort', 'enabled', 'last_sync', 'remote_count', 'locked_until', 'version', 'dirty', 'blocked', 'rev', 'changed_at', 'deleted_at', 'is_open', 'created_at', 'at'];
 
-	public function __construct(private IDBConnection $db) {
+	public function __construct(private IDBConnection $db, private IAppConfig $config) {
+	}
+
+	/** The club works without the Tafeltennis App: everything stays here, so nothing ever waits to be sent. */
+	public function alone(): bool {
+		return $this->config->getValueBool(Application::ID, 'alone');
+	}
+
+	private function settled(array $values): array {
+		return $this->alone() ? array_merge($values, array_intersect_key(['dirty' => 0, 'blocked' => 0], $values)) : $values;
 	}
 
 	public static function now(): int {
@@ -150,12 +161,12 @@ class Store {
 	}
 
 	public function addRecord(array $values): void {
-		$this->insert('record', $values);
+		$this->insert('record', $this->settled($values));
 	}
 
 	/** Only when nobody wrote the record since it was read; false = read it again. */
 	public function setRecord(array $record, array $values): bool {
-		return $this->update('record', $values + ['rev' => $record['rev'] + 1], ['id' => $record['id'], 'rev' => $record['rev']]) === 1;
+		return $this->update('record', $this->settled($values) + ['rev' => $record['rev'] + 1], ['id' => $record['id'], 'rev' => $record['rev']]) === 1;
 	}
 
 	/** @return list<array> the records this one belongs to, as far as they are known here */

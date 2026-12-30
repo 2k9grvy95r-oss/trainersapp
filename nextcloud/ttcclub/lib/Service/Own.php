@@ -8,9 +8,58 @@ class Own {
 		return !empty($part['rules']['own']);
 	}
 
+	/**
+	 * For a club that works without the app: every part is now its own, and what only the app could change is changed here.
+	 * @param array<string, array> $offered the parts as they are in use here
+	 * @param list<array{string, string}> $board who is in the board: id and name
+	 */
+	public static function alone(array $offered, array $board): array {
+		$field = static function (string $part, string $name, array $values) use (&$offered): void {
+			foreach ($offered[$part]['fields'] ?? [] as $n => $f) {
+				if ($f['name'] === $name) {
+					$offered[$part]['fields'][$n] = array_filter(array_merge($f, $values), static fn (mixed $v) => $v !== null);
+				}
+			}
+		};
+		$free = ['volunteer_event' => ['nodelete'], 'event_menu_item' => ['nodelete'], 'event_order_shift' => ['nodelete'], 'expense_claim' => ['nodelete', 'nocreate'], 'volunteer_signup' => ['readonly']];
+		foreach ($free as $part => $rules) {
+			if (isset($offered[$part])) {
+				$offered[$part] = array_diff_key($offered[$part], array_flip($rules));
+			}
+		}
+		if (isset($offered['volunteer_signup'])) {
+			$offered['volunteer_signup']['forget'] = true; // names of people
+			if (!in_array('player', array_column($offered['volunteer_signup']['fields'], 'name'), true)) {
+				$offered['volunteer_signup']['fields'][] = ['name' => 'player', 'type' => 'ref', 'label' => 'Lid', 'part' => 'player'];
+			}
+		}
+		$open = ['readonly' => null];
+		$field('volunteer_signup', 'name', $open + ['required' => true, 'max' => 120]);
+		$field('volunteer_signup', 'guest', $open + ['default' => false]);
+		$field('volunteer_event', 'manager', $open + ['max' => 120]);
+		$field('expense_claim', 'description', $open + ['required' => true, 'max' => 250]);
+		$field('expense_claim', 'name', $open + ['required' => true, 'max' => 120]);
+		$field('expense_claim', 'claim_date', $open + ['required' => true]);
+		$field('expense_claim', 'amount_cents', $open + ['required' => true, 'min' => 1, 'max' => 100000000]);
+		$field('expense_claim', 'document_url', $open + ['max' => 2000]);
+		$field('expense_claim', 'iban', $open + ['max' => 34]);
+		$field('expense_claim', 'status', ['default' => 'submitted']);
+		$field('player', 'login_email', ['label' => 'E-mailadres']);
+		foreach (['board_attendance', 'board_action'] as $part) {
+			foreach ($offered[$part]['fields'] ?? [] as $f) {
+				if ($f['name'] === 'person') {
+					$known = array_column($f['options'] ?? [], 1);
+					$field($part, 'person', ['options' => [...$f['options'] ?? [], ...array_filter($board, static fn (array $b) => !in_array($b[1], $known, true))]]);
+				}
+			}
+		}
+		return array_map(static fn (array $p) => ['own' => true, 'lead' => false, 'led' => null] + $p, $offered);
+	}
+
 	/** Those that go with what the app offers, in the way the app describes its parts. */
 	public static function with(array $offered): array {
 		return (isset($offered['player']) ? ['member_card' => self::card()] : []) + ['member_past' => self::past()]
+			+ (isset($offered['club_activity']) ? ['activity_open' => self::activityOpen(), 'activity_signup' => self::activitySignup()] : [])
 			+ (isset($offered['fin_category']) ? ['fin_account' => self::account(), 'fin_move' => self::move(), 'fin_bank' => self::bank(), 'fin_report' => self::report()] : []);
 	}
 
@@ -84,6 +133,28 @@ class Own {
 			$text('member_number', 'Federatienummer', 20),
 			$text('ranking', 'Klassement', 5),
 			...array_values(array_filter(self::card()['fields'], static fn (array $f) => $f['name'] !== 'player')),
+		]];
+	}
+
+	/** Signing up for an activity: only when the board opened it. */
+	private static function activityOpen(): array {
+		return ['part' => 'activity_open', 'label' => 'Inschrijven', 'parent' => 'club_activity', 'own' => true, 'forget' => true, 'key' => ['activity'], 'fields' => [
+			['name' => 'activity', 'type' => 'ref', 'label' => 'Activiteit', 'part' => 'club_activity', 'required' => true, 'once' => true],
+			['name' => 'open', 'type' => 'bool', 'label' => 'Leden kunnen zich inschrijven', 'default' => true],
+			['name' => 'until', 'type' => 'date', 'label' => 'Inschrijven tot en met'],
+			['name' => 'places', 'type' => 'int', 'label' => 'Aantal plaatsen', 'min' => 1, 'max' => 5000],
+			['name' => 'most', 'type' => 'int', 'label' => 'Hoogstens zoveel personen per lid', 'min' => 1, 'max' => 50, 'default' => 1],
+			['name' => 'question', 'type' => 'text', 'label' => 'Vraag bij het inschrijven', 'max' => 200],
+		]];
+	}
+
+	private static function activitySignup(): array {
+		return ['part' => 'activity_signup', 'label' => 'Ingeschreven', 'parent' => 'club_activity', 'own' => true, 'forget' => true, 'key' => ['activity', 'player'], 'fields' => [
+			['name' => 'activity', 'type' => 'ref', 'label' => 'Activiteit', 'part' => 'club_activity', 'required' => true, 'once' => true],
+			['name' => 'player', 'type' => 'ref', 'label' => 'Lid', 'part' => 'player', 'required' => true, 'once' => true],
+			['name' => 'name', 'type' => 'text', 'label' => 'Naam', 'required' => true, 'max' => 200],
+			['name' => 'people', 'type' => 'int', 'label' => 'Aantal personen', 'required' => true, 'min' => 1, 'max' => 50, 'default' => 1],
+			['name' => 'answer', 'type' => 'text', 'label' => 'Antwoord', 'max' => 300],
 		]];
 	}
 
