@@ -13,7 +13,7 @@ class Mine {
 	private const CONSENTS = ['consent_email' => 'E-mails van de club', 'consent_sms' => 'Sms’en van de club', 'consent_photo' => 'Foto’s op de website en sociale media',
 		'consent_birth' => 'Geboortedatum tonen in de club', 'consent_list' => 'Op de ledenlijst staan'];
 
-	public function __construct(private Store $store, private Door $door, private Sport $sport, private Lineup $lineup) {
+	public function __construct(private Store $store, private Door $door, private Sport $sport, private Lineup $lineup, private Figures $figures) {
 	}
 
 	private function on(string $part): ?array {
@@ -41,8 +41,15 @@ class Mine {
 	// --- to look at ----------------------------------------------------------------------------
 	/** @param list<array> $people see Door::people() */
 	public function get(array $people, string $who): array {
-		return ['hello' => $this->hello($people, $who), 'people' => array_map($this->person(...), $people), 'pay' => $this->pay(), 'agenda' => $this->agenda($people), 'help' => $this->help($people), 'canHelp' => $this->store->alone()]
+		$all = ['hello' => $this->hello($people, $who), 'people' => array_map($this->person(...), $people), 'pay' => $this->pay(), 'agenda' => $this->agenda($people), 'help' => $this->help($people), 'canHelp' => $this->store->alone()]
 			+ $this->sport->mine($people, static fn (array $m) => $m['is'] === 'self' || self::minor($m));
+		// A few figures for the first page, for the same people as their follow-up.
+		foreach ($this->figures->open() ? $all['follow'] : [] as $id => $f) {
+			if ($f['figures']) {
+				$all['follow'][$id]['short'] = $this->figures->short((string)$id);
+			}
+		}
+		return $all;
 	}
 
 	/** The first name of who looks, when it is known. */

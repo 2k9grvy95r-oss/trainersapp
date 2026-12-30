@@ -263,6 +263,16 @@
 		return card((f.figures ? 'Cijfers' : 'Punten') + (named ? ` van ${p.first}` : ''), now && h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', { class: 'big' }, String(now.points)), h('span', {}, `punten bij de federatie, op ${full(now.date)}`))), now && line(f.points),
 			f.figures && openFigures(p, 'Partijen, statistieken en duels', 'wide'))
 	}
+	/** The same in short, on the first page. */
+	const shortFigures = () => {
+		const seen = me.people.filter((p) => me.follow?.[p.id]?.short), now = (p) => me.follow[p.id].points.at(-1)
+		if (!seen.length) return null
+		if (seen.length > 1) return card('Cijfers', h('ul', { class: 'lines' }, seen.map((p) => { const s = me.follow[p.id].short; return row(null, p.first, [[s.ranking, now(p) && `${now(p).points} punten`].filter(Boolean).join(', '), `${s.won} van ${s.played} gewonnen${s.now ? ' dit seizoen' : ` in ${s.season}`}`], openFigures(p, 'Bekijken')) })))
+		const p = seen[0], s = me.follow[p.id].short, tile = (text, big1, under) => h('div', {}, h('span', {}, text), h('strong', {}, big1), under && h('span', {}, under))
+		return card(null, h('div', { class: 'row head' }, h('h2', { class: 'text' }, 'Cijfers' + (several() ? ` van ${p.first}` : '')), openFigures(p, 'Alle cijfers', 'soft')),
+			h('div', { class: 'short' }, s.ranking && tile('Klassement', s.ranking), now(p) && tile('Punten', String(now(p).points)), tile('Gewonnen', `${Math.round(100 * s.won / s.played)}%`, `${s.won} van ${s.played}${s.now ? '' : `, ${s.season}`}`)),
+			h('div', { class: 'form' }, h('span', {}, s.last.length > 1 ? `Laatste ${s.last.length}` : 'Laatste'), s.last.map((g) => h('span', { class: 'tag' + (g.won ? '' : ' off'), title: `${day(g.day)}, ${g.name || 'onbekend'}` }, h('span', { class: 'fi-hide' }, `${g.won ? 'Gewonnen' : 'Verloren'} tegen ${g.name || 'onbekend'} `), g.sets ? g.sets.join('-') : g.won ? 'W' : 'V'))))
+	}
 	/** On the page Competitie, where players look for them first. */
 	const figureCards = () => {
 		const seen = me.people.filter((p) => me.follow?.[p.id]), some = seen.filter((p) => me.follow[p.id].figures)
@@ -393,7 +403,7 @@
 			const next = [...me.agenda.map((a) => [a.day, a.start, () => agendaRow(a)]), ...me.trainings.map((t) => [t.day, t.start, () => trainingRow(t)]), ...myMatches().map((m) => [m.day, m.time, () => matchRow(m)])]
 				.sort((a, b) => a[0].localeCompare(b[0]) || String(a[1] || '').localeCompare(String(b[1] || ''))).slice(0, 5)
 			return [
-				liveCard(),
+				liveCard(), shortFigures(),
 				me.chat > 0 && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, me.chat === 1 ? '1 nieuw chatbericht' : `${me.chat} nieuwe chatberichten`)), btn('Lezen', async () => { page = 'chat'; room = null; draw() }, { class: 'main' }))),
 				pushHint(),
 				jobs.length > 0 && card('Nog te doen', h('ul', {}, jobs)),

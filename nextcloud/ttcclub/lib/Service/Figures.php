@@ -343,6 +343,18 @@ class Figures {
 			'points' => array_map(static fn (array $d) => ['date' => $d['date'], 'points' => $d['points']], $points)];
 	}
 
+	/** The last season with games in short: how many, how many won, and the last five. */
+	public function short(string $id): ?array {
+		$p = $this->player($id);
+		if ($p['games'] === []) {
+			return null;
+		}
+		$nr = max(array_column($p['games'], 'season'));
+		$games = array_values(array_filter($p['games'], static fn (array $g) => $g['season'] === $nr));
+		return ['season' => array_column($p['seasons'], 'name', 'nr')[$nr], 'now' => $nr === $p['now'], 'ranking' => $nr === $p['now'] && $p['ranking'] !== null ? $p['ranking'] : (array_column($p['seasons'], 'ranking', 'nr')[$nr] ?? null), 'played' => count($games), 'won' => count(array_filter($games, static fn (array $g) => (bool)$g['won'])),
+			'last' => array_map(static fn (array $g) => ['day' => $g['day'], 'name' => $g['name'], 'won' => (bool)$g['won'], 'sets' => $g['sets_for'] === null ? null : [$g['sets_for'], $g['sets_against']]], array_slice($games, 0, 5))];
+	}
+
 	/** The games of this season are asked again; earlier seasons are not, for they no longer change. */
 	public function again(): void {
 		$this->config->setValueInt(Application::ID, 'figures_failed', 0);
