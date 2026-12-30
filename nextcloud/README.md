@@ -75,3 +75,5 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
 - Website: `/apps/ttcclub/public/activities` geeft zonder inloggen de komende activiteiten met het vinkje "Tonen op de openbare clubpagina"
   (`lib/Controller/PublicController.php`). Alleen de velden die daar opgesomd staan, gaan naar buiten. Het thema van de clubsite leest dit adres.
   Datums die in de app bij een herhaalde activiteit zijn overgeslagen, kent Nextcloud niet.
+- Oefenbank (`lib/Service/Drills.php`, `js/drills.js`): de oefenkaarten en tekeningen zitten in `data/oefenkaarten.zip` (gemaakt met `scripts/import/pack_for_nextcloud.py`; verhoog dan `version` in `js/drills.js`) en zijn
+  alleen te lezen. Eigen oefeningen van de club zijn gegevens van het onderdeel `drill`. De voorbereiding van een training staat bij de training (`program`) en is alleen voor trainers; wie een oudere versie bewaart, krijgt een melding.
