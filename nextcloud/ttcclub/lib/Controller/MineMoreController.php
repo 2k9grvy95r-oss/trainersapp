@@ -4,6 +4,7 @@ namespace OCA\TtcClub\Controller;
 
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Attest;
+use OCA\TtcClub\Service\Away;
 use OCA\TtcClub\Service\Calls;
 use OCA\TtcClub\Service\Chat;
 use OCA\TtcClub\Service\Claims;
@@ -33,7 +34,7 @@ class MineMoreController extends Controller {
 	use InsideMine;
 
 	public function __construct(IRequest $request, private Door $door, private Mine $mine, private Chat $chat, private Notes $notes, private WebPush $push, private Extra $extra, private IAppConfig $config,
-		private Claims $claims, private Orders $orders, private Calls $calls, private Lineup $lineup, private Attest $attest, private Figures $figures) {
+		private Claims $claims, private Orders $orders, private Calls $calls, private Lineup $lineup, private Attest $attest, private Figures $figures, private Away $away) {
 		parent::__construct(Application::ID, $request);
 	}
 
@@ -124,6 +125,31 @@ class MineMoreController extends Controller {
 		return $this->in(function (array $people) use ($match, $player, $ok, $note) {
 			$m = $this->one($people, $player);
 			$this->lineup->confirm($match, $m, $ok, $note, $this->mine->actor($m));
+			return null;
+		});
+	}
+
+	/** @param array<string, mixed> $values see Away::save */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 200, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/away')]
+	public function away(string $player, array $values, string $id = ''): Response {
+		return $this->in(function (array $people) use ($player, $values, $id) {
+			$m = $this->one($people, $player);
+			$this->away->save($m, $id, $values, $this->mine->actor($m));
+			return null;
+		});
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 200, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/away/{id}/delete')]
+	public function awayDelete(string $id, string $player): Response {
+		return $this->in(function (array $people) use ($player, $id) {
+			$this->one($people, $player);
+			$this->away->delete($player, $id);
 			return null;
 		});
 	}

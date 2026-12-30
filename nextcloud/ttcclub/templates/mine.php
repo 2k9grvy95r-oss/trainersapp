@@ -23,9 +23,11 @@ $file = static fn (string $path): string => \OCP\Server::get(\OCP\IURLGenerator:
 <link rel="stylesheet" href="<?php p($file('css/order.css')); ?>">
 <link rel="stylesheet" href="<?php p($file('css/club.css')); ?>">
 <link rel="stylesheet" href="<?php p($file('css/figures.css')); ?>">
+<link rel="stylesheet" href="<?php p($file('css/away.css')); ?>">
 <?php emit_script_tag($file('js/score.js')); ?>
 <?php emit_script_tag($file('js/chat.js')); ?>
 <?php emit_script_tag($file('js/order.js')); ?>
+<?php emit_script_tag($file('js/away.js')); ?>
 <?php emit_script_tag($file('js/mine-more.js')); ?>
 <?php emit_script_tag($file('js/tour.js')); ?>
 <?php emit_script_tag($file('js/mine-club.js')); ?>

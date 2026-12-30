@@ -4,6 +4,7 @@ namespace OCA\TtcClub\Controller;
 
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Access;
+use OCA\TtcClub\Service\Away;
 use OCA\TtcClub\Service\Books;
 use OCA\TtcClub\Service\ClubRules;
 use OCA\TtcClub\Service\Dues;
@@ -29,6 +30,7 @@ class RecordController extends Controller {
 	public function __construct(
 		IRequest $request,
 		private Vttl $vttl,
+		private Away $away,
 		private Store $store,
 		private Access $access,
 		private Sync $sync,
@@ -134,7 +136,7 @@ class RecordController extends Controller {
 			'write' => $write && $p['direction'] === 'both', 'nodelete' => !empty($p['rules']['nodelete']), 'forget' => !empty($p['rules']['forget']), 'direction' => $p['direction'], 'names' => in_array($part, Sport::NAMES, true) ? (object)$this->sport->names() : null, 'records' => $all[$part] ?? [], 'bin' => $bin, 'issues' => $issues,
 			'children' => (object)array_combine(array_column($children, 'part'), array_map(static fn (array $c) => ['part' => $c['part'], 'label' => $c['label'], 'fields' => $c['fields'], 'nodelete' => !empty($c['rules']['nodelete']), 'nocreate' => !empty($c['rules']['nocreate']), 'forget' => !empty($c['rules']['forget']), 'keep' => $c['rules']['keep'] ?? null, 'readonly' => !empty($c['rules']['readonly']),
 				'records' => $all[$c['part']] ?? []], $children)),
-		] + ($part === 'ic_team' ? ['federation' => $this->vttl->state()] : []));
+		] + ($part === 'ic_team' ? ['federation' => $this->vttl->state()] : []) + (in_array($part, ['ic_team', 'training_group'], true) ? ['away' => $this->away->all()] : []));
 	}
 
 	#[NoAdminRequired]

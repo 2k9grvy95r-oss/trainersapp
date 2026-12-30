@@ -27,9 +27,23 @@ window.ttcSport = (k) => {
 	}
 
 	// --- trainings ---
+	const away = window.ttcAway(h)
 	const STATUS = [['present', 'Aanwezig'], ['late', 'Te laat'], ['excused', 'Verwittigd'], ['absent', 'Afwezig']]
 	const membersOf = (p, group) => kids(p, 'training_member').filter((x) => x.data.group === group).sort((a, b) => byName(p)(a.data.player, b.data.player))
-	const presenceOf = (p, training) => new Map(kids(p, 'training_presence').filter((x) => x.data.training === training).map((x) => [x.data.player, x.data]))
+	/** What everyone said for a training. Who is away on that day and said nothing for this one, does not come. */
+	const presenceOf = (p, training) => {
+		const all = new Map(kids(p, 'training_presence').filter((x) => x.data.training === training).map((x) => [x.data.player, x.data])), t = p.away?.length && kids(p, 'training').find((x) => x.id === training)
+		if (t) for (const m of membersOf(p, t.data.group)) { const a = !all.get(m.data.player)?.reply && away.find(p.away, m.data.player, t.data.date, 'training'); if (a) all.set(m.data.player, { ...all.get(m.data.player), reply: 'no', reason: a.note || 'Afwezig gemeld' }) }
+		return all
+	}
+	/** Who is away the coming time; a trainer can fill it in for them. */
+	const awayCard = (p, refresh) => {
+		const list = (p.away || []).filter((a) => a.until >= today() && p.names[a.player]), known = options(p)
+		const dialog = (id, a) => { const f = away.form(a); ask(`${nameOf(p, id)}: afwezig`, f.el, [['Bewaren', async () => { await api('POST', `more/away/${id}`, { id: a?.id || '', values: f.value() }); await refresh() }, 'primary'], a && ['Wissen', async () => { await api('POST', `more/away/${id}`, { id: a.id, delete: true }); await refresh() }]].filter(Boolean)) }
+		const add = h('select', { 'aria-label': 'Lid dat afwezig is' }, h('option', { value: '' }, 'Lid toevoegen…'), known.map(([id, n]) => h('option', { value: id }, n)))
+		add.addEventListener('change', () => { if (add.value) dialog(add.value, null); add.value = '' })
+		return (p.write || list.length > 0) && card('Afwezig', null, h('p', { class: 'ttc-muted ttc-small' }, 'Leden en ouders vullen dit zelf in op hun pagina.'), list.length > 0 && h('ul', { class: 'ttc-present' }, list.map((a) => h('li', {}, h('div', { class: 'ttc-present-who' }, h('strong', {}, nameOf(p, a.player)), h('span', { class: 'ttc-under ttc-small' }, away.days(a)), h('span', { class: 'ttc-under ttc-muted ttc-small' }, away.text(a).join(' · '))), p.write && btn('Wijzigen', async () => dialog(a.player, a))))), p.write && h('div', { style: 'max-width:300px;margin-top:12px' }, add))
+	}
 	const groupName = (p, id) => p.records.find((x) => x.id === id)?.data.name || 'Groep'
 	const trainingColumns = (p) => [
 		['Wanneer', (t) => [day(t.data.date), h('span', { class: 'ttc-under ttc-muted ttc-small' }, hours(t.data.start_time, t.data.end_time))]],
@@ -56,6 +70,7 @@ window.ttcSport = (k) => {
 			open.length > 0 && card('Aanwezigheden nog in te vullen', null, table(child(p, 'training'), open, trainingColumns(p), openTraining, '')),
 			card('Komende twee weken', null, table(child(p, 'training'), soon, trainingColumns(p), openTraining, 'Er zijn nog geen trainingen gepland. Open een groep en kies “Trainingen plannen”.')),
 			card('Groepen', null, table(p, p.records.slice().sort(by((g) => (g.data.active ? 0 : 1), (g) => g.data.name)), ['name', 'trainer', ['Vaste momenten', (g) => kids(p, 'training_slot').filter((s) => s.data.group === g.id).sort(by((s) => s.data.weekday)).map((s) => h('div', {}, `${show(child(p, 'training_slot').fields.find((f) => f.name === 'weekday'), s.data.weekday)} ${hours(s.data.start_time, s.data.end_time)}`))], ['Spelers', (g) => String(membersOf(p, g.id).length), 'num']], (g) => go(`training_group/${g.id}`), 'Maak je eerste groep.')),
+			awayCard(p, refresh),
 			card('Geen training', p.write && btn('Periode toevoegen', async () => editor(closed, null, refresh, { title: 'Geen training' })),
 				h('p', { class: 'ttc-muted ttc-small', style: 'margin-bottom:8px' }, 'Vakanties en dagen dat de zaal dicht is. Bij het plannen worden die overgeslagen.'), table(closed, closed.records.filter((x) => x.data.until_on >= today()).sort(by((x) => x.data.from_on)), ['reason', 'from_on', 'until_on'], (x) => editor(closed, x, refresh), 'Niets ingevuld.'))]
 	}
@@ -131,7 +146,7 @@ window.ttcSport = (k) => {
 	const matchesOf = (p, t) => kids(p, 'ic_match').filter((m) => m.data.team === t.id).sort(by((m) => m.data.date, (m) => m.data.start_time))
 	const picksOf = (p, m) => kids(p, 'ic_pick').filter((x) => x.data.match === m.id)
 	const openMatch = (m) => go(`ic_team/m-${m.id}`)
-	const lineup = k.lineup(k, { kids, nameOf, options, card, back, head, day, plus, teamName, pool, openMatch })
+	const lineup = k.lineup(k, { away, awayCard, kids, nameOf, options, card, back, head, day, plus, teamName, pool, openMatch })
 	const matchColumns = (p, withTeam) => [
 		['Wanneer', (m) => [day(m.data.date), h('span', { class: 'ttc-under ttc-muted ttc-small' }, m.data.start_time)]],
 		withTeam && ['Ploeg', (m) => { const t = p.records.find((x) => x.id === m.data.team); return [teamName(t), h('span', { class: 'ttc-under ttc-muted ttc-small' }, pool(t))] }],

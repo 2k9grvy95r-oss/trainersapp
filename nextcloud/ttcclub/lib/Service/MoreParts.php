@@ -74,6 +74,8 @@ class MoreParts {
 				['name' => 'reply', 'type' => 'choice', 'label' => 'Antwoord', 'readonly' => true, 'options' => [['yes', 'Komt'], ['maybe', 'Misschien'], ['no', 'Komt niet']]], self::text('note', 'Bericht', 300, $fixed)], ['key' => ['meeting', 'uid'], 'nocreate' => true, 'nolog' => true]);
 		}
 		if (isset($offered['player'])) {
+			// Days or periods that a member is not there: see Away.
+			$out[] = self::part('away', 'Afwezigheden', 'player', [self::ref('player', 'Lid', 'player', $key), ['name' => 'from_on', 'type' => 'date', 'label' => 'Van', 'readonly' => true], ['name' => 'until_on', 'type' => 'date', 'label' => 'Tot en met', 'readonly' => true], self::text('kinds', 'Waarvoor', 100, ['readonly' => true]), self::text('except', 'Toch beschikbaar op', 1200, ['readonly' => true]), self::text('note', 'Bericht', 200, ['readonly' => true])], ['readonly' => true, 'nolog' => true]);
 			$match = self::ref('match', 'Wedstrijd', 'ic_match', $key);
 			$player = self::ref('player', 'Lid', 'player', $key);
 			$index = static fn (string $name, string $label): array => ['name' => $name, 'type' => 'int', 'label' => $label, 'readonly' => true];

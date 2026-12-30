@@ -1,0 +1,12 @@
+/* When a member is not there: the form, in the Club app and on the page of members. */
+.aw { display: flex; flex-direction: column; gap: 14px; }
+.aw-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.aw .aw-hint { margin: -6px 0 0; font-size: 14px; opacity: .85; }
+.aw fieldset { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; padding: 0; border: 0; }
+.aw legend { padding: 0 0 6px; font-weight: 600; }
+.aw label.aw-kind { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; font-weight: 500; }
+.aw label.aw-kind input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; }
+.aw-free > div { display: flex; flex-wrap: wrap; gap: 6px; max-height: 210px; margin-top: 8px; overflow-y: auto; }
+.aw-free button { min-height: 44px; margin: 0; padding: 0 12px; font-size: 14px; }
+.aw-free button[aria-pressed=true], .ttc .aw-free button[aria-pressed=true] { background: #13713a !important; color: #fff !important; }
+.aw-free p { margin: 0; }

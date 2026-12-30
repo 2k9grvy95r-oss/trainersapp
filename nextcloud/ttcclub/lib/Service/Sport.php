@@ -7,7 +7,7 @@ class Sport {
 	/** These show players by name, also to someone who may not see the list of members. */
 	public const NAMES = ['training_group', 'ic_team', 'assessment', 'injury', 'shop_item', 'ladder', 'club_tour', 'camp'];
 
-	public function __construct(private Store $store, private Door $door, private Notes $notes) {
+	public function __construct(private Store $store, private Door $door, private Notes $notes, private Away $away) {
 	}
 
 	public function on(string $part): bool {
@@ -226,6 +226,10 @@ class Sport {
 		$list = [];
 		foreach ($out as $id => $x) {
 			if (isset($names[$id])) {
+				$gone = $x['reply'] === null && $x['answer'] === null ? $this->away->on($id, $match['data']['date'], 'match') : null;
+				if ($gone !== null) {
+					$x = ['reply' => 'no', 'note' => $gone['note']] + $x;
+				}
 				$list[] = ['id' => $id, 'name' => $names[$id]['first'] . ' ' . $names[$id]['last'], 'ranking' => $names[$id]['ranking']] + $x;
 			}
 		}
@@ -360,7 +364,8 @@ class Sport {
 		foreach ($out as &$x) {
 			foreach ($x[1] as $n => $m) {
 				$d = $known[$x[2][$n]]['data'] ?? [];
-				$x[0]['mine'][] = ['player' => $m['r']['uuid'], 'first' => $m['r']['data']['first_name'], 'reply' => $d['reply'] ?? null, 'reason' => $d['reason'] ?? null];
+				$gone = isset($d['reply']) ? null : $this->away->on($m['r']['uuid'], $x[0]['day'], 'training');
+				$x[0]['mine'][] = ['player' => $m['r']['uuid'], 'first' => $m['r']['data']['first_name'], 'reply' => $d['reply'] ?? ($gone === null ? null : 'no'), 'reason' => $d['reason'] ?? $gone['note'] ?? null, 'away' => $gone !== null];
 			}
 			$x = $x[0];
 		}
@@ -405,7 +410,8 @@ class Sport {
 			$known = Lineup::published($d);
 			foreach (array_unique([...$mine[$d['team']] ?? [], ...array_intersect($known, $ids)]) as $player) {
 				$p = $picks[$r['uuid']][$player] ?? [];
-				$about[] = ['player' => $player, 'reply' => $p['reply'] ?? null, 'note' => $p['note'] ?? null, 'picked' => in_array($player, $known, true), 'answer' => $p['answer'] ?? null, 'team' => in_array($player, $mine[$d['team']] ?? [], true)];
+				$gone = isset($p['reply']) || isset($p['answer']) ? null : $this->away->on($player, $d['date'], 'match');
+				$about[] = ['player' => $player, 'reply' => $p['reply'] ?? ($gone === null ? null : 'no'), 'note' => $p['note'] ?? $gone['note'] ?? null, 'away' => $gone !== null, 'picked' => in_array($player, $known, true), 'answer' => $p['answer'] ?? null, 'team' => in_array($player, $mine[$d['team']] ?? [], true)];
 			}
 			$teams[$d['team']]['matches'][] = ['id' => $r['uuid'], 'day' => $d['date'], 'time' => $d['start_time'], 'home' => $d['home'], 'home_team' => $d['home_team'], 'away_team' => $d['away_team'], 'venue' => $d['venue'],
 				'score' => $d['score_home'] === null ? null : [$d['score_home'], $d['score_away']], 'score_note' => $d['score_note'], 'going' => $d['score_home'] !== null && $d['date'] === Books::today() && empty($d['final']), 'lines' => $d['lines'] !== null, 'note' => isset($mine[$d['team']]) || $about !== [] ? $d['note'] : null, 'mine' => $about];
