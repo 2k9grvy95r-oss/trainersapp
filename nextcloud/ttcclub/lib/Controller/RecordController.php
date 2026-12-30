@@ -6,12 +6,14 @@ use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Access;
 use OCA\TtcClub\Service\Books;
 use OCA\TtcClub\Service\Fields;
+use OCA\TtcClub\Service\Orders;
 use OCA\TtcClub\Service\Overview;
 use OCA\TtcClub\Service\Own;
 use OCA\TtcClub\Service\Remote;
 use OCA\TtcClub\Service\RemoteException;
 use OCA\TtcClub\Service\Sport;
 use OCA\TtcClub\Service\Store;
+use OCA\TtcClub\Service\Vttl;
 use OCA\TtcClub\Service\Sync;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -24,6 +26,7 @@ use OCP\IRequest;
 class RecordController extends Controller {
 	public function __construct(
 		IRequest $request,
+		private Vttl $vttl,
 		private Store $store,
 		private Access $access,
 		private Sync $sync,
@@ -31,6 +34,7 @@ class RecordController extends Controller {
 		private Overview $overview,
 		private Books $books,
 		private Sport $sport,
+		private Orders $orders,
 	) {
 		parent::__construct(Application::ID, $request);
 	}
@@ -42,6 +46,21 @@ class RecordController extends Controller {
 	/** Without the app, what it did by itself happens here: see Books. */
 	private function follow(string $part, string $id, ?array $old, ?array $new, string $who): ?array {
 		$new = $this->sport->check($part, $old, $new, $who);
+		if ($part === 'order_open' && $new !== null && empty($new['token'])) {
+			$new['token'] = $this->orders->token();
+		}
+		if ($new === null && in_array($part, ['fin_entry', 'fin_move'], true)) {
+			foreach (['expense_note' => 'een onkostennota', 'order_in' => 'een bestelling'] as $from => $what) {
+				foreach ($this->store->part($from) === null ? [] : $this->store->records($from) as $r) {
+					if ($r['deleted_at'] === null && ($r['data']['entry'] ?? null) === $id) {
+						throw new \InvalidArgumentException("Deze boeking hoort bij $what. Zet die terug op niet betaald, dan verdwijnt de boeking vanzelf.");
+					}
+				}
+			}
+		}
+		if ($new === null && in_array($part, ['expense_note', 'order_in'], true) && ($old['status'] ?? '') === 'paid') {
+			throw new \InvalidArgumentException('Dit is al betaald. Zet het eerst terug.');
+		}
 		return $this->store->alone() ? $this->books->apply($part, $id, $old, $new, $who) : $new;
 	}
 
@@ -111,7 +130,7 @@ class RecordController extends Controller {
 			'write' => $write && $p['direction'] === 'both', 'nodelete' => !empty($p['rules']['nodelete']), 'forget' => !empty($p['rules']['forget']), 'direction' => $p['direction'], 'names' => in_array($part, Sport::NAMES, true) ? (object)$this->sport->names() : null, 'records' => $all[$part] ?? [], 'bin' => $bin, 'issues' => $issues,
 			'children' => (object)array_combine(array_column($children, 'part'), array_map(static fn (array $c) => ['part' => $c['part'], 'label' => $c['label'], 'fields' => $c['fields'], 'nodelete' => !empty($c['rules']['nodelete']), 'nocreate' => !empty($c['rules']['nocreate']), 'forget' => !empty($c['rules']['forget']), 'keep' => $c['rules']['keep'] ?? null, 'readonly' => !empty($c['rules']['readonly']),
 				'records' => $all[$c['part']] ?? []], $children)),
-		]);
+		] + ($part === 'ic_team' ? ['federation' => $this->vttl->state()] : []));
 	}
 
 	#[NoAdminRequired]
@@ -220,7 +239,8 @@ class RecordController extends Controller {
 			return $this->no(!$this->store->alone() && (str_starts_with($part, 'volunteer') || str_starts_with($part, 'event')) ? 'Dit wis je in de app, omdat er ook inschrijvingen en bestellingen aan vasthangen.' : 'Dit blijft bewaard. Je kunt het niet wissen.');
 		}
 		foreach ($delete ? $this->store->childrenOf($part, $id) : [] as $child) {
-			if (!empty($this->store->part($child['part'])['rules']['readonly'])) {
+			$its = $this->store->part($child['part']);
+			if (!empty($its['rules']['readonly']) && !Own::has($its)) { // what only stands here goes along
 				return $this->no('Er zijn hier al helpers ingeschreven. Haal die eerst weg in de app.', Http::STATUS_CONFLICT);
 			}
 		}
@@ -459,7 +479,7 @@ class RecordController extends Controller {
 						'counterparty' => $row['name'] ?? null, 'message' => $row['message'] ?? null, 'status' => $do === 'skip' ? 'skipped' : 'booked', 'entry' => $do === 'known' ? $row['entry'] ?? null : null]));
 					$cents = $line['amount_cents'];
 					$new = [];
-					$fee = $wait = null;
+					$fee = $wait = $order = null;
 					if ($do === 'known' && $alive('fin_entry', $line['entry']) === null && $alive('fin_move', $line['entry']) === null) {
 						throw new \InvalidArgumentException('De boeking hiervan is intussen gewist. Lees het afschrift opnieuw in.');
 					}
@@ -481,7 +501,13 @@ class RecordController extends Controller {
 								throw new \InvalidArgumentException('Deze regel is intussen al geboekt. Lees het afschrift opnieuw in.');
 							}
 						}
-						if (!empty($row['fee'])) {
+						if (is_string($row['fee'] ?? null) && str_starts_with($row['fee'], 'order:')) {
+							$order = $alive('order_in', substr($row['fee'], 6));
+							if ($account !== 'bank' || $other || $this->may('order_in', true) === null || $order === null || $order['data']['status'] !== 'open' || $order['data']['total_cents'] !== $cents) {
+								throw new \InvalidArgumentException('Deze bestelling is intussen al betaald of gewijzigd. Lees het afschrift opnieuw in.');
+							}
+							$new[0][1]['event'] = $order['data']['event'];
+						} elseif (!empty($row['fee'])) {
 							$fee = $alive('member_fee', $row['fee']);
 							if ($account !== 'bank' || $other || $this->may('member_fee', true) === null || $fee === null || $fee['data']['state'] !== 'open' || $fee['data']['amount_cents'] - ($fee['data']['paid_cents'] ?? 0) !== $cents) {
 								throw new \InvalidArgumentException('Dit lidgeld is intussen al betaald of gewijzigd. Lees het afschrift opnieuw in.');
@@ -491,7 +517,7 @@ class RecordController extends Controller {
 				} catch (\InvalidArgumentException $e) {
 					throw new \InvalidArgumentException('Verrichting van ' . ($row['date'] ?? '?') . ' (' . number_format((int)($row['amount'] ?? 0) / 100, 2, ',', '.') . '): ' . $e->getMessage());
 				}
-				$todo[Fields::keyId(['account', 'ref'], $line)] = [$line, $new, $wait, $fee];
+				$todo[Fields::keyId(['account', 'ref'], $line)] = [$line, $new, $wait, $fee, $order];
 			}
 		} catch (\InvalidArgumentException $e) {
 			return $this->no($e->getMessage() . ' Er is niets geboekt.', Http::STATUS_BAD_REQUEST);
@@ -507,7 +533,7 @@ class RecordController extends Controller {
 				return $id;
 			};
 			$set = fn (array $r, array $values): bool => $this->store->setRecord($r, ['data' => $this->follow($r['part'], $r['uuid'], $r['data'], array_merge($r['data'], $values), $who), 'times' => array_merge($r['times'] ?? [], array_fill_keys(array_keys($values), $now)), 'dirty' => 1, 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who]);
-			foreach ($todo as $id => [$line, $new, $wait, $fee]) {
+			foreach ($todo as $id => [$line, $new, $wait, $fee, $order]) {
 				$old = $this->store->record('fin_bank', $id);
 				if ($old !== null && $old['deleted_at'] === null && ($line['status'] === 'skipped' || ($old['data']['status'] === 'booked'
 					&& (empty($old['data']['entry']) || $alive('fin_entry', $old['data']['entry']) !== null || $alive('fin_move', $old['data']['entry']) !== null)))) {
@@ -530,6 +556,9 @@ class RecordController extends Controller {
 						throw new \UnexpectedValueException();
 					}
 					$line['entry'] ??= $this->books->of('member_fee:' . $fee['uuid']);
+				}
+				if ($order !== null) {
+					$this->orders->paid($order['uuid'], $line['booked_on'], $line['entry'] ?? null, $who);
 				}
 				$count[$line['status'] === 'skipped' ? 'skipped' : ($new === [] ? 'known' : 'booked')]++;
 				if ($old === null) {

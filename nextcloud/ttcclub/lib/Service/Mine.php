@@ -13,7 +13,7 @@ class Mine {
 	private const CONSENTS = ['consent_email' => 'E-mails van de club', 'consent_sms' => 'Sms’en van de club', 'consent_photo' => 'Foto’s op de website en sociale media',
 		'consent_birth' => 'Geboortedatum tonen in de club', 'consent_list' => 'Op de ledenlijst staan'];
 
-	public function __construct(private Store $store, private Door $door, private Sport $sport) {
+	public function __construct(private Store $store, private Door $door, private Sport $sport, private Lineup $lineup) {
 	}
 
 	private function on(string $part): ?array {
@@ -30,11 +30,11 @@ class Mine {
 	}
 
 	/** Of a child only a parent decides; an address of a child can be used by the child. */
-	private static function decides(array $m): bool {
+	public static function decides(array $m): bool {
 		return $m['is'] === 'parent' ? self::minor($m) : !self::minor($m);
 	}
 
-	private static function name(array $m): string {
+	public static function name(array $m): string {
 		return $m['r']['data']['first_name'] . ' ' . $m['r']['data']['last_name'];
 	}
 
@@ -70,7 +70,7 @@ class Mine {
 			if ($f['data']['player'] === $m['r']['uuid']) {
 				$plan = $plans[$f['data']['plan']] ?? [];
 				$open = $f['data']['state'] === 'open';
-				$fees[] = ['season' => $plan['season'] ?? '', 'name' => $plan['name'] ?? 'Lidgeld', 'amount' => $f['data']['amount_cents'], 'open' => $open, 'left' => $open ? max(0, $f['data']['amount_cents'] - (int)($f['data']['paid_cents'] ?? 0)) : 0,
+				$fees[] = ['id' => $f['uuid'], 'season' => $plan['season'] ?? '', 'name' => $plan['name'] ?? 'Lidgeld', 'amount' => $f['data']['amount_cents'], 'open' => $open, 'left' => $open ? max(0, $f['data']['amount_cents'] - (int)($f['data']['paid_cents'] ?? 0)) : 0,
 					'due' => $plan['due_date'] ?? null, 'paid_on' => $f['data']['paid_on'] ?? null, 'reference' => $open ? $f['data']['reference'] ?? null : null];
 			}
 		}
@@ -152,14 +152,15 @@ class Mine {
 		$slots = array_column(array_map(static fn (array $r) => ['u' => $r['uuid'], 'd' => $r['data']], $this->live('volunteer_slot')), 'd', 'u');
 		$tasks = array_column(array_map(static fn (array $r) => ['u' => $r['uuid'], 'd' => $r['data']], $this->live('volunteer_task')), 'd', 'u');
 		$signups = $this->live('volunteer_signup');
+		$called = array_column(array_column($this->live('help_call'), 'data'), 'event', 'event');
 		$out = [];
 		foreach ($this->live('volunteer_event') as $e) {
 			$d = $e['data'];
-			if (!empty($d['template']) || empty($d['registration_open']) || ($d['ends_on'] ?? $d['starts_on']) < Books::today()) {
+			if (!empty($d['template']) || empty($d['registration_open']) && !isset($called[$e['uuid']]) || ($d['ends_on'] ?? $d['starts_on']) < Books::today()) {
 				continue;
 			}
 			$rows = [];
-			foreach ($this->live('volunteer_need') as $n) {
+			foreach (empty($d['registration_open']) ? [] : $this->live('volunteer_need') as $n) {
 				$s = $slots[$n['data']['slot']] ?? null;
 				$t = $tasks[$n['data']['task']] ?? null;
 				if ($n['data']['event'] !== $e['uuid'] || $s === null || $t === null || $n['data']['needed'] < 1) {
@@ -179,7 +180,7 @@ class Mine {
 
 	// --- to change -----------------------------------------------------------------------------
 	/** @throws \InvalidArgumentException with a text for the user */
-	private function one(array $people, string $player): array {
+	public function one(array $people, string $player): array {
 		foreach ($people as $m) {
 			if ($m['r']['uuid'] === $player) {
 				return $m;
@@ -188,7 +189,7 @@ class Mine {
 		throw new \InvalidArgumentException('Dit lid hoort niet bij jouw toegang.');
 	}
 
-	private function actor(array $m): string {
+	public function actor(array $m): string {
 		return mb_substr($m['is'] === 'parent' ? 'Ouder van ' . self::name($m) : self::name($m), 0, 80);
 	}
 
@@ -281,8 +282,8 @@ class Mine {
 		$ids = self::ids($people);
 		$all = $this->sport->lineup($m);
 		$inside = array_filter($all, static fn (array $p) => in_array($p['id'], $ids, true)) !== [];
-		$who = array_map(static fn (array $p) => ['name' => $p['name'], 'ranking' => $p['ranking'], 'picked' => $p['picked'], 'reply' => $p['reply']], $inside ? $all : []);
-		return ['lines' => json_decode((string)($m['data']['lines'] ?? 'null'), true), 'who' => $who];
+		$who = array_map(static fn (array $p) => ['name' => $p['name'], 'ranking' => $p['ranking'], 'picked' => $p['picked'], 'reply' => $p['reply'], 'answer' => $p['answer']], $inside ? $all : []);
+		return ['rides' => $inside && empty($m['data']['home']) && $m['data']['date'] >= Books::today() && $m['data']['score_home'] === null ? $this->lineup->rides($id) : null, 'lines' => json_decode((string)($m['data']['lines'] ?? 'null'), true), 'who' => $who];
 	}
 
 	public function today(array $people): array {
@@ -297,7 +298,7 @@ class Mine {
 		$this->sport->count($match, $number, $was, $points, $ours, $theirs, $best, $this->actor($people[0]));
 	}
 
-	private static function ids(array $people): array {
+	public static function ids(array $people): array {
 		return array_map(static fn (array $m) => $m['r']['uuid'], $people);
 	}
 

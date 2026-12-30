@@ -252,7 +252,7 @@
 				const said = new Set(words(r.message + ' ' + r.name)), open = o.fees.filter((f) => !feeUsed.has(f.id) && f.left === abs)
 				const exact = r.digits && open.find((f) => f.digits === r.digits), named = open.filter((f) => f.words.length > 1 && f.words.every((x) => said.has(x)))
 				const f = exact || (named.length === 1 ? named[0] : null)
-				if (f) { feeUsed.add(f.id); Object.assign(r, { fee: f.id, category: like('income', /^lidgeld/i), text: `Lidgeld ${f.who}`, sure: !!exact, why: exact ? 'mededeling van het lidgeld' : 'naam en bedrag van een open lidgeld' }); continue }
+				if (f) { feeUsed.add(f.id); Object.assign(r, { fee: f.id, category: f.text ? f.category : like('income', /^lidgeld/i), text: f.text || `Lidgeld ${f.who}`, sure: !!exact, why: `${exact ? 'mededeling' : 'naam en bedrag'} van ${f.text ? 'een bestelling' : exact ? 'het lidgeld' : 'een open lidgeld'}` }); continue }
 			}
 			if (!r.category && r.costs) Object.assign(r, { category: like('expense', /bankkost|^bank/i), sure: true, why: 'kosten van de bank' })
 			// Between two own accounts, but which one is not known: then a person says so.

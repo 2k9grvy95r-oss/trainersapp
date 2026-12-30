@@ -61,6 +61,12 @@ class Notes {
 		return $this->rows($q->select('id')->from('ttcclub_push')->where($q->expr()->eq('device', $q->createNamedParameter($device)))) !== [];
 	}
 
+	/** @return list<string> everyone, as in Door, who has messages on at some phone */
+	public function reach(): array {
+		$there = array_flip($this->door->devices());
+		return array_values(array_unique(array_column(array_filter($this->rows($this->db->getQueryBuilder()->select('who', 'device')->from('ttcclub_push')), static fn (array $p) => isset($there[$p['device']])), 'who')));
+	}
+
 	// --- telling -------------------------------------------------------------------------------
 	/** @param list<string> $who as in Door; $at = where a tap goes, behind the # of Mijn; $tag: a newer one with the same tag takes its place */
 	public function tell(array $who, string $title, string $text, string $at, string $tag): void {

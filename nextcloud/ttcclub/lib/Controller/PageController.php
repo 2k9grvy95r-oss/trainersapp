@@ -23,11 +23,16 @@ class PageController extends Controller {
 		Util::addScript(Application::ID, 'coda');
 		Util::addScript(Application::ID, 'score');
 		Util::addScript(Application::ID, 'chat');
+		Util::addScript(Application::ID, 'order');
+		Util::addScript(Application::ID, 'more');
+		Util::addScript(Application::ID, 'lineup');
 		Util::addScript(Application::ID, 'sport');
 		Util::addScript(Application::ID, 'main', 'coda');
 		Util::addStyle(Application::ID, 'main');
 		Util::addStyle(Application::ID, 'score');
 		Util::addStyle(Application::ID, 'chat');
+		Util::addStyle(Application::ID, 'order');
+		Util::addStyle(Application::ID, 'more');
 		return new TemplateResponse(Application::ID, 'main');
 	}
 }

@@ -29,6 +29,7 @@ class Notifier implements INotifier {
 		match ($n->getSubject()) {
 			'chat' => $n->setParsedSubject($v['title'])->setParsedMessage($v['name'] . ': ' . $v['text']),
 			'report' => $n->setParsedSubject('Iemand meldde een bericht in de chat'),
+			'plain' => $n->setParsedSubject($v['title'])->setParsedMessage($v['text']),
 			default => throw new UnknownNotificationException(),
 		};
 		return $n->setIcon($this->urls->getAbsoluteURL($this->urls->imagePath(Application::ID, 'app-dark.svg')));

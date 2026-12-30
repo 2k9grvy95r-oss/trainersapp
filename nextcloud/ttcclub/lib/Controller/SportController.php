@@ -47,12 +47,6 @@ class SportController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	#[FrontpageRoute(verb: 'POST', url: '/api/sport/pick')]
-	public function pick(string $match, string $player, bool $picked): JSONResponse {
-		return $this->may('ic_team', true, fn (string $who) => $this->sport->pick($match, $player, $picked, $who));
-	}
-
-	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/sport/match/{id}')]
 	public function match(string $id): JSONResponse {
 		return $this->may('ic_team', false, fn () => ['lines' => json_decode((string)($this->sport->match($id)['data']['lines'] ?? 'null'), true)]);
