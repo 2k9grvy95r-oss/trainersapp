@@ -257,7 +257,7 @@ class Sport {
 			$list = array_values(array_filter($games, static fn (array $g) => $g['data']['match'] === $m['uuid']));
 			usort($list, static fn (array $a, array $b) => $a['data']['number'] <=> $b['data']['number']);
 			$can = $may($m);
-			$out[] = ['id' => $m['uuid'], 'team' => $d['team'], 'home' => $d['home'], 'home_team' => $d['home_team'], 'away_team' => $d['away_team'], 'start' => $d['start_time'], 'score' => $d['score_home'] === null ? null : [$d['score_home'], $d['score_away']], 'may' => $can,
+			$out[] = ['id' => $m['uuid'], 'team' => $d['team'], 'home' => $d['home'], 'home_team' => $d['home_team'], 'away_team' => $d['away_team'], 'start' => $d['start_time'], 'score' => $d['score_home'] === null ? null : [$d['score_home'], $d['score_away']], 'final' => !empty($d['final']), 'may' => $can,
 				'players' => $can ? array_column(array_filter($this->lineup($m), static fn (array $p) => $p['picked'] || $p['reply'] !== 'no'), 'name') : [],
 				'games' => array_map(static fn (array $g) => ['number' => $g['data']['number'], 'ours' => $g['data']['ours'], 'theirs' => $g['data']['theirs'], 'best' => $g['data']['best'], 'points' => $g['data']['points'] ?? '', 'at' => $g['changed_at']], $list)];
 		}
@@ -389,7 +389,7 @@ class Sport {
 				$about[] = ['player' => $player, 'reply' => $p['reply'] ?? null, 'note' => $p['note'] ?? null, 'picked' => !empty($p['picked']), 'team' => in_array($player, $mine[$d['team']] ?? [], true)];
 			}
 			$teams[$d['team']]['matches'][] = ['id' => $r['uuid'], 'day' => $d['date'], 'time' => $d['start_time'], 'home' => $d['home'], 'home_team' => $d['home_team'], 'away_team' => $d['away_team'], 'venue' => $d['venue'],
-				'score' => $d['score_home'] === null ? null : [$d['score_home'], $d['score_away']], 'score_note' => $d['score_note'], 'lines' => $d['lines'] !== null, 'note' => isset($mine[$d['team']]) || $about !== [] ? $d['note'] : null, 'mine' => $about];
+				'score' => $d['score_home'] === null ? null : [$d['score_home'], $d['score_away']], 'score_note' => $d['score_note'], 'going' => $d['score_home'] !== null && $d['date'] === Books::today() && empty($d['final']), 'lines' => $d['lines'] !== null, 'note' => isset($mine[$d['team']]) || $about !== [] ? $d['note'] : null, 'mine' => $about];
 		}
 		foreach ($teams as &$t) {
 			usort($t['matches'], static fn (array $a, array $b) => [$a['day'], $a['time']] <=> [$b['day'], $b['time']]);

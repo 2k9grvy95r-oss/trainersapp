@@ -172,7 +172,7 @@
 		const send = async (note) => update(await api('POST', 'available', { match: m.id, player: x.player, reply: v, note }), 'Doorgegeven.')
 		return v === 'yes' ? send('') : withNote(v === 'no' ? 'Niet beschikbaar' : 'Misschien beschikbaar', 'Bericht voor de kapitein (mag leeg blijven)', x.note, send)
 	})]))
-	const scoreTag = (m) => { if (!m.score) return null; const [a, b] = m.home ? m.score : [m.score[1], m.score[0]]; return h('span', { class: 'tag ' + (a > b ? '' : a < b ? 'off' : 'wait2') }, `${m.score.join('-')}${m.score_note ? ` ${m.score_note}` : ''}`) }
+	const scoreTag = (m) => { if (!m.score) return null; const [a, b] = m.home ? m.score : [m.score[1], m.score[0]]; return h('span', { class: 'tag ' + (a > b ? '' : a < b ? 'off' : 'wait2') }, `${m.score.join('-')}${m.score_note ? ` ${m.score_note}` : ''}${m.going ? ' tussenstand' : ''}`) }
 	const matchRow = (m, answers = true) => {
 		const r = row(date(m.day), `${m.home_team} – ${m.away_team}`, [m.time], h('div', { class: 'row' }, scoreTag(m), btn('Bekijken', async () => matchSheet(m))))
 		if (answers && m.mine.length) r.append(...[!several() && m.mine[0].team && !m.mine[0].picked && !m.score && m.day >= today() && h('span', { class: 'ask' }, 'Kun je spelen?'), matchPick(m)].filter(Boolean))
@@ -201,7 +201,7 @@
 				close(); play(m, { number: Number(number.value), ours: ours.value.trim(), theirs: theirs.value.trim(), best: 5, points: '', isNew: true })
 			}, { class: 'main wide' }))
 		}
-		const fill = ({ matches }) => box.replaceChildren(...(matches.length ? matches.map((m) => h('section', {}, h('h3', {}, `${m.home_team} – ${m.away_team}`), h('p', { class: 'sc-score' }, score.total(m).join(' – ')), h('p', { class: 'small' }, m.score ? 'Uitslag bij de federatie.' : m.games.length ? 'Stand volgens de partijen die hier geteld zijn.' : `Begint om ${m.start || '–'}. Nog niemand telt.`),
+		const fill = ({ matches }) => box.replaceChildren(...(matches.length ? matches.map((m) => h('section', {}, h('h3', {}, `${m.home_team} – ${m.away_team}`), h('p', { class: 'sc-score' }, score.total(m).join(' – ')), h('p', { class: 'small' }, score.source(m)),
 			m.games.length > 0 && h('ul', { class: 'sc-list' }, m.games.map((g) => score.line(g, m.may && ((x) => btn('Tellen', async () => play(m, x)))))), m.may && btn('Partij starten', async () => add(m)))) : [h('p', {}, 'Er zijn vandaag geen wedstrijden.')]))
 		const refresh = async () => fill(await api('GET', 'live'))
 		await refresh()

@@ -12,13 +12,15 @@ window.ttcScore = (h, sendIt) => {
 		}
 		return { sets, won, now, done: Math.max(...won) === need }
 	}
-	/** The team score so far, the home team first: what the federation says, else the games that are finished here. */
+	/** The team score so far, the home team first: what the federation says, else the games that are finished here. While the match goes on, the one that is furthest. */
 	const total = (m) => {
-		if (m.score) return m.score
+		if (m.score && m.final) return m.score
 		const t = [0, 0]
 		for (const g of m.games) { const s = count(g.points, g.best); if (s.done) t[s.won[0] > s.won[1] ? 0 : 1]++ }
-		return m.home ? t : t.reverse()
+		return m.score && m.score[0] + m.score[1] >= t[0] + t[1] ? m.score : m.home ? t : t.reverse()
 	}
+	/** Where that score comes from. */
+	const source = (m) => m.score && m.final ? 'Uitslag bij de federatie.' : m.score && total(m) === m.score ? 'Tussenstand bij de federatie.' : m.games.length ? 'Stand volgens de partijen die hier geteld zijn.' : `Begint om ${m.start || '–'}. Nog geen stand.`
 	const pair = (a) => a.join('-')
 	const line = (g, open) => {
 		const s = count(g.points, g.best)
@@ -64,5 +66,5 @@ window.ttcScore = (h, sendIt) => {
 		if (g.isNew) push()
 		return box
 	}
-	return { count, total, line, counter }
+	return { count, total, source, line, counter }
 }

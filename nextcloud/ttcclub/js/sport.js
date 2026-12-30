@@ -122,7 +122,7 @@ window.ttcSport = (k) => {
 	// --- competition ---
 	let liveTimer = null
 	const score = window.ttcScore(h, (body) => api('POST', 'sport/live', body))
-	const result = (m) => m.data.score_home === null ? null : `${m.data.score_home}-${m.data.score_away}${m.data.score_note ? ` ${m.data.score_note}` : ''}`
+	const result = (m) => m.data.score_home === null ? null : `${m.data.score_home}-${m.data.score_away}${m.data.score_note ? ` ${m.data.score_note}` : ''}${m.data.date === today() && !m.data.final ? ' tussenstand' : ''}`
 	const won = (m) => { const [a, b] = m.data.home ? [m.data.score_home, m.data.score_away] : [m.data.score_away, m.data.score_home]; return a > b ? 'ok' : a < b ? 'bad' : 'wait' }
 	const resultTag = (m) => m.data.score_home === null ? '–' : h('span', { class: 'ttc-tag ' + won(m) }, result(m))
 	const teamName = (t) => `Ploeg ${t.data.name}`
@@ -146,7 +146,7 @@ window.ttcSport = (k) => {
 				card(soon.length ? 'Deze week' : 'Volgende wedstrijden', null, table(p, soon.length ? soon : next ? all.filter((m) => m.data.date >= next.data.date && m.data.date <= plus(next.data.date, 3)) : [], matchColumns(p, true), openMatch, 'Er zijn geen wedstrijden meer dit seizoen.')),
 				last.length > 0 && card('Laatste uitslagen', null, table(p, last, matchColumns(p, true).filter((c) => c[0] !== 'Opstelling'), openMatch, '')),
 				card('Ploegen', null, table(p, p.records.slice().sort(by((t) => t.data.name, (t) => t.data.division)), [['Ploeg', (t) => [teamName(t), h('span', { class: 'ttc-under ttc-muted ttc-small' }, pool(t))]], ['Plaats', (t) => { const rows = tableOf(p, t), me = rows.find((r) => r.ours); return me ? `${me.pos} van ${rows.length}` : '–' }, 'num'], ['Spelers', (t) => String(kids(p, 'ic_member').filter((x) => x.data.team === t.id).length), 'num'], ['Kapitein', (t) => t.data.captain ? nameOf(p, t.data.captain) : '–', 'opt']], (t) => go(`ic_team/${t.id}`), '')),
-				h('p', { class: 'ttc-muted ttc-small' }, 'Kalender, uitslagen en stand komen van de federatie: elke nacht, en op een wedstrijdavond om de tien minuten.')]]
+				h('p', { class: 'ttc-muted ttc-small' }, 'Kalender, uitslagen en stand komen van de federatie: elke nacht, en tijdens een wedstrijd om de vijf minuten.')]]
 	}
 	const standing = (rows) => h('div', { class: 'ttc-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['', 'Ploeg', 'Gespeeld', 'Punten'].map((x, n) => h('th', { class: n > 1 ? 'num' : null }, x)))), h('tbody', {}, rows.map((r) => h('tr', { class: r.ours ? 'ttc-ours' : null }, h('td', { class: 'num' }, String(r.pos)), h('td', {}, r.team), h('td', { class: 'num' }, String(r.played)), h('td', { class: 'num' }, String(r.points)))))))
 	const teamPage = (p, t, refresh) => {
@@ -188,7 +188,7 @@ window.ttcSport = (k) => {
 				const ours = h('input', { list: 'ttc-ours', maxlength: 120, required: true }), theirs = h('input', { maxlength: 120 }), number = h('input', { type: 'number', min: 1, max: 30, value: String(Math.max(0, ...m.games.map((g) => g.number)) + 1) })
 				ask('Partij starten', [h('div', { class: 'ttc-grid' }, h('label', {}, 'Partij', number), h('label', {}, 'Onze speler', ours), h('label', {}, 'Tegenstander', theirs)), h('datalist', { id: 'ttc-ours' }, m.players.map((x) => h('option', { value: x })))], [['Beginnen met tellen', async () => { if (!ours.value.trim()) throw new Error('Vul onze speler in.'); if (m.games.some((g) => g.number === Number(number.value))) throw new Error('Deze partij bestaat al.'); setTimeout(() => play({ number: Number(number.value), ours: ours.value.trim(), theirs: theirs.value.trim(), best: 5, points: '', isNew: true })) }, 'primary']])
 			}
-			return card(`${m.home_team} – ${m.away_team}`, h('span', { class: 'sc-score' }, score.total(m).join(' – ')), h('p', { class: 'ttc-muted ttc-small' }, m.score ? 'Uitslag bij de federatie.' : `Begint om ${m.start || '–'}. Stand volgens de partijen die hier geteld zijn.`),
+			return card(`${m.home_team} – ${m.away_team}`, h('span', { class: 'sc-score' }, score.total(m).join(' – ')), h('p', { class: 'ttc-muted ttc-small' }, score.source(m)),
 				m.games.length > 0 && h('ul', { class: 'sc-list' }, m.games.map((g) => score.line(g, m.may && ((x) => menu('Meer', btn('Tellen', async () => play(x)), btn('Partij weghalen', async () => { draw(await api('POST', 'sport/live', { match: m.id, number: x.number, points: null })) })))))), m.may && h('div', { style: 'margin-top:12px' }, btn('Partij starten', async () => add())))
 		}) : [card('Vandaag', null, h('p', {}, 'Er zijn vandaag geen wedstrijden.'))]))
 		const load = async () => { const got = await api('GET', 'sport/live'); if (here() && !document.querySelector('.ttc-more[open]')) draw(got) }

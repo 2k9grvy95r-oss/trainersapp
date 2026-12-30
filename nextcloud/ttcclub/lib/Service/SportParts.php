@@ -96,6 +96,7 @@ class SportParts {
 				$int('score_home', 'Punten thuisploeg'),
 				$int('score_away', 'Punten bezoekers'),
 				self::text('score_note', 'Bij de uitslag', 40, $fixed),
+				['name' => 'final', 'type' => 'bool', 'label' => 'Uitslag afgesloten'] + $fixed,
 				self::text('lines', 'Partijen', 60000, $fixed + ['heavy' => true]),
 				self::text('note', 'Afspraak voor de ploeg', 500, ['long' => true]),
 			], ['key' => ['ref', 'team'], 'nocreate' => true, 'nodelete' => true]),

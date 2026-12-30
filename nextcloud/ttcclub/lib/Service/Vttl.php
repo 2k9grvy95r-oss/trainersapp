@@ -91,7 +91,7 @@ class Vttl {
 	}
 
 	// --- reading -------------------------------------------------------------------------------
-	/** From the background job: everything once a night, and on the evening of a match its result every ten minutes. */
+	/** From the background job: everything once a night, and while a match of today goes on its score every five minutes. */
 	public function tick(): void {
 		if (!$this->on()) {
 			return;
@@ -101,12 +101,12 @@ class Vttl {
 		$tried = $this->config->getValueInt(Application::ID, 'vttl_tried');
 		$age = time() - $last;
 		try {
-			if (time() - $tried < 540) {
+			if (time() - $tried < 240) {
 				return;
 			}
 			if ($last === 0 || $age > 86400 * 1.5 || ($age > 72000 && (int)$now->format('G') < 7)) {
 				if ($this->config->getValueString(Application::ID, 'vttl_error') !== '' && time() - $tried < 3600) {
-					return; // it did not work: not every ten minutes again
+					return; // it did not work: not every five minutes again
 				}
 				$this->all();
 			} elseif ($this->playing($now)) {
@@ -118,11 +118,11 @@ class Vttl {
 		}
 	}
 
-	/** Is there a match of today that began and has no result yet? */
+	/** Is there a match of today that began and is not closed yet? A club can fill in the sheet game by game, so a score may still grow. */
 	private function playing(\DateTimeImmutable $now): bool {
 		foreach ($this->store->records('ic_match') as $r) {
 			$d = $r['data'];
-			if ($d['date'] === $now->format('Y-m-d') && ($d['score_home'] === null || $d['lines'] === null) && ($d['start_time'] ?? '00:00') <= $now->modify('-1 hour')->format('H:i')) {
+			if ($d['date'] === $now->format('Y-m-d') && empty($d['final']) && ($d['start_time'] ?? '00:00') <= $now->format('H:i')) {
 				return true;
 			}
 		}
@@ -220,7 +220,8 @@ class Vttl {
 					continue;
 				}
 				$data = ['team' => $team, 'ref' => "$season $nr", 'date' => $date, 'start_time' => substr(self::one($m, 'Time') ?? '', 0, 5) ?: null, 'home' => $isHome, 'home_team' => $home, 'away_team' => $away, 'venue' => $venue ?: null,
-					'score_home' => isset($score[1]) ? (int)$score[1] : null, 'score_away' => isset($score[2]) ? (int)$score[2] : null, 'score_note' => ($score[3] ?? '') ?: null, 'lines' => $lines === null ? null : json_encode($lines, JSON_UNESCAPED_UNICODE)];
+					'score_home' => isset($score[1]) ? (int)$score[1] : null, 'score_away' => isset($score[2]) ? (int)$score[2] : null, 'score_note' => ($score[3] ?? '') ?: null,
+					'final' => self::one($m, 'IsLocked') === 'true' || self::one($m, 'IsValidated') === 'true', 'lines' => $lines === null ? null : json_encode($lines, JSON_UNESCAPED_UNICODE)];
 				$id = Fields::keyId(['ref', 'team'], $data);
 				$seen[$id] = true;
 				if ($this->put('ic_match', $id, $data)) {
