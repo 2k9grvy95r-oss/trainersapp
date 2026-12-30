@@ -208,6 +208,25 @@ class Door {
 		return ['who' => $row['who'], 'renew' => $renew];
 	}
 
+	/** The devices that are signed in now, by what they are called in the database. @return list<string> */
+	public function devices(): array {
+		return array_column(array_filter($this->select(['kind' => 'device']), static fn (array $r) => $r['until'] > Store::now()), 'hash');
+	}
+
+	/** Who is signed in on some device. @return list<string> */
+	public function signed(): array {
+		return array_column(array_filter($this->select(['kind' => 'device']), static fn (array $r) => $r['until'] > Store::now()), 'who');
+	}
+
+	public function id(string $token): string {
+		return $this->hash('device', $token);
+	}
+
+	/** Every way in which a member (and, of a child, a parent) can be signed in. @return list<string> */
+	public static function ways(array $m, bool $parents): array {
+		return array_values(array_unique([$m['r']['uuid'], ...$m['own'], ...($parents ? $m['family'] : [])]));
+	}
+
 	public static function expires(): \DateTime {
 		return new \DateTime('+' . self::DEVICE_DAYS . ' days');
 	}

@@ -160,6 +160,7 @@ class RecordController extends Controller {
 					return $data;
 				});
 				$this->store->log('cloud', $who, 'created', $part, $id, $this->store->title($p, $data));
+				$this->sport->after($part, null, $data);
 				return new JSONResponse(['id' => $id]);
 			}
 			$values = array_diff_key($values, array_flip($keys)); // these make the record what it is
@@ -198,6 +199,7 @@ class RecordController extends Controller {
 					}
 				}
 				$this->store->log('cloud', $who, 'changed', $part, $id, $this->store->title($p, $data), $changes);
+				$this->sport->after($part, $r['data'], $data);
 				return new JSONResponse(['id' => $id]);
 			}
 			return $this->no('Iemand anders wijzigt dit nu ook. Probeer opnieuw.', Http::STATUS_CONFLICT);

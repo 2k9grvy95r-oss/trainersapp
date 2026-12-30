@@ -97,7 +97,7 @@
 		board_calendar_item: 'M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5', volunteer_event: 'M6 21V4h12l-3 4 3 4H6', club_activity: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5',
 		material: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', toegang: 'M8 14.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11.5 11.5H21M18 11.5v3.5M14.5 11.5v2.5', koppeling: 'M9 12h6M10 7H8a5 5 0 0 0 0 10h2M14 7h2a5 5 0 0 1 0 10h-2', menu: 'M4 7h16M4 12h16M4 17h16',
 		training_group: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2', ic_team: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', assessment: 'M4 19h16M6 15l4-4 3 3 5-7M14.5 7H18v3.5', injury: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
-		phone: 'M6 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L16 12l5 2v4a2.5 2.5 0 0 1-2.5 2.5C10.5 20.5 3.5 13.5 3.5 5.5A2.5 2.5 0 0 1 6 3z', mail: 'M3 6h18v13H3zM3 7l9 7 9-7',
+		chat: 'M4 5h16v11H10l-5 4v-4H4z', phone: 'M6 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L16 12l5 2v4a2.5 2.5 0 0 1-2.5 2.5C10.5 20.5 3.5 13.5 3.5 5.5A2.5 2.5 0 0 1 6 3z', mail: 'M3 6h18v13H3zM3 7l9 7 9-7',
 	}
 	const icon = (name) => {
 		const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), line = document.createElementNS('http://www.w3.org/2000/svg', 'path')
@@ -108,7 +108,7 @@
 	}
 
 	// --- navigation ---
-	const GROUPS = [['Leden', ['player', 'member_past']], ['Geld', ['fin_category', 'event_order', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item']], ['Sport', ['training_group', 'ic_team', 'assessment', 'injury']], ['Werking', ['volunteer_event', 'club_activity', 'material']]]
+	const GROUPS = [['Leden', ['player', 'member_past']], ['Geld', ['fin_category', 'event_order', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item']], ['Sport', ['training_group', 'ic_team', 'assessment', 'injury', 'chat']], ['Werking', ['volunteer_event', 'club_activity', 'material']]]
 	const go = (hash) => { location.hash = hash }
 	const page = () => location.hash.slice(1).split('/')[0]
 	const sub = () => location.hash.slice(1).split('/')[1] || null
@@ -1205,6 +1205,30 @@
 	}
 	Object.assign(VIEWS, window.ttcSport({ h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
 
+	// --- chat: its own page, for it has no records ---
+	const talk = window.ttcTalk({ h, api, say, options: (title, acts) => acts.length && ask(title, null, acts) })
+	const drawChat = async () => {
+		const got = await api('GET', 'chat'), id = decodeURIComponent(location.hash.slice(1).split('/')[1] || '')
+		if (page() !== 'chat') return
+		const open = (x) => go('chat/' + encodeURIComponent(x))
+		const side = h('div', { class: 'ttc-card' }), reports = got.reports || []
+		const fill = (chats) => side.replaceChildren(h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Gesprekken'), btn('Nieuw gesprek', async () => { const w = (await api('GET', 'chat/start')).with, d = talk.people(w, (x) => { d.closest('dialog').close(); open(x) }); ask('Gesprek met een speler', d, []) })), chats.length ? talk.list(chats, open) : h('p', { class: 'ttc-muted' }, 'Er zijn nog geen groepen of ploegen met spelers.'))
+		fill(got.chats)
+		const report = (r) => h('div', { class: 'ttc-issue' }, h('p', {}, h('strong', {}, r.name), h('span', { class: 'ttc-muted ttc-small' }, ` ${r.where}, ${talk.dayText(r.at)} ${talk.hour(r.at)}`)), h('p', { class: 'ttc-text', style: 'margin:6px 0 10px' }, r.text), h('div', { class: 'ttc-row' },
+			!r.hidden_by && btn('Verbergen', async () => { await api('POST', 'chat/hide', { message: r.id }); await drawChat() }, 'primary'), btn(r.hidden_by ? 'Afgehandeld' : 'Is in orde', async () => { await api('POST', 'chat/settle', { message: r.id }); await drawChat() })))
+		const care = got.reports && h('section', { class: 'ttc-card' }, h('h3', {}, 'Gemelde berichten'), reports.length ? reports.map(report) : h('p', { class: 'ttc-muted' }, 'Er is niets gemeld.'))
+		if (!got.trainer) return main.replaceChildren(h('div', { class: 'ttc-head' }, h('h2', {}, 'Chat')), care)
+		const title = h('h3', {}, ' '), sub = h('p', { class: 'ttc-muted ttc-small' }), mute = h('div')
+		const box = id && id !== 'meldingen' && h('section', { class: 'ttc-card ttc-talk' }, h('div', { class: 'ttc-row ttc-between ttc-talk-head' }, h('div', {}, title, sub), mute), talk.view(id, (m, again) => {
+			title.textContent = m.title
+			sub.textContent = m.readers
+			mute.replaceChildren(btn(m.muted ? 'Meldingen aan' : 'Meldingen uit', async () => { await api('POST', 'chat/set', { chat: id, muted: !m.muted }); await again() }))
+		}))
+		main.replaceChildren(...[h('div', { class: 'ttc-head' }, h('h2', {}, 'Chat'), h('p', { class: 'ttc-muted' }, 'Ouders lezen altijd mee met wie jonger is dan 18.')), care && reports.length > 0 && care, box ? h('div', { class: 'ttc-chat open' }, side, box) : h('div', { class: 'ttc-chat' }, side), care && !reports.length && !box && care].filter(Boolean))
+		if (box) setTimeout(() => api('GET', 'chat').then((x) => fill(x.chats)).catch(() => {}), 1200)
+		const t = setInterval(() => { if (!side.isConnected) return clearInterval(t); if (!document.hidden && !document.querySelector('dialog[open]')) api('GET', 'chat').then((x) => fill(x.chats)).catch(() => {}) }, 15000)
+	}
+
 	let search = ''
 	let all = false
 	let chip = null
@@ -1283,7 +1307,7 @@
 
 		const state = (p) => [
 			p.enabled && p.message && h('p', { class: 'ttc-note bad', style: 'margin:12px 0 0' }, p.message),
-			h('p', { class: 'ttc-muted', style: 'margin:8px 0 14px' }, p.parent && h('strong', {}, p.label + ': '), p.own ? `${p.count_cloud}${start.alone ? '' : ', alleen in Nextcloud'}${p.bin ? ` · prullenbak: ${p.bin}` : ''}` : `App: ${p.count_app ?? '–'} · Nextcloud: ${p.count_cloud} · onderweg naar de app: ${p.waiting} · prullenbak: ${p.bin}`, !p.parent && !p.own && ` · laatst gelijk: ${when(p.last_sync)}`),
+			h('p', { class: 'ttc-muted', style: 'margin:8px 0 14px' }, p.parent && h('strong', {}, p.label + ': '), p.part === 'chat' ? 'Alleen in Nextcloud' : p.own ? `${p.count_cloud}${start.alone ? '' : ', alleen in Nextcloud'}${p.bin ? ` · prullenbak: ${p.bin}` : ''}` : `App: ${p.count_app ?? '–'} · Nextcloud: ${p.count_cloud} · onderweg naar de app: ${p.waiting} · prullenbak: ${p.bin}`, !p.parent && !p.own && ` · laatst gelijk: ${when(p.last_sync)}`),
 			p.enabled && p.status === 'changed' && h('p', { style: 'margin-top:10px' }, btn('Verdergaan met de velden van de app', () => redraw(api('POST', `admin/part/${p.part}/adapt`)))),
 			p.new_fields.map((f) => h('div', { class: 'ttc-note ttc-row ttc-between' }, h('span', {}, 'De app heeft een nieuw veld: ', h('strong', {}, f.label)), btn('In gebruik nemen', () => redraw(api('POST', `admin/part/${p.part}/field`, { name: f.name })))))]
 		const vttl = () => {
@@ -1298,7 +1322,7 @@
 			const dir = h('select', { 'aria-label': 'Richting' }, h('option', { value: 'both' }, 'In twee richtingen'), h('option', { value: 'in' }, 'Alleen van de app naar Nextcloud'), p.lead && h('option', { value: 'lead' }, 'Alleen in Nextcloud beheren'))
 			dir.value = p.led ? 'lead' : p.direction
 			const levels = a.groups.map((g) => {
-				const s = h('select', { 'aria-label': 'Toegang voor ' + g.name }, h('option', { value: '' }, 'Geen toegang'), h('option', { value: 'read' }, 'Bekijken'), h('option', { value: 'write' }, 'Bekijken en wijzigen'))
+				const s = h('select', { 'aria-label': 'Toegang voor ' + g.name }, h('option', { value: '' }, 'Geen toegang'), h('option', { value: 'read' }, p.part === 'chat' ? 'Gemelde berichten opvolgen' : 'Bekijken'), h('option', { value: 'write' }, p.part === 'chat' ? 'Meechatten als trainer' : 'Bekijken en wijzigen'))
 				s.value = p.access[g.id] || ''
 				return [g, s]
 			})
@@ -1309,7 +1333,7 @@
 				p.lead && h('p', { class: 'ttc-muted ttc-small', style: 'margin:-6px 0 14px' }, 'Bij “Alleen in Nextcloud beheren” toont de app een verwijzing naar hier. Wijzigen kan daar dan niet meer. Er wordt niets gewist, en je kunt altijd terug.'),
 				p.part === 'ic_team' && p.enabled && vttl(),
 				h('details', { open: !p.enabled }, h('summary', {}, 'Wie mag dit zien of wijzigen?'),
-					h('p', { class: 'ttc-muted ttc-small', style: 'margin:6px 0 10px' }, p.strict ? 'Dit is gevoelig. Ook een beheerder ziet het pas als een groep waar die in zit hier toegang heeft.' : 'Beheerders van Nextcloud mogen altijd alles.'),
+					h('p', { class: 'ttc-muted ttc-small', style: 'margin:6px 0 10px' }, p.part === 'chat' ? 'Trainers chatten mee met de groepen en ploegen. Wie gemelde berichten opvolgt, ziet alleen die berichten. Leden en ouders chatten via “Toegang leden”. Kies minstens één groep voor elk.' : p.strict ? 'Dit is gevoelig. Ook een beheerder ziet het pas als een groep waar die in zit hier toegang heeft.' : 'Beheerders van Nextcloud mogen altijd alles.'),
 					h('div', { class: 'ttc-access' }, levels.map(([g, s]) => [h('span', {}, g.name), s]))),
 				h('div', { class: 'ttc-row', style: 'margin-top:16px' },
 					btn('Bewaren', () => redraw(api('POST', `admin/part/${p.part}`, { enabled: on.checked, direction: dir.value, access: Object.fromEntries(levels.filter(([, s]) => s.value).map(([g, s]) => [g.id, s.value])) })), 'primary'),
@@ -1462,6 +1486,7 @@
 		const here = page()
 		if (here !== shown) { search = ''; all = false; chip = null; allEntries = false; events = null; bookYear = null; shown = here; reading = null }
 		try {
+			if (here === 'chat' && start.parts.some((p) => p.part === 'chat')) return await drawChat()
 			if (here === 'koppeling' && start.admin) return drawAdmin(await api('GET', 'admin'))
 			if (here === 'toegang' && hasDoor()) return drawDoor(await api('GET', 'door'))
 			if (start.parts.some((p) => p.part === here)) { drawPart(await api('GET', 'part/' + here)); return sync(here) }

@@ -3,8 +3,8 @@
 	<id>ttcclub</id>
 	<name>Club</name>
 	<summary>De clubgegevens in Nextcloud, met een eigen ingang voor leden en ouders</summary>
-	<description><![CDATA[Toont en wijzigt de clubgegevens in Nextcloud, zelfstandig of gelijk met de Tafeltennis App: leden, geld, werking, trainingen, competitie en opvolging. Kalender, uitslagen en stand kunnen van de tafeltennisfederatie (VTTL) komen. Leden en ouders zien hun eigen gegevens op een eigen pagina, zonder account van Nextcloud.]]></description>
-	<version>0.14.0</version>
+	<description><![CDATA[Toont en wijzigt de clubgegevens in Nextcloud, zelfstandig of gelijk met de Tafeltennis App: leden, geld, werking, trainingen, competitie en opvolging. Kalender, uitslagen en stand kunnen van de tafeltennisfederatie (VTTL) komen. Leden en ouders zien hun eigen gegevens op een eigen pagina, zonder account van Nextcloud. Trainers, leden en ouders chatten per groep en ploeg, met meldingen op hun toestel.]]></description>
+	<version>0.15.0</version>
 	<licence>agpl</licence>
 	<author>TTC Sint-Truiden</author>
 	<namespace>TtcClub</namespace>

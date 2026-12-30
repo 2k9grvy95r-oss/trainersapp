@@ -57,6 +57,11 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
 - Federatie (`lib/Service/Vttl.php`): met een clubnummer leest Club ploegen, kalender, uitslagen met partijen, stand en punten bij de webdienst van de VTTL (TabT, zonder account):
   elke nacht alles, en tijdens een wedstrijd om de vijf minuten, tot de uitslag is afgesloten (een club kan het blad partij per partij invullen). Kapitein, afspraken en opstelling van de club blijven daarbij staan. De federatie geeft geen
   punt-voor-punt stand; die telt de club zelf (`ic_live`, `js/score.js`). Voor tests: systeeminstelling `ttcclub_vttl_url`.
+- Chat (`lib/Service/Chat.php`, `js/chat.js`): een gesprek per trainingsgroep en ploeg (`g:`, `t:`), trainer met speler (`d:`) en volwassen leden onderling (`m:`). De deelnemers worden bij elke
+  vraag opnieuw bepaald. Van wie jonger is dan 18 lezen de ouders altijd mee; zonder ouder met een e-mailadres is er geen gesprek met een trainer. Schrijfrecht op het onderdeel `chat` is meechatten als trainer,
+  leesrecht is gemelde berichten opvolgen: die groep ziet alleen het gemelde bericht. Berichten verdwijnen na een jaar.
+- Meldingen (`lib/Service/Notes.php`, `WebPush.php`, `js/mine-sw.js`): Web Push voor de toestellen van leden, versleuteld en ondertekend met een eigen sleutel (`push_key`); accounts krijgen een melding van Nextcloud.
+  Enkel adressen van Apple, Google, Mozilla en Microsoft worden aanvaard. Op een iPhone moet de pagina op het beginscherm staan (iOS 16.4). Voor tests: systeeminstelling `ttcclub_push_url`.
 - Website: `/apps/ttcclub/public/activities` geeft zonder inloggen de komende activiteiten met het vinkje "Tonen op de openbare clubpagina"
   (`lib/Controller/PublicController.php`). Alleen de velden die daar opgesomd staan, gaan naar buiten. Het thema van de clubsite leest dit adres.
   Datums die in de app bij een herhaalde activiteit zijn overgeslagen, kent Nextcloud niet.

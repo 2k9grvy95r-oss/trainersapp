@@ -6,6 +6,7 @@
 	let me = null
 	let who = null // the member that "Gegevens" shows
 	let page = 'start'
+	let room = null // the chat that is open
 	let team = null // the team that "Competitie" shows
 
 	const h = (tag, props = {}, ...kids) => {
@@ -36,7 +37,7 @@
 	const full = (d) => day(d, { day: 'numeric', month: 'long', year: 'numeric' })
 	const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Brussels' }).format(new Date())
 	const big = (t) => t.charAt(0).toUpperCase() + t.slice(1)
-	const ICONS = { start: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', sport: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', card: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6' }
+	const ICONS = { start: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', sport: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', chat: 'M4 5h16v11H10l-5 4v-4H4z', card: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6' }
 	const icon = (n) => {
 		const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
 		s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[n]); s.append(p)
@@ -234,6 +235,76 @@
 				a.strengths && h('div', {}, h('h3', {}, 'Wat gaat goed?'), h('p', { class: 'details' }, a.strengths)), a.next && h('div', {}, h('h3', {}, 'Waar werken we aan?'), h('p', { class: 'details' }, a.next)), a.author && h('p', { class: 'small' }, a.author)))].filter(Boolean)
 	}
 
+	// --- chat ---
+	const talk = window.ttcTalk({ h, api, say, options: (title, acts) => { const close = sheet(title, acts.map(([text, f]) => btn(text, async () => { await f(); close() }, { class: 'wide' }))) } })
+	const count = (n) => { if (me && me.chat !== null && me.chat !== n) { me.chat = n; const b = document.querySelector('nav .new'); if (b) { b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n } } }
+	const openRoom = (id) => { page = 'chat'; room = id; draw(); scrollTo(0, 0) }
+	const chats = () => {
+		const list = h('div', {}, h('p', {}, 'Laden…'))
+		const fill = async () => {
+			const got = (await api('GET', 'chat')).chats
+			count(got.reduce((t, c) => t + c.unread, 0))
+			list.replaceChildren(got.length ? talk.list(got, openRoom) : h('p', {}, 'Je zit nog in geen groep of ploeg.'))
+		}
+		fill().catch((e) => { if (!e.out) list.replaceChildren(h('p', {}, e.message)) })
+		const t = setInterval(() => { if (!list.isConnected) return clearInterval(t); if (!document.hidden) fill().catch(() => {}) }, 15000)
+		return [card(null, list), btn('Nieuw gesprek', async () => { const got = await api('GET', 'chat/start'); const close = sheet('Nieuw gesprek', talk.people(got.with, (id) => { close(); openRoom(id) })) })]
+	}
+	const roomView = () => {
+		const title = h('h1', {}, ' '), sub = h('p', {}, ''), more = h('button', { type: 'button', class: 'info', 'aria-label': 'Over dit gesprek' }, 'Info')
+		const box = talk.view(room, (m, again) => {
+			title.textContent = m.title
+			sub.textContent = m.sub || ''
+			more.onclick = () => {
+				const set = async (v, text) => { await api('POST', 'chat/set', { chat: room, ...v }); await again(); say(text); close() }
+				const close = sheet(m.title, [h('p', {}, m.readers), h('p', { class: 'small' }, 'Tik op een bericht om het te melden aan het bestuur. Berichten verdwijnen na een jaar.'),
+					btn(m.muted ? 'Meldingen weer aan' : 'Geen meldingen van dit gesprek', async () => set({ muted: !m.muted }, 'Bewaard.'), { class: 'wide' }),
+					m.kind === 'm' && m.stopped !== 'other' && btn(m.stopped ? 'Gesprek weer openen' : 'Gesprek stoppen', async () => set({ stopped: !m.stopped }, m.stopped ? 'Het gesprek is weer open.' : 'Gestopt. Niemand kan hier nog schrijven.'), { class: 'wide' })])
+			}
+		})
+		return [h('header', { class: 'top room' }, h('button', { type: 'button', class: 'back', 'aria-label': 'Terug naar de gesprekken', onclick: () => { room = null; load().catch(() => {}); draw() } }, '‹'), h('div', {}, title, sub), more), box]
+	}
+
+	// --- messages on this phone ---
+	const SUPPORT = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+	const worker = () => navigator.serviceWorker.register(set.base + '/sw.js', { scope: set.base })
+	const same = (a, key) => a && btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') === key
+	const pushOn = async () => {
+		if (await Notification.requestPermission() !== 'granted') throw new Error('Je toestel laat geen meldingen toe. Zet ze aan bij de instellingen van je toestel, bij deze app of website.')
+		const reg = await worker()
+		await new Promise((ok) => { const w = reg.active ? null : reg.installing || reg.waiting; if (!w) return ok(); w.addEventListener('statechange', () => { if (w.state === 'activated') ok() }) })
+		let s = await reg.pushManager.getSubscription()
+		if (s && !same(s.options.applicationServerKey, me.push.key)) { await s.unsubscribe(); s = null }
+		s = s || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: me.push.key })
+		const j = s.toJSON()
+		update(await api('POST', 'push', { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }), 'Meldingen staan aan op dit toestel.')
+	}
+	const pushOff = async () => {
+		const s = SUPPORT && await (await navigator.serviceWorker.getRegistration(set.base))?.pushManager.getSubscription()
+		await s?.unsubscribe()
+		update(await api('POST', 'push/off'), 'Meldingen staan uit op dit toestel.')
+	}
+	const ABOUT = 'Je krijgt een bericht bij een afgelaste training, als je opgesteld staat en bij nieuwe chatberichten.'
+	const pushCard = () => {
+		const ios = /iPhone|iPad/.test(navigator.userAgent)
+		if (!SUPPORT) return card('Meldingen', h('p', {}, ios ? 'Zet je club eerst op je beginscherm: tik in Safari op Delen en kies “Zet op beginscherm”. Open ze dan daar en zet hier de meldingen aan. Je iPhone moet iOS 16.4 of nieuwer hebben.' : 'Deze browser kan geen meldingen tonen.'))
+		return card('Meldingen', h('p', {}, me.push.on ? 'Staan aan op dit toestel. ' + ABOUT : ABOUT), me.push.on ? btn('Meldingen uitzetten', pushOff) : btn('Meldingen aanzetten', pushOn, { class: 'main' }))
+	}
+	const pushHint = () => SUPPORT && !me.push.on && Notification.permission === 'default' && !localStorage.getItem('ttc-mijn-push') && card('Meldingen op dit toestel', h('p', {}, ABOUT), h('div', { class: 'row' }, btn('Aanzetten', pushOn, { class: 'main' }), btn('Nu niet', async () => { localStorage.setItem('ttc-mijn-push', '1'); draw() })))
+	// The phone can change its address by itself; tell the club the new one.
+	const pushSame = async () => {
+		if (!SUPPORT || !me.push.on || Notification.permission !== 'granted') return
+		const s = await (await worker()).pushManager.getSubscription(), j = s?.toJSON()
+		if (j && localStorage.getItem('ttc-mijn-at') !== j.endpoint) { await api('POST', 'push', { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }); localStorage.setItem('ttc-mijn-at', j.endpoint) }
+	}
+	/** Where a message or a link goes: "chat=…" or "page=…". */
+	const jump = (at) => {
+		const q = new URLSearchParams(at), to = q.get('page')
+		if (q.get('chat') && me.chat !== null) return openRoom(q.get('chat'))
+		if (to && Object.hasOwn(PAGES, to)) { page = to; room = null; draw(); scrollTo(0, 0) }
+	}
+	if (SUPPORT) navigator.serviceWorker.addEventListener('message', (e) => { if (me && e.data?.at) load().then(() => jump(e.data.at)).catch(() => {}) })
+
 	// --- pages ---
 	const todo = () => {
 		const out = []
@@ -260,6 +331,8 @@
 				.sort((a, b) => a[0].localeCompare(b[0]) || String(a[1] || '').localeCompare(String(b[1] || ''))).slice(0, 5)
 			return [
 				liveCard(),
+				me.chat > 0 && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, me.chat === 1 ? '1 nieuw chatbericht' : `${me.chat} nieuwe chatberichten`)), btn('Lezen', async () => { page = 'chat'; room = null; draw() }, { class: 'main' }))),
+				pushHint(),
 				jobs.length > 0 && card('Nog te doen', h('ul', {}, jobs)),
 				card('Binnenkort', next.length ? h('ul', {}, next.map((x) => x[2]())) : h('p', {}, 'Er staat nog niets op de agenda.')),
 				help.length > 0 && card('Helpers gezocht', h('ul', {}, help.map((e) => row(date(e.day), e.title, `Nog ${e.rows.reduce((t, r) => t + r.left, 0)} plaatsen vrij`, btn('Bekijken', async () => helpers(e)))))),
@@ -272,6 +345,7 @@
 			return all.map(([, a]) => a.group ? card(null, h('ul', {}, trainingRow(a)), a.trainer && h('p', { class: 'small' }, `Trainer: ${a.trainer}`), a.note && h('p', { class: 'details small' }, a.note), a.plan && h('p', { class: 'details' }, a.plan)) : a.home_team ? card(null, h('ul', {}, matchRow(a))) : h('section', { class: 'card' }, h('div', { class: 'row' }, date(a.day), h('div', { class: 'text' }, h('strong', {}, a.title), h('span', {}, whenOf(a)), a.location && h('span', {}, a.location), a.weeks && h('span', {}, a.weeks === 1 ? 'Elke week' : `Om de ${a.weeks} weken`))),
 				a.details && h('p', { class: 'details' }, a.details), a.signup && places(a.signup) && h('p', { class: 'small' }, places(a.signup)), a.signup && signButtons(a), a.rows && btn(me.canHelp ? 'Helpen' : 'Taken bekijken', async () => helpers(a))))
 		}, () => 'Agenda'],
+		chat: ['Chat', chats, () => 'Chat'],
 		sport: ['Competitie', () => {
 			const teams = me.competition.teams, t = teams.find((x) => x.id === team) || teams[0]
 			const next = t.matches.filter((m) => !m.score && m.day >= today()), done = t.matches.filter((m) => m.score).reverse()
@@ -299,6 +373,7 @@
 				card('Speler', h('dl', {}, fact('Geboortedatum', p.birth_date && full(p.birth_date)), fact('Statuut', p.membership), fact('Klassement', p.ranking), fact('Federatienummer', p.number)), h('p', { class: 'small' }, 'Klopt er iets niet? Laat het weten aan het bestuur.')),
 				...followCards(p),
 				card('Toestemmingen', p.decides ? h('ul', {}, p.consents.map((x) => row(null, x.text, null, yesNo(p, x)))) : h('p', {}, p.minor ? 'Voor een minderjarig lid kiest een ouder of voogd. Staat je e-mailadres nog niet bij de ouders? Vraag het aan het bestuur.' : `${p.first} is meerderjarig en kiest dit zelf.`)),
+				pushCard(),
 				card('Dit toestel', h('p', {}, 'Je blijft op dit toestel aangemeld.'), h('div', { class: 'row' }, btn('Nog een toestel aanmelden', async () => {
 					const { code } = await api('POST', 'again')
 					sheet('Nog een toestel aanmelden', [h('p', {}, 'Open op het andere toestel dit adres en geef de code in. De code werkt 30 minuten.'), h('p', {}, h('strong', {}, location.origin + location.pathname)), h('p', { style: 'font-size:30px;font-weight:700;letter-spacing:2px' }, code)])
@@ -306,19 +381,26 @@
 		}, () => (me.people.find((x) => x.id === who) || me.people[0]).name],
 	}
 	const draw = () => {
-		if (page === 'sport' && !me.competition?.teams.length) page = 'start'
+		if ((page === 'sport' && !me.competition?.teams.length) || (page === 'chat' && me.chat === null)) page = 'start'
+		if (page !== 'chat') room = null
+		document.body.classList.toggle('talking', !!room)
+		if (room) return box.replaceChildren(...roomView())
 		const [, body, title] = PAGES[page]
 		const p = me.people.find((x) => x.id === who) || me.people[0]
 		const y = scrollY
 		box.replaceChildren(
 			h('header', { class: 'top' }, h('p', {}, page === 'start' ? big(day(today())) : me.club), h('h1', {}, title()), page === 'card' && several() && h('div', { class: 'who' }, me.people.map((x) => h('button', { type: 'button', 'aria-pressed': String(x === p), onclick: () => { who = x.id; draw() } }, x.first)))),
 			h('main', {}, body().filter(Boolean)),
-			h('nav', { 'aria-label': 'Menu' }, Object.entries(PAGES).filter(([k]) => k !== 'sport' || me.competition?.teams.length).map(([k, [text]]) => h('button', { type: 'button', 'aria-current': page === k ? 'page' : null, onclick: () => { page = k; draw(); scrollTo(0, 0) } }, h('span', {}, icon(k)), text))))
+			h('nav', { 'aria-label': 'Menu' }, Object.entries(PAGES).filter(([k]) => (k !== 'sport' || me.competition?.teams.length) && (k !== 'chat' || me.chat !== null)).map(([k, [text]]) => h('button', { type: 'button', 'aria-current': page === k ? 'page' : null, onclick: () => { page = k; draw(); scrollTo(0, 0) } }, h('span', {}, icon(k), k === 'chat' && h('b', { class: 'new', hidden: !me.chat }, me.chat > 99 ? '99+' : String(me.chat))), text))))
 		scrollTo(0, y)
 	}
-	const load = async () => { me = await api('GET', 'me'); draw() }
+	const load = async () => { me = await api('GET', 'me'); if (!room) draw() }
 	const begin = () => load().catch((e) => { if (e.out) return; set.open ? box.replaceChildren(h('div', { class: 'wait' }, h('p', {}, e.message), h('p', { style: 'margin-top:16px' }, btn('Opnieuw', begin)))) : door() })
-	begin()
+	begin().then(() => {
+		if (!me) return
+		if (location.hash.length > 1) { const at = location.hash.slice(1); history.replaceState(null, '', location.pathname); jump(at) }
+		pushSame().catch(() => {})
+	})
 	// Back after a while: show what changed meanwhile, but never under someone's hands.
 	document.addEventListener('visibilitychange', () => { if (!document.hidden && me && !document.querySelector('dialog')) load().catch(() => {}) })
 })()

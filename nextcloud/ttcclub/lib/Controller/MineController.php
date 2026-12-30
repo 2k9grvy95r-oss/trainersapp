@@ -3,8 +3,11 @@ declare(strict_types=1);
 namespace OCA\TtcClub\Controller;
 
 use OCA\TtcClub\AppInfo\Application;
+use OCA\TtcClub\Service\Chat;
 use OCA\TtcClub\Service\Door;
 use OCA\TtcClub\Service\Mine;
+use OCA\TtcClub\Service\Notes;
+use OCA\TtcClub\Service\WebPush;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
@@ -12,6 +15,8 @@ use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
+use OCP\AppFramework\Http\ContentSecurityPolicy;
+use OCP\AppFramework\Http\DataDisplayResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IAppConfig;
@@ -28,7 +33,7 @@ class MineController extends Controller {
 	private const COOKIE = 'ttc_mijn';
 	private const SHUT = 'De toegang voor leden staat nog niet open. Vraag het aan het bestuur.';
 
-	public function __construct(IRequest $request, private Door $door, private Mine $mine, private IAppConfig $config, private IURLGenerator $urls, private IMailer $mailer, private LoggerInterface $logger) {
+	public function __construct(IRequest $request, private Door $door, private Mine $mine, private Chat $chat, private Notes $notes, private WebPush $push, private IAppConfig $config, private IURLGenerator $urls, private IMailer $mailer, private LoggerInterface $logger) {
 		parent::__construct(Application::ID, $request);
 	}
 
@@ -58,7 +63,7 @@ class MineController extends Controller {
 			return $this->no('Meld je aan.', Http::STATUS_UNAUTHORIZED);
 		}
 		try {
-			$res = $f($people, $d['who']) ?? new JSONResponse(['club' => $this->club()] + $this->mine->get($people, $d['who']));
+			$res = $f($people, $d['who']) ?? new JSONResponse($this->all($people, $d['who']));
 		} catch (\InvalidArgumentException $e) {
 			return $this->no($e->getMessage(), Http::STATUS_CONFLICT);
 		}
@@ -72,8 +77,12 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/mijn')]
 	public function index(): TemplateResponse {
-		return new TemplateResponse(Application::ID, 'mine', ['club' => $this->club(), 'open' => $this->door->open(), 'mails' => $this->door->mails(), 'base' => $this->urls->linkToRoute('ttcclub.mine.index'),
+		$res = new TemplateResponse(Application::ID, 'mine', ['club' => $this->club(), 'open' => $this->door->open(), 'mails' => $this->door->mails(), 'base' => $this->urls->linkToRoute('ttcclub.mine.index'),
 			'board' => $this->urls->linkToRoute('ttcclub.page.index')], TemplateResponse::RENDER_AS_BLANK);
+		$csp = new ContentSecurityPolicy();
+		$csp->addAllowedWorkerSrcDomain("'self'");
+		$res->setContentSecurityPolicy($csp);
+		return $res;
 	}
 
 	/** So that a phone can put it on the home screen as an app of its own. */
@@ -150,6 +159,7 @@ class MineController extends Controller {
 		if ($this->request->getHeader('X-Mijn') !== '1') {
 			return $this->no('Ongeldige vraag.', Http::STATUS_BAD_REQUEST);
 		}
+		$this->notes->forget($this->door->id($this->token()));
 		$this->door->leave($this->token());
 		$res = new JSONResponse(['ok' => true]);
 		$res->invalidateCookie(self::COOKIE);
@@ -267,9 +277,108 @@ class MineController extends Controller {
 		});
 	}
 
+	// --- chat ----------------------------------------------------------------------------------
+	/** As in(), for who may use the chat. */
+	private function chatting(callable $f): JSONResponse {
+		return $this->in(function (array $people, string $who) use ($f) {
+			if (!$this->chat->on()) {
+				throw new \InvalidArgumentException('De chat staat uit.');
+			}
+			return new JSONResponse($f(['who' => $who, 'people' => $people]) ?? ['ok' => true]);
+		});
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 3000, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/chat')]
+	public function chats(): JSONResponse {
+		return $this->chatting(fn (array $me) => ['chats' => $this->chat->list($me)]);
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 300, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/chat/start')]
+	public function chatStart(): JSONResponse {
+		return $this->chatting(fn (array $me) => ['with' => $this->chat->start($me)]);
+	}
+
+	/** An open chat asks this every few seconds. */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 6000, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/chat/read')]
+	public function chatRead(string $chat, int $before = 0): JSONResponse {
+		return $this->chatting(fn (array $me) => $this->chat->read($me, $chat, $before));
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 300, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/chat')]
+	public function chatSay(string $chat, string $text): JSONResponse {
+		return $this->chatting(function (array $me) use ($chat, $text) {
+			$this->chat->say($me, $chat, $text);
+			return $this->chat->read($me, $chat);
+		});
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 300, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/chat/set')]
+	public function chatSet(string $chat, ?bool $muted = null, ?bool $stopped = null): JSONResponse {
+		return $this->chatting(fn (array $me) => $this->chat->set($me, $chat, $muted, $stopped));
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 60, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/chat/report')]
+	public function chatReport(int $message): JSONResponse {
+		return $this->chatting(fn (array $me) => $this->chat->report($me, $message));
+	}
+
+	// --- messages on the phone -----------------------------------------------------------------
+	/** What runs on the phone when a message comes in, also when the page is closed. */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/sw.js')]
+	public function worker(): DataDisplayResponse {
+		return new DataDisplayResponse(str_replace('%ICON%', $this->urls->imagePath(Application::ID, 'mijn-192.png'), (string)file_get_contents(dirname(__DIR__, 2) . '/js/mine-sw.js')), Http::STATUS_OK, ['Content-Type' => 'text/javascript; charset=utf-8', 'Service-Worker-Allowed' => $this->urls->linkToRoute('ttcclub.mine.index'), 'Cache-Control' => 'no-cache']);
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 300, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/push')]
+	public function push(string $endpoint, string $p256dh, string $auth): JSONResponse {
+		return $this->in(function (array $people, string $who) use ($endpoint, $p256dh, $auth) {
+			$this->notes->on($who, $this->door->id($this->token()), $endpoint, $p256dh, $auth);
+			return null;
+		});
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 300, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/push/off')]
+	public function pushOff(): JSONResponse {
+		return $this->in(function () {
+			$this->notes->forget($this->door->id($this->token()));
+			return null;
+		});
+	}
+
+	private function all(array $people, string $who): array {
+		return ['club' => $this->club()] + $this->mine->get($people, $who) + ['chat' => $people !== [] && $this->chat->on() ? array_sum(array_column($this->chat->list(['who' => $who, 'people' => $people]), 'unread')) : null,
+			'push' => ['key' => $this->push->key(), 'on' => $this->notes->has($this->door->id($this->token()))]];
+	}
+
 	/** What they see after a change, read again. */
 	private function fresh(): JSONResponse {
 		$d = $this->door->device($this->token());
-		return new JSONResponse(['club' => $this->club()] + $this->mine->get($d === null ? [] : $this->door->people($d['who']), $d['who'] ?? ''));
+		return new JSONResponse($this->all($d === null ? [] : $this->door->people($d['who']), $d['who'] ?? ''));
 	}
 }
