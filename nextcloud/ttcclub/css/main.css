@@ -53,7 +53,7 @@
 .ttc dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .ttc dialog form { display: flex; flex-direction: column; gap: 18px; }
 .ttc-error { color: var(--color-error-text, #8a1111); font-weight: 600; }
-.ttc-access { display: grid; grid-template-columns: minmax(120px, 1fr) 170px; gap: 8px 14px; align-items: center; max-width: 460px; }
+.ttc-access { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(170px, 290px); gap: 8px 14px; align-items: center; max-width: 580px; }
 .ttc details > summary { cursor: pointer; font-weight: 600; }
 .ttc-old { text-decoration: line-through; color: var(--color-text-maxcontrast); }
 .ttc-late { color: var(--color-error-text, #8a1111); font-weight: 600; }
@@ -287,3 +287,11 @@
 .ttc-ours td { font-weight: 700; background: var(--soft); }
 .ttc-stars { letter-spacing: 2px; color: var(--color-primary-element); }
 @media (max-width: 700px) { .ttc .ttc-segment { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); } .ttc .ttc-segment button { min-height: 44px; padding: 0 2px; font-size: 13px; } }
+.ttc-chat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+.ttc-chat.open { grid-template-columns: minmax(230px, 320px) minmax(0, 1fr); }
+.ttc-talk { display: flex; flex-direction: column; height: max(420px, calc(100dvh - 230px)); }
+.ttc-talk-head { flex-wrap: nowrap; align-items: flex-start; }
+.ttc-talk-head > :first-child { min-width: 0; }
+.ttc-talk-head button { white-space: nowrap; }
+.ttc-talk .tk { margin: 10px -8px -8px; }
+@media (max-width: 900px) { .ttc-chat.open { grid-template-columns: minmax(0, 1fr); } .ttc-chat.open > .ttc-card:first-child { order: 2; } }

@@ -25,7 +25,7 @@ class Mine {
 		return $this->on($part) === null ? [] : array_values(array_filter($this->store->records($part), static fn (array $r) => $r['deleted_at'] === null));
 	}
 
-	private static function minor(array $m): bool {
+	public static function minor(array $m): bool {
 		return ($m['r']['data']['birth_date'] ?? '') > (new \DateTimeImmutable(Books::today()))->modify('-18 years')->format('Y-m-d');
 	}
 

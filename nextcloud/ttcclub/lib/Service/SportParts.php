@@ -23,7 +23,10 @@ class SportParts {
 
 	/** @return array<string, array> */
 	public static function all(): array {
-		return array_column([...self::trainings(), ...self::competition(), ...self::follow()], null, 'part');
+		return array_column([...self::trainings(), ...self::competition(), ...self::follow(),
+			// Without records of its own: see Chat. "write" = takes part as a trainer, "read" = deals with messages that were reported.
+			self::part('chat', 'Chat', null, [self::text('note', 'Nota', 200)], ['strict' => true, 'nocreate' => true, 'nodelete' => true]),
+		], null, 'part');
 	}
 
 	private static function trainings(): array {

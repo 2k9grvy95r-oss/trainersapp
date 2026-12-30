@@ -7,7 +7,7 @@ class Sport {
 	/** These show players by name, also to someone who may not see the list of members. */
 	public const NAMES = ['training_group', 'ic_team', 'assessment', 'injury'];
 
-	public function __construct(private Store $store) {
+	public function __construct(private Store $store, private Door $door, private Notes $notes) {
 	}
 
 	public function on(string $part): bool {
@@ -186,9 +186,39 @@ class Sport {
 	}
 
 	public function pick(string $match, string $player, bool $picked, string $who): void {
-		$this->there('ic_match', $match, 'Deze wedstrijd staat niet meer op de kalender.');
+		$m = $this->there('ic_match', $match, 'Deze wedstrijd staat niet meer op de kalender.')['data'];
 		$this->there('player', $player, 'Dit lid bestaat niet meer.');
-		$this->put('ic_pick', ['match' => $match, 'player' => $player], ['picked' => $picked], $who);
+		$was = false;
+		$this->put('ic_pick', ['match' => $match, 'player' => $player], ['picked' => $picked], $who, function (?array $now) use (&$was): void {
+			$was = !empty($now['picked']);
+		});
+		if ($picked && !$was && $m['date'] >= Books::today() && $m['score_home'] === null) {
+			$this->tell([$player], '%s speelt mee', self::day($m['date']) . ($m['start_time'] === null ? '' : ' om ' . $m['start_time']) . ": {$m['home_team']} – {$m['away_team']}", 'page=sport', "match-$match");
+		}
+	}
+
+	private static function day(string $d): string {
+		$t = new \DateTimeImmutable($d);
+		return ucfirst(['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'][(int)$t->format('w')]) . ' ' . $t->format('j') . ' ' . ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][(int)$t->format('n') - 1];
+	}
+
+	/** To these members, and of a child also to the parents. %s in the title is their first name. @param list<string> $players */
+	private function tell(array $players, string $title, string $text, string $at, string $tag): void {
+		foreach ($this->door->members() as $m) {
+			if (in_array($m['r']['uuid'], $players, true)) {
+				$this->notes->tell(Door::ways($m, Mine::minor($m)), sprintf($title, $m['r']['data']['first_name']), $text, $at, $tag . ($title === '%s speelt mee' ? '-' . $m['r']['uuid'] : ''));
+			}
+		}
+	}
+
+	/** After something of these parts was written by hand. */
+	public function after(string $part, ?array $old, ?array $new): void {
+		if ($part !== 'training' || $new === null || empty($new['cancelled']) || !empty($old['cancelled']) || $new['date'] < Books::today()) {
+			return;
+		}
+		$players = array_map(static fn (array $r) => $r['data']['player'], array_filter($this->live('training_member'), static fn (array $r) => $r['data']['group'] === $new['group']));
+		$group = $this->store->record('training_group', $new['group'])['data']['name'] ?? '';
+		$this->tell(array_values($players), 'Training gaat niet door', "$group, " . lcfirst(self::day($new['date'])) . (empty($new['start_time']) ? '' : " om {$new['start_time']}"), 'page=agenda', "training-{$new['group']}-{$new['date']}");
 	}
 
 	/** The players of one match: those of the team, and who was chosen from elsewhere. */
