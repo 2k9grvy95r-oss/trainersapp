@@ -36,12 +36,6 @@ class MineMoreController extends Controller {
 		parent::__construct(Application::ID, $request);
 	}
 
-	/** One of the members this visitor sees; $decides: only who decides for them. */
-	private function one(array $people, string $player, bool $decides = false): array {
-		$m = $this->mine->one($people, $player);
-		return !$decides || Mine::decides($m) ? $m : throw new \InvalidArgumentException('Voor een minderjarig lid beslist een ouder of voogd.');
-	}
-
 	/** A file for this page only: it asks for it with its header, so it never opens by a link. */
 	public static function file(array $f, string $name = ''): Response {
 		return new DataDisplayResponse($f[0], Http::STATUS_OK, ['Content-Type' => $f[1], 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; sandbox"] + ($name === '' ? [] : ['Content-Disposition' => 'attachment; filename="' . $name . '"']));

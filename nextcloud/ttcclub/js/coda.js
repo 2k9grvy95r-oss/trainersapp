@@ -219,10 +219,12 @@
 		}
 		// The nearest day first over all lines, so that ten equal fees each find their own booking. Another day only within what these statements cover.
 		const mine = o.entries.filter((e) => e.account === o.id && !used.has(e.id))
+		// Who pays something that is still open, with its own reference, is not in the books yet: another booking of the same amount is someone else's.
+		const due = (r) => r.digits && o.fees.some((f) => f.digits === r.digits && f.left === r.amount)
 		for (const far of [0, 1, 2, 3, 4, 5, 6, 7]) {
 			for (const r of rows.filter((x) => x.state === 'new')) {
 				const e = mine.filter((x) => !used.has(x.id) && x.amount === r.amount && days(x.date, r.date) === far && (!far || (x.date >= o.from && x.date <= o.until)))
-				const best = e.find((x) => words(r.name + ' ' + r.message).some((w) => words(x.text).includes(w))) || e[0]
+				const best = e.find((x) => words(r.name + ' ' + r.message).some((w) => words(x.text).includes(w))) || (due(r) ? null : e[0])
 				if (best) { used.add(best.id); Object.assign(r, { state: 'found', entry: best.id, was: best, far }) }
 			}
 		}

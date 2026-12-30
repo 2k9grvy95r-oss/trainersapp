@@ -5,7 +5,7 @@ namespace OCA\TtcClub\Service;
 /** What belongs to the parts of SportParts: planning trainings, who is there, who plays, and counting a match while it is played. */
 class Sport {
 	/** These show players by name, also to someone who may not see the list of members. */
-	public const NAMES = ['training_group', 'ic_team', 'assessment', 'injury'];
+	public const NAMES = ['training_group', 'ic_team', 'assessment', 'injury', 'shop_item', 'ladder', 'club_tour', 'camp'];
 
 	public function __construct(private Store $store, private Door $door, private Notes $notes) {
 	}

@@ -70,6 +70,15 @@ class Kit {
 		throw new \InvalidArgumentException('Iemand anders wijzigt dit nu ook. Probeer opnieuw.');
 	}
 
+	/** @var array<string, string> */
+	private array $names = [];
+
+	/** The name of a member. */
+	public function name(string $player): string {
+		$d = ($this->names[$player] ?? null) === null ? $this->store->record('player', $player)['data'] ?? null : null;
+		return $this->names[$player] ??= $d === null ? 'Vroeger lid' : $d['first_name'] . ' ' . $d['last_name'];
+	}
+
 	/** Text that someone typed: no spaces around it, and not too long. */
 	public static function text(string $v, int $max, string $label, bool $needed = false): ?string {
 		$v = trim($v);

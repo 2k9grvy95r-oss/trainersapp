@@ -99,6 +99,7 @@
 		training_group: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2', ic_team: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', assessment: 'M4 19h16M6 15l4-4 3 3 5-7M14.5 7H18v3.5', injury: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
 		chat: 'M4 5h16v11H10l-5 4v-4H4z', phone: 'M6 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L16 12l5 2v4a2.5 2.5 0 0 1-2.5 2.5C10.5 20.5 3.5 13.5 3.5 5.5A2.5 2.5 0 0 1 6 3z', mail: 'M3 6h18v13H3zM3 7l9 7 9-7',
 	}
+	Object.assign(ICONS, { shop_item: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', survey: 'M5 3h14v18H5zM8.5 8h7M8.5 12h7M8.5 16h4', ladder: 'M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8', club_tour: 'M4 5h5v5h6M4 19h5v-5h6M15 8v8h5', camp: 'M12 4L3 20h18zM12 12l-4 8M12 12l4 8' })
 	const icon = (name) => {
 		const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), line = document.createElementNS('http://www.w3.org/2000/svg', 'path')
 		el.setAttribute('viewBox', '0 0 24 24'); el.setAttribute('aria-hidden', 'true'); el.setAttribute('class', 'ttc-icon')
@@ -108,7 +109,7 @@
 	}
 
 	// --- navigation ---
-	const GROUPS = [['Leden', ['player', 'member_past']], ['Geld', ['fin_category', 'event_order', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item']], ['Sport', ['training_group', 'ic_team', 'assessment', 'injury', 'chat']], ['Werking', ['volunteer_event', 'club_activity', 'material']]]
+	const GROUPS = [['Leden', ['player', 'member_past']], ['Geld', ['fin_category', 'shop_item', 'event_order', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item', 'survey']], ['Sport', ['training_group', 'ic_team', 'ladder', 'club_tour', 'camp', 'assessment', 'injury', 'chat']], ['Werking', ['volunteer_event', 'club_activity', 'material']]]
 	const go = (hash) => { location.hash = hash }
 	const page = () => location.hash.slice(1).split('/')[0]
 	const sub = () => location.hash.slice(1).split('/')[1] || null
@@ -402,12 +403,18 @@
 		}
 		return out
 	}
+	/** The accounts, and the categories of income, for who does the bookkeeping. */
+	const money = async () => {
+		const none = { write: false, accounts: [], cats: [] }
+		if (start.parts.find((x) => x.part === 'fin_category')?.level !== 'write') return none
+		const m = await api('GET', 'part/fin_category').catch(() => null)
+		return m ? { write: true, accounts: accountsOf(m).map((x) => [x.id, x.name]), cats: m.records.filter((c) => c.data.kind === 'income').sort(by((c) => c.data.name)).map((c) => [c.id, c.data.name]) } : none
+	}
 	// The orders of an event; who may do the bookkeeping books a payment at once.
 	const orderCard = (p, r, refresh) => {
-		const box = h('div'), level = start.parts.find((x) => x.part === 'fin_category')?.level
-		const draw = (money) => { const c = more.orders(p, r, refresh, money); c ? box.replaceChildren(c) : box.remove() }
-		if (level !== 'write') draw({ write: false, accounts: [], cats: [] })
-		else api('GET', 'part/fin_category').then((m) => draw({ write: true, accounts: accountsOf(m).map((x) => [x.id, x.name]), cats: m.records.filter((c) => c.data.kind === 'income').sort(by((c) => c.data.name)).map((c) => [c.id, c.data.name]) })).catch(() => draw({ write: false, accounts: [], cats: [] }))
+		const box = h('div')
+		const draw = (m) => { const c = more.orders(p, r, refresh, m); c ? box.replaceChildren(c) : box.remove() }
+		money().then(draw)
 		return box
 	}
 	// A helper that the board signs up: a member from the list, or just a name.
@@ -706,6 +713,13 @@
 			const events1 = start.parts.some((x) => x.part === 'volunteer_event' && x.level === 'write') ? await api('GET', 'part/volunteer_event').catch(() => null) : null
 			const catOf = new Map((events1?.children.order_open?.records || []).map((o) => [o.data.event, o.data.category]))
 			for (const o of (events1?.children.order_in?.records || []).filter((x) => x.data.status === 'open')) fees.push({ id: 'order:' + o.id, who: o.data.name, left: o.data.total_cents, digits: o.data.reference.replace(/\D/g, ''), words: window.TtcCoda.words(o.data.name), category: catOf.get(o.data.event) || '', text: `Bestelling ${o.data.name}` })
+			for (const [part, kind, rows, text] of [['shop_item', 'shop', 'shop_order', 'Shop'], ['camp', 'camp', 'camp_in', 'Stage']]) {
+				const got1 = start.parts.some((x) => x.part === part && x.level === 'write') ? await api('GET', 'part/' + part).catch(() => null) : null
+				for (const o of (got1?.children[rows]?.records || []).filter((x) => !x.data.paid_on && x.data.total_cents > 0 && !['cancelled', 'wait', 'out'].includes(x.data.status))) {
+					const of = got1.records.find((x) => x.id === (kind === 'camp' ? o.data.camp : JSON.parse(o.data.lines)[0]?.item))
+					fees.push({ id: `${kind}:${o.id}`, who: o.data.name, left: o.data.total_cents, digits: o.data.reference.replace(/\D/g, ''), words: window.TtcCoda.words(o.data.name), category: of?.data.category || '', text: `${kind === 'camp' ? of?.data.name || text : text} ${o.data.name}` })
+				}
+			}
 			const done = kid('fin_bank')
 			const samples = [...done.map((r) => ({ ...byId.get(r.data.entry), name: r.data.counterparty, message: r.data.message || '', amount: r.data.amount_cents, date: r.data.booked_on })),
 				...kid('bank_line').map((l) => ({ name: l.data.counterparty, message: l.data.message || '', amount: l.data.amount_cents, date: l.data.booked_on, category: l.data.category, text: l.data.description || '' })),
@@ -1226,10 +1240,11 @@
 	const copyText = async (t) => { try { await navigator.clipboard.writeText(t) } catch { throw new Error('Kopiëren lukt niet in deze browser. Selecteer de tekst zelf.') } say('Gekopieerd.') }
 	const cardOfPart = (title, button, ...rest) => h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, title), button), ...rest)
 	const more = window.ttcMore({ h, api, btn, run, say, ask, editor, child, table, show, by, today, choose, euro, cents, copy: copyText, download, base, start: () => start, card: cardOfPart, fieldOf })
+	Object.assign(VIEWS, window.ttcClub({ h, api, btn, run, say, ask, editor, child, table, show, by, today, go, sub, choose, download, euro, cents, base, money, fieldOf }))
 	Object.assign(VIEWS, window.ttcSport({ lineup: window.ttcLineup, main: () => main, h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
 
 	// --- chat: its own page, for it has no records ---
-	const talk = window.ttcTalk({ h, api, say, options: (title, acts) => acts.length && ask(title, null, acts) })
+	const talk = window.ttcTalk({ h, api, say, options: (title, acts) => acts.length && ask(title, null, acts), form: (title, body, text, f) => ask(title, body, [[text, f, 'primary']]) })
 	const drawChat = async () => {
 		const got = await api('GET', 'chat'), id = decodeURIComponent(location.hash.slice(1).split('/')[1] || '')
 		if (page() !== 'chat') return
@@ -1334,8 +1349,8 @@
 			p.enabled && p.status === 'changed' && h('p', { style: 'margin-top:10px' }, btn('Verdergaan met de velden van de app', () => redraw(api('POST', `admin/part/${p.part}/adapt`)))),
 			p.new_fields.map((f) => h('div', { class: 'ttc-note ttc-row ttc-between' }, h('span', {}, 'De app heeft een nieuw veld: ', h('strong', {}, f.label)), btn('In gebruik nemen', () => redraw(api('POST', `admin/part/${p.part}/field`, { name: f.name })))))]
 		const vttl = () => {
-			const club = h('input', { type: 'text', maxlength: 12, placeholder: 'LK092', value: a.vttl.club })
-			return h('div', { class: 'ttc-row', style: 'margin-bottom:16px;align-items:flex-end' }, h('label', {}, 'Clubnummer bij de federatie (VTTL)', club), btn(a.vttl.club ? 'Nu ophalen' : 'Bewaren en ophalen', async () => { await redraw(api('POST', 'admin/vttl', { club: club.value })); say('Bijgewerkt.') }),
+			const club = h('input', { type: 'text', maxlength: 12, placeholder: 'bijvoorbeeld LK092', value: a.vttl.club })
+			return h('div', { class: 'ttc-row', style: 'margin-bottom:16px;align-items:flex-end' }, h('label', {}, 'Clubnummer bij de federatie (VTTL)', club), btn(a.vttl.club ? 'Nu ophalen' : 'Bewaren en ophalen', async () => { const v = club.value.trim(); if (!v && !a.vttl.club) { club.focus(); throw new Error('Typ eerst het clubnummer in het vak, bijvoorbeeld LK092.') } await redraw(api('POST', 'admin/vttl', { club: v })); say(v ? 'Opgehaald. Kijk bij Competitie.' : 'Het clubnummer is weg. Er wordt niets meer opgehaald.') }),
 				h('p', { class: 'ttc-small ' + (a.vttl.error ? 'ttc-error' : 'ttc-muted'), style: 'flex-basis:100%' }, a.vttl.error || (a.vttl.club ? `Laatst opgehaald: ${when(a.vttl.at * 1000)}` : 'Ploegen, kalender, uitslagen, stand en punten komen dan vanzelf. Er is geen wachtwoord nodig.')))
 		}
 		const part = (p) => {

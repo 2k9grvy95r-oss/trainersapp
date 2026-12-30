@@ -37,11 +37,34 @@ window.ttcTalk = (k) => {
 		const note = h('p', { class: 'tk-note', role: 'alert' })
 		let older = [], now = null, sign = '', busy = false
 		const grow = () => { text.style.height = 'auto'; text.style.height = Math.min(text.scrollHeight + 3, 150) + 'px'; drafts.set(id, text.value) }
+		/** A question with answers to choose from. Every tap goes to the server at once. */
+		const poll = (m) => {
+			const p = m.poll
+			const vote = async (picks) => {
+				take(await api('POST', 'chat/vote', { message: m.id, picks }))
+				if (!older.some((x) => x.id === m.id)) return
+				const fresh = (await api('GET', `chat/read?chat=${encodeURIComponent(id)}&before=${m.id + 1}`)).messages.find((x) => x.id === m.id)
+				if (fresh) { older = older.map((x) => x.id === m.id ? fresh : x); draw(false) }
+			}
+			const tap = (f) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await f() } catch (x) { say(x.message, true) } b.disabled = false }
+			const option = (o, n) => {
+				const on = p.mine.includes(n), next = p.many ? (on ? p.mine.filter((x) => x !== n) : [...p.mine, n]) : on ? [] : [n]
+				return h('button', { type: 'button', class: 'tk-vote', disabled: p.closed, 'aria-pressed': String(on), onclick: tap(() => vote(next)) }, h('i', { 'aria-hidden': 'true' }), h('span', {}, o.text), h('b', {}, String(o.names.length)),
+					h('span', { class: 'cl-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${p.people ? Math.round(o.names.length / p.people * 100) : 0}%` })), o.names.length > 0 && h('small', {}, o.names.join(', ')))
+			}
+			return h('div', { class: 'tk-poll' + (p.many ? ' many' : ''), role: 'group', 'aria-label': m.text }, p.options.map(option),
+				h('span', { class: 'tk-sub' }, [p.closed && 'Afgesloten', p.many && !p.closed && 'Je mag meer antwoorden kiezen', p.people === 1 ? '1 antwoord' : `${p.people} antwoorden`].filter(Boolean).join('. ')), p.may_close && !p.closed && h('button', { type: 'button', class: 'link', onclick: tap(() => vote(null)) }, 'Vraag afsluiten'))
+		}
+		const askNew = () => {
+			const what = h('input', { maxlength: 300 }), list = h('textarea', { rows: 4, placeholder: 'Eén antwoord per regel' }), many = h('input', { type: 'checkbox' })
+			k.form('Vraag stellen', [h('label', {}, 'Je vraag', what), h('label', {}, 'Antwoorden', list), h('label', { class: 'tick inline' }, many, 'Meer antwoorden kiezen mag'), h('p', { class: 'small ttc-muted' }, 'Iedereen in de chat ziet wie wat koos.')], 'Vraag versturen',
+				async () => take(await api('POST', 'chat', { chat: id, text: what.value, poll: { options: list.value.split('\n').map((x) => x.trim()).filter(Boolean), many: many.checked } }), true))
+		}
 		const act = (m) => options(`${m.name}, ${hour(m.at)}`, [
 			!m.mine && ['Melden aan het bestuur', async () => { await api('POST', 'chat/report', { message: m.id }); say('Gemeld. Iemand van het bestuur bekijkt dit bericht.') }],
 			now.may_hide && ['Verbergen voor iedereen', async () => { await api('POST', 'chat/hide', { message: m.id }); older = older.map((x) => x.id === m.id ? { ...x, text: null, hidden_by: 'een trainer' } : x); await load() }]].filter(Boolean))
 		const bubble = (m, first) => h('div', { class: 'tk-msg' + (m.mine ? ' mine' : '') + (first ? ' first' : '') }, first && !m.mine && h('span', { class: 'tk-name' }, m.name, m.staff && ' · trainer'),
-			m.text === null ? h('p', { class: 'tk-text gone' }, `Verborgen door ${m.hidden_by}`) : (!m.mine || now.may_hide) ? h('button', { type: 'button', class: 'tk-text', title: 'Melden' + (now.may_hide ? ' of verbergen' : ''), onclick: () => { if (!String(getSelection())) act(m) } }, m.text) : h('p', { class: 'tk-text' }, m.text), h('time', {}, hour(m.at)))
+			m.text === null ? h('p', { class: 'tk-text gone' }, `Verborgen door ${m.hidden_by}`) : (!m.mine || now.may_hide) ? h('button', { type: 'button', class: 'tk-text', title: 'Melden' + (now.may_hide ? ' of verbergen' : ''), onclick: () => { if (!String(getSelection())) act(m) } }, m.text) : h('p', { class: 'tk-text' }, m.text), m.poll && m.text !== null && poll(m), h('time', {}, hour(m.at)))
 		const draw = (bottom) => {
 			const all = [...older, ...now.messages]
 			let day = '', who = ''
@@ -57,7 +80,7 @@ window.ttcTalk = (k) => {
 			if (bottom) flow.scrollTop = flow.scrollHeight
 		}
 		const take = (got, own) => {
-			const next = JSON.stringify([got.messages, got.stopped, got.muted])
+			const next = JSON.stringify([got.messages, got.stopped, got.muted, got.may_ask])
 			if (next === sign) return
 			const low = flow.scrollHeight - flow.scrollTop - flow.clientHeight < 80, start = sign === ''
 			sign = next
@@ -68,11 +91,13 @@ window.ttcTalk = (k) => {
 			}
 			now = got
 			form.hidden = !!got.stopped
+			asking.hidden = !got.may_ask
 			note.textContent = got.stopped === 'me' ? 'Je hebt dit gesprek gestopt.' : got.stopped ? 'Dit gesprek is gestopt.' : ''
 			draw(start || own || low)
 			onMeta?.(got, load)
 		}
 		const load = async () => take(await api('GET', `chat/read?chat=${encodeURIComponent(id)}`))
+		const asking = h('button', { type: 'button', class: 'tk-ask', hidden: true, title: 'Vraag stellen', 'aria-label': 'Vraag stellen', onclick: askNew }, '?')
 		const form = h('form', { class: 'tk-write', onsubmit: async (e) => {
 			e.preventDefault()
 			if (busy || !text.value.trim()) return
@@ -82,7 +107,7 @@ window.ttcTalk = (k) => {
 			try { const got = await api('POST', 'chat', { chat: id, text: sent }); if (text.value === sent) text.value = ''; grow(); take(got, true) } catch (x) { note.textContent = x.message }
 			busy = send.disabled = false
 			text.focus()
-		} }, text, send)
+		} }, asking, text, send)
 		text.addEventListener('input', grow)
 		text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !coarse && !e.isComposing) { e.preventDefault(); form.requestSubmit() } })
 		const box = h('div', { class: 'tk' }, flow, note, form)

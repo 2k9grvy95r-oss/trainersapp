@@ -1,0 +1,76 @@
+/* Shop, ladder, tournaments, camps and surveys: in Club and on the page of members. */
+.cl-photo { width: 180px; height: 180px; object-fit: contain; border-radius: 12px; background: #fff; flex: none; }
+.cl-thumb { width: 44px; height: 44px; object-fit: contain; border-radius: 8px; background: #fff; flex: none; }
+.cl-item { display: inline-flex; align-items: center; gap: 12px; text-align: start; }
+.cl-about { display: flex; flex-wrap: wrap; gap: 20px; }
+.cl-about > dl { flex: 1 1 260px; }
+.cl-count { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 14px; max-height: 50vh; overflow-y: auto; padding: 2px; }
+.cl-moves, .cl-ladder, .cl-bars, .cl-texts { list-style: none; margin: 6px 0 0; padding: 0; }
+.cl-moves li { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; border-top: 1px solid var(--color-border, #dbe3f0); }
+.cl-lines { display: flex; flex-direction: column; gap: 8px; }
+.cl-line { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 8px; }
+.cl-line > :nth-child(3) { grid-column: 1 / -1; }
+.cl-line > [hidden], .cl-questions [hidden] { display: none; }
+.cl-ladder li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--color-border, #dbe3f0); }
+.cl-ladder li > b { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); font-variant-numeric: tabular-nums; }
+.cl-ladder li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cl-ladder li.mine > span { font-weight: 700; }
+.cl-ladder li:first-child > b { background: #ffe01b; color: #07142f; }
+.cl-questions { display: flex; flex-direction: column; gap: 14px; }
+.cl-questions fieldset { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--color-border-dark, #8b9bb8); border-radius: 12px; }
+.cl-questions fieldset > .ttc-row:first-child > input { flex: 1 1 220px; }
+.cl-result + .cl-result { margin-top: 20px; }
+.cl-bars li { display: grid; grid-template-columns: minmax(0, 1fr) 34% 34px; gap: 12px; align-items: center; padding: 6px 0; }
+.cl-bars li > b { text-align: end; font-variant-numeric: tabular-nums; }
+.cl-bar { height: 14px; border-radius: 7px; background: var(--soft); overflow: hidden; }
+.cl-bar i { display: block; height: 100%; border-radius: 7px; background: #0a4fc4; }
+.cl-texts li { padding: 8px 0; border-top: 1px solid var(--color-border, #dbe3f0); }
+.cl-asked { margin: 8px 0 0; padding-inline-start: 22px; list-style: decimal; }
+.cl-asked li { padding: 4px 0; }
+.to-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 22px; }
+.to-group h4, .to-round h4 { margin: 0 0 6px; font-size: 16px; }
+.to-group .num { text-align: end; font-variant-numeric: tabular-nums; }
+.to-group small, .to-game small { opacity: .8; font-size: 13px; }
+.to-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; margin-top: 6px; }
+.to-rounds { display: flex; gap: 18px; overflow-x: auto; padding: 0 0 14px; margin-bottom: 14px; }
+.to-round { flex: 1 0 210px; max-width: 300px; display: flex; flex-direction: column; gap: 10px; }
+.to-round h4 { flex: none; }
+.to-round .to-game.to-game { margin-block: auto; }
+.to-games .to-game, .to-round .to-game { display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; height: auto; min-height: 0; margin: 0; padding: 9px 12px; border: 1px solid var(--color-border-dark, #b8c6dd); border-radius: 10px; background: var(--color-main-background, #fff); color: inherit; font: inherit; font-size: 15px; font-weight: 400; text-align: start; white-space: normal; justify-content: flex-start; }
+.to-game > span { display: flex; justify-content: space-between; gap: 10px; }
+.to-game > span > span { overflow-wrap: anywhere; }
+.to-game .win { font-weight: 700; }
+.to-game.mine { border-width: 2px; border-color: #0a4fc4; }
+button.to-game:hover { background: var(--soft); }
+.to-name.to-name.to-name { display: inline; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+p.to-champion.to-champion { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; padding: 14px 16px; border-radius: 12px; background: #ffe01b; color: #07142f; }
+.to-champion strong { font-size: 20px; }
+/* A question in the chat. */
+.tk-poll { display: flex; flex-direction: column; gap: 8px; min-width: min(270px, 72vw); margin-top: 6px; padding: 12px; border: 1px solid #8b9bb866; border-radius: 14px; }
+.tk-poll button.tk-vote { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; width: 100%; height: auto; min-height: 44px; margin: 0; padding: 8px 10px; border: 1px solid #8b9bb866; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 15px; text-align: start; white-space: normal; }
+.tk-vote > i { width: 20px; height: 20px; border: 2px solid currentColor; border-radius: 50%; opacity: .8; }
+.many .tk-vote > i { border-radius: 5px; }
+.tk-poll button.tk-vote[aria-pressed=true] { border-color: #0a4fc4; font-weight: 700; }
+.tk-vote[aria-pressed=true] > i { background: #0a4fc4; border-color: #0a4fc4; box-shadow: inset 0 0 0 3px var(--color-main-background, #fff); opacity: 1; }
+.tk-vote .cl-bar { grid-column: 2 / -1; height: 6px; }
+.tk-vote small { grid-column: 2 / -1; font-size: 13px; font-weight: 400; opacity: .8; }
+.tk-write button.tk-ask { padding: 0 14px; }
+/* The page of members. */
+.cl-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.cl-tabs button { flex: none; padding: 0 14px; min-height: 44px; border-radius: 22px; background: #fff; border: 1px solid #b8c6dd; }
+.cl-tabs button[aria-pressed=true] { background: #07142f; border-color: #07142f; color: #fff; }
+.pick.wrap, .cl-choose .pick { flex-wrap: wrap; }
+.cl-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.cl-shop button { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; height: auto; padding: 0 0 6px; background: none; text-align: start; border-radius: 12px; font-weight: 400; }
+.cl-shop img, .cl-none { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 12px; border: 1px solid #dbe3f0; background: #fff; margin-bottom: 4px; }
+.cl-none { display: grid; place-items: center; background: #e4edfc; font-size: 40px; font-weight: 700; color: #0a4fc4; }
+.cl-big { width: 100%; max-height: 260px; object-fit: contain; border-radius: 12px; }
+.cl-choose, .cl-ask { display: flex; flex-direction: column; gap: 16px; }
+.cl-choose fieldset, .cl-ask fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.cl-choose legend, .cl-ask legend { padding: 0 0 8px; font-size: 15px; font-weight: 600; }
+.cl-choose button.none { opacity: .55; text-decoration: line-through; }
+.cl-scale > div { display: flex; gap: 6px; }
+.cl-scale > div > label { flex: 1; flex-direction: column; align-items: center; gap: 4px; }
+.cl-now { padding: 12px; border-radius: 12px; background: #fff6bf; }
+main .cl-ladder li button { min-height: 44px; }
+.tk-write .tk-ask[hidden] { display: none; }

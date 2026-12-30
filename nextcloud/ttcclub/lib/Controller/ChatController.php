@@ -56,11 +56,18 @@ class ChatController extends Controller {
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 60, period: 60)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/chat')]
-	public function say(string $chat, string $text): JSONResponse {
-		return $this->may($this->is('write'), function (array $me) use ($chat, $text) {
-			$this->chat->say($me, $chat, $text);
+	public function say(string $chat, string $text, ?array $poll = null): JSONResponse {
+		return $this->may($this->is('write'), function (array $me) use ($chat, $text, $poll) {
+			$this->chat->say($me, $chat, $text, $poll);
 			return $this->chat->read($me, $chat);
 		});
+	}
+
+	/** @param ?list<int> $picks null: the question is closed */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/chat/vote')]
+	public function vote(int $message, ?array $picks = null): JSONResponse {
+		return $this->may($this->is('write'), fn (array $me) => $this->chat->read($me, $picks === null ? $this->chat->close($me, $message) : $this->chat->vote($me, $message, $picks)));
 	}
 
 	#[NoAdminRequired]

@@ -282,11 +282,20 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 300, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/chat')]
-	public function chatSay(string $chat, string $text): Response {
-		return $this->chatting(function (array $me) use ($chat, $text) {
-			$this->chat->say($me, $chat, $text);
+	public function chatSay(string $chat, string $text, ?array $poll = null): Response {
+		return $this->chatting(function (array $me) use ($chat, $text, $poll) {
+			$this->chat->say($me, $chat, $text, $poll);
 			return $this->chat->read($me, $chat);
 		});
+	}
+
+	/** @param ?list<int> $picks null: the question is closed */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 300, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/chat/vote')]
+	public function chatVote(int $message, ?array $picks = null): Response {
+		return $this->chatting(fn (array $me) => $this->chat->read($me, $picks === null ? $this->chat->close($me, $message) : $this->chat->vote($me, $message, $picks)));
 	}
 
 	#[PublicPage]
