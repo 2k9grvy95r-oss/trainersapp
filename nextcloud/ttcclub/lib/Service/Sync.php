@@ -18,6 +18,10 @@ class Sync {
 
 	/** All linked parts; false = the app could not be reached or refused the key. */
 	public function all(int $timeout = 20): bool {
+		if ($this->store->alone()) {
+			$this->alone();
+			return true;
+		}
 		if (!$this->remote->connected()) {
 			return false;
 		}
@@ -34,6 +38,25 @@ class Sync {
 		$this->describe($about);
 		$this->run($this->store->parts(), $timeout);
 		return true;
+	}
+
+	/** Without the app: the parts as they are here, with what this version of the club app adds to them. */
+	public function alone(): void {
+		$parts = array_column(array_map(static fn (array $p) => ($p['rules'] ?? []) + ['part' => $p['part'], 'label' => $p['label'], 'parent' => $p['parent'], 'key' => $p['key_fields'], 'fields' => $p['fields']], $this->store->parts()), null, 'part');
+		$name = [];
+		foreach ($this->store->records('player') as $r) {
+			if ($r['deleted_at'] === null && !empty($r['data']['active'])) {
+				$name[$r['uuid']] = $r['data']['first_name'] . ' ' . $r['data']['last_name'];
+			}
+		}
+		$board = [];
+		foreach ($this->store->records('member_card') as $c) {
+			if (!empty($c['data']['board']) && isset($name[$c['data']['player']])) {
+				$board[] = [$c['data']['player'], $name[$c['data']['player']]];
+			}
+		}
+		$this->describe(['parts' => array_values(Own::alone(array_replace($parts, Own::with($parts)), $board))]);
+		$this->run($this->store->parts(), 0);
 	}
 
 	/** What the app offers now, against what is in use here. */

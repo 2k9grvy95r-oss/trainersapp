@@ -273,3 +273,6 @@
 	.ttc-lines2 .why { grid-row: 4; }
 	.ttc-lines2.done button { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
 }
+.ttc-list { margin: 0; padding-inline-start: 20px; list-style: disc; display: flex; flex-direction: column; gap: 6px; }
+.ttc .ttc-code { font-size: 34px; font-weight: 700; letter-spacing: 3px; font-variant-numeric: tabular-nums; }
+.ttc button.ttc-add { min-height: 32px; height: 32px; min-width: 32px; padding: 0 8px; margin: 6px 0 0; }

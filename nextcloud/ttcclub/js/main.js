@@ -4,7 +4,7 @@
 	const base = OC.generateUrl('/apps/ttcclub')
 	const main = document.getElementById('ttc-main')
 	const nav = document.getElementById('ttc-nav')
-	let start = { parts: [], admin: false }
+	let start = { parts: [], admin: false, alone: false } // alone: the club works without the Tafeltennis App
 
 	// --- helpers ---
 	const h = (tag, props = {}, ...kids) => {
@@ -95,7 +95,7 @@
 		member_past: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2', fin_category: 'M3 6h18v13H3zM3 10.5h18M7 15h4', event_order: 'M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6M9 12h6',
 		sponsor: 'M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z', board_meeting: 'M4 5h16v11H10l-5 4v-4H4z', board_action: 'M4 12.5l5 5L20 6.5',
 		board_calendar_item: 'M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5', volunteer_event: 'M6 21V4h12l-3 4 3 4H6', club_activity: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5',
-		material: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', koppeling: 'M9 12h6M10 7H8a5 5 0 0 0 0 10h2M14 7h2a5 5 0 0 1 0 10h-2', menu: 'M4 7h16M4 12h16M4 17h16',
+		material: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', toegang: 'M8 14.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11.5 11.5H21M18 11.5v3.5M14.5 11.5v2.5', koppeling: 'M9 12h6M10 7H8a5 5 0 0 0 0 10h2M14 7h2a5 5 0 0 1 0 10h-2', menu: 'M4 7h16M4 12h16M4 17h16',
 		phone: 'M6 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L16 12l5 2v4a2.5 2.5 0 0 1-2.5 2.5C10.5 20.5 3.5 13.5 3.5 5.5A2.5 2.5 0 0 1 6 3z', mail: 'M3 6h18v13H3zM3 7l9 7 9-7',
 	}
 	const icon = (name) => {
@@ -112,16 +112,18 @@
 	const page = () => location.hash.slice(1).split('/')[0]
 	const sub = () => location.hash.slice(1).split('/')[1] || null
 	const hasStart = () => start.parts.length > 1
+	const hasDoor = () => start.parts.some((p) => p.part === 'player' && p.level === 'write')
+	const adminName = () => start.alone ? 'Instellingen' : 'Koppeling'
 	const drawNav = () => {
 		const here = page(), placed = GROUPS.flatMap((g) => g[1])
 		const item = (hash, text) => h('a', { href: '#' + hash, 'aria-current': here === hash ? 'page' : null }, icon(hash), text)
 		const groups = [...GROUPS.map(([name, parts]) => [name, parts.map((x) => start.parts.find((p) => p.part === x)).filter(Boolean)]), ['Andere', start.parts.filter((p) => !placed.includes(p.part))]]
 			.filter((g) => g[1].length).map(([name, parts]) => h('div', { class: 'ttc-group', role: 'group', 'aria-label': name }, h('span', { class: 'ttc-group-name' }, name), parts.map((p) => item(p.part, p.label))))
-		const list = h('div', { class: 'ttc-nav-list', id: 'ttc-nav-list' }, hasStart() && item('start', 'Start'), groups, start.admin && h('div', { class: 'ttc-group' }, h('span', { class: 'ttc-group-name' }, 'Beheer'), item('koppeling', 'Koppeling')))
+		const list = h('div', { class: 'ttc-nav-list', id: 'ttc-nav-list' }, hasStart() && item('start', 'Start'), groups, (start.admin || hasDoor()) && h('div', { class: 'ttc-group' }, h('span', { class: 'ttc-group-name' }, 'Beheer'), hasDoor() && item('toegang', 'Toegang leden'), start.admin && item('koppeling', adminName())))
 		const toggle = h('button', { type: 'button', class: 'ttc-nav-toggle', 'aria-expanded': 'false', 'aria-controls': 'ttc-nav-list', onclick: () => { toggle.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) } },
-			icon('menu'), here === 'start' ? 'Start' : here === 'koppeling' ? 'Koppeling' : start.parts.find((p) => p.part === here)?.label || 'Club')
+			icon('menu'), here === 'start' ? 'Start' : here === 'koppeling' ? adminName() : here === 'toegang' ? 'Toegang leden' : start.parts.find((p) => p.part === here)?.label || 'Club')
 		nav.classList.remove('open')
-		nav.replaceChildren(...(start.parts.length + (start.admin ? 1 : 0) > 1 ? [toggle, list] : []))
+		nav.replaceChildren(...(start.parts.length + (start.admin ? 1 : 0) + (hasDoor() ? 1 : 0) > 1 ? [toggle, list] : []))
 		nav.hidden = !nav.firstChild
 	}
 
@@ -290,7 +292,7 @@
 							h('span', { class: 'ttc-text' + (x.data.decision ? '' : ' ttc-muted') }, x.data.decision || (p.write ? 'Beslissing toevoegen' : 'Nog geen beslissing')))))) : h('p', { class: 'ttc-muted' }, 'Nog geen agendapunten.')),
 					there && h('section', { class: 'ttc-card' }, h('h3', {}, 'Aanwezigheid'), people.length
 						? h('div', { class: 'ttc-access' }, people.filter(([id, name]) => known.has(id) || !/\(niet meer/.test(name)).map(([id, name]) => presence(id, name)))
-						: h('p', { class: 'ttc-muted' }, 'Geef de bestuursleden eerst hun functie in de app. Dan staan ze hier.')),
+						: h('p', { class: 'ttc-muted' }, start.alone ? 'Zet op de ledenkaart van elk bestuurslid “Bestuurslid” aan. Dan staan ze hier.' : 'Geef de bestuursleden eerst hun functie in de app. Dan staan ze hier.')),
 					actions,
 					h('section', { class: 'ttc-card' }, h('h3', {}, 'Algemeen verslag'), h('p', { class: 'ttc-text' + (r.data.notes ? '' : ' ttc-muted') }, r.data.notes || 'Nog geen verslag.'))]
 			},
@@ -304,10 +306,23 @@
 			filter: ['Ook afgewerkte tonen', (r) => r.data.status === 'done'],
 		},
 		club_activity: {
-			add: 'Activiteit toevoegen', sort: by((r) => r.data.starts_on, (r) => r.data.title),
+			add: 'Activiteit toevoegen', open: 'page', sort: by((r) => r.data.starts_on, (r) => r.data.title),
 			note: 'Met het vinkje "Tonen op de openbare clubpagina" staat de activiteit ook op de website, bij de evenementen. Titel, datum, uur, plaats en uitleg zijn dan voor iedereen te lezen.',
 			columns: ['title', ['Wanneer', (r) => show({ type: 'date' }, r.data.starts_on) + (r.data.every_weeks ? (r.data.every_weeks === 1 ? ', elke week' : `, om de ${r.data.every_weeks} weken`) + (r.data.ends_on ? ' tot ' + show({ type: 'date' }, r.data.ends_on) : '') : '')],
 				['Uur', (r) => [r.data.start_time, r.data.end_time].filter(Boolean).join('–') || '–'], 'location', ['Openbaar', (r) => r.data.public ? 'Ja' : 'Nee']],
+			page: (p, r, refresh) => {
+				const set = child(p, 'activity_open'), signed = child(p, 'activity_signup')
+				const now = set?.records.find((x) => x.data.activity === r.id), list = (signed?.records || []).filter((x) => x.data.activity === r.id).sort(by((x) => x.data.name))
+				const total = list.reduce((t, x) => t + x.data.people, 0)
+				return [facts(p, r, ['starts_on', 'ends_on', 'start_time', 'end_time', 'location', 'public', 'details'].filter((n) => r.data[n] !== null)),
+					set && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Inschrijvingen'), !r.data.every_weeks && h('div', { class: 'ttc-row' },
+						list.length > 0 && btn('Lijst voor Excel', async () => download(`inschrijvingen-${r.data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`, [['Naam', 'Aantal personen', 'Antwoord'], ...list.map((x) => [x.data.name, x.data.people, x.data.answer || ''])])),
+						set.write && btn(now ? 'Instellingen' : 'Inschrijven openen', async () => editor(set, now || null, refresh, { title: 'Inschrijven', ...(now ? {} : { set: { activity: r.id } }) }), now ? '' : 'primary'))),
+						r.data.every_weeks ? h('p', { class: 'ttc-muted' }, 'Voor een activiteit die terugkomt, kunnen leden zich niet inschrijven.')
+							: now ? [h('p', { class: 'ttc-muted', style: 'margin-bottom:10px' }, [now.data.open && (now.data.until ?? r.data.starts_on) >= today() ? 'Open' : 'Gesloten', now.data.until && `tot en met ${show({ type: 'date' }, now.data.until)}`, `${total} ${total === 1 ? 'persoon' : 'personen'}` + (now.data.places ? ` van ${now.data.places} plaatsen` : '')].filter(Boolean).join(' · ')),
+								table(signed, list, ['name', 'people', 'answer'], (x) => editor(signed, x, refresh, { title: x.data.name, hide: ['name'] }), 'Nog niemand.')]
+								: h('p', { class: 'ttc-muted' }, 'Leden kunnen zich nog niet inschrijven. Ze zien de activiteit wel in hun agenda.'))]
+			},
 			filter: ['Ook voorbije tonen', (r) => (r.data.every_weeks ? r.data.ends_on ?? '9999' : r.data.ends_on ?? r.data.starts_on) < today()],
 		},
 		volunteer_event: {
@@ -332,7 +347,8 @@
 						await refresh()
 					}))
 					return h('td', {}, h('div', { class: 'ttc-need' }, input, n && h('span', { class: 'ttc-tag ' + (who.length >= n.data.needed ? 'ok' : 'wait') }, `${who.length} van ${n.data.needed}`)),
-						who.map((x) => h('div', { class: 'ttc-small' }, x.data.name + (x.data.guest ? ' (gast)' : ''))))
+						who.map((x) => { const name = x.data.name + (x.data.guest ? ' (gast)' : ''); return h('div', { class: 'ttc-small' }, start.alone && p.write ? h('button', { type: 'button', class: 'ttc-plain', onclick: () => ask(`${x.data.name} als helper weghalen?`, h('p', {}, `${t.data.name}, ${day(s.data.day)} ${s.data.starts_at}.`), [['Weghalen', async () => { await api('POST', `part/volunteer_signup/record/${x.id}/delete`); await refresh() }, 'error']]) }, name) : name) }),
+						start.alone && p.write && n && btn('+', async () => addHelper(r, s, t, refresh), 'ttc-add'))
 				}
 				const late = (x) => x.data.status !== 'done' && due(r, x) < today() && !r.data.template
 				return [facts(p, r, ['starts_on', 'ends_on', 'manager', 'registration_open', 'details']),
@@ -343,7 +359,7 @@
 							h('thead', {}, h('tr', {}, h('th', {}, 'Tijdsblok'), tasks.map((t) => h('th', {}, h('button', { type: 'button', class: 'ttc-plain', onclick: () => editor(task, t, refresh, { hide: ['sort'] }) }, t.data.name))))),
 							h('tbody', {}, slots.map((s) => h('tr', {}, h('th', { scope: 'row' }, h('button', { type: 'button', class: 'ttc-plain', onclick: () => editor(slot, s, refresh) }, day(s.data.day), h('br'), `${s.data.starts_at}–${s.data.ends_at}`)), tasks.map((t) => cell(s, t)))))))
 							: h('p', { class: 'ttc-muted' }, 'Voeg eerst een tijdsblok en een taak toe.'),
-						h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, 'Vul per vakje in hoeveel helpers je nodig hebt. Helpers inschrijven en oproepen versturen doe je in de app.')),
+						h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, start.alone ? 'Vul per vakje in hoeveel helpers je nodig hebt. Met + schrijf je zelf iemand in. Tik op een naam om die weg te halen.' : 'Vul per vakje in hoeveel helpers je nodig hebt. Helpers inschrijven en oproepen versturen doe je in de app.')),
 					todo && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Draaiboek'), p.write && btn('Punt toevoegen', async () => editor(todo, null, refresh, { title: 'Nieuw punt in het draaiboek', set: { event: r.id } }))),
 						table(todo, of('volunteer_todo').sort(by((x) => due(r, x), (x) => x.data.title)), ['title', ['Tegen', (x) => h('span', { class: late(x) ? 'ttc-late' : null }, show({ type: 'date' }, due(r, x)) + (late(x) ? ' (te laat)' : ''))], ['Wie', (x) => x.data.owner || '–'], 'status', 'note'],
 							(x) => editor(todo, x, refresh), 'Nog geen punten.')),
@@ -351,7 +367,7 @@
 						p.write && h('div', { class: 'ttc-row' }, btn('Gerecht toevoegen', async () => editor(menu, null, refresh, { title: 'Nieuw gerecht', set: { event: r.id }, hide: ['sort'] })), btn('Shift toevoegen', async () => editor(shift, null, refresh, { title: 'Nieuwe maaltijdshift', set: { event: r.id }, hide: ['sort'] })))),
 						table(menu, of('event_menu_item').sort((a, b) => a.data.sort - b.data.sort || a.data.name.localeCompare(b.data.name, 'nl')), ['name', 'price_cents', 'active'], (x) => editor(menu, x, refresh, { hide: ['sort'] }), 'Nog geen gerechten.'),
 						of('event_order_shift').length > 0 && h('div', { class: 'ttc-row', style: 'margin-top:12px' }, h('span', { class: 'ttc-muted' }, 'Shiften:'), of('event_order_shift').sort((a, b) => a.data.sort - b.data.sort).map((x) => btn(x.data.label, async () => editor(shift, x, refresh, { hide: ['sort'] })))),
-						h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, 'Bestellingen openen of sluiten en een gerecht of shift wissen doe je in de app.')),
+						h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, start.alone ? 'Bestellen via de club-app kan nog niet. Dit menu is voor jullie eigen voorbereiding.' : 'Bestellingen openen of sluiten en een gerecht of shift wissen doe je in de app.')),
 					h('section', { class: 'ttc-card' }, h('h3', {}, 'Evaluatie'), h('dl', { class: 'ttc-facts ttc-wide' }, ['eval_strengths', 'eval_improvements', 'prev_strengths', 'prev_improvements'].map((n) => fieldOf(p, n))
 						.filter((f) => f && (r.data[f.name] || !f.readonly)).map((f) => h('div', {}, h('dt', {}, f.label), h('dd', { class: 'ttc-text' }, show(f, r.data[f.name]))))))]
 			},
@@ -382,6 +398,16 @@
 		}
 		return out
 	}
+	// A helper that the board signs up: a member from the list, or just a name.
+	const addHelper = async (r, s, t, refresh) => {
+		const people = start.parts.some((x) => x.part === 'player') ? (await api('GET', 'part/player')).records.filter((m) => m.data.active).map((m) => [m.id, `${m.data.first_name} ${m.data.last_name}`]).sort(by((m) => m[1])) : []
+		const name = h('input', { type: 'text', maxlength: 120, list: 'ttc-people', autocomplete: 'off' })
+		ask(`Helper voor ${t.data.name}`, [h('label', {}, people.length ? 'Kies een lid of typ een naam' : 'Naam', name), h('datalist', { id: 'ttc-people' }, people.map((m) => h('option', { value: m[1] })))], [['Inschrijven', async () => {
+			const text = name.value.trim(), known = people.find((m) => m[1].toLowerCase() === text.toLowerCase())
+			await api('POST', 'part/volunteer_signup/record', { id: null, values: { event: r.id, slot: s.id, task: t.id, name: text, guest: people.length > 0 && !known, player: known?.[0] ?? null } })
+			await refresh()
+		}, 'primary']])
+	}
 	// --- bookkeeping: one book year, with the budget, the journal, the bank, expense notes and the till ---
 	let bookYear = null
 	let again = null
@@ -397,7 +423,7 @@
 			b.addEventListener('click', async () => {
 				error.textContent = ''
 				b.disabled = true
-				try { await f(); dialog.close() } catch (e) { error.textContent = e.message }
+				try { if (await f() !== false) dialog.close() } catch (e) { error.textContent = e.message }
 				b.disabled = false
 			})
 			return b
@@ -826,7 +852,7 @@
 			ask(`${c.data.description}: ${euro(c.data.amount_cents)}`, [
 				h('dl', { class: 'ttc-facts' }, ['name', 'claim_date', 'status', 'iban', 'document_url'].map((n) => fieldOf(claim, n)).filter((f) => f && c.data[f.name]).map((f) => h('div', {}, h('dt', {}, f.label), h('dd', { class: 'ttc-text' }, link(f, c.data[f.name]))))),
 				!done && claim.write && h('label', {}, 'Categorie', cat),
-				!done && claim.write && h('p', { class: 'ttc-muted ttc-small' }, 'Betalen doe je zelf bij je bank. Met “Betaald” komt de uitgave in het dagboek. Wie de nota indiende, krijgt een melding in de app.'),
+				!done && claim.write && h('p', { class: 'ttc-muted ttc-small' }, 'Betalen doe je zelf bij je bank. Met “Betaald” komt de uitgave in het dagboek.' + (start.alone ? '' : ' Wie de nota indiende, krijgt een melding in de app.')),
 			], done || !claim.write ? [] : [['Betaald', async () => { await set({ status: 'paid', category: cat.value })() }, 'primary'],
 				c.data.status !== 'approved' && ['Goedkeuren', set({ status: 'approved' })], c.data.status !== 'rejected' && ['Weigeren', set({ status: 'rejected' })]])
 		}
@@ -893,7 +919,7 @@
 		const counts = kid('till_count').filter((t) => t.data.count_date >= from && t.data.count_date < until).sort(newest('count_date'))
 		const settle = [...new Set(inYear.map((e) => e.data.event).filter((id) => events.some((e) => e.id === id)))].map((id) => ({ id, name: events.find((e) => e.id === id).data.title, result: total(entries.filter((e) => e.data.event === id), signed) }))
 		return [
-			h('div', { class: 'ttc-row ttc-between ttc-head' }, h('div', {}, h('h2', {}, p.label), h('p', { class: 'ttc-muted ttc-small' }, `gelijk met de app: ${when(p.last_sync)}`)),
+			h('div', { class: 'ttc-row ttc-between ttc-head' }, h('div', {}, h('h2', {}, p.label), h('p', { class: 'ttc-muted ttc-small' }, start.alone ? '' : `gelijk met de app: ${when(p.last_sync)}`)),
 				h('div', { class: 'ttc-row' }, h('div', { class: 'ttc-year', role: 'group', 'aria-label': 'Boekjaar' }, turn(year - 1, '‹', 'Vorig boekjaar'), h('strong', {}, name(year)), turn(year + 1, '›', 'Volgend boekjaar')),
 					menu('Meer', btn('Jaarverslag', async () => go(p.part + '/jaarverslag')),
 						btn('Dagboek voor Excel', async () => download(`dagboek-${name(year)}.csv`, [['Datum', 'Omschrijving', 'Categorie', 'Evenement', 'Rekening', 'Inkomst', 'Uitgave', 'Bewijsstuk'],
@@ -910,7 +936,7 @@
 			bank && (bank.write || toBook.length + booked.length > 0) && card(toBook.length ? `Bank: nog te boeken (${toBook.length})` : 'Bank', bank.write && btn('Afschrift inlezen', async () => { reading = null; go(p.part + '/afschrift') }),
 				toBook.length ? table(bank, toBook, lineColumns, settleLine, '') : h('p', { class: 'ttc-muted' }, 'Er is niets meer te boeken.'),
 				booked.length > 0 && more(`Afgehandeld (${booked.length})`, table(bank, booked, [...lineColumns.slice(0, 2), ['Status', (l) => val(bank, l, 'status')], lineColumns[3]], settleLine, ''))),
-			claim && kid('expense_claim').length > 0 && card(toPay.length ? `Onkostennota’s: nog te betalen (${toPay.length})` : 'Onkostennota’s', null,
+			claim && (start.alone && claim.write || kid('expense_claim').length > 0) && card(toPay.length ? `Onkostennota’s: nog te betalen (${toPay.length})` : 'Onkostennota’s', start.alone && claim.write && btn('Nota toevoegen', async () => editor(claim, null, refresh, { title: 'Nieuwe onkostennota', hide: ['status'], start: { claim_date: today() } })),
 				toPay.length ? table(claim, toPay, claimColumns, settleClaim, '') : h('p', { class: 'ttc-muted' }, 'Er zijn geen open nota’s.'),
 				settled.length > 0 && more(`Afgehandeld (${settled.length})`, table(claim, settled, claimColumns, settleClaim, ''))),
 			h('div', { class: 'ttc-two' }, side('income', 'Inkomsten'), side('expense', 'Uitgaven')),
@@ -919,7 +945,7 @@
 			till && (till.write || counts.length > 0) && card('Kassa', till.write && fieldOf(till, 'counts') && btn('Kassa tellen', async () => countTill()),
 				table(till, counts, ['count_date', ['Geteld', (t) => euro(t.data.counted_cents ?? counted(t.data.counts)), 'num'], ['Opbrengst', (t) => euro((t.data.counted_cents ?? counted(t.data.counts)) - t.data.opening_cents), 'num'], ['Opmerking', (t) => t.data.note || '–', 'opt']], showCount, 'Nog geen tellingen in dit boekjaar.')),
 			settle.length > 0 && card('Afrekening per evenement', null, table(entry, settle, [['Evenement', (e) => e.name], ['Resultaat', (e) => euro(e.result), 'num']], (e) => go(`${p.part}/evenement-${e.id}`), '')),
-			h('p', { class: 'ttc-muted ttc-small' }, `Onkostennota’s dient iedereen in via de app. Lidgelden beheer je ${start.parts.some((x) => x.part === 'player') ? 'bij Leden' : 'daar ook'}: een betaald lidgeld staat hier als “Lidgeld”, zonder naam.`)]
+			h('p', { class: 'ttc-muted ttc-small' }, `${start.alone ? '' : 'Onkostennota’s dient iedereen in via de app. '}Lidgelden beheer je ${start.parts.some((x) => x.part === 'player') ? 'bij Leden' : 'daar ook'}: een betaald lidgeld staat hier als “Lidgeld”, zonder naam.`)]
 	}
 	// --- members: the list, one member with card, parents and fees, and the fees of a season ---
 	const fullName = (r) => `${r.data.last_name} ${r.data.first_name}`
@@ -1005,7 +1031,7 @@
 	}
 	const leaves = (r) => {
 		const day = h('input', { type: 'date', value: today() })
-		ask(`${fullName(r)} naar oud-leden`, [h('p', {}, 'De ledenkaart en de ouders verhuizen mee en staan dan alleen nog bij Oud-leden. In de app is dit lid niet meer actief.'), h('label', {}, 'Uitgeschreven op', day)],
+		ask(`${fullName(r)} naar oud-leden`, [h('p', {}, 'De ledenkaart en de ouders verhuizen mee en staan dan alleen nog bij Oud-leden.' + (start.alone ? ' Met een code aanmelden kan dit lid dan niet meer.' : ' In de app is dit lid niet meer actief.')), h('label', {}, 'Uitgeschreven op', day)],
 		[['Naar oud-leden', async () => { const x = await api('POST', 'leave', { id: r.id, left_on: day.value || null }); api('POST', 'part/player/sync').catch(() => {}); go('member_past/' + x.id) }, 'primary']])
 	}
 	const comeBack = async (r) => {
@@ -1014,7 +1040,7 @@
 		const cardBack = async (id) => c && api('POST', 'part/member_card/record', { id: null, values: { player: id, ...Object.fromEntries(c.fields.filter((f) => f.type !== 'ref' && f.name !== 'left_on' && ![null, undefined, false].includes(d[f.name])).map((f) => [f.name, d[f.name]])) } })
 		// Who left from here is still in the app, not active.
 		const was = p.records.filter((x) => !x.data.active && (d.member_number ? x.data.member_number === d.member_number : fullName(x).toLowerCase() === fullName(r).toLowerCase() && x.data.birth_date === d.birth_date))
-		if (was.length === 1) return ask('Weer lid maken', h('p', {}, `${fullName(r)} wordt weer een actief lid, ook in de app. De ledenkaart verhuist mee. Ouders die in de app meekijken, voeg je opnieuw toe.`), [['Weer lid maken', async () => {
+		if (was.length === 1) return ask('Weer lid maken', h('p', {}, `${fullName(r)} wordt weer een actief lid${start.alone ? '' : ', ook in de app'}. De ledenkaart verhuist mee. Ouders die ${start.alone ? 'met een code' : 'in de app'} meekijken, voeg je opnieuw toe.`), [['Weer lid maken', async () => {
 			await api('POST', 'part/player/record', { id: was[0].id, values: { active: true } })
 			await cardBack(was[0].id)
 			await api('POST', `part/member_past/record/${r.id}/delete`)
@@ -1060,16 +1086,16 @@
 		const edit = async () => editor({ ...cards, nodelete: true }, card || null, refresh, { title: `Ledenkaart van ${r.data.first_name}`, ...(card ? {} : { set: { player: r.id } }) })
 		const filled = cards ? cards.fields.filter((f) => f.type !== 'ref' && f.type !== 'bool' && !(guardian && f.name === 'parents') && card?.data[f.name]) : []
 		const roles = cards && card ? cards.fields.filter((f) => f.type === 'bool' && card.data[f.name]) : []
-		const own = [['Geboortedatum', val(p, r, 'birth_date') + (years === null ? '' : ` (${years} jaar)`)], ['Klassement', val(p, r, 'ranking')], ['Statuut', kindOf(p, r)], ['Federatienummer', val(p, r, 'member_number')], ['Inloggen in de app met', link(fieldOf(p, 'login_email'), r.data.login_email)]].filter((x) => x[1] !== '–')
+		const own = [['Geboortedatum', val(p, r, 'birth_date') + (years === null ? '' : ` (${years} jaar)`)], ['Klassement', val(p, r, 'ranking')], ['Statuut', kindOf(p, r)], ['Federatienummer', val(p, r, 'member_number')], [start.alone ? 'E-mailadres' : 'Inloggen in de app met', link(fieldOf(p, 'login_email'), r.data.login_email)]].filter((x) => x[1] !== '–')
 		return [h('div', { class: 'ttc-cols' }, h('div', {},
 			cards && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Ledenkaart'), cards.write && btn(card ? 'Kaart wijzigen' : 'Kaart invullen', edit)),
 				filled.length + roles.length ? [h('dl', { class: 'ttc-facts' }, filled.map((f) => h('div', {}, h('dt', {}, f.label), h('dd', { class: 'ttc-text' }, link(f, card.data[f.name]))))), roles.length > 0 && h('div', { class: 'ttc-choices' }, roles.map((f) => h('span', { class: 'ttc-tag' }, f.label)))]
 					: h('p', { class: 'ttc-muted' }, 'Nog niets ingevuld.'),
-				h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:12px' }, 'De ledenkaart staat alleen in Nextcloud, niet in de app.')),
+				h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:12px' }, start.alone ? 'Met het e-mailadres kan dit lid een code krijgen, bij Toegang leden.' : 'De ledenkaart staat alleen in Nextcloud, niet in de app.')),
 			guardian && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Ouders en voogden'), guardian.write && btn('Ouder of voogd toevoegen', async () => editor(guardian, null, refresh, { title: 'Nieuwe ouder of voogd', set: { player: r.id }, start: { last_name: r.data.last_name } }))),
 				table(guardian, family, [['Naam', fullName], 'relationship', ['E-mailadres', (g) => g.data.email], ['Eerste contact', (g) => val(guardian, g, 'is_primary'), 'opt']], (g) => editor(guardian, g, refresh, { title: fullName(g) }), 'Nog niemand.'),
 				cards && card?.data.parents && h('dl', { class: 'ttc-facts', style: 'margin-top:14px' }, h('div', {}, h('dt', {}, 'Telefoon en andere gegevens'), h('dd', { class: 'ttc-text' }, card.data.parents))),
-				h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, 'Wie in deze lijst staat, kan met dit e-mailadres in de app dit lid volgen. De telefoonnummers wijzig je met “Kaart wijzigen”. Die staan alleen in Nextcloud.'))), h('div', {},
+				h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, start.alone ? 'Wie in deze lijst staat, kan met dit e-mailadres een code krijgen en ziet dan dit lid. De telefoonnummers wijzig je met “Kaart wijzigen”.' : 'Wie in deze lijst staat, kan met dit e-mailadres in de app dit lid volgen. De telefoonnummers wijzig je met “Kaart wijzigen”. Die staan alleen in Nextcloud.'))), h('div', {},
 			h('section', { class: 'ttc-card' }, h('h3', {}, 'Speler'), h('dl', { class: 'ttc-lines' }, own.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', { class: 'ttc-text' }, b))))),
 			fee && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Lidgeld'), fee.write && plansOf(p).length > 0 && btn('Lidgeld aanrekenen', async () => askCharge(p, r, refresh))),
 				table(fee, fees.map((f) => ({ ...f, plan: plansOf(p).find((x) => x.id === f.data.plan) })).sort(by((f) => f.plan?.data.season)).reverse(), [['Lidgeld', (f) => [f.plan ? `${f.plan.data.name} ${f.plan.data.season}` : 'Lidgeld', f.data.paid_on && h('span', { class: 'ttc-under ttc-muted ttc-small' }, `betaald op ${val(fee, f, 'paid_on')}`)]], ['Status', feeTag], ['Bedrag', (f) => euro(f.data.amount_cents), 'num']],
@@ -1128,8 +1154,8 @@
 		filter: ['Ook niet-actieve tonen', (r) => !r.data.active],
 		chips: (p) => [['Jeugd', (r) => age(r) !== null && age(r) < 18], ['Volwassenen', (r) => age(r) !== null && age(r) >= 18], ['Lidgeld nog te betalen', (r) => feesNow(p, r).some((f) => f.data.state === 'open')], ['Zonder lidgeld', (r) => plansOf(p).some((x) => x.data.season === season()) && !feesNow(p, r).length]],
 		text: (p, r) => [...Object.values(cardOf(p, r)?.data || {}), ...of(p, 'guardian', r).flatMap((g) => Object.values(g.data))].filter((x) => typeof x === 'string').join(' '),
-		note: 'Van leden met een federatienummer komen naam en klassement elke nacht van de federatie.',
-		wipe: 'Is dit lid gestopt? Zet dan “Actief lid” uit, zo blijft alles bewaard. Wissen haalt alles over dit lid weg: hier meteen, met de ledenkaart, en in de app na 30 dagen. Tot dan kan de clubverantwoordelijke het in de app nog tegenhouden, maar de ledenkaart komt niet terug.',
+		get note() { return start.alone ? '' : 'Van leden met een federatienummer komen naam en klassement elke nacht van de federatie.' },
+		get wipe() { return start.alone ? 'Is dit lid gestopt? Kies dan “Naar oud-leden”, zo blijft alles bewaard. Wissen haalt alles over dit lid meteen en voorgoed weg: de ledenkaart, de ouders en de lidgelden. De boekingen blijven staan, zonder naam.' : 'Is dit lid gestopt? Zet dan “Actief lid” uit, zo blijft alles bewaard. Wissen haalt alles over dit lid weg: hier meteen, met de ledenkaart, en in de app na 30 dagen. Tot dan kan de clubverantwoordelijke het in de app nog tegenhouden, maar de ledenkaart komt niet terug.' },
 		sum: (p) => {
 			const now = p.records.filter((r) => r.data.active), count = (l) => l.length
 			return `${count(now)} actieve leden, ${count(now.filter((r) => age(r) !== null && age(r) < 18))} jonger dan 18` + (count(now.filter((r) => age(r) === null)) ? `, ${count(now.filter((r) => age(r) === null))} zonder geboortedatum` : '')
@@ -1156,7 +1182,7 @@
 		columns: (p) => [['Naam', (r) => h('span', { class: 'ttc-who' }, rank(r), h('span', {}, fullName(r)))], ['Geboortedatum', (r) => val(p, r, 'birth_date'), 'opt'], ['Soort lid', (r) => val(p, r, 'statute'), 'opt'], ['Gemeente', (r) => val(p, r, 'city'), 'opt'], ['Gsm', (r) => val(p, r, r.data.mobile ? 'mobile' : 'phone'), 'opt'], ['Uitgeschreven op', (r) => val(p, r, 'left_on')]],
 		sum: (p) => { const none = p.records.filter((r) => !r.data.left_on).length; return `${p.records.length} oud-leden` + (none ? `, ${none} zonder uitschrijfdatum` : '') },
 		page: (p, r) => [facts(p, r, p.fields.filter((f) => r.data[f.name] || ['birth_date', 'left_on'].includes(f.name)).map((f) => f.name)),
-			p.write && start.parts.some((x) => x.part === 'player' && x.level === 'write') && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('p', {}, `Komt ${r.data.first_name} terug? Dan verhuist deze persoon naar Leden, en dus ook naar de app.`), btn('Weer lid maken', async () => comeBack(r))))],
+			p.write && start.parts.some((x) => x.part === 'player' && x.level === 'write') && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('p', {}, `Komt ${r.data.first_name} terug? Dan verhuist deze persoon naar Leden${start.alone ? '' : ', en dus ook naar de app'}.`), btn('Weer lid maken', async () => comeBack(r))))],
 		wipe: 'Alles over dit oud-lid wordt meteen gewist. Dat kan niet terug.',
 		tools: (p, refresh, visible) => [
 			menu('Meer', btn('Lijst voor Excel', async () => download(`oud-leden-${today()}.csv`, [p.fields.map((f) => f.label), ...visible().map((r) => p.fields.map((f) => { const v = r.data[f.name]; return v === null || v === undefined ? '' : f.type === 'date' ? v : show(f, v) }))])),
@@ -1182,7 +1208,7 @@
 	let chip = null
 	const notes = (p) => [
 		...(p.status !== 'ok' ? [h('p', { class: 'ttc-note' }, (p.message || 'Dit onderdeel is nog niet gesynchroniseerd.') + ' Je kunt hier voortwerken: je wijzigingen worden later verwerkt.')] : []),
-		...(p.direction === 'in' ? [h('p', { class: 'ttc-note' }, 'Dit onderdeel wijzig je in de app. Hier kun je alleen kijken.')] : [])]
+		...(p.direction === 'in' ? [h('p', { class: 'ttc-note' }, start.alone ? 'Deze gegevens komen uit de Tafeltennis App. Er komen er geen meer bij.' : 'Dit onderdeel wijzig je in de app. Hier kun je alleen kijken.')] : [])]
 	const drawPart = (p) => {
 		if (page() !== p.part) return
 		const v = viewOf(p)
@@ -1223,7 +1249,7 @@
 		fill()
 		main.replaceChildren(
 			h('div', { class: 'ttc-row ttc-between ttc-head' },
-				h('div', {}, h('h2', {}, p.label), v.sum && h('p', {}, v.sum(p)), h('p', { class: 'ttc-muted ttc-small' }, `${v.sum ? '' : `${listed.length} in de lijst · `}${p.own ? 'staat alleen in Nextcloud' : 'gelijk met de app: ' + when(p.last_sync)}`)),
+				h('div', {}, h('h2', {}, p.label), v.sum && h('p', {}, v.sum(p)), h('p', { class: 'ttc-muted ttc-small' }, `${v.sum ? '' : `${listed.length} in de lijst · `}${p.own ? (start.alone ? '' : 'staat alleen in Nextcloud') : 'gelijk met de app: ' + when(p.last_sync)}`)),
 				h('div', { class: 'ttc-row' }, v.tools?.(p, refresh, () => found), p.write && btn(v.add || 'Toevoegen', async () => v.new ? v.new(p, refresh) : editor(p, null, refresh, { hide: v.hideNew }), 'primary'))),
 			h('div', { class: 'ttc-row ttc-find' }, find, picks.length > 0 && h('div', { class: 'ttc-chips' }, pick(null, 'Alle', listed.length), picks.map((x) => pick(...x))), more),
 			...notes(p),
@@ -1239,12 +1265,12 @@
 	}
 
 	// --- managing the link ---
-	const ACTIONS = { created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', bank: 'afschrift ingelezen', journal: 'dagboek ingelezen', connected: 'Verbinding gemaakt', members: 'ledenlijst ingelezen', left: 'naar oud-leden verhuisd', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
+	const ACTIONS = { alone: 'Club werkt zonder de Tafeltennis App', codes: 'codes gemaakt', closed: 'toegang ingetrokken', door_open: 'Toegang voor leden geopend', door_shut: 'Toegang voor leden gesloten', created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', bank: 'afschrift ingelezen', journal: 'dagboek ingelezen', connected: 'Verbinding gemaakt', members: 'ledenlijst ingelezen', left: 'naar oud-leden verhuisd', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
 	const drawAdmin = (a) => {
 		if (page() !== 'koppeling') return
 		const partOf = (name) => a.parts.find((p) => p.part === name)
-		const refresh = async () => { drawAdmin(await api('GET', 'admin')); start = await api('GET', 'start'); drawNav() }
-		const redraw = async (promise) => { drawAdmin(await promise); start = await api('GET', 'start'); drawNav() }
+		const refresh = () => redraw(api('GET', 'admin'))
+		const redraw = async (promise) => { const got = await promise; start = await api('GET', 'start'); drawAdmin(got); drawNav() }
 
 		const url = h('input', { type: 'url', required: true, value: a.url || 'https://trainersapp-eight.vercel.app' })
 		const key = h('input', { type: 'password', required: true, autocomplete: 'off', placeholder: 'ttk_…' })
@@ -1255,7 +1281,7 @@
 
 		const state = (p) => [
 			p.enabled && p.message && h('p', { class: 'ttc-note bad', style: 'margin:12px 0 0' }, p.message),
-			h('p', { class: 'ttc-muted', style: 'margin:8px 0 14px' }, p.parent && h('strong', {}, p.label + ': '), p.own ? `${p.count_cloud}, alleen in Nextcloud` : `App: ${p.count_app ?? '–'} · Nextcloud: ${p.count_cloud} · onderweg naar de app: ${p.waiting} · prullenbak: ${p.bin}`, !p.parent && !p.own && ` · laatst gelijk: ${when(p.last_sync)}`),
+			h('p', { class: 'ttc-muted', style: 'margin:8px 0 14px' }, p.parent && h('strong', {}, p.label + ': '), p.own ? `${p.count_cloud}${start.alone ? '' : ', alleen in Nextcloud'}${p.bin ? ` · prullenbak: ${p.bin}` : ''}` : `App: ${p.count_app ?? '–'} · Nextcloud: ${p.count_cloud} · onderweg naar de app: ${p.waiting} · prullenbak: ${p.bin}`, !p.parent && !p.own && ` · laatst gelijk: ${when(p.last_sync)}`),
 			p.enabled && p.status === 'changed' && h('p', { style: 'margin-top:10px' }, btn('Verdergaan met de velden van de app', () => redraw(api('POST', `admin/part/${p.part}/adapt`)))),
 			p.new_fields.map((f) => h('div', { class: 'ttc-note ttc-row ttc-between' }, h('span', {}, 'De app heeft een nieuw veld: ', h('strong', {}, f.label)), btn('In gebruik nemen', () => redraw(api('POST', `admin/part/${p.part}/field`, { name: f.name })))))]
 		const part = (p) => {
@@ -1291,20 +1317,75 @@
 			return h('tr', {}, h('td', { style: 'white-space:nowrap' }, when(l.at)), h('td', {}, l.actor || '–'), h('td', { class: 'opt' }, l.side === 'app' ? 'App' : 'Nextcloud'), h('td', {}, l.title ? [h('strong', {}, l.title), ' '] : null, ACTIONS[l.action] || l.action, changes))
 		}
 
-		main.replaceChildren(
-			h('div', { class: 'ttc-row ttc-between ttc-head' },
+		main.replaceChildren(...[
+			a.alone ? h('div', { class: 'ttc-head' }, h('h2', {}, 'Instellingen'), h('p', { class: 'ttc-muted' }, 'Club werkt zelfstandig: alle gegevens staan alleen in Nextcloud.')) : h('div', { class: 'ttc-row ttc-between ttc-head' },
 				h('div', {}, h('h2', {}, 'Koppeling met de Tafeltennis App'), h('p', { class: 'ttc-muted' }, 'Elke 5 minuten worden de gegevens in Nextcloud en in de app gelijkgezet.')),
 				a.connected && btn('Nu synchroniseren', () => redraw(api('POST', 'admin/sync')), 'primary')),
-			h('section', { class: 'ttc-card' }, h('h3', {}, 'Verbinding'),
+			!a.alone && h('section', { class: 'ttc-card' }, h('h3', {}, 'Verbinding'),
 				a.connected
 					? [h('div', { class: 'ttc-row ttc-between' }, h('p', {}, h('span', { class: 'ttc-tag ok' }, 'Verbonden'), ' ', h('strong', {}, a.club), h('span', { class: 'ttc-muted' }, ' via ' + a.url)), btn('Verbreken', () => redraw(api('POST', 'admin/disconnect')))),
 						h('details', { style: 'margin-top:12px' }, h('summary', {}, 'Sleutel vervangen'), h('div', { style: 'margin-top:10px' }, form))]
 					: form),
+			a.connected && h('section', { class: 'ttc-card' }, h('h3', {}, 'Verder zonder de Tafeltennis App'),
+				h('p', { style: 'margin-bottom:12px' }, 'Club kan ook zelfstandig werken. Alles staat dan alleen nog in Nextcloud, ook wat de app nu nog vanzelf doet, zoals een betaald lidgeld boeken.'), btn('Nakijken of alles klaar is', async () => goAlone(redraw))),
 			...(a.issues.length ? [h('section', { class: 'ttc-card' }, h('h3', {}, `Aandacht nodig (${a.issues.length})`), a.issues.map((i) => issueCard(i, partOf(i.part)?.fields.find((f) => f.name === i.field), refresh)))] : []),
 			...a.parts.filter((p) => !p.parent).map(part),
 			h('section', { class: 'ttc-card' }, h('h3', {}, 'Logboek'), a.log.length
 				? h('div', { class: 'ttc-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Wanneer'), h('th', {}, 'Wie'), h('th', { class: 'opt' }, 'Waar'), h('th', {}, 'Wat'))), h('tbody', {}, a.log.map(logRow))))
-				: h('p', { class: 'ttc-muted' }, 'Nog niets.')))
+				: h('p', { class: 'ttc-muted' }, 'Nog niets.'))].filter(Boolean))
+	}
+	const goAlone = async (redraw) => {
+		const c = await api('POST', 'admin/alone', {})
+		if (!c.ready) return ask('Nog niet klaar', h('ul', { class: 'ttc-list' }, c.why.map((x) => h('li', {}, x))), [])
+		const sure = h('input', { type: 'checkbox' })
+		ask('Verder zonder de Tafeltennis App?', [h('p', {}, 'Alles staat gelijk. Als je doorgaat:'), h('ul', { class: 'ttc-list' }, h('li', {}, 'Club stuurt niets meer naar de app en haalt er niets meer op.'), h('li', {}, 'In de app wordt niets gewist, maar wat daar staat, veroudert.'),
+			h('li', {}, 'Trainingen, beoordelingen en competitie blijven in de app. Die zitten nog niet in Club.'), h('li', {}, 'Klassementen en namen volgen de federatie niet meer vanzelf.')),
+			c.off.length > 0 && h('p', { class: 'ttc-note', style: 'margin:0' }, `Deze onderdelen staan uit. Wat erin zit, komt niet mee: ${c.off.join(', ')}. Wil je dat toch? Zet ze eerst aan.`),
+			h('p', {}, 'Je kunt daarna niet meer terug naar de koppeling. Neem dus eerst een back-up van Nextcloud, met de databank.'), h('label', { class: 'inline' }, sure, 'Ik heb een back-up')],
+		[['Verder zonder de app', async () => { if (!sure.checked) throw new Error('Neem eerst een back-up en vink dat aan.'); await redraw(api('POST', 'admin/alone', { sure: true })); say('Club werkt nu zelfstandig.') }, 'primary']])
+	}
+
+	// --- the entrance for members and parents: who has a code, who is in ---
+	const drawDoor = (d) => {
+		if (page() !== 'toegang') return
+		const put = (promise) => promise.then(drawDoor)
+		const nameOf = (x) => x.names.join(', '), state = (x) => x.devices ? 'in' : x.code_until ? 'code' : 'none'
+		const text = (c) => `Dag,\n\nJe kunt nu je gegevens bij ${d.club || 'de club'} bekijken op je gsm of computer.\n\n1. Open ${d.url}#code=${c.code}\n2. Tik op Aanmelden. Je code is ${c.code}.\n\nDe code werkt 14 dagen, op hoogstens drie toestellen. Geef ze niet door.`
+		const give = async (who) => {
+			const got = await api('POST', 'door/codes', { who })
+			drawDoor(got)
+			const one = got.codes.length === 1 && got.codes[0]
+			const copy = (t) => async () => { try { await navigator.clipboard.writeText(t) } catch { throw new Error('Kopiëren lukt niet in deze browser. Selecteer de tekst zelf.') } say('Gekopieerd.') }
+			const shut = async (f) => { await f(); return false } // the window stays open: the codes are shown only once
+			ask(one ? `Code voor ${nameOf(one)}` : `${got.codes.length} codes`, one
+				? [h('p', { class: 'ttc-code' }, one.code), h('p', {}, one.mail ? `Stuur dit naar ${one.mail}.` : 'Bij dit lid staat geen e-mailadres. Geef de code zelf af.'), h('textarea', { rows: 9, readonly: true, value: text(one) })]
+				: [h('p', {}, 'Bewaar deze lijst nu: de codes zijn hierna niet meer te zien. Wis het bestand als iedereen een code heeft.'), h('div', { class: 'ttc-scroll', style: 'max-height:45vh;overflow:auto' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Voor'), h('th', {}, 'Code'))), h('tbody', {}, got.codes.map((c) => h('tr', {}, h('td', {}, nameOf(c), h('span', { class: 'ttc-under ttc-muted ttc-small' }, c.mail || 'geen e-mailadres')), h('td', {}, h('b', {}, c.code)))))))],
+			one ? [['Tekst kopiëren', () => shut(copy(text(one))), 'primary'], one.mail && ['E-mail openen', () => shut(async () => { location.href = `mailto:${encodeURIComponent(one.mail)}?subject=${encodeURIComponent('Je code voor ' + (d.club || 'de club'))}&body=${encodeURIComponent(text(one))}` })]]
+				: [['Lijst voor Excel', () => shut(async () => download('codes.csv', [['Voor', 'E-mailadres', 'Code', 'Link'], ...got.codes.map((c) => [nameOf(c), c.mail || '', c.code, `${d.url}#code=${c.code}`])])), 'primary']])
+		}
+		const none = d.people.filter((x) => state(x) === 'none')
+		const settings = () => {
+			const open = h('input', { type: 'checkbox', checked: d.open }), mail = h('input', { type: 'checkbox', checked: d.mails })
+			ask('Toegang instellen', [h('label', { class: 'inline' }, open, 'Leden en ouders kunnen zich aanmelden'), h('label', { class: 'inline' }, mail, 'Ze kunnen zelf een code per e-mail vragen'), h('p', { class: 'ttc-muted ttc-small' }, 'Dat laatste werkt pas als Nextcloud e-mails kan versturen. Zonder maak je hier de codes.')],
+				[['Bewaren', async () => { await put(api('POST', 'admin/door', { open: open.checked, mail: mail.checked })) }, 'primary']])
+		}
+		const list = h('div')
+		const fill = () => {
+			const q = search.toLowerCase(), found = d.people.filter((x) => !q || (nameOf(x) + ' ' + (x.mail || '')).toLowerCase().includes(q)).sort(by((x) => nameOf(x).replace(/^ouder van /, '')))
+			list.replaceChildren(h('div', { class: 'ttc-scroll' }, h('table', { class: 'ttc-stack' }, h('thead', {}, h('tr', {}, h('th', {}, 'Wie'), h('th', {}, 'Toegang'), h('th', {}, ''))),
+				h('tbody', {}, found.length ? found.map((x) => h('tr', {}, h('td', {}, h('b', {}, nameOf(x)), h('span', { class: 'ttc-under ttc-muted ttc-small' }, x.mail || 'geen e-mailadres')),
+					h('td', {}, x.devices ? h('span', { class: 'ttc-tag ok' }, x.devices === 1 ? '1 toestel' : `${x.devices} toestellen`) : x.code_until ? h('span', { class: 'ttc-tag wait' }, 'Code gegeven') : h('span', { class: 'ttc-tag' }, 'Nog niet'), h('span', { class: 'ttc-under ttc-muted ttc-small' }, x.devices ? `laatst op ${show({ type: 'date' }, new Date(x.seen_at).toISOString().slice(0, 10))}` : x.code_until ? `tot ${show({ type: 'date' }, new Date(x.code_until).toISOString().slice(0, 10))}` : '')),
+					h('td', {}, h('div', { class: 'ttc-row' }, d.open && btn(state(x) === 'none' ? 'Code maken' : 'Nieuwe code', async () => give([x.who])), state(x) !== 'none' && btn('Intrekken', async () => ask('Toegang intrekken?', h('p', {}, `${nameOf(x)}: alle toestellen worden afgemeld en de code werkt niet meer.`), [['Intrekken', async () => put(api('POST', 'door/close', { who: x.who })), 'error']])))))) : h('tr', {}, h('td', { colspan: 3, class: 'ttc-muted' }, 'Niemand gevonden.'))))))
+		}
+		fill()
+		const count = d.people.filter((x) => x.devices).length
+		main.replaceChildren(...[
+			h('div', { class: 'ttc-row ttc-between ttc-head' }, h('div', {}, h('h2', {}, 'Toegang leden'), h('p', {}, `${count} van ${d.people.length} aangemeld`)),
+				h('div', { class: 'ttc-row' }, d.admin && btn(d.open ? 'Instellingen' : 'Toegang openen', async () => settings(), d.open ? '' : 'primary'), d.open && none.length > 0 && btn(`Codes voor wie er geen heeft (${none.length})`, async () => ask('Codes maken?', h('p', {}, `Je maakt ${none.length} codes. Er wordt niets verstuurd: je krijgt een lijst om zelf door te geven.`), [['Maken', async () => { await give(none.map((x) => x.who)) }, 'primary']]), 'primary'))),
+			h('section', { class: 'ttc-card' }, d.open ? h('p', {}, 'Leden en ouders openen ', h('a', { href: d.url, target: '_blank', rel: 'noopener noreferrer' }, d.url.replace(/^https?:\/\//, '')), ' en melden zich aan met hun code. Een account van Nextcloud is niet nodig.') : h('p', {}, 'De toegang voor leden en ouders staat uit. Een beheerder van Nextcloud kan ze openen.'),
+				h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:8px' }, 'Een lid ziet de eigen kaart, een ouder die van de kinderen: contactgegevens, lidgeld, toestemmingen, en ook de agenda. Een ander e-mailadres op de kaart geeft ook iemand anders toegang.')),
+			h('div', { class: 'ttc-row ttc-find' }, h('input', { type: 'search', class: 'ttc-search', placeholder: 'Zoeken', 'aria-label': 'Zoeken', value: search, oninput: (e) => { search = e.target.value; fill() } })),
+			h('div', { class: 'ttc-sheet' }, list)])
 	}
 
 	// --- the start page: what is going on, what is still to do, and what comes soon ---
@@ -1371,6 +1452,7 @@
 		if (here !== shown) { search = ''; all = false; chip = null; allEntries = false; events = null; bookYear = null; shown = here; reading = null }
 		try {
 			if (here === 'koppeling' && start.admin) return drawAdmin(await api('GET', 'admin'))
+			if (here === 'toegang' && hasDoor()) return drawDoor(await api('GET', 'door'))
 			if (start.parts.some((p) => p.part === here)) { drawPart(await api('GET', 'part/' + here)); return sync(here) }
 			if (here === 'start' && hasStart()) return openStart()
 			if (start.parts.length) return location.replace('#' + (hasStart() ? 'start' : start.parts[0].part))

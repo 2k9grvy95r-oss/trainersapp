@@ -4,6 +4,7 @@ namespace OCA\TtcClub\Controller;
 
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Access;
+use OCA\TtcClub\Service\Books;
 use OCA\TtcClub\Service\Fields;
 use OCA\TtcClub\Service\Overview;
 use OCA\TtcClub\Service\Own;
@@ -27,12 +28,18 @@ class RecordController extends Controller {
 		private Sync $sync,
 		private Remote $remote,
 		private Overview $overview,
+		private Books $books,
 	) {
 		parent::__construct(Application::ID, $request);
 	}
 
 	private function no(string $text, int $status = Http::STATUS_FORBIDDEN): JSONResponse {
 		return new JSONResponse(['error' => $text], $status);
+	}
+
+	/** Without the app, what it did by itself happens here: see Books. */
+	private function follow(string $part, string $id, ?array $old, ?array $new, string $who): ?array {
+		return $this->store->alone() ? $this->books->apply($part, $id, $old, $new, $who) : $new;
 	}
 
 	/** The part when the user may do this, else null. */
@@ -52,7 +59,7 @@ class RecordController extends Controller {
 				$parts[] = ['part' => $p['part'], 'label' => $p['label'], 'level' => $level];
 			}
 		}
-		return new JSONResponse(['parts' => $parts, 'admin' => $this->access->admin()]);
+		return new JSONResponse(['parts' => $parts, 'admin' => $this->access->admin(), 'alone' => $this->store->alone()]);
 	}
 
 	/** The widget on the dashboard; it only holds what this user may see. */
@@ -79,7 +86,7 @@ class RecordController extends Controller {
 			$owners = Fields::owners($one);
 			foreach ($this->store->records($one['part']) as $r) {
 				if ($r['deleted_at'] === null) {
-					$all[$one['part']][] = ['id' => $r['uuid'], 'data' => $r['data'], 'waiting' => $r['dirty'] === 1, 'changed_at' => $r['changed_at'], 'changed_by' => $r['changed_by']];
+					$all[$one['part']][] = ['id' => $r['uuid'], 'data' => array_diff_key($r['data'], ['source' => 1]), 'waiting' => $r['dirty'] === 1, 'changed_at' => $r['changed_at'], 'changed_by' => $r['changed_by']];
 				} elseif ($write && empty($one['rules']['forget']) && empty($one['key_fields']) && empty($r['data'][$one['rules']['keep'] ?? '']) && array_filter($owners, static fn (string $of, string $f) => !isset($live[$of][$r['data'][$f] ?? '']), ARRAY_FILTER_USE_BOTH) === []) {
 					// What went together with its parent comes back together with it. A number in a table is just typed again.
 					$bin[] = ['part' => $one['part'], 'id' => $r['uuid'], 'title' => $this->store->title($one, $r['data']), 'deleted_at' => $r['deleted_at'], 'changed_by' => $r['changed_by']];
@@ -139,7 +146,11 @@ class RecordController extends Controller {
 					}
 					return $this->save($part, $id, $values);
 				}
-				$this->store->addRecord(['part' => $part, 'uuid' => $id, 'data' => $data, 'times' => array_fill_keys(array_keys($values), $now), 'dirty' => (int)!Own::has($p), 'changed_at' => $now, 'changed_by' => $who]);
+				$data = $this->store->atomic(function () use ($part, $p, $id, $data, $values, $now, $who): array {
+					$data = $this->follow($part, $id, null, $data, $who);
+					$this->store->addRecord(['part' => $part, 'uuid' => $id, 'data' => $data, 'times' => array_fill_keys(array_keys($values), $now), 'dirty' => (int)!Own::has($p), 'changed_at' => $now, 'changed_by' => $who]);
+					return $data;
+				});
 				$this->store->log('cloud', $who, 'created', $part, $id, $this->store->title($p, $data));
 				return new JSONResponse(['id' => $id]);
 			}
@@ -156,17 +167,30 @@ class RecordController extends Controller {
 					return new JSONResponse(['id' => $id]);
 				}
 				Fields::locked($p['fields'], $r['data'], $changes);
-				$times = array_merge($r['times'] ?? [], array_fill_keys(array_keys($changes), $now));
-				if ($this->store->setRecord($r, ['data' => $data, 'times' => $times, 'dirty' => (int)!Own::has($p), 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who])) {
-					$this->store->closeRefused($part, $id);
-					foreach ($this->store->decisions($part, $id) as $field => $i) {
-						if (isset($changes[$field])) {
-							$this->store->setIssue($i['id'], ['cloud' => $data[$field]]);
+				try {
+					$data = $this->store->atomic(function () use ($part, $p, $id, $r, $data, $changes, $now, $who): array {
+						$data = $this->follow($part, $id, $r['data'], $data, $who);
+						$times = array_merge($r['times'] ?? [], array_fill_keys(array_keys($changes), $now));
+						if (!$this->store->setRecord($r, ['data' => $data, 'times' => $times, 'dirty' => (int)!Own::has($p), 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who])) {
+							throw new \UnexpectedValueException();
 						}
-					}
-					$this->store->log('cloud', $who, 'changed', $part, $id, $this->store->title($p, $data), $changes);
-					return new JSONResponse(['id' => $id]);
+						return $data;
+					});
+				} catch (\UnexpectedValueException) {
+					continue; // someone else wrote it meanwhile: look again
 				}
+				$changes = Fields::changes($p['fields'], $r['data'], $data);
+				if ($part === 'member_card' && isset($changes['board']) && $this->store->alone()) {
+					$this->sync->alone(); // the lists to choose someone of the board from
+				}
+				$this->store->closeRefused($part, $id);
+				foreach ($this->store->decisions($part, $id) as $field => $i) {
+					if (isset($changes[$field])) {
+						$this->store->setIssue($i['id'], ['cloud' => $data[$field]]);
+					}
+				}
+				$this->store->log('cloud', $who, 'changed', $part, $id, $this->store->title($p, $data), $changes);
+				return new JSONResponse(['id' => $id]);
 			}
 			return $this->no('Iemand anders wijzigt dit nu ook. Probeer opnieuw.', Http::STATUS_CONFLICT);
 		} catch (\InvalidArgumentException $e) {
@@ -183,7 +207,7 @@ class RecordController extends Controller {
 		}
 		$delete = $todo === 'delete';
 		if ($delete && !empty($p['rules']['nodelete'])) {
-			return $this->no(str_starts_with($part, 'volunteer') || str_starts_with($part, 'event') ? 'Dit wis je in de app, omdat er ook inschrijvingen en bestellingen aan vasthangen.' : 'Dit blijft bewaard. Je kunt het niet wissen.');
+			return $this->no(!$this->store->alone() && (str_starts_with($part, 'volunteer') || str_starts_with($part, 'event')) ? 'Dit wis je in de app, omdat er ook inschrijvingen en bestellingen aan vasthangen.' : 'Dit blijft bewaard. Je kunt het niet wissen.');
 		}
 		foreach ($delete ? $this->store->childrenOf($part, $id) : [] as $child) {
 			if (!empty($this->store->part($child['part'])['rules']['readonly'])) {
@@ -206,7 +230,7 @@ class RecordController extends Controller {
 			if (($r['deleted_at'] !== null) === $delete) {
 				return new JSONResponse(['id' => $id]);
 			}
-			if (!empty($r['data'][$p['rules']['keep'] ?? '']) && (!$delete || $r['base'] !== null)) {
+			if (!empty($r['data'][$p['rules']['keep'] ?? '']) && (!$delete || $r['base'] !== null || $this->store->alone())) {
 				return $this->no($part === 'member_fee' ? 'Dit lidgeld is al betaald. Zet het eerst terug op te betalen.' : 'Dit is automatisch geboekt. Maak het ongedaan bij het afschrift, de telling of de betaling.');
 			}
 			if (!$delete && !empty($p['rules']['forget'])) {
@@ -217,11 +241,28 @@ class RecordController extends Controller {
 			}
 			$who = $this->access->name();
 			if (Own::has($p) && !empty($p['rules']['forget'])) { // the app does not know it: nothing to wait for
-				$this->store->atomic(fn () => $this->store->forget($r));
+				try {
+					$this->store->atomic(function () use ($part, $id, $r, $who): void {
+						$this->follow($part, $id, $r['data'], null, $who);
+						$this->store->forget($r);
+					});
+				} catch (\InvalidArgumentException $e) {
+					return $this->no($e->getMessage(), Http::STATUS_CONFLICT);
+				}
 				$this->store->log('cloud', $who, 'deleted', $part, null, $p['label']);
 				return new JSONResponse(['id' => $id]);
 			}
-			$done = $this->store->atomic(fn () => $delete ? $this->remove([$r, ...$this->store->childrenOf($part, $id)], $who, !empty($p['rules']['forget'])) : $this->store->restore($r, $who));
+			try {
+				$done = $this->store->atomic(function () use ($delete, $part, $id, $r, $p, $who): bool {
+					$this->follow($part, $id, $delete ? $r['data'] : null, $delete ? null : $r['data'], $who);
+					return ($delete ? $this->remove([$r, ...$this->store->childrenOf($part, $id)], $who, !empty($p['rules']['forget'])) : $this->store->restore($r, $who))
+						?: throw new \UnexpectedValueException();
+				});
+			} catch (\UnexpectedValueException) {
+				continue;
+			} catch (\InvalidArgumentException $e) {
+				return $this->no($e->getMessage(), Http::STATUS_CONFLICT);
+			}
 			if ($done) {
 				$this->store->log('cloud', $this->access->name(), $delete ? 'deleted' : 'restored', $part, $id, $this->store->title($p, $r['data']));
 				return new JSONResponse(['id' => $id]);
@@ -324,6 +365,9 @@ class RecordController extends Controller {
 		$p = $this->may('bank_line', true);
 		if ($p === null || $p['direction'] !== 'both') {
 			return $this->no('Je mag hier geen afschrift inlezen.');
+		}
+		if ($this->store->alone()) {
+			return $this->no('Kies het CODA-bestand van je bank. Een CSV-afschrift lezen kon alleen met de Tafeltennis App.', Http::STATUS_BAD_REQUEST);
 		}
 		if (strlen($csv) > 2000000) {
 			return $this->no('Dit bestand is te groot.', Http::STATUS_BAD_REQUEST);
@@ -452,7 +496,7 @@ class RecordController extends Controller {
 				$this->store->addRecord(['part' => $part, 'uuid' => $id, 'data' => $data, 'times' => array_fill_keys(array_keys($data), $now), 'dirty' => (int)$app, 'changed_at' => $now, 'changed_by' => $who]);
 				return $id;
 			};
-			$set = fn (array $r, array $values): bool => $this->store->setRecord($r, ['data' => array_merge($r['data'], $values), 'times' => array_merge($r['times'] ?? [], array_fill_keys(array_keys($values), $now)), 'dirty' => 1, 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who]);
+			$set = fn (array $r, array $values): bool => $this->store->setRecord($r, ['data' => $this->follow($r['part'], $r['uuid'], $r['data'], array_merge($r['data'], $values), $who), 'times' => array_merge($r['times'] ?? [], array_fill_keys(array_keys($values), $now)), 'dirty' => 1, 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who]);
 			foreach ($todo as $id => [$line, $new, $wait, $fee]) {
 				$old = $this->store->record('fin_bank', $id);
 				if ($old !== null && $old['deleted_at'] === null && ($line['status'] === 'skipped' || ($old['data']['status'] === 'booked'
@@ -475,6 +519,7 @@ class RecordController extends Controller {
 					if (!$set($fee, ['state' => $wait === null ? 'paid' : 'booked', 'paid_on' => $line['booked_on']])) {
 						throw new \UnexpectedValueException();
 					}
+					$line['entry'] ??= $this->books->of('member_fee:' . $fee['uuid']);
 				}
 				$count[$line['status'] === 'skipped' ? 'skipped' : ($new === [] ? 'known' : 'booked')]++;
 				if ($old === null) {
@@ -495,8 +540,10 @@ class RecordController extends Controller {
 			$this->store->atomic($work);
 		} catch (\UnexpectedValueException) {
 			return $this->no('Iemand anders wijzigt dit nu ook. Er is niets geboekt. Probeer opnieuw.', Http::STATUS_CONFLICT);
+		} catch (\InvalidArgumentException $e) {
+			return $this->no($e->getMessage() . ' Er is niets geboekt.', Http::STATUS_BAD_REQUEST);
 		}
-		if ($fees) {
+		if ($fees && !$this->store->alone()) {
 			$this->update('player', 15);
 		}
 		return new JSONResponse($count);
@@ -651,7 +698,7 @@ class RecordController extends Controller {
 				if ($r === null) {
 					$id = self::uuid();
 					$data += ['active' => true];
-					$this->store->addRecord(['part' => 'player', 'uuid' => $id, 'data' => Fields::pick($p['fields'], $data), 'times' => array_fill_keys(array_keys($data), $now), 'dirty' => 1, 'changed_at' => $now, 'changed_by' => $who]);
+					$this->store->addRecord(['part' => 'player', 'uuid' => $id, 'data' => $this->store->alone() ? Books::member(Fields::pick($p['fields'], $data)) : Fields::pick($p['fields'], $data), 'times' => array_fill_keys(array_keys($data), $now), 'dirty' => 1, 'changed_at' => $now, 'changed_by' => $who]);
 				} else {
 					$id = $r['uuid'];
 					$add = $fill($r['data'], array_intersect_key($data, ['birth_date' => 1, 'member_number' => 1, 'ranking' => 1]));
@@ -788,7 +835,7 @@ class RecordController extends Controller {
 			}
 			$this->store->log('cloud', $who, 'left', 'player', $r['uuid'], $data['last_name'] . ' ' . $data['first_name']);
 			foreach ($parents as $g) {
-				$this->remove([$g], $who, true);
+				$this->store->alone() ? $this->store->forget($g) : $this->remove([$g], $who, true);
 			}
 			return true;
 		});

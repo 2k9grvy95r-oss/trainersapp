@@ -1,0 +1,27 @@
+<?php
+/** @var array $_ */
+$file = static fn (string $path): string => \OCP\Server::get(\OCP\IURLGenerator::class)->linkTo('ttcclub', $path) . '?v=' . substr(md5_file(dirname(__DIR__) . '/' . $path), 0, 8);
+?><!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title><?php p($_['club']); ?></title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07142f">
+<meta name="robots" content="noindex">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mijn club">
+<link rel="manifest" href="<?php p($_['base']); ?>/manifest.json">
+<link rel="icon" href="<?php p($file('img/mijn-192.png')); ?>">
+<link rel="apple-touch-icon" href="<?php p($file('img/mijn-180.png')); ?>">
+<link rel="stylesheet" href="<?php p($file('css/mine.css')); ?>">
+<?php emit_script_tag($file('js/mine.js')); ?>
+</head>
+<body data-base="<?php p($_['base']); ?>" data-club="<?php p($_['club']); ?>" data-open="<?php p($_['open'] ? '1' : ''); ?>" data-mails="<?php p($_['mails'] ? '1' : ''); ?>" data-board="<?php p($_['board']); ?>" data-logo="<?php p($file('img/mijn-logo.png')); ?>">
+<div id="app"><p class="wait">Laden…</p></div>
+<noscript><p class="wait">Zet JavaScript aan om je club te openen.</p></noscript>
+</body>
+</html>
