@@ -185,18 +185,6 @@ class Sport {
 		return isset($this->store->some('ic_member', [$id])[$id]);
 	}
 
-	public function pick(string $match, string $player, bool $picked, string $who): void {
-		$m = $this->there('ic_match', $match, 'Deze wedstrijd staat niet meer op de kalender.')['data'];
-		$this->there('player', $player, 'Dit lid bestaat niet meer.');
-		$was = false;
-		$this->put('ic_pick', ['match' => $match, 'player' => $player], ['picked' => $picked], $who, function (?array $now) use (&$was): void {
-			$was = !empty($now['picked']);
-		});
-		if ($picked && !$was && $m['date'] >= Books::today() && $m['score_home'] === null) {
-			$this->tell([$player], '%s speelt mee', self::day($m['date']) . ($m['start_time'] === null ? '' : ' om ' . $m['start_time']) . ": {$m['home_team']} – {$m['away_team']}", 'page=sport', "match-$match");
-		}
-	}
-
 	private static function day(string $d): string {
 		$t = new \DateTimeImmutable($d);
 		return ucfirst(['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'][(int)$t->format('w')]) . ' ' . $t->format('j') . ' ' . ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][(int)$t->format('n') - 1];
@@ -206,7 +194,7 @@ class Sport {
 	private function tell(array $players, string $title, string $text, string $at, string $tag): void {
 		foreach ($this->door->members() as $m) {
 			if (in_array($m['r']['uuid'], $players, true)) {
-				$this->notes->tell(Door::ways($m, Mine::minor($m)), sprintf($title, $m['r']['data']['first_name']), $text, $at, $tag . ($title === '%s speelt mee' ? '-' . $m['r']['uuid'] : ''));
+				$this->notes->tell(Door::ways($m, Mine::minor($m)), sprintf($title, $m['r']['data']['first_name']), $text, $at, $tag);
 			}
 		}
 	}
@@ -221,18 +209,18 @@ class Sport {
 		$this->tell(array_values($players), 'Training gaat niet door', "$group, " . lcfirst(self::day($new['date'])) . (empty($new['start_time']) ? '' : " om {$new['start_time']}"), 'page=agenda', "training-{$new['group']}-{$new['date']}");
 	}
 
-	/** The players of one match: those of the team, and who was chosen from elsewhere. */
+	/** The players of one match as they may know it: those of the team, and who is in the line-up that was made known. */
 	public function lineup(array $match): array {
 		$names = $this->names();
 		$out = [];
-		foreach ($this->live('ic_member') as $r) {
-			if ($r['data']['team'] === $match['data']['team']) {
-				$out[$r['data']['player']] = ['picked' => false, 'reply' => null, 'note' => null];
-			}
+		$known = Lineup::published($match['data']);
+		foreach ([...$known, ...array_map(static fn (array $r) => $r['data']['player'], array_filter($this->live('ic_member'), static fn (array $r) => $r['data']['team'] === $match['data']['team']))] as $p) {
+			$at = array_search($p, $known, true);
+			$out[$p] ??= ['picked' => $at !== false, 'at' => $at === false ? 99 : $at, 'reply' => null, 'note' => null, 'answer' => null];
 		}
 		foreach ($this->live('ic_pick') as $r) {
-			if ($r['data']['match'] === $match['uuid']) {
-				$out[$r['data']['player']] = ['picked' => !empty($r['data']['picked']), 'reply' => $r['data']['reply'] ?? null, 'note' => $r['data']['note'] ?? null];
+			if ($r['data']['match'] === $match['uuid'] && isset($out[$r['data']['player']])) {
+				$out[$r['data']['player']] = ['reply' => $r['data']['reply'] ?? null, 'note' => $r['data']['note'] ?? null, 'answer' => $r['data']['answer'] ?? null] + $out[$r['data']['player']];
 			}
 		}
 		$list = [];
@@ -241,7 +229,7 @@ class Sport {
 				$list[] = ['id' => $id, 'name' => $names[$id]['first'] . ' ' . $names[$id]['last'], 'ranking' => $names[$id]['ranking']] + $x;
 			}
 		}
-		usort($list, static fn (array $a, array $b) => [!$a['picked'], $a['name']] <=> [!$b['picked'], $b['name']]);
+		usort($list, static fn (array $a, array $b) => [$a['at'], $a['name']] <=> [$b['at'], $b['name']]);
 		return $list;
 	}
 
@@ -414,9 +402,10 @@ class Sport {
 				continue;
 			}
 			$about = [];
-			foreach (array_unique([...$mine[$d['team']] ?? [], ...array_keys($picks[$r['uuid']] ?? [])]) as $player) {
+			$known = Lineup::published($d);
+			foreach (array_unique([...$mine[$d['team']] ?? [], ...array_intersect($known, $ids)]) as $player) {
 				$p = $picks[$r['uuid']][$player] ?? [];
-				$about[] = ['player' => $player, 'reply' => $p['reply'] ?? null, 'note' => $p['note'] ?? null, 'picked' => !empty($p['picked']), 'team' => in_array($player, $mine[$d['team']] ?? [], true)];
+				$about[] = ['player' => $player, 'reply' => $p['reply'] ?? null, 'note' => $p['note'] ?? null, 'picked' => in_array($player, $known, true), 'answer' => $p['answer'] ?? null, 'team' => in_array($player, $mine[$d['team']] ?? [], true)];
 			}
 			$teams[$d['team']]['matches'][] = ['id' => $r['uuid'], 'day' => $d['date'], 'time' => $d['start_time'], 'home' => $d['home'], 'home_team' => $d['home_team'], 'away_team' => $d['away_team'], 'venue' => $d['venue'],
 				'score' => $d['score_home'] === null ? null : [$d['score_home'], $d['score_away']], 'score_note' => $d['score_note'], 'going' => $d['score_home'] !== null && $d['date'] === Books::today() && empty($d['final']), 'lines' => $d['lines'] !== null, 'note' => isset($mine[$d['team']]) || $about !== [] ? $d['note'] : null, 'mine' => $about];

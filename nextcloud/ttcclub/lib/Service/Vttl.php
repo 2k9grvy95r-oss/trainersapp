@@ -132,6 +132,8 @@ class Vttl {
 	/** @throws \RuntimeException with a text for the user */
 	public function all(): void {
 		$this->config->setValueInt(Application::ID, 'vttl_tried', time());
+		$this->config->setValueString(Application::ID, 'vttl_error', 'Het ophalen is halverwege gestopt. Probeer het opnieuw. Lukt het weer niet, dan stopt de hosting het te vroeg.'); // stays when the server is cut off
+		function_exists('set_time_limit') && @set_time_limit(180);
 		try {
 			$season = self::one($this->call('GetSeasons'), 'CurrentSeasonName') ?? throw new \RuntimeException('De federatie gaf geen seizoen.');
 			$teams = $this->teams($season);
@@ -305,7 +307,7 @@ class Vttl {
 
 	/** The points of our own members, when they changed. Without the app also their ranking. */
 	private function points(): void {
-		$ours = $last = [];
+		$ours = $last = $index = [];
 		foreach ($this->store->records('player') as $r) {
 			if ($r['deleted_at'] === null && !empty($r['data']['member_number'])) {
 				$ours[(string)$r['data']['member_number']] = $r;
@@ -321,6 +323,7 @@ class Vttl {
 			if ($r === null) {
 				continue;
 			}
+			$index[$r['uuid']]['men'] = (int)self::one($m, 'RankingIndex') ?: null;
 			$ranking = mb_substr(self::one($m, 'Ranking') ?? '', 0, 5) ?: null;
 			foreach (self::many($m, 'RankingPointsEntries') as $p) {
 				$points = strtoupper(self::one($p, 'MethodName') ?? '') === 'ELO' ? (int)round((float)self::one($p, 'Value')) : 0;
@@ -334,6 +337,41 @@ class Vttl {
 				&& $this->store->setRecord($r, ['data' => array_merge($r['data'], ['ranking' => $ranking]), 'changed_at' => Store::now(), 'changed_by' => self::BY])) {
 				$this->store->log('cloud', self::BY, 'changed', 'player', $r['uuid'], $r['data']['first_name'] . ' ' . $r['data']['last_name'], ['ranking' => [$r['data']['ranking'] ?? null, $ranking]]);
 			}
+		}
+		$this->index($ours, $index);
+	}
+
+	/** The place of our players on the strength lists: men above, the other lists asked one by one. The line-up is checked with it. */
+	private function index(array $ours, array $index): void {
+		$lists = [];
+		try {
+			foreach (self::many($this->call('GetPlayerCategories', [], ''), 'PlayerCategoryEntries') as $c) {
+				$name = (self::one($c, 'Name') ?? '') . ' ' . (self::one($c, 'ShortName') ?? '');
+				$women = preg_match('/dam|wom|fem|vrouw|lad/i', $name) === 1;
+				$is = match (strtoupper(self::one($c, 'ShortName') ?? '')) {
+					'SEN' => $women ? 'women' : null,
+					'VET' => $women ? null : 'veterans',
+					'YOU' => $women || preg_match('/meisjes|fille/i', $name) === 1 ? null : 'youth',
+					default => null,
+				};
+				if ($is !== null && self::one($c, 'UniqueIndex') !== null) {
+					$lists[$is] = self::one($c, 'UniqueIndex');
+				}
+			}
+			foreach ($lists as $is => $category) {
+				foreach (self::many($this->call('GetMembers', ['Club' => $this->club(), 'PlayerCategory' => $category]), 'MemberEntries') as $m) {
+					$r = $ours[self::one($m, 'UniqueIndex') ?? ''] ?? null;
+					if ($r !== null) {
+						$index[$r['uuid']][$is] = (int)self::one($m, 'RankingIndex') ?: null;
+					}
+				}
+			}
+		} catch (\RuntimeException $e) {
+			$lists = [];
+			$this->logger->warning('Strength lists: ' . $e->getMessage(), ['app' => Application::ID]); // the list of men is enough to go on
+		}
+		foreach ($index as $player => $of) {
+			$this->put('ic_index', Fields::keyId(['player'], ['player' => $player]), ['player' => $player] + $of + ($lists === [] ? [] : ['men' => null, 'women' => null, 'veterans' => null, 'youth' => null]));
 		}
 	}
 }

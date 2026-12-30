@@ -156,8 +156,10 @@
 				})))))
 		}
 		fill()
-		sheet(e.title, [h('p', {}, big(day(e.day))), e.details && h('p', { class: 'details' }, e.details), e.rows.length ? list : h('p', {}, 'De taken staan er nog niet op.'), !me.canHelp && h('p', { class: 'small' }, 'Inschrijven als helper doe je nu nog in de Tafeltennis App.')])
+		sheet(e.title, [h('p', {}, big(day(e.day))), e.details && h('p', { class: 'details' }, e.details), more.call(e), e.rows.length ? list : h('p', {}, 'De taken staan er nog niet op.'), !me.canHelp && h('p', { class: 'small' }, me.calls[e.id] ? 'Het bestuur kiest met jou een taak.' : 'Inschrijven als helper doe je nu nog in de Tafeltennis App.')])
 	}
+
+	const more = window.ttcMineMore({ h, api, set, say, btn, sheet, copy, card, row, date, day, full, big, today, euro, update, several, me: () => me })
 
 	// --- trainings and matches ---
 	const choice = (name, values, now, put) => h('div', { class: 'row' }, several() && h('strong', { class: 'whose' }, name), h('div', { class: 'pick' }, values.map(([v, t]) => btn(t, async () => put(v), { 'aria-pressed': String(now === v), 'aria-label': `${name}: ${t}` }))))
@@ -169,7 +171,7 @@
 	})))
 	const trainingRow = (t) => { const r = row(date(t.day), `Training ${t.group}`, [[hours(t.start, t.end), t.location].filter(Boolean).join(', ')], null); r.append(trainingPick(t)); return r }
 	const first = (id) => me.people.find((p) => p.id === id)?.first || ''
-	const matchPick = (m) => m.day >= today() && !m.score && h('div', { class: 'answers' }, m.mine.map((x) => [x.picked && h('span', { class: 'tag' }, several() ? `${first(x.player)} speelt` : 'Je speelt'), x.team && !x.picked && choice(several() ? `Kan ${first(x.player)} spelen?` : 'Kun je spelen?', [['yes', 'Ja'], ['maybe', 'Misschien'], ['no', 'Nee']], x.reply, async (v) => {
+	const matchPick = (m) => m.day >= today() && !m.score && h('div', { class: 'answers' }, more.confirm(m), m.mine.map((x) => [x.team && !x.picked && choice(several() ? `Kan ${first(x.player)} spelen?` : 'Kun je spelen?', [['yes', 'Ja'], ['maybe', 'Misschien'], ['no', 'Nee']], x.reply, async (v) => {
 		const send = async (note) => update(await api('POST', 'available', { match: m.id, player: x.player, reply: v, note }), 'Doorgegeven.')
 		return v === 'yes' ? send('') : withNote(v === 'no' ? 'Niet beschikbaar' : 'Misschien beschikbaar', 'Bericht voor de kapitein (mag leeg blijven)', x.note, send)
 	})]))
@@ -184,7 +186,8 @@
 		const names = (side, at) => at.map((n) => side.find((x) => x.at === n)?.name).filter(Boolean).join(' en ') || '–'
 		const REPLY = { yes: 'kan spelen', maybe: 'misschien', no: 'kan niet' }
 		sheet(`${m.home_team} – ${m.away_team}`, [h('p', {}, [big(day(m.day)), m.time].filter(Boolean).join(', ')), m.score && h('div', {}, scoreTag(m)), m.note && h('p', { class: 'details' }, m.note), m.venue && !m.score && h('div', {}, h('h3', {}, 'Zaal'), h('p', {}, m.venue)),
-			got.who.length > 0 && h('div', {}, h('h3', {}, got.who.some((x) => x.picked) ? 'Opstelling' : 'Ploeg'), h('ul', { class: 'plain' }, (got.who.some((x) => x.picked) ? got.who.filter((x) => x.picked) : got.who).map((x) => h('li', {}, [x.name, x.ranking, !x.picked && REPLY[x.reply]].filter(Boolean).join(', '))))),
+			got.who.length > 0 && h('div', {}, h('h3', {}, got.who.some((x) => x.picked) ? 'Opstelling' : 'Ploeg'), h('ul', { class: 'plain' }, (got.who.some((x) => x.picked) ? got.who.filter((x) => x.picked) : got.who).map((x) => h('li', {}, [x.name, x.ranking, x.picked ? { yes: 'bevestigd', no: 'kan toch niet' }[x.answer] : REPLY[x.reply]].filter(Boolean).join(', '))))),
+			more.rides(m, got),
 			l && h('div', {}, h('h3', {}, 'Partijen'), h('ul', { class: 'games' }, l.games.map((g) => h('li', {}, h('div', {}, h('span', { class: g.hs > g.as ? 'win' : null }, names(l.home, g.h)), h('span', { class: g.as > g.hs ? 'win' : null }, names(l.away, g.a))), h('div', { class: 'sets' }, h('b', {}, `${g.hs}-${g.as}`), h('span', {}, g.sets.flatMap((x) => [h('i', {}, x), ' '])))))))])
 	}
 
@@ -284,7 +287,7 @@
 		await s?.unsubscribe()
 		update(await api('POST', 'push/off'), 'Meldingen staan uit op dit toestel.')
 	}
-	const ABOUT = 'Je krijgt een bericht bij een afgelaste training, als je opgesteld staat en bij nieuwe chatberichten.'
+	const ABOUT = 'Je krijgt een bericht bij een afgelaste training, als je opgesteld staat, als de club helpers zoekt en bij nieuwe chatberichten.'
 	const pushCard = () => {
 		const ios = /iPhone|iPad/.test(navigator.userAgent)
 		if (!SUPPORT) return card('Meldingen', h('p', {}, ios ? 'Zet je club eerst op je beginscherm: tik in Safari op Delen en kies “Zet op beginscherm”. Open ze dan daar en zet hier de meldingen aan. Je iPhone moet iOS 16.4 of nieuwer hebben.' : 'Deze browser kan geen meldingen tonen.'))
@@ -301,6 +304,8 @@
 	const jump = (at) => {
 		const q = new URLSearchParams(at), to = q.get('page')
 		if (q.get('chat') && me.chat !== null) return openRoom(q.get('chat'))
+		const event = q.get('help') && me.help.find((e) => e.id === q.get('help'))
+		if (event) { page = 'start'; room = null; draw(); return helpers(event) }
 		if (to && Object.hasOwn(PAGES, to)) { page = to; room = null; draw(); scrollTo(0, 0) }
 	}
 	if (SUPPORT) navigator.serviceWorker.addEventListener('message', (e) => { if (me && e.data?.at) load().then(() => jump(e.data.at)).catch(() => {}) })
@@ -326,7 +331,7 @@
 	}
 	const PAGES = {
 		start: ['Start', () => {
-			const jobs = todo(), help = me.help.filter((e) => e.rows.some((r) => r.left > 0))
+			const jobs = todo(), help = me.help.filter((e) => e.rows.some((r) => r.left > 0)), calls = me.help.filter((e) => me.calls[e.id] && me.people.some((p) => !me.calls[e.id].mine[p.id]))
 			const next = [...me.agenda.map((a) => [a.day, a.start, () => { const r = agendaRow(a), s = signButtons(a); if (s) r.append(s); return r }]), ...me.trainings.map((t) => [t.day, t.start, () => trainingRow(t)]), ...myMatches().map((m) => [m.day, m.time, () => matchRow(m)])]
 				.sort((a, b) => a[0].localeCompare(b[0]) || String(a[1] || '').localeCompare(String(b[1] || ''))).slice(0, 5)
 			return [
@@ -334,6 +339,8 @@
 				me.chat > 0 && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, me.chat === 1 ? '1 nieuw chatbericht' : `${me.chat} nieuwe chatberichten`)), btn('Lezen', async () => { page = 'chat'; room = null; draw() }, { class: 'main' }))),
 				pushHint(),
 				jobs.length > 0 && card('Nog te doen', h('ul', {}, jobs)),
+				...calls.map((e) => card(`Helpers gezocht: ${e.title}`, h('p', { class: 'small' }, big(day(e.day))), more.call(e))),
+				...more.orders(),
 				card('Binnenkort', next.length ? h('ul', {}, next.map((x) => x[2]())) : h('p', {}, 'Er staat nog niets op de agenda.')),
 				help.length > 0 && card('Helpers gezocht', h('ul', {}, help.map((e) => row(date(e.day), e.title, `Nog ${e.rows.reduce((t, r) => t + r.left, 0)} plaatsen vrij`, btn('Bekijken', async () => helpers(e)))))),
 				!jobs.length && me.people.some((p) => p.fees.length) && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, 'Lidgeld')), h('span', { class: 'tag' }, 'Betaald'))),
@@ -369,7 +376,9 @@
 			const contact = [fact('Gsm', c.mobile), fact('Telefoon', c.phone), fact('Adres', [c.address, [c.postcode, c.city].filter(Boolean).join(' ')].filter(Boolean).join('\n')), fact('E-mailadres', p.email.join('\n'))].filter(Boolean)
 			return [
 				card('Contact', contact.length ? h('dl', {}, contact) : h('p', {}, 'Nog niets ingevuld.'), btn('Wijzigen', edit), h('p', { class: 'small' }, 'Een ander e-mailadres? Geef het door aan het bestuur, want daarmee meld je je aan.')),
-				card('Lidgeld', p.fees.length ? h('ul', {}, p.fees.map((f) => row(null, `${f.name} ${f.season}`, [euro(f.amount), f.paid_on && `betaald op ${full(f.paid_on)}`], f.open && f.left > 0 ? btn('Betalen', async () => pay(p, f), { class: 'main' }) : h('span', { class: 'tag' }, 'Betaald')))) : h('p', {}, 'Er is geen lidgeld aangerekend.')),
+				card('Lidgeld', p.fees.length ? h('ul', {}, p.fees.map((f) => row(null, `${f.name} ${f.season}`, [euro(f.amount), f.paid_on && `betaald op ${full(f.paid_on)}`], f.open && f.left > 0 ? btn('Betalen', async () => pay(p, f), { class: 'main' }) : [h('span', { class: 'tag' }, 'Betaald'), more.attest(f)]))) : h('p', {}, 'Er is geen lidgeld aangerekend.'), me.attest && p.fees.some((f) => !f.open) && h('p', { class: 'small' }, 'Met het attest vraag je een tegemoetkoming aan bij je ziekenfonds.')),
+				more.claims(),
+				more.wish(p),
 				card('Speler', h('dl', {}, fact('Geboortedatum', p.birth_date && full(p.birth_date)), fact('Statuut', p.membership), fact('Klassement', p.ranking), fact('Federatienummer', p.number)), h('p', { class: 'small' }, 'Klopt er iets niet? Laat het weten aan het bestuur.')),
 				...followCards(p),
 				card('Toestemmingen', p.decides ? h('ul', {}, p.consents.map((x) => row(null, x.text, null, yesNo(p, x)))) : h('p', {}, p.minor ? 'Voor een minderjarig lid kiest een ouder of voogd. Staat je e-mailadres nog niet bij de ouders? Vraag het aan het bestuur.' : `${p.first} is meerderjarig en kiest dit zelf.`)),

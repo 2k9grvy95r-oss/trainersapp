@@ -5,6 +5,7 @@ namespace OCA\TtcClub\Controller;
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Chat;
 use OCA\TtcClub\Service\Door;
+use OCA\TtcClub\Service\Extra;
 use OCA\TtcClub\Service\Mine;
 use OCA\TtcClub\Service\Notes;
 use OCA\TtcClub\Service\WebPush;
@@ -18,6 +19,7 @@ use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\DataDisplayResponse;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\AppFramework\Http\Response;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IAppConfig;
 use OCP\IRequest;
@@ -30,47 +32,10 @@ use Psr\Log\LoggerInterface;
  * they see. Every request but the page itself needs the header X-Mijn: another website cannot send that along.
  */
 class MineController extends Controller {
-	private const COOKIE = 'ttc_mijn';
-	private const SHUT = 'De toegang voor leden staat nog niet open. Vraag het aan het bestuur.';
+	use InsideMine;
 
-	public function __construct(IRequest $request, private Door $door, private Mine $mine, private Chat $chat, private Notes $notes, private WebPush $push, private IAppConfig $config, private IURLGenerator $urls, private IMailer $mailer, private LoggerInterface $logger) {
+	public function __construct(IRequest $request, private Door $door, private Mine $mine, private Chat $chat, private Notes $notes, private WebPush $push, private Extra $extra, private IAppConfig $config, private IURLGenerator $urls, private IMailer $mailer, private LoggerInterface $logger) {
 		parent::__construct(Application::ID, $request);
-	}
-
-	private function no(string $text, int $status): JSONResponse {
-		return new JSONResponse(['error' => $text], $status);
-	}
-
-	private function club(): string {
-		return $this->config->getValueString(Application::ID, 'club') ?: 'Club';
-	}
-
-	private function token(): string {
-		return (string)($this->request->getCookie(self::COOKIE) ?? '');
-	}
-
-	/** For who is in: $f gets the members they see. */
-	private function in(callable $f): JSONResponse {
-		if ($this->request->getHeader('X-Mijn') !== '1') {
-			return $this->no('Ongeldige vraag.', Http::STATUS_BAD_REQUEST);
-		}
-		if (!$this->door->open()) {
-			return $this->no(self::SHUT, Http::STATUS_SERVICE_UNAVAILABLE);
-		}
-		$d = $this->door->device($this->token());
-		$people = $d === null ? [] : $this->door->people($d['who']);
-		if ($people === []) {
-			return $this->no('Meld je aan.', Http::STATUS_UNAUTHORIZED);
-		}
-		try {
-			$res = $f($people, $d['who']) ?? new JSONResponse($this->all($people, $d['who']));
-		} catch (\InvalidArgumentException $e) {
-			return $this->no($e->getMessage(), Http::STATUS_CONFLICT);
-		}
-		if ($d['renew']) {
-			$res->addCookie(self::COOKIE, $this->token(), Door::expires(), 'Strict');
-		}
-		return $res;
 	}
 
 	#[PublicPage]
@@ -170,7 +135,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 900, period: 300)]
 	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/me')]
-	public function me(): JSONResponse {
+	public function me(): Response {
 		return $this->in(static fn () => null);
 	}
 
@@ -179,7 +144,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 10, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/again')]
-	public function again(): JSONResponse {
+	public function again(): Response {
 		return $this->in(fn (array $people, string $who) => new JSONResponse(['code' => $this->door->quick($who, 30) ?? throw new \InvalidArgumentException('Wacht een minuut en probeer opnieuw.')]));
 	}
 
@@ -187,7 +152,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 300, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/card')]
-	public function card(string $player, array $values): JSONResponse {
+	public function card(string $player, array $values): Response {
 		return $this->in(function (array $people) use ($player, $values) {
 			$this->mine->card($people, $player, $values);
 			return $this->fresh();
@@ -198,7 +163,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 300, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/consent')]
-	public function consent(string $player, string $name, string $value): JSONResponse {
+	public function consent(string $player, string $name, string $value): Response {
 		return $this->in(function (array $people) use ($player, $name, $value) {
 			$this->mine->consent($people, $player, $name, $value);
 			return $this->fresh();
@@ -209,7 +174,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 300, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/activity')]
-	public function activity(string $activity, string $player, int $people, string $answer = ''): JSONResponse {
+	public function activity(string $activity, string $player, int $people, string $answer = ''): Response {
 		return $this->in(function (array $all) use ($activity, $player, $people, $answer) {
 			$this->mine->activity($all, $activity, $player, $people, $answer);
 			return $this->fresh();
@@ -220,7 +185,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 300, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/help')]
-	public function help(string $need, string $player, bool $on): JSONResponse {
+	public function help(string $need, string $player, bool $on): Response {
 		return $this->in(function (array $people) use ($need, $player, $on) {
 			$this->mine->helper($people, $need, $player, $on);
 			return $this->fresh();
@@ -231,7 +196,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 300, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/training')]
-	public function training(string $training, string $player, bool $coming, string $reason = ''): JSONResponse {
+	public function training(string $training, string $player, bool $coming, string $reason = ''): Response {
 		return $this->in(function (array $people) use ($training, $player, $coming, $reason) {
 			$this->mine->training($people, $training, $player, $coming, $reason);
 			return $this->fresh();
@@ -242,7 +207,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 300, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/available')]
-	public function available(string $match, string $player, string $reply, string $note = ''): JSONResponse {
+	public function available(string $match, string $player, string $reply, string $note = ''): Response {
 		return $this->in(function (array $people) use ($match, $player, $reply, $note) {
 			$this->mine->available($people, $match, $player, $reply, $note);
 			return $this->fresh();
@@ -253,7 +218,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 900, period: 300)]
 	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/match/{id}')]
-	public function match(string $id): JSONResponse {
+	public function match(string $id): Response {
 		return $this->in(fn (array $people) => new JSONResponse($this->mine->match($people, $id)));
 	}
 
@@ -262,7 +227,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 3000, period: 300)]
 	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/live')]
-	public function live(): JSONResponse {
+	public function live(): Response {
 		return $this->in(fn (array $people) => new JSONResponse($this->mine->today($people)));
 	}
 
@@ -270,7 +235,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 3000, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/live')]
-	public function count(string $match, int $number, ?string $was = null, ?string $points = null, string $ours = '', string $theirs = '', int $best = 5): JSONResponse {
+	public function count(string $match, int $number, ?string $was = null, ?string $points = null, string $ours = '', string $theirs = '', int $best = 5): Response {
 		return $this->in(function (array $people) use ($match, $number, $was, $points, $ours, $theirs, $best) {
 			$this->mine->count($people, $match, $number, $was, $points, $ours, $theirs, $best);
 			return new JSONResponse($this->mine->today($people));
@@ -279,7 +244,7 @@ class MineController extends Controller {
 
 	// --- chat ----------------------------------------------------------------------------------
 	/** As in(), for who may use the chat. */
-	private function chatting(callable $f): JSONResponse {
+	private function chatting(callable $f): Response {
 		return $this->in(function (array $people, string $who) use ($f) {
 			if (!$this->chat->on()) {
 				throw new \InvalidArgumentException('De chat staat uit.');
@@ -292,7 +257,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 3000, period: 300)]
 	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/chat')]
-	public function chats(): JSONResponse {
+	public function chats(): Response {
 		return $this->chatting(fn (array $me) => ['chats' => $this->chat->list($me)]);
 	}
 
@@ -300,7 +265,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 300, period: 300)]
 	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/chat/start')]
-	public function chatStart(): JSONResponse {
+	public function chatStart(): Response {
 		return $this->chatting(fn (array $me) => ['with' => $this->chat->start($me)]);
 	}
 
@@ -309,7 +274,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 6000, period: 300)]
 	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/chat/read')]
-	public function chatRead(string $chat, int $before = 0): JSONResponse {
+	public function chatRead(string $chat, int $before = 0): Response {
 		return $this->chatting(fn (array $me) => $this->chat->read($me, $chat, $before));
 	}
 
@@ -317,7 +282,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 300, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/chat')]
-	public function chatSay(string $chat, string $text): JSONResponse {
+	public function chatSay(string $chat, string $text): Response {
 		return $this->chatting(function (array $me) use ($chat, $text) {
 			$this->chat->say($me, $chat, $text);
 			return $this->chat->read($me, $chat);
@@ -328,7 +293,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 300, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/chat/set')]
-	public function chatSet(string $chat, ?bool $muted = null, ?bool $stopped = null): JSONResponse {
+	public function chatSet(string $chat, ?bool $muted = null, ?bool $stopped = null): Response {
 		return $this->chatting(fn (array $me) => $this->chat->set($me, $chat, $muted, $stopped));
 	}
 
@@ -336,7 +301,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 60, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/chat/report')]
-	public function chatReport(int $message): JSONResponse {
+	public function chatReport(int $message): Response {
 		return $this->chatting(fn (array $me) => $this->chat->report($me, $message));
 	}
 
@@ -353,7 +318,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 300, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/push')]
-	public function push(string $endpoint, string $p256dh, string $auth): JSONResponse {
+	public function push(string $endpoint, string $p256dh, string $auth): Response {
 		return $this->in(function (array $people, string $who) use ($endpoint, $p256dh, $auth) {
 			$this->notes->on($who, $this->door->id($this->token()), $endpoint, $p256dh, $auth);
 			return null;
@@ -364,21 +329,10 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 300, period: 300)]
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/push/off')]
-	public function pushOff(): JSONResponse {
+	public function pushOff(): Response {
 		return $this->in(function () {
 			$this->notes->forget($this->door->id($this->token()));
 			return null;
 		});
-	}
-
-	private function all(array $people, string $who): array {
-		return ['club' => $this->club()] + $this->mine->get($people, $who) + ['chat' => $people !== [] && $this->chat->on() ? array_sum(array_column($this->chat->list(['who' => $who, 'people' => $people]), 'unread')) : null,
-			'push' => ['key' => $this->push->key(), 'on' => $this->notes->has($this->door->id($this->token()))]];
-	}
-
-	/** What they see after a change, read again. */
-	private function fresh(): JSONResponse {
-		$d = $this->door->device($this->token());
-		return new JSONResponse($this->all($d === null ? [] : $this->door->people($d['who']), $d['who'] ?? ''));
 	}
 }

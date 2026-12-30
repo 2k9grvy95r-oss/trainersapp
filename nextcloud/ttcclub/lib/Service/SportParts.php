@@ -86,6 +86,7 @@ class SportParts {
 				$int('division_id', 'Nummer van de reeks'),
 				self::text('season', 'Seizoen', 20, $fixed),
 				['name' => 'captain', 'type' => 'ref', 'label' => 'Kapitein', 'part' => 'player'],
+				['name' => 'size', 'type' => 'int', 'label' => 'Aantal spelers per wedstrijd', 'min' => 1, 'max' => 6],
 			], ['key' => ['ref'], 'nocreate' => true, 'nodelete' => true]),
 			self::part('ic_match', 'Wedstrijden', $p, [
 				self::ref('team', 'Ploeg', $p) + $fixed,
@@ -102,6 +103,7 @@ class SportParts {
 				['name' => 'final', 'type' => 'bool', 'label' => 'Uitslag afgesloten'] + $fixed,
 				self::text('lines', 'Partijen', 60000, $fixed + ['heavy' => true]),
 				self::text('note', 'Afspraak voor de ploeg', 500, ['long' => true]),
+				self::text('published', 'Bekendgemaakt', 1000, $fixed), // who plays, in order, as the players were told
 			], ['key' => ['ref', 'team'], 'nocreate' => true, 'nodelete' => true]),
 			self::part('ic_table', 'Rangschikking', $p, [$int('division_id', 'Reeks'), self::text('rows', 'Stand', 60000, $fixed)], ['key' => ['division_id'], 'readonly' => true, 'nolog' => true]),
 			self::part('ic_member', 'Spelers van een ploeg', $p, [self::ref('team', 'Ploeg', $p), self::ref('player', 'Lid', 'player')], ['key' => ['team', 'player'], 'nolog' => true]),
@@ -111,6 +113,8 @@ class SportParts {
 				['name' => 'reply', 'type' => 'choice', 'label' => 'Kan spelen', 'options' => [['yes', 'Ja'], ['maybe', 'Misschien'], ['no', 'Nee']]],
 				self::text('note', 'Bericht', 200),
 				['name' => 'picked', 'type' => 'bool', 'label' => 'Speelt', 'default' => false],
+				['name' => 'position', 'type' => 'int', 'label' => 'Plaats', 'min' => 1, 'max' => 12],
+				['name' => 'answer', 'type' => 'choice', 'label' => 'Bevestigd', 'options' => [['yes', 'Ja'], ['no', 'Nee']]],
 			], ['key' => ['match', 'player'], 'nolog' => true]),
 			self::part('ic_live', 'Live stand', $p, [
 				self::ref('match', 'Wedstrijd', 'ic_match'),

@@ -131,18 +131,21 @@ window.ttcSport = (k) => {
 	const matchesOf = (p, t) => kids(p, 'ic_match').filter((m) => m.data.team === t.id).sort(by((m) => m.data.date, (m) => m.data.start_time))
 	const picksOf = (p, m) => kids(p, 'ic_pick').filter((x) => x.data.match === m.id)
 	const openMatch = (m) => go(`ic_team/m-${m.id}`)
+	const lineup = k.lineup(k, { kids, nameOf, options, card, back, head, day, plus, teamName, pool, openMatch })
 	const matchColumns = (p, withTeam) => [
 		['Wanneer', (m) => [day(m.data.date), h('span', { class: 'ttc-under ttc-muted ttc-small' }, m.data.start_time)]],
 		withTeam && ['Ploeg', (m) => { const t = p.records.find((x) => x.id === m.data.team); return [teamName(t), h('span', { class: 'ttc-under ttc-muted ttc-small' }, pool(t))] }],
 		['Wedstrijd', (m) => `${m.data.home_team} – ${m.data.away_team}`],
-		['Opstelling', (m) => { if (m.data.score_home !== null) return '–'; const x = picksOf(p, m), n = x.filter((y) => y.data.picked).length; return n ? `${n} gekozen` : `${x.filter((y) => y.data.reply === 'yes').length} kunnen` }, 'opt'],
+		['Opstelling', (m) => { if (m.data.score_home !== null) return '–'; const x = picksOf(p, m), n = x.filter((y) => y.data.picked).length; return n ? `${n} gekozen${m.data.published ? '' : ', nog niet bekend'}` : `${x.filter((y) => y.data.reply === 'yes').length} kunnen` }, 'opt'],
 		['Uitslag', resultTag]].filter(Boolean)
 	const teamsPage = (p, refresh, notes) => {
 		const all = kids(p, 'ic_match').slice().sort(by((m) => m.data.date, (m) => m.data.start_time)), now = today()
 		const soon = all.filter((m) => m.data.date >= now && m.data.date <= plus(now, 9)), last = all.filter((m) => m.data.date < now && m.data.date >= plus(now, -9))
-		const next = all.find((m) => m.data.date >= now)
-		return [head('Competitie', p.records.length ? `Seizoen ${p.records[0].data.season}` : null, all.some((m) => m.data.date === now) && btn('Live vandaag', async () => go('ic_team/live'), 'primary')), ...notes,
-			!p.records.length ? card('Nog geen ploegen', null, h('p', {}, start().admin ? ['Vul bij ', h('a', { href: '#koppeling' }, start().alone ? 'Instellingen' : 'Koppeling'), ' het clubnummer van de federatie in. Dan komen de ploegen, de kalender en de uitslagen vanzelf.'] : 'Een beheerder moet eerst het clubnummer van de federatie invullen.')) : [
+		const next = all.find((m) => m.data.date >= now), f = p.federation || {}
+		const fetched = f.club && h('p', { class: 'ttc-small ' + (f.error ? 'ttc-error' : 'ttc-muted'), style: 'margin-bottom:14px' }, f.error || (f.at ? `Laatst opgehaald bij de federatie: ${new Intl.DateTimeFormat('nl-BE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(f.at * 1000))}` : 'Nog niets opgehaald bij de federatie.'))
+		const again = start().admin && f.club && btn('Nu ophalen', async () => { say('Bezig met ophalen. Dat kan een halve minuut duren.'); try { await api('POST', 'admin/vttl', { club: f.club }) } finally { await refresh() } say('Bijgewerkt.') })
+		return [head('Competitie', p.records.length ? `Seizoen ${p.records[0].data.season}` : null, again, next && btn('Ploegen opstellen', async () => go('ic_team/opstelling')), all.some((m) => m.data.date === now) && btn('Live vandaag', async () => go('ic_team/live'), 'primary')), ...notes, fetched,
+			!p.records.length ? card('Nog geen ploegen', null, h('p', {}, f.club ? `Bij de federatie zijn geen ploegen gevonden voor clubnummer ${f.club}.` : start().admin ? ['Vul bij ', h('a', { href: '#koppeling' }, start().alone ? 'Instellingen' : 'Koppeling'), ' het clubnummer van de federatie in. Dan komen de ploegen, de kalender en de uitslagen vanzelf.'] : 'Een beheerder moet eerst het clubnummer van de federatie invullen.')) : [
 				card(soon.length ? 'Deze week' : 'Volgende wedstrijden', null, table(p, soon.length ? soon : next ? all.filter((m) => m.data.date >= next.data.date && m.data.date <= plus(next.data.date, 3)) : [], matchColumns(p, true), openMatch, 'Er zijn geen wedstrijden meer dit seizoen.')),
 				last.length > 0 && card('Laatste uitslagen', null, table(p, last, matchColumns(p, true).filter((c) => c[0] !== 'Opstelling'), openMatch, '')),
 				card('Ploegen', null, table(p, p.records.slice().sort(by((t) => t.data.name, (t) => t.data.division)), [['Ploeg', (t) => [teamName(t), h('span', { class: 'ttc-under ttc-muted ttc-small' }, pool(t))]], ['Plaats', (t) => { const rows = tableOf(p, t), me = rows.find((r) => r.ours); return me ? `${me.pos} van ${rows.length}` : '–' }, 'num'], ['Spelers', (t) => String(kids(p, 'ic_member').filter((x) => x.data.team === t.id).length), 'num'], ['Kapitein', (t) => t.data.captain ? nameOf(p, t.data.captain) : '–', 'opt']], (t) => go(`ic_team/${t.id}`), '')),
@@ -151,7 +154,7 @@ window.ttcSport = (k) => {
 	const standing = (rows) => h('div', { class: 'ttc-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['', 'Ploeg', 'Gespeeld', 'Punten'].map((x, n) => h('th', { class: n > 1 ? 'num' : null }, x)))), h('tbody', {}, rows.map((r) => h('tr', { class: r.ours ? 'ttc-ours' : null }, h('td', { class: 'num' }, String(r.pos)), h('td', {}, r.team), h('td', { class: 'num' }, String(r.played)), h('td', { class: 'num' }, String(r.points)))))))
 	const teamPage = (p, t, refresh) => {
 		const members = kids(p, 'ic_member').filter((x) => x.data.team === t.id).sort((a, b) => byName(p)(a.data.player, b.data.player)), rows = tableOf(p, t)
-		return [back('ic_team', 'Competitie'), head(teamName(t), pool(t), p.write && btn('Kapitein kiezen', async () => editor({ ...p, nodelete: true }, t, refresh, { title: `Kapitein van ploeg ${t.data.name}`, refs: { captain: options(p) } }))),
+		return [back('ic_team', 'Competitie'), head(teamName(t), pool(t), p.write && btn('Wijzigen', async () => editor({ ...p, nodelete: true }, t, refresh, { title: `Ploeg ${t.data.name}`, refs: { captain: options(p) } }))),
 			h('div', { class: 'ttc-cols' }, card('Wedstrijden', null, table(p, matchesOf(p, t), matchColumns(p, false), openMatch, 'Nog geen kalender.')), h('div', {},
 				rows.length > 0 && card('Stand', null, standing(rows)),
 				card(`Spelers (${members.length})`, p.write && btn('Spelers toevoegen', async () => pickPlayers(p, `Spelers van ploeg ${t.data.name}`, members.map((m) => m.data.player), async (ids) => { for (const id of ids) await api('POST', 'part/ic_member/record', { id: null, values: { team: t.id, player: id } }); await refresh() })),
@@ -163,18 +166,16 @@ window.ttcSport = (k) => {
 		return h('div', { class: 'ttc-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Thuis', 'Bezoekers', 'Sets'].map((x) => h('th', {}, x)))), h('tbody', {}, l.games.map((g) => h('tr', {}, h('td', { style: g.hs > g.as ? 'font-weight:700' : null }, who(l.home, g.h)), h('td', { style: g.as > g.hs ? 'font-weight:700' : null }, who(l.away, g.a)), h('td', {}, `${g.hs}-${g.as}`, h('span', { class: 'ttc-under ttc-muted ttc-small' }, g.sets.join(', '))))))))
 	}
 	const matchPage = (p, m, refresh) => {
-		const t = p.records.find((x) => x.id === m.data.team), M = child(p, 'ic_match'), picks = new Map(picksOf(p, m).map((x) => [x.data.player, x.data]))
-		const ids = [...new Set([...kids(p, 'ic_member').filter((x) => x.data.team === t.id).map((x) => x.data.player), ...picks.keys()])].filter((id) => p.names[id]).sort(byName(p))
-		const box = h('div')
+		const t = p.records.find((x) => x.id === m.data.team), M = child(p, 'ic_match'), b = lineup.read(p), x = b.of(m.id), names = (r) => [...x.answers].filter(([id, a]) => a.reply === r && p.names[id]).map(([id]) => id)
+		const box = h('div'), quiet = [...x.team.members].filter((id) => p.names[id] && !x.answers.get(id)?.reply)
 		if (m.data.score_home !== null) api('GET', `sport/match/${m.id}`).then((r) => { if (r.lines) box.replaceChildren(card('Partijen', null, games(r.lines))) }).catch(() => {})
-		const pick = (id) => { const b = h('input', { type: 'checkbox', checked: !!picks.get(id)?.picked, disabled: !p.write, 'aria-label': `${nameOf(p, id)} speelt` }); b.addEventListener('change', run(b, async () => { try { await api('POST', 'sport/pick', { match: m.id, player: id, picked: b.checked }) } catch (e) { b.checked = !b.checked; throw e } await refresh() })); return b }
-		const REPLY = { yes: ['ok', 'Kan spelen'], maybe: ['wait', 'Misschien'], no: ['bad', 'Kan niet'] }
+		const line = (text, ids) => ids.length > 0 && h('div', {}, h('dt', {}, text), h('dd', {}, ids.map((id) => { const note = x.answers.get(id)?.note; return h('div', {}, nameOf(p, id), note && h('span', { class: 'ttc-muted ttc-small' }, ` “${note}”`)) })))
 		return [back(`ic_team/${t.id}`, teamName(t)), head(`${m.data.home_team} – ${m.data.away_team}`, [long(m.data.date), m.data.start_time, pool(t)].filter(Boolean).join(' · '), m.data.date === today() && btn('Live', async () => go('ic_team/live'), 'primary')),
 			result(m) && h('p', { class: 'sc-score', style: 'margin-bottom:16px' }, result(m)),
-			h('div', { class: 'ttc-cols' }, h('div', {}, box, card('Opstelling', p.write && btn('Andere speler', async () => pickPlayers(p, 'Wie speelt mee?', ids, async (more) => { for (const id of more) await api('POST', 'sport/pick', { match: m.id, player: id, picked: true }); await refresh() })),
-				ids.length ? h('ul', { class: 'ttc-present' }, ids.map((id) => { const x = picks.get(id) || {}, r = REPLY[x.reply]; return h('li', {}, h('label', { class: 'inline' }, pick(id), h('span', {}, h('strong', {}, nameOf(p, id)), p.names[id].ranking && h('span', { class: 'ttc-muted' }, ` ${p.names[id].ranking}`), x.note && h('span', { class: 'ttc-under ttc-muted ttc-small' }, x.note))), h('span', { class: 'ttc-tag ' + (r?.[0] || '') }, r?.[1] || 'Geen antwoord')) })) : h('p', { class: 'ttc-muted' }, 'Voeg eerst spelers toe aan de ploeg.'),
-				h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, 'Vink aan wie speelt. De spelers zien dat bij “Competitie”. Of de opstelling volgens het reglement mag, kijkt Club niet na.'))), h('div', {},
+			h('div', { class: 'ttc-cols' }, h('div', {}, box, lineup.box(p, b, x, refresh), m.data.score_home === null && card('Wie kan er?', null, x.team.members.size || x.answers.size ? h('dl', { class: 'ttc-facts' }, line('Kan spelen', names('yes')), line('Misschien', names('maybe')), line('Kan niet', names('no')), line('Geen antwoord', quiet)) : h('p', { class: 'ttc-muted' }, 'Voeg eerst spelers toe aan de ploeg.'))),
+			h('div', {},
 				card('Afspraak voor de ploeg', p.write && btn('Wijzigen', async () => editor({ ...M, nodelete: true }, m, refresh, { title: 'Afspraak voor de ploeg' })), h('p', { class: 'ttc-text' + (m.data.note ? '' : ' ttc-muted') }, m.data.note || 'Bijvoorbeeld waar en wanneer jullie vertrekken.')),
+				m.data.score_home === null && lineup.rides(p, m),
 				card('Zaal', null, m.data.venue ? h('a', { href: 'https://www.openstreetmap.org/search?query=' + encodeURIComponent(m.data.venue.split(', ').slice(1).join(', ') || m.data.venue), target: '_blank', rel: 'noopener noreferrer' }, m.data.venue) : h('p', { class: 'ttc-muted' }, 'Niet bekend.'))))]
 	}
 	const livePage = () => {
@@ -227,6 +228,7 @@ window.ttcSport = (k) => {
 			const s = sub()
 			if (!s) return teamsPage(p, refresh, notes || []).flat()
 			if (s === 'live') return livePage()
+			if (s === 'opstelling') return lineup.board(p, refresh)
 			const m = s.startsWith('m-') && kids(p, 'ic_match').find((x) => x.id === s.slice(2)), t = p.records.find((x) => x.id === s)
 			return m ? matchPage(p, m, refresh) : t ? teamPage(p, t, refresh) : gone('ic_team')
 		} },

@@ -62,6 +62,10 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
   leesrecht is gemelde berichten opvolgen: die groep ziet alleen het gemelde bericht. Berichten verdwijnen na een jaar.
 - Meldingen (`lib/Service/Notes.php`, `WebPush.php`, `js/mine-sw.js`): Web Push voor de toestellen van leden, versleuteld en ondertekend met een eigen sleutel (`push_key`); accounts krijgen een melding van Nextcloud.
   Enkel adressen van Apple, Google, Mozilla en Microsoft worden aanvaard. Op een iPhone moet de pagina op het beginscherm staan (iOS 16.4). Voor tests: systeeminstelling `ttcclub_push_url`.
+- Leden doen zelf (`lib/Service/MoreParts.php`, `Claims`, `Orders`, `Calls`, `Lineup`, `Attest`; `js/more.js`, `js/lineup.js`, `js/mine-more.js`): onkostennota met foto, maaltijd bestellen, antwoorden op een
+  oproep, vervoer naar een uitwedstrijd, opstelling bevestigen en attest van het lidgeld. Velden met `readonly` schrijft alleen de dienst die de regels kent. Een betaling gaat als gewone boeking in het dagboek (`Ledger`).
+  Bestellen zonder aanmelden: `/apps/ttcclub/bestellen/<code>` per evenement; een jaar na het evenement zijn de bestellingen weg. Foto's en handtekening staan in de eigen gegevensmap van de app, niet bij iemands bestanden.
+- Opstelling: een trainer zet een concept klaar, de spelers zien het na "Bekendmaken" (`ic_match.published`). De waarschuwingen komen uit de sterktelijst van de federatie en houden niemand tegen.
 - Website: `/apps/ttcclub/public/activities` geeft zonder inloggen de komende activiteiten met het vinkje "Tonen op de openbare clubpagina"
   (`lib/Controller/PublicController.php`). Alleen de velden die daar opgesomd staan, gaan naar buiten. Het thema van de clubsite leest dit adres.
   Datums die in de app bij een herhaalde activiteit zijn overgeslagen, kent Nextcloud niet.

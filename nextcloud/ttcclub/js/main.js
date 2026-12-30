@@ -294,6 +294,7 @@
 					there && h('section', { class: 'ttc-card' }, h('h3', {}, 'Aanwezigheid'), people.length
 						? h('div', { class: 'ttc-access' }, people.filter(([id, name]) => known.has(id) || !/\(niet meer/.test(name)).map(([id, name]) => presence(id, name)))
 						: h('p', { class: 'ttc-muted' }, start.alone ? 'Zet op de ledenkaart van elk bestuurslid “Bestuurslid” aan. Dan staan ze hier.' : 'Geef de bestuursleden eerst hun functie in de app. Dan staan ze hier.')),
+					more.invites(p, r, refresh),
 					actions,
 					h('section', { class: 'ttc-card' }, h('h3', {}, 'Algemeen verslag'), h('p', { class: 'ttc-text' + (r.data.notes ? '' : ' ttc-muted') }, r.data.notes || 'Nog geen verslag.'))]
 			},
@@ -360,7 +361,8 @@
 							h('thead', {}, h('tr', {}, h('th', {}, 'Tijdsblok'), tasks.map((t) => h('th', {}, h('button', { type: 'button', class: 'ttc-plain', onclick: () => editor(task, t, refresh, { hide: ['sort'] }) }, t.data.name))))),
 							h('tbody', {}, slots.map((s) => h('tr', {}, h('th', { scope: 'row' }, h('button', { type: 'button', class: 'ttc-plain', onclick: () => editor(slot, s, refresh) }, day(s.data.day), h('br'), `${s.data.starts_at}–${s.data.ends_at}`)), tasks.map((t) => cell(s, t)))))))
 							: h('p', { class: 'ttc-muted' }, 'Voeg eerst een tijdsblok en een taak toe.'),
-						h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, start.alone ? 'Vul per vakje in hoeveel helpers je nodig hebt. Met + schrijf je zelf iemand in. Tik op een naam om die weg te halen.' : 'Vul per vakje in hoeveel helpers je nodig hebt. Helpers inschrijven en oproepen versturen doe je in de app.')),
+						h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, start.alone ? 'Vul per vakje in hoeveel helpers je nodig hebt. Met + schrijf je zelf iemand in. Tik op een naam om die weg te halen.' : 'Vul per vakje in hoeveel helpers je nodig hebt. Helpers op een taak zetten doe je in de app.')),
+					more.calls(p, r, refresh),
 					todo && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Draaiboek'), p.write && btn('Punt toevoegen', async () => editor(todo, null, refresh, { title: 'Nieuw punt in het draaiboek', set: { event: r.id } }))),
 						table(todo, of('volunteer_todo').sort(by((x) => due(r, x), (x) => x.data.title)), ['title', ['Tegen', (x) => h('span', { class: late(x) ? 'ttc-late' : null }, show({ type: 'date' }, due(r, x)) + (late(x) ? ' (te laat)' : ''))], ['Wie', (x) => x.data.owner || '–'], 'status', 'note'],
 							(x) => editor(todo, x, refresh), 'Nog geen punten.')),
@@ -368,7 +370,8 @@
 						p.write && h('div', { class: 'ttc-row' }, btn('Gerecht toevoegen', async () => editor(menu, null, refresh, { title: 'Nieuw gerecht', set: { event: r.id }, hide: ['sort'] })), btn('Shift toevoegen', async () => editor(shift, null, refresh, { title: 'Nieuwe maaltijdshift', set: { event: r.id }, hide: ['sort'] })))),
 						table(menu, of('event_menu_item').sort((a, b) => a.data.sort - b.data.sort || a.data.name.localeCompare(b.data.name, 'nl')), ['name', 'price_cents', 'active'], (x) => editor(menu, x, refresh, { hide: ['sort'] }), 'Nog geen gerechten.'),
 						of('event_order_shift').length > 0 && h('div', { class: 'ttc-row', style: 'margin-top:12px' }, h('span', { class: 'ttc-muted' }, 'Shiften:'), of('event_order_shift').sort((a, b) => a.data.sort - b.data.sort).map((x) => btn(x.data.label, async () => editor(shift, x, refresh, { hide: ['sort'] })))),
-						h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, start.alone ? 'Bestellen via de club-app kan nog niet. Dit menu is voor jullie eigen voorbereiding.' : 'Bestellingen openen of sluiten en een gerecht of shift wissen doe je in de app.')),
+						h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, start.alone ? 'Dit menu staat op het bestelformulier.' : 'Dit menu staat op het bestelformulier. Een gerecht of shift wissen doe je in de app.')),
+					!r.data.template && orderCard(p, r, refresh),
 					h('section', { class: 'ttc-card' }, h('h3', {}, 'Evaluatie'), h('dl', { class: 'ttc-facts ttc-wide' }, ['eval_strengths', 'eval_improvements', 'prev_strengths', 'prev_improvements'].map((n) => fieldOf(p, n))
 						.filter((f) => f && (r.data[f.name] || !f.readonly)).map((f) => h('div', {}, h('dt', {}, f.label), h('dd', { class: 'ttc-text' }, show(f, r.data[f.name]))))))]
 			},
@@ -398,6 +401,14 @@
 			out.filled += Math.min(n.data.needed, (p.children.volunteer_signup?.records || []).filter((x) => x.data.slot === n.data.slot && x.data.task === n.data.task).length)
 		}
 		return out
+	}
+	// The orders of an event; who may do the bookkeeping books a payment at once.
+	const orderCard = (p, r, refresh) => {
+		const box = h('div'), level = start.parts.find((x) => x.part === 'fin_category')?.level
+		const draw = (money) => { const c = more.orders(p, r, refresh, money); c ? box.replaceChildren(c) : box.remove() }
+		if (level !== 'write') draw({ write: false, accounts: [], cats: [] })
+		else api('GET', 'part/fin_category').then((m) => draw({ write: true, accounts: accountsOf(m).map((x) => [x.id, x.name]), cats: m.records.filter((c) => c.data.kind === 'income').sort(by((c) => c.data.name)).map((c) => [c.id, c.data.name]) })).catch(() => draw({ write: false, accounts: [], cats: [] }))
+		return box
 	}
 	// A helper that the board signs up: a member from the list, or just a name.
 	const addHelper = async (r, s, t, refresh) => {
@@ -692,6 +703,9 @@
 			const player = start.parts.some((x) => x.part === 'player' && x.level === 'write') ? await api('GET', 'part/player').catch(() => null) : null
 			const members = new Map((player?.records || []).map((r) => [r.id, `${r.data.first_name} ${r.data.last_name}`]))
 			const fees = (player?.children.member_fee?.records || []).filter((f) => f.data.state === 'open' && members.has(f.data.player)).map((f) => ({ id: f.id, who: members.get(f.data.player), left: f.data.amount_cents - (f.data.paid_cents || 0), digits: (f.data.reference || '').replace(/\D/g, ''), words: window.TtcCoda.words(members.get(f.data.player)) }))
+			const events1 = start.parts.some((x) => x.part === 'volunteer_event' && x.level === 'write') ? await api('GET', 'part/volunteer_event').catch(() => null) : null
+			const catOf = new Map((events1?.children.order_open?.records || []).map((o) => [o.data.event, o.data.category]))
+			for (const o of (events1?.children.order_in?.records || []).filter((x) => x.data.status === 'open')) fees.push({ id: 'order:' + o.id, who: o.data.name, left: o.data.total_cents, digits: o.data.reference.replace(/\D/g, ''), words: window.TtcCoda.words(o.data.name), category: catOf.get(o.data.event) || '', text: `Bestelling ${o.data.name}` })
 			const done = kid('fin_bank')
 			const samples = [...done.map((r) => ({ ...byId.get(r.data.entry), name: r.data.counterparty, message: r.data.message || '', amount: r.data.amount_cents, date: r.data.booked_on })),
 				...kid('bank_line').map((l) => ({ name: l.data.counterparty, message: l.data.message || '', amount: l.data.amount_cents, date: l.data.booked_on, category: l.data.category, text: l.data.description || '' })),
@@ -783,7 +797,7 @@
 				const pick = h('select', { 'aria-label': 'Boeken als' }, h('option', { value: '' }, 'Nog kiezen…'),
 					group('Categorie', [...catsOf(kind).map(([id, t]) => ['c:' + id, t]), ['none', 'Zonder categorie']]),
 					group(income ? 'Komt van een eigen rekening' : 'Gaat naar een eigen rekening', accounts.filter((x) => x !== a).map((x) => ['a:' + x.id, x.name])),
-					group('Lidgeld van', income && a.id === 'bank' ? g.fees.filter((f) => f.left === r.amount).map((f) => ['f:' + f.id, `Lidgeld ${f.who}`]) : []),
+					group('Lidgeld of bestelling van', income && a.id === 'bank' ? g.fees.filter((f) => f.left === r.amount).map((f) => ['f:' + f.id, f.text || `Lidgeld ${f.who}`]) : []),
 					group('Of', [['skip', 'Niet boeken']]))
 				pick.value = r.pick
 				const text = h('input', { type: 'text', maxlength: 300, value: r.text, 'aria-label': 'Omschrijving in het dagboek' })
@@ -794,7 +808,7 @@
 				r.set = (v, own) => {
 					r.pick = pick.value = v
 					const f = v.startsWith('f:') && g.fees.find((x) => 'f:' + x.id === v)
-					if (f) r.text = `Lidgeld ${f.who}`
+					if (f) { r.text = f.text || `Lidgeld ${f.who}`; if (f.text) r.category = f.category }
 					else if (v.startsWith('a:') && !r.typed) r.text = halfText(r, v.slice(2))
 					else if (!r.typed && /^(Overboeking (van|naar)|Lidgeld) /.test(r.text)) r.text = window.TtcCoda.name(r)
 					text.value = r.text
@@ -909,7 +923,7 @@
 			h('ol', {}, months.map((m) => h('li', { title: `${m.long}: ${euro(m.income)} in, ${euro(m.expense)} uit`, 'aria-label': `${m.long}: ${euro(m.income)} inkomsten, ${euro(m.expense)} uitgaven` },
 				h('span', { class: 'bars', 'aria-hidden': 'true' }, h('i', { class: 'in', style: `height:${(100 * m.income / top).toFixed(1)}%` }), h('i', { class: 'out', style: `height:${(100 * m.expense / top).toFixed(1)}%` })), h('span', { 'aria-hidden': 'true' }, m.short)))))
 		const card = (title, button, ...rest) => h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, title), button), ...rest)
-		const more = (title, body) => h('details', { style: 'margin-top:12px' }, h('summary', {}, title), body)
+		const fold = (title, body) => h('details', { style: 'margin-top:12px' }, h('summary', {}, title), body)
 		const lineColumns = [['Tegenpartij', (l) => [l.data.counterparty || 'Onbekend', h('span', { class: 'ttc-phone ttc-muted ttc-small' }, val(bank, l, 'booked_on'))]], ['Datum', (l) => val(bank, l, 'booked_on'), 'opt'], ['Mededeling', (l) => l.data.message || '–', 'opt'], ['Bedrag', (l) => euro(l.data.amount_cents), 'num']]
 		const claimColumns = [['Omschrijving', (c) => c.data.description], ['Van', (c) => c.data.name], ['Datum', (c) => val(claim, c, 'claim_date'), 'opt'], ['Status', (c) => val(claim, c, 'status')], ['Bedrag', (c) => euro(c.data.amount_cents), 'num']]
 		const newest = (field) => (a, b) => String(b.data[field]).localeCompare(String(a.data[field]))
@@ -936,17 +950,23 @@
 				table(holder, accounts, [['Rekening', (x) => [x.name, x.bank && h('span', { class: 'ttc-under ttc-muted ttc-small' }, x.bank), checked(x)]], ['Saldo nu', (x) => euro(x.at()), 'num']], (x) => account(x), '')),
 			bank && (bank.write || toBook.length + booked.length > 0) && card(toBook.length ? `Bank: nog te boeken (${toBook.length})` : 'Bank', bank.write && btn('Afschrift inlezen', async () => { reading = null; go(p.part + '/afschrift') }),
 				toBook.length ? table(bank, toBook, lineColumns, settleLine, '') : h('p', { class: 'ttc-muted' }, 'Er is niets meer te boeken.'),
-				booked.length > 0 && more(`Afgehandeld (${booked.length})`, table(bank, booked, [...lineColumns.slice(0, 2), ['Status', (l) => val(bank, l, 'status')], lineColumns[3]], settleLine, ''))),
+				booked.length > 0 && fold(`Afgehandeld (${booked.length})`, table(bank, booked, [...lineColumns.slice(0, 2), ['Status', (l) => val(bank, l, 'status')], lineColumns[3]], settleLine, ''))),
 			claim && (start.alone && claim.write || kid('expense_claim').length > 0) && card(toPay.length ? `Onkostennota’s: nog te betalen (${toPay.length})` : 'Onkostennota’s', start.alone && claim.write && btn('Nota toevoegen', async () => editor(claim, null, refresh, { title: 'Nieuwe onkostennota', hide: ['status'], start: { claim_date: today() } })),
 				toPay.length ? table(claim, toPay, claimColumns, settleClaim, '') : h('p', { class: 'ttc-muted' }, 'Er zijn geen open nota’s.'),
-				settled.length > 0 && more(`Afgehandeld (${settled.length})`, table(claim, settled, claimColumns, settleClaim, ''))),
+				settled.length > 0 && fold(`Afgehandeld (${settled.length})`, table(claim, settled, claimColumns, settleClaim, ''))),
+			child(p, 'expense_note') && (p.write || kid('expense_note').length > 0) && (() => {
+				const P = child(p, 'expense_note'), all = kid('expense_note').slice().sort(newest('day')), todo = all.filter((c) => ['submitted', 'approved'].includes(c.data.status)), done = all.filter((c) => !todo.includes(c)), box = h('div', { style: 'margin-top:12px' })
+				const open = (c) => more.claim(P, c, { accounts: accounts.map((x) => [x.id, x.name]), cats: catsOf('expense'), events: eventRefs, refresh })
+				if (p.write) more.claimSwitch(box); else box.remove()
+				return card(todo.length ? `Onkostennota’s van leden: nog te behandelen (${todo.length})` : 'Onkostennota’s van leden', null, todo.length ? table(P, todo, more.claimColumns(P), open, '') : h('p', { class: 'ttc-muted' }, 'Er zijn geen open nota’s van leden.'), done.length > 0 && fold(`Afgehandeld (${done.length})`, table(P, done, more.claimColumns(P), open, '')), p.write && box)
+			})(),
 			h('div', { class: 'ttc-two' }, side('income', 'Inkomsten'), side('expense', 'Uitgaven')),
 			card('Dagboek', h('div', { class: 'ttc-row' },
 				h('input', { type: 'search', class: 'ttc-search', placeholder: 'Zoeken', 'aria-label': 'Zoeken in het dagboek', value: search, oninput: (e) => { search = e.target.value; fill() } })), list),
 			till && (till.write || counts.length > 0) && card('Kassa', till.write && fieldOf(till, 'counts') && btn('Kassa tellen', async () => countTill()),
 				table(till, counts, ['count_date', ['Geteld', (t) => euro(t.data.counted_cents ?? counted(t.data.counts)), 'num'], ['Opbrengst', (t) => euro((t.data.counted_cents ?? counted(t.data.counts)) - t.data.opening_cents), 'num'], ['Opmerking', (t) => t.data.note || '–', 'opt']], showCount, 'Nog geen tellingen in dit boekjaar.')),
 			settle.length > 0 && card('Afrekening per evenement', null, table(entry, settle, [['Evenement', (e) => e.name], ['Resultaat', (e) => euro(e.result), 'num']], (e) => go(`${p.part}/evenement-${e.id}`), '')),
-			h('p', { class: 'ttc-muted ttc-small' }, `${start.alone ? '' : 'Onkostennota’s dient iedereen in via de app. '}Lidgelden beheer je ${start.parts.some((x) => x.part === 'player') ? 'bij Leden' : 'daar ook'}: een betaald lidgeld staat hier als “Lidgeld”, zonder naam.`)]
+			h('p', { class: 'ttc-muted ttc-small' }, `Lidgelden beheer je ${start.parts.some((x) => x.part === 'player') ? 'bij Leden' : 'daar ook'}: een betaald lidgeld staat hier als “Lidgeld”, zonder naam.`)]
 	}
 	// --- members: the list, one member with card, parents and fees, and the fees of a season ---
 	const fullName = (r) => `${r.data.last_name} ${r.data.first_name}`
@@ -1069,7 +1089,7 @@
 			['Betaald', async () => { await set({ amount_cents: cents(amount.value, 'Bedrag'), note: note.value, state: known.checked ? 'booked' : 'paid', paid_on: day.value || today() })() }, 'primary'],
 			['Bewaren', async () => { await set({ amount_cents: cents(amount.value, 'Bedrag'), note: note.value })() }],
 			!f.data.paid_cents && ['Wissen', async () => { await api('POST', `part/member_fee/record/${f.id}/delete`); await refresh() }, 'error'],
-		] : [['Toch niet betaald', set({ state: 'open', paid_on: '' })]])
+		] : [['Toch niet betaald', set({ state: 'open', paid_on: '' })], f.data.paid_on && ['Attest maken', async () => { more.attestOf(f.id); return false }]])
 	}
 	const charge = async (p, plan, members) => { for (const r of members) await api('POST', 'part/member_fee/record', { id: null, values: { player: r.id, plan: plan.id, amount_cents: String(plan.data.amount_cents), state: 'open' } }) }
 	const askCharge = (p, r, refresh) => {
@@ -1163,7 +1183,7 @@
 		},
 		tools: (p, refresh, visible) => [
 			p.children.fee_plan && btn('Lidgelden', async () => go(p.part + '/lidgelden')),
-			menu('Meer', btn('E-mailadressen kopiëren', async () => {
+			menu('Meer', p.write && p.children.member_fee && btn('Attest voor het ziekenfonds', more.attest), btn('E-mailadressen kopiëren', async () => {
 				const no = visible().filter((r) => cardOf(p, r)?.data.consent_email === 'no'), yes = visible().filter((r) => !no.includes(r))
 				const mails = [...new Set(yes.flatMap((r) => mailsOf(p, r)))], none = yes.filter((r) => !mailsOf(p, r).length)
 				const area = h('textarea', { rows: 5, readonly: true, value: mails.join('; ') })
@@ -1203,7 +1223,10 @@
 			h('tbody', {}, list.length ? list.map((r) => h('tr', { class: 'click', onclick: () => open(r) }, cols.map((c, n) => h('td', { class: c.cls, 'data-l': n ? c.label : null }, n === 0 ? [h('button', { type: 'button' }, c.cell(r)), ' ', onTheWay(r)] : c.cell(r)))))
 				: h('tr', {}, h('td', { colspan: cols.length, class: 'ttc-muted' }, empty)))))
 	}
-	Object.assign(VIEWS, window.ttcSport({ h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
+	const copyText = async (t) => { try { await navigator.clipboard.writeText(t) } catch { throw new Error('Kopiëren lukt niet in deze browser. Selecteer de tekst zelf.') } say('Gekopieerd.') }
+	const cardOfPart = (title, button, ...rest) => h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, title), button), ...rest)
+	const more = window.ttcMore({ h, api, btn, run, say, ask, editor, child, table, show, by, today, choose, euro, cents, copy: copyText, download, base, start: () => start, card: cardOfPart, fieldOf })
+	Object.assign(VIEWS, window.ttcSport({ lineup: window.ttcLineup, main: () => main, h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
 
 	// --- chat: its own page, for it has no records ---
 	const talk = window.ttcTalk({ h, api, say, options: (title, acts) => acts.length && ask(title, null, acts) })
@@ -1438,7 +1461,7 @@
 			const own = accountsOf(money), cash = own.find((x) => x.id === 'cash')
 			if (own.length > 2) facts.push(['fin_category', 'Op alle rekeningen', euro(own.reduce((t, x) => t + x.at(), 0)), `${euro(own[0].at())} op ${own[0].name}`])
 			else facts.push(['fin_category', 'Op de bank', euro(own[0].at()), `${euro(cash?.at() || 0)} in kas`])
-			const lines = kids('fin_category', 'bank_line').filter((l) => l.data.status === 'open').length, claims = kids('fin_category', 'expense_claim').filter((c) => ['submitted', 'approved'].includes(c.data.status)).length
+			const lines = kids('fin_category', 'bank_line').filter((l) => l.data.status === 'open').length, claims = [...kids('fin_category', 'expense_claim'), ...kids('fin_category', 'expense_note')].filter((c) => ['submitted', 'approved'].includes(c.data.status)).length
 			if (lines) todo.push(['fin_category', many(lines, 'bankverrichting te boeken', 'bankverrichtingen te boeken')])
 			if (claims) todo.push(['fin_category', many(claims, 'onkostennota te betalen', 'onkostennota’s te betalen')])
 		}

@@ -1,0 +1,31 @@
+<?php
+declare(strict_types=1);
+namespace OCA\TtcClub\Service;
+
+/** What members and parents can do beside their own card, in one answer for their page. */
+class Extra {
+	public function __construct(private Kit $kit, private Claims $claims, private Orders $orders, private Calls $calls, private Attest $attest) {
+	}
+
+	/** @param list<array> $people see Door::people() */
+	public function mine(array $people, string $who): array {
+		$ids = Mine::ids($people);
+		$notes = $this->claims->mine($who);
+		$wishes = [];
+		if ($this->kit->on('ic_team')) {
+			$teams = $this->kit->byId('ic_team');
+			$season = max(['', ...array_map(static fn (array $r) => $r['data']['season'], $teams)]);
+			foreach ($this->kit->live('ic_member') as $r) {
+				if (in_array($r['data']['player'], $ids, true) && ($teams[$r['data']['team']]['data']['season'] ?? null) === $season) {
+					$wishes[$r['data']['player']] ??= ['never' => [], 'note' => null];
+				}
+			}
+			foreach ($wishes === [] ? [] : $this->kit->live('ic_wish') as $r) {
+				if (isset($wishes[$r['data']['player']])) {
+					$wishes[$r['data']['player']] = ['never' => array_map('intval', array_filter(explode(',', (string)$r['data']['never']))), 'note' => $r['data']['note'] ?? null];
+				}
+			}
+		}
+		return ['claims' => $this->claims->open() || $notes !== [] ? ['open' => $this->claims->open(), 'list' => $notes] : null, 'orders' => $this->orders->mine($who), 'calls' => (object)$this->calls->mine($ids), 'attest' => $this->attest->ready(), 'wishes' => (object)$wishes];
+	}
+}
