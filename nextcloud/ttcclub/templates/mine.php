@@ -18,6 +18,8 @@ $file = static fn (string $path): string => \OCP\Server::get(\OCP\IURLGenerator:
 <link rel="icon" href="<?php p($file('img/mijn-192.png')); ?>">
 <link rel="apple-touch-icon" href="<?php p($file('img/mijn-180.png')); ?>">
 <link rel="stylesheet" href="<?php p($file('css/mine.css')); ?>">
+<link rel="stylesheet" href="<?php p($file('css/score.css')); ?>">
+<?php emit_script_tag($file('js/score.js')); ?>
 <?php emit_script_tag($file('js/mine.js')); ?>
 </head>
 <body data-base="<?php p($_['base']); ?>" data-club="<?php p($_['club']); ?>" data-open="<?php p($_['open'] ? '1' : ''); ?>" data-mails="<?php p($_['mails'] ? '1' : ''); ?>" data-board="<?php p($_['board']); ?>" data-logo="<?php p($file('img/mijn-logo.png')); ?>">

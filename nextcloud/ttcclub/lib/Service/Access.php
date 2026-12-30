@@ -5,7 +5,7 @@ namespace OCA\TtcClub\Service;
 use OCP\IGroupManager;
 use OCP\IUserSession;
 
-/** Who sees or changes which part. Administrators of this Nextcloud: everything. */
+/** Who sees or changes which part. Administrators of this Nextcloud: everything but the strict parts. */
 class Access {
 	public function __construct(private IGroupManager $groups, private IUserSession $session) {
 	}
@@ -27,7 +27,8 @@ class Access {
 		if (!$part['enabled'] || $this->uid() === '') {
 			return 'none';
 		}
-		if ($this->admin()) {
+		// Injuries and what trainers write about a player: also an administrator only through a group.
+		if ($this->admin() && empty($part['rules']['strict'])) {
 			return 'write';
 		}
 		$level = 'none';

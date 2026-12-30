@@ -32,7 +32,7 @@
 			throw new Error('Geen verbinding. Probeer opnieuw.')
 		}
 		const json = await res.json().catch(() => null)
-		if (!res.ok || !json) throw new Error(json?.error || 'Dat lukte niet. Probeer opnieuw.')
+		if (!res.ok || !json) throw Object.assign(new Error(json?.error || 'Dat lukte niet. Probeer opnieuw.'), { status: res.status })
 		return json
 	}
 	const when = (ms) => ms ? new Intl.DateTimeFormat('nl-BE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms)) : 'nog niet'
@@ -96,6 +96,7 @@
 		sponsor: 'M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z', board_meeting: 'M4 5h16v11H10l-5 4v-4H4z', board_action: 'M4 12.5l5 5L20 6.5',
 		board_calendar_item: 'M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5', volunteer_event: 'M6 21V4h12l-3 4 3 4H6', club_activity: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5',
 		material: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', toegang: 'M8 14.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11.5 11.5H21M18 11.5v3.5M14.5 11.5v2.5', koppeling: 'M9 12h6M10 7H8a5 5 0 0 0 0 10h2M14 7h2a5 5 0 0 1 0 10h-2', menu: 'M4 7h16M4 12h16M4 17h16',
+		training_group: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2', ic_team: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', assessment: 'M4 19h16M6 15l4-4 3 3 5-7M14.5 7H18v3.5', injury: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
 		phone: 'M6 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L16 12l5 2v4a2.5 2.5 0 0 1-2.5 2.5C10.5 20.5 3.5 13.5 3.5 5.5A2.5 2.5 0 0 1 6 3z', mail: 'M3 6h18v13H3zM3 7l9 7 9-7',
 	}
 	const icon = (name) => {
@@ -107,7 +108,7 @@
 	}
 
 	// --- navigation ---
-	const GROUPS = [['Leden', ['player', 'member_past']], ['Geld', ['fin_category', 'event_order', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item']], ['Werking', ['volunteer_event', 'club_activity', 'material']]]
+	const GROUPS = [['Leden', ['player', 'member_past']], ['Geld', ['fin_category', 'event_order', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item']], ['Sport', ['training_group', 'ic_team', 'assessment', 'injury']], ['Werking', ['volunteer_event', 'club_activity', 'material']]]
 	const go = (hash) => { location.hash = hash }
 	const page = () => location.hash.slice(1).split('/')[0]
 	const sub = () => location.hash.slice(1).split('/')[1] || null
@@ -1202,6 +1203,7 @@
 			h('tbody', {}, list.length ? list.map((r) => h('tr', { class: 'click', onclick: () => open(r) }, cols.map((c, n) => h('td', { class: c.cls, 'data-l': n ? c.label : null }, n === 0 ? [h('button', { type: 'button' }, c.cell(r)), ' ', onTheWay(r)] : c.cell(r)))))
 				: h('tr', {}, h('td', { colspan: cols.length, class: 'ttc-muted' }, empty)))))
 	}
+	Object.assign(VIEWS, window.ttcSport({ h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
 
 	let search = ''
 	let all = false
@@ -1265,7 +1267,7 @@
 	}
 
 	// --- managing the link ---
-	const ACTIONS = { alone: 'Club werkt zonder de Tafeltennis App', codes: 'codes gemaakt', closed: 'toegang ingetrokken', door_open: 'Toegang voor leden geopend', door_shut: 'Toegang voor leden gesloten', created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', bank: 'afschrift ingelezen', journal: 'dagboek ingelezen', connected: 'Verbinding gemaakt', members: 'ledenlijst ingelezen', left: 'naar oud-leden verhuisd', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
+	const ACTIONS = { vttl: 'Clubnummer van de federatie bewaard', alone: 'Club werkt zonder de Tafeltennis App', codes: 'codes gemaakt', closed: 'toegang ingetrokken', door_open: 'Toegang voor leden geopend', door_shut: 'Toegang voor leden gesloten', created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', bank: 'afschrift ingelezen', journal: 'dagboek ingelezen', connected: 'Verbinding gemaakt', members: 'ledenlijst ingelezen', left: 'naar oud-leden verhuisd', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
 	const drawAdmin = (a) => {
 		if (page() !== 'koppeling') return
 		const partOf = (name) => a.parts.find((p) => p.part === name)
@@ -1284,6 +1286,11 @@
 			h('p', { class: 'ttc-muted', style: 'margin:8px 0 14px' }, p.parent && h('strong', {}, p.label + ': '), p.own ? `${p.count_cloud}${start.alone ? '' : ', alleen in Nextcloud'}${p.bin ? ` · prullenbak: ${p.bin}` : ''}` : `App: ${p.count_app ?? '–'} · Nextcloud: ${p.count_cloud} · onderweg naar de app: ${p.waiting} · prullenbak: ${p.bin}`, !p.parent && !p.own && ` · laatst gelijk: ${when(p.last_sync)}`),
 			p.enabled && p.status === 'changed' && h('p', { style: 'margin-top:10px' }, btn('Verdergaan met de velden van de app', () => redraw(api('POST', `admin/part/${p.part}/adapt`)))),
 			p.new_fields.map((f) => h('div', { class: 'ttc-note ttc-row ttc-between' }, h('span', {}, 'De app heeft een nieuw veld: ', h('strong', {}, f.label)), btn('In gebruik nemen', () => redraw(api('POST', `admin/part/${p.part}/field`, { name: f.name })))))]
+		const vttl = () => {
+			const club = h('input', { type: 'text', maxlength: 12, placeholder: 'LK092', value: a.vttl.club })
+			return h('div', { class: 'ttc-row', style: 'margin-bottom:16px;align-items:flex-end' }, h('label', {}, 'Clubnummer bij de federatie (VTTL)', club), btn(a.vttl.club ? 'Nu ophalen' : 'Bewaren en ophalen', async () => { await redraw(api('POST', 'admin/vttl', { club: club.value })); say('Bijgewerkt.') }),
+				h('p', { class: 'ttc-small ' + (a.vttl.error ? 'ttc-error' : 'ttc-muted'), style: 'flex-basis:100%' }, a.vttl.error || (a.vttl.club ? `Laatst opgehaald: ${when(a.vttl.at * 1000)}` : 'Ploegen, kalender, uitslagen, stand en punten komen dan vanzelf. Er is geen wachtwoord nodig.')))
+		}
 		const part = (p) => {
 			const kids = a.parts.filter((x) => x.parent === p.part)
 			const worst = [p, ...kids].find((x) => x.status !== 'ok') || p
@@ -1300,8 +1307,9 @@
 				[p, ...kids].map(state),
 				h('div', { class: 'ttc-row', style: 'margin-bottom:14px' }, h('label', { class: 'inline' }, on, p.own ? 'Gebruiken' : 'Koppelen'), p.own ? null : p.readonly ? h('span', { class: 'ttc-muted' }, 'Alleen van de app naar Nextcloud') : h('div', { style: 'width:280px' }, dir)),
 				p.lead && h('p', { class: 'ttc-muted ttc-small', style: 'margin:-6px 0 14px' }, 'Bij “Alleen in Nextcloud beheren” toont de app een verwijzing naar hier. Wijzigen kan daar dan niet meer. Er wordt niets gewist, en je kunt altijd terug.'),
+				p.part === 'ic_team' && p.enabled && vttl(),
 				h('details', { open: !p.enabled }, h('summary', {}, 'Wie mag dit zien of wijzigen?'),
-					h('p', { class: 'ttc-muted ttc-small', style: 'margin:6px 0 10px' }, 'Beheerders van Nextcloud mogen altijd alles.'),
+					h('p', { class: 'ttc-muted ttc-small', style: 'margin:6px 0 10px' }, p.strict ? 'Dit is gevoelig. Ook een beheerder ziet het pas als een groep waar die in zit hier toegang heeft.' : 'Beheerders van Nextcloud mogen altijd alles.'),
 					h('div', { class: 'ttc-access' }, levels.map(([g, s]) => [h('span', {}, g.name), s]))),
 				h('div', { class: 'ttc-row', style: 'margin-top:16px' },
 					btn('Bewaren', () => redraw(api('POST', `admin/part/${p.part}`, { enabled: on.checked, direction: dir.value, access: Object.fromEntries(levels.filter(([, s]) => s.value).map(([g, s]) => [g.id, s.value])) })), 'primary'),
@@ -1339,7 +1347,7 @@
 		if (!c.ready) return ask('Nog niet klaar', h('ul', { class: 'ttc-list' }, c.why.map((x) => h('li', {}, x))), [])
 		const sure = h('input', { type: 'checkbox' })
 		ask('Verder zonder de Tafeltennis App?', [h('p', {}, 'Alles staat gelijk. Als je doorgaat:'), h('ul', { class: 'ttc-list' }, h('li', {}, 'Club stuurt niets meer naar de app en haalt er niets meer op.'), h('li', {}, 'In de app wordt niets gewist, maar wat daar staat, veroudert.'),
-			h('li', {}, 'Trainingen, beoordelingen en competitie blijven in de app. Die zitten nog niet in Club.'), h('li', {}, 'Klassementen en namen volgen de federatie niet meer vanzelf.')),
+			h('li', {}, 'Trainingen, aanwezigheden en beoordelingen die in de app staan, komen niet mee. In Club begin je daarvoor opnieuw.'), h('li', {}, 'Klassementen volgen de federatie dan via Competitie, met het clubnummer. Namen van leden wijzig je zelf.')),
 			c.off.length > 0 && h('p', { class: 'ttc-note', style: 'margin:0' }, `Deze onderdelen staan uit. Wat erin zit, komt niet mee: ${c.off.join(', ')}. Wil je dat toch? Zet ze eerst aan.`),
 			h('p', {}, 'Je kunt daarna niet meer terug naar de koppeling. Neem dus eerst een back-up van Nextcloud, met de databank.'), h('label', { class: 'inline' }, sure, 'Ik heb een back-up')],
 		[['Verder zonder de app', async () => { if (!sure.checked) throw new Error('Neem eerst een back-up en vink dat aan.'); await redraw(api('POST', 'admin/alone', { sure: true })); say('Club werkt nu zelfstandig.') }, 'primary']])
@@ -1424,6 +1432,9 @@
 			if (r.data.every_weeks && d < now) { const step = r.data.every_weeks * 7 * 864e5, from = Date.parse(d + 'T00:00:00Z'); d = new Date(from + Math.ceil((Date.parse(now + 'T00:00:00Z') - from) / step) * step).toISOString().slice(0, 10) }
 			if ((d >= now || (!r.data.every_weeks && r.data.ends_on >= now)) && !(r.data.every_weeks && r.data.ends_on && d > r.data.ends_on)) soon.push([d, 'club_activity', r.data.title, [[r.data.start_time, r.data.end_time].filter(Boolean).join('–'), r.data.location].filter(Boolean).join(', ')])
 		}
+		const week = new Date(Date.parse(now + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10)
+		for (const t of kids('training_group', 'training')) if (t.data.date >= now && t.data.date <= week && !t.data.cancelled) soon.push([t.data.date, `training_group/t-${t.id}`, `Training ${part('training_group').records.find((g) => g.id === t.data.group)?.data.name || ''}`, [[t.data.start_time, t.data.end_time].filter(Boolean).join('–'), t.data.location].filter(Boolean).join(', '), 'training_group'])
+		for (const m of kids('ic_team', 'ic_match')) if (m.data.date >= now && m.data.date <= week) soon.push([m.data.date, `ic_team/m-${m.id}`, `${m.data.home_team} – ${m.data.away_team}`, m.data.start_time, 'ic_team'])
 		soon.sort((a, b) => a[0].localeCompare(b[0]))
 		const nowMonth = Number(now.slice(5, 7)), duty = (part('board_calendar_item')?.records || []).filter((r) => [nowMonth, nowMonth % 12 + 1].includes(Number(r.data.month))).sort((a, b) => (Number(a.data.month) - nowMonth + 12) % 12 - (Number(b.data.month) - nowMonth + 12) % 12)
 		const day = (d, o) => new Intl.DateTimeFormat('nl-BE', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'))
@@ -1433,14 +1444,14 @@
 				facts.length > 0 && h('div', { class: 'ttc-figures' }, facts.map(([to, label, big, small]) => h('a', { href: '#' + to }, h('span', {}, label), h('strong', {}, big), h('span', {}, small))))),
 			got ? h('div', { class: 'ttc-cols even' },
 				shows('fin_category', 'board_action') && h('section', { class: 'ttc-card' }, h('h3', {}, 'Te doen'), todo.length ? h('ul', { class: 'ttc-todo' }, todo.map(([to, text, small, late]) => h('li', {}, h('a', { href: '#' + to }, icon(to), h('span', {}, h('strong', {}, text), small && h('span', { class: 'ttc-muted ttc-small' }, small)), late && h('span', { class: 'ttc-tag bad' }, late))))) : h('p', { class: 'ttc-muted' }, 'Alles is bijgewerkt.')),
-				shows('board_meeting', 'volunteer_event', 'club_activity', 'board_calendar_item') && h('section', { class: 'ttc-card' }, h('h3', {}, 'Binnenkort'), soon.length ? h('ul', { class: 'ttc-todo' }, soon.slice(0, 6).map(([d, to, text, small]) => h('li', {}, h('a', { href: '#' + to }, h('time', { datetime: d }, h('b', {}, day(d, { day: 'numeric' })), day(d, { month: 'short' }).replace('.', ''), d.slice(0, 4) !== now.slice(0, 4) && ' ' + d.slice(0, 4)), h('span', {}, h('strong', {}, text), small && h('span', { class: 'ttc-muted ttc-small' }, small)))))) : h('p', { class: 'ttc-muted' }, 'Er staat niets gepland.'),
+				shows('board_meeting', 'volunteer_event', 'club_activity', 'board_calendar_item', 'training_group', 'ic_team') && h('section', { class: 'ttc-card' }, h('h3', {}, 'Binnenkort'), soon.length ? h('ul', { class: 'ttc-todo' }, soon.slice(0, 6).map(([d, to, text, small]) => h('li', {}, h('a', { href: '#' + to }, h('time', { datetime: d }, h('b', {}, day(d, { day: 'numeric' })), day(d, { month: 'short' }).replace('.', ''), d.slice(0, 4) !== now.slice(0, 4) && ' ' + d.slice(0, 4)), h('span', {}, h('strong', {}, text), small && h('span', { class: 'ttc-muted ttc-small' }, small)))))) : h('p', { class: 'ttc-muted' }, 'Er staat niets gepland.'),
 					duty.length > 0 && [h('h4', {}, 'Op de jaarkalender'), h('ul', { class: 'ttc-todo slim' }, duty.map((r) => h('li', {}, h('a', { href: '#board_calendar_item' }, h('span', {}, r.data.title), h('span', { class: 'ttc-muted ttc-small' }, [MONTHS[r.data.month - 1], r.data.owner].filter(Boolean).join(', '))))))]))
 				: h('p', { class: 'ttc-muted' }, 'Laden…'))
 	}
 	const openStart = async () => {
 		drawStart(null)
 		const got = {}
-		await Promise.all(start.parts.filter((p) => ['player', 'fin_category', 'board_action', 'board_meeting', 'volunteer_event', 'club_activity', 'board_calendar_item'].includes(p.part)).map(async (p) => { try { got[p.part] = await api('GET', 'part/' + p.part) } catch { /* the rest still shows */ } }))
+		await Promise.all(start.parts.filter((p) => ['player', 'fin_category', 'board_action', 'board_meeting', 'volunteer_event', 'club_activity', 'board_calendar_item', 'training_group', 'ic_team'].includes(p.part)).map(async (p) => { try { got[p.part] = await api('GET', 'part/' + p.part) } catch { /* the rest still shows */ } }))
 		if (page() === 'start') drawStart(got)
 	}
 

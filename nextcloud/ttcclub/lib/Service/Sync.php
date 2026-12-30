@@ -71,7 +71,7 @@ class Sync {
 			}
 			$this->store->setPart($name, ['parent' => $o['parent'] ?? null, 'sort' => $sort++, 'key_fields' => $o['key'] ?? null,
 				'rules' => ['readonly' => !empty($o['readonly']), 'nodelete' => !empty($o['nodelete']), 'keep' => $o['keep'] ?? null, 'nocreate' => !empty($o['nocreate']),
-					'forget' => !empty($o['forget']), 'touches' => $o['touches'] ?? null, 'lead' => !empty($o['lead']), 'led' => $o['led'] ?? null, 'own' => !empty($o['own'])]]);
+					'forget' => !empty($o['forget']), 'touches' => $o['touches'] ?? null, 'lead' => !empty($o['lead']), 'led' => $o['led'] ?? null, 'own' => !empty($o['own']), 'strict' => !empty($o['strict']), 'nolog' => !empty($o['nolog'])]]);
 			if (!empty($o['own']) || $p !== null && !$this->store->part($name)['enabled'] && $p['pull_cursor'] === null) {
 				$this->store->setPart($name, ['fields' => $o['fields']]); // never used yet: as the app offers it now
 			}

@@ -9,6 +9,7 @@ use OCA\TtcClub\Service\Remote;
 use OCA\TtcClub\Service\RemoteException;
 use OCA\TtcClub\Service\Store;
 use OCA\TtcClub\Service\Sync;
+use OCA\TtcClub\Service\Vttl;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -29,6 +30,7 @@ class AdminController extends Controller {
 		private IGroupManager $groups,
 		private IAppConfig $config,
 		private IURLGenerator $urls,
+		private Vttl $vttl,
 	) {
 		parent::__construct(Application::ID, $request);
 	}
@@ -43,12 +45,12 @@ class AdminController extends Controller {
 		foreach ($this->store->parts() as $p) {
 			$records = $this->store->records($p['part']);
 			$live = array_filter($records, static fn (array $r) => $r['deleted_at'] === null);
-			$parts[] = ['part' => $p['part'], 'parent' => $p['parent'], 'label' => $p['label'], 'enabled' => $p['enabled'] === 1, 'direction' => $p['direction'], 'lead' => !empty($p['rules']['lead']), 'led' => Store::led($p), 'readonly' => !empty($p['rules']['readonly']), 'own' => Own::has($p), 'status' => $p['status'], 'message' => $p['message'],
+			$parts[] = ['part' => $p['part'], 'parent' => $p['parent'], 'label' => $p['label'], 'enabled' => $p['enabled'] === 1, 'direction' => $p['direction'], 'lead' => !empty($p['rules']['lead']), 'led' => Store::led($p), 'readonly' => !empty($p['rules']['readonly']), 'own' => Own::has($p), 'strict' => !empty($p['rules']['strict']), 'status' => $p['status'], 'message' => $p['message'],
 				'last_sync' => $p['last_sync'], 'count_app' => $p['remote_count'], 'count_cloud' => count($live), 'bin' => count($records) - count($live),
 				'waiting' => count(array_filter($records, static fn (array $r) => $r['dirty'] === 1)), 'fields' => $p['fields'], 'new_fields' => $p['new_fields'] ?? [], 'access' => (object)($p['access'] ?? [])];
 		}
 		return new JSONResponse([
-			'url' => $this->remote->url(), 'connected' => $this->remote->connected(), 'club' => $this->config->getValueString(Application::ID, 'club'), 'alone' => $this->store->alone(),
+			'url' => $this->remote->url(), 'connected' => $this->remote->connected(), 'club' => $this->config->getValueString(Application::ID, 'club'), 'alone' => $this->store->alone(), 'vttl' => $this->vttl->state(),
 			'parts' => $parts, 'issues' => $this->store->issues(), 'log' => $this->store->logs(100),
 			'groups' => array_values(array_map(static fn ($g) => ['id' => $g->getGID(), 'name' => $g->getDisplayName()],
 				array_filter($this->groups->search(''), static fn ($g) => $g->getGID() !== 'admin'))),
@@ -138,6 +140,24 @@ class AdminController extends Controller {
 		}
 		$this->sync->alone();
 		$this->store->log('cloud', $this->access->name(), 'alone');
+		return $this->state();
+	}
+
+	/** The number of the club at the federation; empty = nothing is read there. Reads everything at once, so that you see it works. */
+	#[FrontpageRoute(verb: 'POST', url: '/api/admin/vttl')]
+	public function vttl(string $club): JSONResponse {
+		if ($club !== '' && empty($this->store->part('ic_team')['enabled'])) {
+			return $this->no('Zet eerst Competitie aan.');
+		}
+		try {
+			$this->vttl->set($club);
+			$this->store->log('cloud', $this->access->name(), 'vttl');
+			if ($this->vttl->club() !== '') {
+				$this->vttl->all();
+			}
+		} catch (\InvalidArgumentException|\RuntimeException $e) {
+			return $this->no($e->getMessage());
+		}
 		return $this->state();
 	}
 

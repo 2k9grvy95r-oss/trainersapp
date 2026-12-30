@@ -6,6 +6,7 @@
 	let me = null
 	let who = null // the member that "Gegevens" shows
 	let page = 'start'
+	let team = null // the team that "Competitie" shows
 
 	const h = (tag, props = {}, ...kids) => {
 		const el = document.createElement(tag)
@@ -27,7 +28,7 @@
 		const json = await res.json().catch(() => null)
 		if (res.status === 401) { me = null; door(); throw Object.assign(new Error('Meld je opnieuw aan.'), { out: true }) }
 		if (res.status === 429) throw new Error('Dat waren veel pogingen. Wacht enkele minuten en probeer opnieuw.')
-		if (!res.ok || !json) throw new Error(json?.error || 'Dat lukte niet. Probeer opnieuw.')
+		if (!res.ok || !json) throw Object.assign(new Error(json?.error || 'Dat lukte niet. Probeer opnieuw.'), { status: res.status })
 		return json
 	}
 	const euro = (c) => new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR' }).format(c / 100)
@@ -35,7 +36,7 @@
 	const full = (d) => day(d, { day: 'numeric', month: 'long', year: 'numeric' })
 	const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Brussels' }).format(new Date())
 	const big = (t) => t.charAt(0).toUpperCase() + t.slice(1)
-	const ICONS = { start: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', card: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6' }
+	const ICONS = { start: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', sport: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', card: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6' }
 	const icon = (n) => {
 		const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
 		s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[n]); s.append(p)
@@ -157,6 +158,82 @@
 		sheet(e.title, [h('p', {}, big(day(e.day))), e.details && h('p', { class: 'details' }, e.details), e.rows.length ? list : h('p', {}, 'De taken staan er nog niet op.'), !me.canHelp && h('p', { class: 'small' }, 'Inschrijven als helper doe je nu nog in de Tafeltennis App.')])
 	}
 
+	// --- trainings and matches ---
+	const choice = (name, values, now, put) => h('div', { class: 'row' }, several() && h('strong', { class: 'whose' }, name), h('div', { class: 'pick' }, values.map(([v, t]) => btn(t, async () => put(v), { 'aria-pressed': String(now === v), 'aria-label': `${name}: ${t}` }))))
+	/** An answer with a few words, which may stay empty. */
+	const withNote = (title, text, was, f) => { const i = h('input', { type: 'text', maxlength: 200, value: was || '' }); sheet(title, h('label', {}, text, i), (close) => btn('Doorgeven', async () => { await f(i.value.trim()); close() }, { class: 'main wide' })) }
+	const trainingPick = (t) => t.cancelled ? h('span', { class: 'tag off' }, 'Gaat niet door') : h('div', { class: 'answers' }, t.mine.map((x) => choice(x.first, [['yes', 'Ik kom'], ['no', 'Ik kom niet']].map(([v, s]) => [v, several() ? s.replace('Ik kom', 'Komt') : s]), x.reply, async (v) => {
+		const send = async (reason) => update(await api('POST', 'training', { training: t.id, player: x.player, coming: v === 'yes', reason }), 'Doorgegeven.')
+		return v === 'yes' ? send('') : withNote(`${x.first} komt niet`, 'Bericht voor de trainer (mag leeg blijven)', x.reason, send)
+	})))
+	const trainingRow = (t) => { const r = row(date(t.day), `Training ${t.group}`, [[hours(t.start, t.end), t.location].filter(Boolean).join(', ')], null); r.append(trainingPick(t)); return r }
+	const first = (id) => me.people.find((p) => p.id === id)?.first || ''
+	const matchPick = (m) => m.day >= today() && !m.score && h('div', { class: 'answers' }, m.mine.map((x) => [x.picked && h('span', { class: 'tag' }, several() ? `${first(x.player)} speelt` : 'Je speelt'), x.team && !x.picked && choice(several() ? `Kan ${first(x.player)} spelen?` : 'Kun je spelen?', [['yes', 'Ja'], ['maybe', 'Misschien'], ['no', 'Nee']], x.reply, async (v) => {
+		const send = async (note) => update(await api('POST', 'available', { match: m.id, player: x.player, reply: v, note }), 'Doorgegeven.')
+		return v === 'yes' ? send('') : withNote(v === 'no' ? 'Niet beschikbaar' : 'Misschien beschikbaar', 'Bericht voor de kapitein (mag leeg blijven)', x.note, send)
+	})]))
+	const scoreTag = (m) => { if (!m.score) return null; const [a, b] = m.home ? m.score : [m.score[1], m.score[0]]; return h('span', { class: 'tag ' + (a > b ? '' : a < b ? 'off' : 'wait2') }, `${m.score.join('-')}${m.score_note ? ` ${m.score_note}` : ''}`) }
+	const matchRow = (m, answers = true) => {
+		const r = row(date(m.day), `${m.home_team} – ${m.away_team}`, [m.time], h('div', { class: 'row' }, scoreTag(m), btn('Bekijken', async () => matchSheet(m))))
+		if (answers && m.mine.length) r.append(...[!several() && m.mine[0].team && !m.mine[0].picked && !m.score && m.day >= today() && h('span', { class: 'ask' }, 'Kun je spelen?'), matchPick(m)].filter(Boolean))
+		return r
+	}
+	const matchSheet = async (m) => {
+		const got = await api('GET', `match/${m.id}`), l = got.lines
+		const names = (side, at) => at.map((n) => side.find((x) => x.at === n)?.name).filter(Boolean).join(' en ') || '–'
+		const REPLY = { yes: 'kan spelen', maybe: 'misschien', no: 'kan niet' }
+		sheet(`${m.home_team} – ${m.away_team}`, [h('p', {}, [big(day(m.day)), m.time].filter(Boolean).join(', ')), m.score && h('div', {}, scoreTag(m)), m.note && h('p', { class: 'details' }, m.note), m.venue && !m.score && h('div', {}, h('h3', {}, 'Zaal'), h('p', {}, m.venue)),
+			got.who.length > 0 && h('div', {}, h('h3', {}, got.who.some((x) => x.picked) ? 'Opstelling' : 'Ploeg'), h('ul', { class: 'plain' }, (got.who.some((x) => x.picked) ? got.who.filter((x) => x.picked) : got.who).map((x) => h('li', {}, [x.name, x.ranking, !x.picked && REPLY[x.reply]].filter(Boolean).join(', '))))),
+			l && h('div', {}, h('h3', {}, 'Partijen'), h('ul', { class: 'games' }, l.games.map((g) => h('li', {}, h('div', {}, h('span', { class: g.hs > g.as ? 'win' : null }, names(l.home, g.h)), h('span', { class: g.as > g.hs ? 'win' : null }, names(l.away, g.a))), h('div', { class: 'sets' }, h('b', {}, `${g.hs}-${g.as}`), h('span', {}, g.sets.flatMap((x) => [h('i', {}, x), ' '])))))))])
+	}
+
+	// --- live ---
+	const live = async () => {
+		const box = h('div', { class: 'live' })
+		let last = null
+		const score = window.ttcScore(h, async (body) => { last = await api('POST', 'live', body); return last })
+		const play = (m, g) => { const d = h('dialog', { 'aria-label': 'Tellen' }, h('div', {}, h('h2', {}, `Partij ${g.number}`), score.counter(m.id, g), h('button', { type: 'button', class: 'wide', onclick: () => d.close() }, 'Sluiten'))); d.addEventListener('close', () => { d.remove(); refresh().catch(() => {}) }); document.body.append(d); d.showModal() }
+		const add = (m) => {
+			const ours = h('input', { list: 'ours', maxlength: 120 }), theirs = h('input', { maxlength: 120 }), number = h('input', { type: 'number', inputmode: 'numeric', min: 1, max: 30, value: String(Math.max(0, ...m.games.map((g) => g.number)) + 1) })
+			sheet('Partij starten', [h('label', {}, 'Partij', number), h('label', {}, 'Onze speler', ours), h('label', {}, 'Tegenstander', theirs), h('datalist', { id: 'ours' }, m.players.map((x) => h('option', { value: x })))], (close) => btn('Beginnen met tellen', async () => {
+				if (!ours.value.trim()) throw new Error('Vul onze speler in.')
+				if (m.games.some((g) => g.number === Number(number.value))) throw new Error('Deze partij bestaat al.')
+				close(); play(m, { number: Number(number.value), ours: ours.value.trim(), theirs: theirs.value.trim(), best: 5, points: '', isNew: true })
+			}, { class: 'main wide' }))
+		}
+		const fill = ({ matches }) => box.replaceChildren(...(matches.length ? matches.map((m) => h('section', {}, h('h3', {}, `${m.home_team} – ${m.away_team}`), h('p', { class: 'sc-score' }, score.total(m).join(' – ')), h('p', { class: 'small' }, m.score ? 'Uitslag bij de federatie.' : m.games.length ? 'Stand volgens de partijen die hier geteld zijn.' : `Begint om ${m.start || '–'}. Nog niemand telt.`),
+			m.games.length > 0 && h('ul', { class: 'sc-list' }, m.games.map((g) => score.line(g, m.may && ((x) => btn('Tellen', async () => play(m, x)))))), m.may && btn('Partij starten', async () => add(m)))) : [h('p', {}, 'Er zijn vandaag geen wedstrijden.')]))
+		const refresh = async () => fill(await api('GET', 'live'))
+		await refresh()
+		sheet('Live vandaag', box)
+		const t = setInterval(() => { if (!box.isConnected) return clearInterval(t); if (!document.hidden && document.querySelectorAll('dialog').length === 1) refresh().catch(() => {}) }, 12000)
+	}
+	const myMatches = () => (me.competition?.teams || []).flatMap((t) => t.matches).filter((m) => m.mine.length && m.day >= today() && !m.score).filter((m, n, l) => l.findIndex((x) => x.id === m.id) === n)
+	const playsToday = () => (me.competition?.teams || []).some((t) => t.matches.some((m) => m.day === today()))
+	const liveCard = () => playsToday() && card('Wedstrijden vandaag', h('p', {}, 'Volg de stand, of tel mee als je speelt.'), btn('Live bekijken', live, { class: 'main' }))
+
+	// --- what the trainer shares ---
+	const line = (points) => {
+		if (points.length < 2) return null
+		const v = points.map((p) => p.points), lo = Math.min(...v), hi = Math.max(...v), at = points.map((p) => Date.parse(p.date)), W = 300, H = 60
+		const xy = v.map((y, n) => `${(4 + (at[n] - at[0]) / (at[at.length - 1] - at[0] || 1) * (W - 8)).toFixed(1)},${(H - 6 - (y - lo) / (hi - lo || 1) * (H - 12)).toFixed(1)}`)
+		const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), l = document.createElementNS(NS, 'polyline')
+		s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'points'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `Van ${v[0]} naar ${v[v.length - 1]} punten`); l.setAttribute('points', xy.join(' ')); s.append(l)
+		return s
+	}
+	const TRAIN = { no: 'niet trainen', adapted: 'aangepast trainen', full: 'alles mag weer' }
+	const followCards = (p) => {
+		const f = me.follow?.[p.id]
+		if (!f) return []
+		const now = f.points[f.points.length - 1]
+		return [
+			now && card('Punten', h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', { class: 'big' }, String(now.points)), h('span', {}, `bij de federatie, op ${full(now.date)}`))), line(f.points)),
+			f.injuries.length > 0 && card('Blessure', h('ul', {}, f.injuries.map((i) => row(null, i.what, [`Sinds ${full(i.start_date)}, ${TRAIN[i.training]}`, i.expected_return && `Verwacht terug op ${full(i.expected_return)}`]))), h('p', { class: 'small' }, 'Klopt dit niet meer, of wil je niet dat de club dit bijhoudt? Zeg het aan je trainer.')),
+			f.goals.length > 0 && card('Doelen', h('ul', {}, f.goals.map((g) => row(null, g.title, [g.note, g.target_date && `Tegen ${full(g.target_date)}`], g.status === 'achieved' ? h('span', { class: 'tag' }, 'Gehaald') : null)))),
+			...f.assessments.slice(0, 3).map((a) => card(`Van je trainer, ${full(a.day)}`, h('dl', { class: 'marks' }, [['technique', 'Techniek'], ['physical', 'Fysiek'], ['mental', 'Mentaal'], ['behaviour', 'Gedrag']].filter(([n]) => a[n]).map(([n, t]) => h('div', {}, h('dt', {}, t), h('dd', { 'aria-label': `${a[n]} op 5` }, '●'.repeat(a[n]) + '○'.repeat(5 - a[n]))))),
+				a.strengths && h('div', {}, h('h3', {}, 'Wat gaat goed?'), h('p', { class: 'details' }, a.strengths)), a.next && h('div', {}, h('h3', {}, 'Waar werken we aan?'), h('p', { class: 'details' }, a.next)), a.author && h('p', { class: 'small' }, a.author)))].filter(Boolean)
+	}
+
 	// --- pages ---
 	const todo = () => {
 		const out = []
@@ -178,20 +255,34 @@
 	}
 	const PAGES = {
 		start: ['Start', () => {
-			const jobs = todo(), next = me.agenda.slice(0, 3), help = me.help.filter((e) => e.rows.some((r) => r.left > 0))
+			const jobs = todo(), help = me.help.filter((e) => e.rows.some((r) => r.left > 0))
+			const next = [...me.agenda.map((a) => [a.day, a.start, () => { const r = agendaRow(a), s = signButtons(a); if (s) r.append(s); return r }]), ...me.trainings.map((t) => [t.day, t.start, () => trainingRow(t)]), ...myMatches().map((m) => [m.day, m.time, () => matchRow(m)])]
+				.sort((a, b) => a[0].localeCompare(b[0]) || String(a[1] || '').localeCompare(String(b[1] || ''))).slice(0, 5)
 			return [
+				liveCard(),
 				jobs.length > 0 && card('Nog te doen', h('ul', {}, jobs)),
-				card('Binnenkort', next.length ? h('ul', {}, next.map((a) => { const r = agendaRow(a); const s = signButtons(a); if (s) r.append(s); return r })) : h('p', {}, 'Er staat nog niets op de agenda.')),
+				card('Binnenkort', next.length ? h('ul', {}, next.map((x) => x[2]())) : h('p', {}, 'Er staat nog niets op de agenda.')),
 				help.length > 0 && card('Helpers gezocht', h('ul', {}, help.map((e) => row(date(e.day), e.title, `Nog ${e.rows.reduce((t, r) => t + r.left, 0)} plaatsen vrij`, btn('Bekijken', async () => helpers(e)))))),
 				!jobs.length && me.people.some((p) => p.fees.length) && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, 'Lidgeld')), h('span', { class: 'tag' }, 'Betaald'))),
 				install()]
 		}, () => me.hello ? `Dag ${me.hello}` : 'Welkom'],
 		agenda: ['Agenda', () => {
-			const all = [...me.agenda.map((a) => [a.day, a]), ...me.help.map((e) => [e.day, e])].sort((a, b) => a[0].localeCompare(b[0]))
+			const all = [...me.agenda.map((a) => [a.day, a]), ...me.help.map((e) => [e.day, e]), ...me.trainings.map((t) => [t.day, t]), ...myMatches().map((m) => [m.day, m])].sort((a, b) => a[0].localeCompare(b[0]))
 			if (!all.length) return [card(null, h('p', {}, 'Er staat nog niets op de agenda.'))]
-			return all.map(([, a]) => h('section', { class: 'card' }, h('div', { class: 'row' }, date(a.day), h('div', { class: 'text' }, h('strong', {}, a.title), h('span', {}, whenOf(a)), a.location && h('span', {}, a.location), a.weeks && h('span', {}, a.weeks === 1 ? 'Elke week' : `Om de ${a.weeks} weken`))),
+			return all.map(([, a]) => a.group ? card(null, h('ul', {}, trainingRow(a)), a.trainer && h('p', { class: 'small' }, `Trainer: ${a.trainer}`), a.note && h('p', { class: 'details small' }, a.note), a.plan && h('p', { class: 'details' }, a.plan)) : a.home_team ? card(null, h('ul', {}, matchRow(a))) : h('section', { class: 'card' }, h('div', { class: 'row' }, date(a.day), h('div', { class: 'text' }, h('strong', {}, a.title), h('span', {}, whenOf(a)), a.location && h('span', {}, a.location), a.weeks && h('span', {}, a.weeks === 1 ? 'Elke week' : `Om de ${a.weeks} weken`))),
 				a.details && h('p', { class: 'details' }, a.details), a.signup && places(a.signup) && h('p', { class: 'small' }, places(a.signup)), a.signup && signButtons(a), a.rows && btn(me.canHelp ? 'Helpen' : 'Taken bekijken', async () => helpers(a))))
 		}, () => 'Agenda'],
+		sport: ['Competitie', () => {
+			const teams = me.competition.teams, t = teams.find((x) => x.id === team) || teams[0]
+			const next = t.matches.filter((m) => !m.score && m.day >= today()), done = t.matches.filter((m) => m.score).reverse()
+			const more = (list, f) => [h('ul', {}, list.slice(0, 5).map(f)), list.length > 5 && h('details', {}, h('summary', {}, `Alle ${list.length} tonen`), h('ul', { class: 'more' }, list.slice(5).map(f)))]
+			return [liveCard(),
+				teams.length > 1 && h('label', {}, 'Ploeg', (() => { const s = h('select', { onchange: (e) => { team = e.target.value; draw() } }, teams.map((x) => h('option', { value: x.id }, `Ploeg ${x.name}${x.mine ? ' (jouw ploeg)' : ''}, ${x.division}`))); s.value = t.id; return s })()),
+				card('Volgende wedstrijden', next.length ? more(next, (m) => matchRow(m)) : h('p', {}, 'Er zijn geen wedstrijden meer gepland.')),
+				done.length > 0 && card('Uitslagen', more(done, (m) => matchRow(m, false))),
+				t.table.length > 0 && card('Stand', h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Ploeg'), h('th', {}, 'Gesp.'), h('th', {}, 'Ptn.'))), h('tbody', {}, t.table.map((r) => h('tr', { class: r.ours ? 'ours' : null }, h('td', {}, String(r.pos)), h('td', {}, r.team), h('td', {}, String(r.played)), h('td', {}, String(r.points))))))),
+				h('p', { class: 'small' }, 'Kalender, uitslagen en stand komen van de tafeltennisfederatie (VTTL).')]
+		}, () => 'Competitie'],
 		card: ['Gegevens', () => {
 			const p = me.people.find((x) => x.id === who) || me.people[0]
 			const c = p.card, fact = (a, b) => b && h('div', {}, h('dt', {}, a), h('dd', {}, b))
@@ -206,6 +297,7 @@
 				card('Contact', contact.length ? h('dl', {}, contact) : h('p', {}, 'Nog niets ingevuld.'), btn('Wijzigen', edit), h('p', { class: 'small' }, 'Een ander e-mailadres? Geef het door aan het bestuur, want daarmee meld je je aan.')),
 				card('Lidgeld', p.fees.length ? h('ul', {}, p.fees.map((f) => row(null, `${f.name} ${f.season}`, [euro(f.amount), f.paid_on && `betaald op ${full(f.paid_on)}`], f.open && f.left > 0 ? btn('Betalen', async () => pay(p, f), { class: 'main' }) : h('span', { class: 'tag' }, 'Betaald')))) : h('p', {}, 'Er is geen lidgeld aangerekend.')),
 				card('Speler', h('dl', {}, fact('Geboortedatum', p.birth_date && full(p.birth_date)), fact('Statuut', p.membership), fact('Klassement', p.ranking), fact('Federatienummer', p.number)), h('p', { class: 'small' }, 'Klopt er iets niet? Laat het weten aan het bestuur.')),
+				...followCards(p),
 				card('Toestemmingen', p.decides ? h('ul', {}, p.consents.map((x) => row(null, x.text, null, yesNo(p, x)))) : h('p', {}, p.minor ? 'Voor een minderjarig lid kiest een ouder of voogd. Staat je e-mailadres nog niet bij de ouders? Vraag het aan het bestuur.' : `${p.first} is meerderjarig en kiest dit zelf.`)),
 				card('Dit toestel', h('p', {}, 'Je blijft op dit toestel aangemeld.'), h('div', { class: 'row' }, btn('Nog een toestel aanmelden', async () => {
 					const { code } = await api('POST', 'again')
@@ -214,13 +306,14 @@
 		}, () => (me.people.find((x) => x.id === who) || me.people[0]).name],
 	}
 	const draw = () => {
+		if (page === 'sport' && !me.competition?.teams.length) page = 'start'
 		const [, body, title] = PAGES[page]
 		const p = me.people.find((x) => x.id === who) || me.people[0]
 		const y = scrollY
 		box.replaceChildren(
 			h('header', { class: 'top' }, h('p', {}, page === 'start' ? big(day(today())) : me.club), h('h1', {}, title()), page === 'card' && several() && h('div', { class: 'who' }, me.people.map((x) => h('button', { type: 'button', 'aria-pressed': String(x === p), onclick: () => { who = x.id; draw() } }, x.first)))),
 			h('main', {}, body().filter(Boolean)),
-			h('nav', { 'aria-label': 'Menu' }, Object.entries(PAGES).map(([k, [text]]) => h('button', { type: 'button', 'aria-current': page === k ? 'page' : null, onclick: () => { page = k; draw(); scrollTo(0, 0) } }, h('span', {}, icon(k)), text))))
+			h('nav', { 'aria-label': 'Menu' }, Object.entries(PAGES).filter(([k]) => k !== 'sport' || me.competition?.teams.length).map(([k, [text]]) => h('button', { type: 'button', 'aria-current': page === k ? 'page' : null, onclick: () => { page = k; draw(); scrollTo(0, 0) } }, h('span', {}, icon(k)), text))))
 		scrollTo(0, y)
 	}
 	const load = async () => { me = await api('GET', 'me'); draw() }

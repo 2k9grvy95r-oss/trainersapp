@@ -58,7 +58,7 @@ class Own {
 
 	/** Those that go with what the app offers, in the way the app describes its parts. */
 	public static function with(array $offered): array {
-		return (isset($offered['player']) ? ['member_card' => self::card()] : []) + ['member_past' => self::past()]
+		return (isset($offered['player']) ? ['member_card' => self::card()] + SportParts::all() : []) + ['member_past' => self::past()]
 			+ (isset($offered['club_activity']) ? ['activity_open' => self::activityOpen(), 'activity_signup' => self::activitySignup()] : [])
 			+ (isset($offered['fin_category']) ? ['fin_account' => self::account(), 'fin_move' => self::move(), 'fin_bank' => self::bank(), 'fin_report' => self::report()] : []);
 	}

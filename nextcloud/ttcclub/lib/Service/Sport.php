@@ -1,0 +1,422 @@
+<?php
+declare(strict_types=1);
+namespace OCA\TtcClub\Service;
+
+/** What belongs to the parts of SportParts: planning trainings, who is there, who plays, and counting a match while it is played. */
+class Sport {
+	/** These show players by name, also to someone who may not see the list of members. */
+	public const NAMES = ['training_group', 'ic_team', 'assessment', 'injury'];
+
+	public function __construct(private Store $store) {
+	}
+
+	public function on(string $part): bool {
+		return !empty($this->store->part($part)['enabled']);
+	}
+
+	private function live(string $part): array {
+		return array_values(array_filter($this->store->records($part), static fn (array $r) => $r['deleted_at'] === null));
+	}
+
+	private function there(string $part, string $id, string $gone): array {
+		$r = $this->store->record($part, $id);
+		return $r !== null && $r['deleted_at'] === null ? $r : throw new \InvalidArgumentException($gone);
+	}
+
+	/** Only the names, to choose from and to show. */
+	public function names(): array {
+		$out = [];
+		foreach ($this->live('player') as $r) {
+			$out[$r['uuid']] = ['last' => $r['data']['last_name'], 'first' => $r['data']['first_name'], 'ranking' => $r['data']['ranking'] ?? null, 'active' => !empty($r['data']['active'])];
+		}
+		return $out;
+	}
+
+	/** Trainings of more than a year ago, and seasons that are over, stay in the database but are not sent along. */
+	public function shown(string $part, array $r, array $live, ?string $season): bool {
+		return match ($part) {
+			'training' => $r['data']['date'] >= (new \DateTimeImmutable(Books::today()))->modify('-400 days')->format('Y-m-d'),
+			'training_presence' => isset($live['training'][$r['data']['training']]),
+			'ic_team' => $r['data']['season'] === $season,
+			'ic_match', 'ic_member' => isset($live['ic_team'][$r['data']['team']]),
+			'ic_pick' => isset($live['ic_match'][$r['data']['match']]),
+			'ic_live' => false,
+			default => true,
+		};
+	}
+
+	public function season(): ?string {
+		$all = array_map(static fn (array $r) => $r['data']['season'], $this->live('ic_team'));
+		return $all === [] ? null : max($all);
+	}
+
+	/** Before something of these parts is written by hand. @throws \InvalidArgumentException */
+	public function check(string $part, ?array $old, ?array $new, string $who): ?array {
+		if ($part === 'injury' && $new !== null && empty($new['consent'])) {
+			throw new \InvalidArgumentException('Een blessure is een gegeven over gezondheid. Vraag eerst of de speler (of een ouder) dit goed vindt, en vink dat aan.');
+		}
+		if ($part === 'assessment' && $new !== null && $old === null) {
+			$new['author'] = $who;
+		}
+		return $new;
+	}
+
+	/**
+	 * Writes some fields of a record with a key, made when it is not there yet. The other fields stay as they are, so a trainer
+	 * and a parent can write about the same training. $f gets the record as it is now and may refuse.
+	 */
+	public function put(string $part, array $key, array $set, string $who, ?callable $f = null): void {
+		$p = $this->store->part($part);
+		if (empty($p['enabled'])) {
+			throw new \InvalidArgumentException('Dit onderdeel staat uit.');
+		}
+		$id = Fields::keyId($p['key_fields'], $key);
+		$set = Fields::clean($p['fields'], $key + $set);
+		for ($try = 0; $try < 5; $try++) {
+			$r = $this->store->record($part, $id);
+			$f !== null && $f($r['data'] ?? null);
+			$start = array_column(array_filter($p['fields'], static fn (array $x) => isset($x['default'])), 'default', 'name');
+			$data = Fields::pick($p['fields'], array_merge($start, $r['data'] ?? [], $set));
+			if ($r !== null && $r['data'] === $data) {
+				return;
+			}
+			$values = ['data' => $data, 'deleted_at' => null, 'changed_at' => Store::now(), 'changed_by' => $who];
+			if ($r !== null) {
+				if ($this->store->setRecord($r, $values)) {
+					return;
+				}
+				continue;
+			}
+			try {
+				$this->store->addRecord(['part' => $part, 'uuid' => $id] + $values);
+				return;
+			} catch (\OCP\DB\Exception $e) {
+				if ($e->getReason() !== \OCP\DB\Exception::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+					throw $e;
+				}
+			}
+		}
+		throw new \InvalidArgumentException('Iemand anders wijzigt dit nu ook. Probeer opnieuw.');
+	}
+
+	// --- trainings -----------------------------------------------------------------------------
+	/** Makes the trainings of a group from its fixed moments; those that are there already stay. @return array{made: int, skipped: int} */
+	public function plan(string $group, string $from, string $until, string $who): array {
+		$this->there('training_group', $group, 'Deze groep bestaat niet meer.');
+		$fields = [['name' => 'a', 'type' => 'date', 'label' => 'Van', 'required' => true], ['name' => 'b', 'type' => 'date', 'label' => 'Tot en met', 'required' => true, 'after' => 'a']];
+		$d = Fields::clean($fields, ['a' => $from, 'b' => $until]);
+		Fields::compare($fields, $d);
+		$end = new \DateTimeImmutable($until);
+		if ((new \DateTimeImmutable($from))->diff($end)->days > 370) {
+			throw new \InvalidArgumentException('Plan hoogstens een jaar tegelijk.');
+		}
+		$slots = [];
+		foreach ($this->live('training_slot') as $s) {
+			if ($s['data']['group'] === $group) {
+				$slots[$s['data']['weekday']] ??= $s['data'];
+			}
+		}
+		if ($slots === []) {
+			throw new \InvalidArgumentException('Voeg eerst een vast moment toe.');
+		}
+		$closed = array_column($this->live('training_closed'), 'data');
+		$made = $skipped = 0;
+		$p = $this->store->part('training');
+		$this->store->atomic(function () use ($from, $end, $slots, $closed, $group, $who, $p, &$made, &$skipped): void {
+			for ($day = new \DateTimeImmutable($from); $day <= $end; $day = $day->modify('+1 day')) {
+				$s = $slots[$day->format('N')] ?? null;
+				$on = $day->format('Y-m-d');
+				if ($s === null) {
+					continue;
+				}
+				if (array_filter($closed, static fn (array $c) => $c['from_on'] <= $on && $on <= $c['until_on']) !== []) {
+					$skipped++;
+					continue;
+				}
+				$data = Fields::pick($p['fields'], ['group' => $group, 'date' => $on, 'start_time' => $s['start_time'], 'end_time' => $s['end_time'] ?? null, 'location' => $s['location'] ?? null, 'cancelled' => false]);
+				$id = Fields::keyId(['group', 'date'], $data);
+				if ($this->store->record('training', $id) === null) {
+					$this->store->addRecord(['part' => 'training', 'uuid' => $id, 'data' => $data, 'changed_at' => Store::now(), 'changed_by' => $who]);
+					$made++;
+				}
+			}
+		});
+		return ['made' => $made, 'skipped' => $skipped];
+	}
+
+	/** @param array<string, ?string> $status player => present, late, excused, absent or nothing */
+	public function presence(string $training, array $status, string $who): void {
+		$this->there('training', $training, 'Deze training bestaat niet meer.');
+		$known = $this->store->some('player', array_map('strval', array_keys($status)));
+		foreach ($status as $player => $s) {
+			if (isset($known[$player])) {
+				$this->put('training_presence', ['training' => $training, 'player' => (string)$player], ['status' => $s], $who);
+			}
+		}
+	}
+
+	public function reply(string $training, string $player, bool $coming, string $reason, string $who): void {
+		$t = $this->there('training', $training, 'Deze training bestaat niet meer.')['data'];
+		if ($t['date'] < Books::today() || !empty($t['cancelled'])) {
+			throw new \InvalidArgumentException('Voor deze training kun je niet meer antwoorden.');
+		}
+		$in = Fields::keyId(['group', 'player'], ['group' => $t['group'], 'player' => $player]);
+		if (!isset($this->store->some('training_member', [$in])[$in])) {
+			throw new \InvalidArgumentException('Deze speler zit niet in deze groep.');
+		}
+		$this->put('training_presence', ['training' => $training, 'player' => $player], ['reply' => $coming ? 'yes' : 'no', 'reason' => $coming ? null : $reason], $who);
+	}
+
+	// --- competition ---------------------------------------------------------------------------
+	/** Whether a member can play. */
+	public function available(string $match, string $player, string $reply, string $note, string $who): void {
+		$m = $this->there('ic_match', $match, 'Deze wedstrijd staat niet meer op de kalender.')['data'];
+		if ($m['date'] < Books::today() || $m['score_home'] !== null) {
+			throw new \InvalidArgumentException('Deze wedstrijd is al gespeeld.');
+		}
+		if (!$this->inTeam($m['team'], $player)) {
+			throw new \InvalidArgumentException('Deze speler zit niet in deze ploeg.');
+		}
+		$this->put('ic_pick', ['match' => $match, 'player' => $player], ['reply' => $reply, 'note' => $note], $who);
+	}
+
+	private function inTeam(string $team, string $player): bool {
+		$id = Fields::keyId(['team', 'player'], ['team' => $team, 'player' => $player]);
+		return isset($this->store->some('ic_member', [$id])[$id]);
+	}
+
+	public function pick(string $match, string $player, bool $picked, string $who): void {
+		$this->there('ic_match', $match, 'Deze wedstrijd staat niet meer op de kalender.');
+		$this->there('player', $player, 'Dit lid bestaat niet meer.');
+		$this->put('ic_pick', ['match' => $match, 'player' => $player], ['picked' => $picked], $who);
+	}
+
+	/** The players of one match: those of the team, and who was chosen from elsewhere. */
+	public function lineup(array $match): array {
+		$names = $this->names();
+		$out = [];
+		foreach ($this->live('ic_member') as $r) {
+			if ($r['data']['team'] === $match['data']['team']) {
+				$out[$r['data']['player']] = ['picked' => false, 'reply' => null, 'note' => null];
+			}
+		}
+		foreach ($this->live('ic_pick') as $r) {
+			if ($r['data']['match'] === $match['uuid']) {
+				$out[$r['data']['player']] = ['picked' => !empty($r['data']['picked']), 'reply' => $r['data']['reply'] ?? null, 'note' => $r['data']['note'] ?? null];
+			}
+		}
+		$list = [];
+		foreach ($out as $id => $x) {
+			if (isset($names[$id])) {
+				$list[] = ['id' => $id, 'name' => $names[$id]['first'] . ' ' . $names[$id]['last'], 'ranking' => $names[$id]['ranking']] + $x;
+			}
+		}
+		usort($list, static fn (array $a, array $b) => [!$a['picked'], $a['name']] <=> [!$b['picked'], $b['name']]);
+		return $list;
+	}
+
+	public function match(string $id): array {
+		return $this->there('ic_match', $id, 'Deze wedstrijd staat niet meer op de kalender.');
+	}
+
+	// --- live ----------------------------------------------------------------------------------
+	/**
+	 * The points of a game as a row of letters: w = for us, l = for the other. A set goes to 11, with 2 ahead.
+	 * @return array{sets: list<array{int, int}>, us: int, them: int, now: array{int, int}, done: bool, used: int} used = letters up to the end of the game
+	 */
+	public static function score(string $points, int $best): array {
+		$sets = [];
+		$won = $now = [0, 0];
+		$need = intdiv($best, 2) + 1;
+		$used = 0;
+		foreach (str_split($points) as $c) {
+			if ($c === '' || max($won) === $need) {
+				break;
+			}
+			$used++;
+			$now[$c === 'w' ? 0 : 1]++;
+			if (max($now) >= 11 && abs($now[0] - $now[1]) >= 2) {
+				$sets[] = $now;
+				$won[$now[0] > $now[1] ? 0 : 1]++;
+				$now = [0, 0];
+			}
+		}
+		return ['sets' => $sets, 'us' => $won[0], 'them' => $won[1], 'now' => $now, 'done' => max($won) === $need, 'used' => $used];
+	}
+
+	/** The matches of today with what is counted at the tables. $may: whether this visitor counts for that match. */
+	public function today(callable $may): array {
+		$out = [];
+		$games = null;
+		foreach ($this->live('ic_match') as $m) {
+			$d = $m['data'];
+			if ($d['date'] !== Books::today()) {
+				continue;
+			}
+			$games ??= $this->live('ic_live');
+			$list = array_values(array_filter($games, static fn (array $g) => $g['data']['match'] === $m['uuid']));
+			usort($list, static fn (array $a, array $b) => $a['data']['number'] <=> $b['data']['number']);
+			$can = $may($m);
+			$out[] = ['id' => $m['uuid'], 'team' => $d['team'], 'home' => $d['home'], 'home_team' => $d['home_team'], 'away_team' => $d['away_team'], 'start' => $d['start_time'], 'score' => $d['score_home'] === null ? null : [$d['score_home'], $d['score_away']], 'may' => $can,
+				'players' => $can ? array_column(array_filter($this->lineup($m), static fn (array $p) => $p['picked'] || $p['reply'] !== 'no'), 'name') : [],
+				'games' => array_map(static fn (array $g) => ['number' => $g['data']['number'], 'ours' => $g['data']['ours'], 'theirs' => $g['data']['theirs'], 'best' => $g['data']['best'], 'points' => $g['data']['points'] ?? '', 'at' => $g['changed_at']], $list)];
+		}
+		usort($out, static fn (array $a, array $b) => [$a['start'], $a['home_team']] <=> [$b['start'], $b['home_team']]);
+		return $out;
+	}
+
+	/** Who counts in Mijn: those who play this match (or their parents); when nobody was chosen yet, those of the team. */
+	public function counts(array $match, array $players): bool {
+		$some = false;
+		$mine = false;
+		$team = false;
+		foreach ($this->lineup($match) as $p) {
+			$some = $some || $p['picked'];
+			$mine = $mine || ($p['picked'] && in_array($p['id'], $players, true));
+			$team = $team || in_array($p['id'], $players, true);
+		}
+		return $some ? $mine : $team;
+	}
+
+	/**
+	 * One step of counting. $was = the points as this phone knew them: when another phone counted meanwhile, nothing is written.
+	 * $points null = take this game away.
+	 */
+	public function count(string $match, int $number, ?string $was, ?string $points, string $ours, string $theirs, int $best, string $who): void {
+		$m = $this->match($match);
+		if ($m['data']['date'] !== Books::today()) {
+			throw new \InvalidArgumentException('Live tellen kan alleen op de dag van de wedstrijd.');
+		}
+		$key = ['match' => $match, 'number' => $number];
+		if ($points === null) {
+			$r = $this->store->record('ic_live', Fields::keyId(['match', 'number'], $key));
+			$r !== null && $this->store->forget($r);
+			return;
+		}
+		if (!in_array($best, [3, 5, 7], true) || !preg_match('/^[wl]{0,400}$/D', $points) || self::score($points, $best)['used'] !== strlen($points)) {
+			throw new \InvalidArgumentException('Deze stand klopt niet.');
+		}
+		$this->put('ic_live', $key, ['ours' => $ours, 'theirs' => $theirs, 'best' => $best, 'points' => $points], $who, static function (?array $now) use ($was): void {
+			if (($now === null ? null : $now['points'] ?? '') !== $was) {
+				throw new \InvalidArgumentException('Iemand anders telt deze partij ook. Dit is de laatste stand.');
+			}
+		});
+	}
+
+	/** What was counted live is of no use once the federation has the result. */
+	public function purge(): void {
+		foreach ($this->store->records('ic_live') as $r) {
+			$m = $this->store->record('ic_match', $r['data']['match']);
+			if ($m === null || $m['data']['date'] < (new \DateTimeImmutable(Books::today()))->modify('-30 days')->format('Y-m-d')) {
+				$this->store->forget($r);
+			}
+		}
+	}
+
+	// --- for members and parents ---------------------------------------------------------------
+	/** @param list<array> $people see Door::people(); $decides: whether this visitor may see what trainers wrote about them */
+	public function mine(array $people, callable $decides): array {
+		$ids = array_map(static fn (array $m) => $m['r']['uuid'], $people);
+		return ['trainings' => $this->on('training_group') ? $this->myTrainings($people) : [], 'competition' => $this->on('ic_team') ? $this->myCompetition($ids) : null,
+			'follow' => $this->myFollow(array_values(array_filter($people, $decides)))];
+	}
+
+	private function myTrainings(array $people): array {
+		$groups = array_column(array_map(static fn (array $r) => ['id' => $r['uuid']] + $r['data'], $this->live('training_group')), null, 'id');
+		$in = [];
+		foreach ($this->live('training_member') as $r) {
+			$in[$r['data']['group']][$r['data']['player']] = true;
+		}
+		$until = (new \DateTimeImmutable(Books::today()))->modify('+28 days')->format('Y-m-d');
+		$out = [];
+		foreach ($this->live('training') as $r) {
+			$t = $r['data'];
+			$mine = array_values(array_filter($people, static fn (array $m) => isset($in[$t['group']][$m['r']['uuid']])));
+			if ($mine === [] || $t['date'] < Books::today() || $t['date'] > $until || empty($groups[$t['group']]['active'])) {
+				continue;
+			}
+			$keys = array_map(static fn (array $m) => Fields::keyId(['training', 'player'], ['training' => $r['uuid'], 'player' => $m['r']['uuid']]), $mine);
+			$out[] = [['id' => $r['uuid'], 'group' => $groups[$t['group']]['name'], 'trainer' => $groups[$t['group']]['trainer'] ?? null, 'note' => $groups[$t['group']]['note'] ?? null, 'day' => $t['date'], 'start' => $t['start_time'], 'end' => $t['end_time'] ?? null, 'location' => $t['location'] ?? null, 'cancelled' => !empty($t['cancelled']), 'plan' => $t['plan'] ?? null], $mine, $keys];
+		}
+		$known = $this->store->some('training_presence', array_merge([], ...array_column($out, 2)));
+		foreach ($out as &$x) {
+			foreach ($x[1] as $n => $m) {
+				$d = $known[$x[2][$n]]['data'] ?? [];
+				$x[0]['mine'][] = ['player' => $m['r']['uuid'], 'first' => $m['r']['data']['first_name'], 'reply' => $d['reply'] ?? null, 'reason' => $d['reason'] ?? null];
+			}
+			$x = $x[0];
+		}
+		unset($x);
+		usort($out, static fn (array $a, array $b) => [$a['day'], $a['start']] <=> [$b['day'], $b['start']]);
+		return $out;
+	}
+
+	private function myCompetition(array $ids): ?array {
+		$season = $this->season();
+		if ($season === null) {
+			return null;
+		}
+		$mine = [];
+		foreach ($this->live('ic_member') as $r) {
+			if (in_array($r['data']['player'], $ids, true)) {
+				$mine[$r['data']['team']][] = $r['data']['player'];
+			}
+		}
+		$tables = [];
+		foreach ($this->live('ic_table') as $r) {
+			$tables[$r['data']['division_id']] = json_decode((string)$r['data']['rows'], true) ?: [];
+		}
+		$picks = [];
+		foreach ($this->live('ic_pick') as $r) {
+			if (in_array($r['data']['player'], $ids, true)) {
+				$picks[$r['data']['match']][$r['data']['player']] = $r['data'];
+			}
+		}
+		$teams = [];
+		foreach ($this->live('ic_team') as $r) {
+			if ($r['data']['season'] === $season) {
+				$teams[$r['uuid']] = ['id' => $r['uuid'], 'name' => $r['data']['name'], 'division' => $r['data']['division'], 'mine' => isset($mine[$r['uuid']]), 'table' => $tables[$r['data']['division_id']] ?? [], 'matches' => []];
+			}
+		}
+		foreach ($this->live('ic_match') as $r) {
+			$d = $r['data'];
+			if (!isset($teams[$d['team']])) {
+				continue;
+			}
+			$about = [];
+			foreach (array_unique([...$mine[$d['team']] ?? [], ...array_keys($picks[$r['uuid']] ?? [])]) as $player) {
+				$p = $picks[$r['uuid']][$player] ?? [];
+				$about[] = ['player' => $player, 'reply' => $p['reply'] ?? null, 'note' => $p['note'] ?? null, 'picked' => !empty($p['picked']), 'team' => in_array($player, $mine[$d['team']] ?? [], true)];
+			}
+			$teams[$d['team']]['matches'][] = ['id' => $r['uuid'], 'day' => $d['date'], 'time' => $d['start_time'], 'home' => $d['home'], 'home_team' => $d['home_team'], 'away_team' => $d['away_team'], 'venue' => $d['venue'],
+				'score' => $d['score_home'] === null ? null : [$d['score_home'], $d['score_away']], 'score_note' => $d['score_note'], 'lines' => $d['lines'] !== null, 'note' => isset($mine[$d['team']]) || $about !== [] ? $d['note'] : null, 'mine' => $about];
+		}
+		foreach ($teams as &$t) {
+			usort($t['matches'], static fn (array $a, array $b) => [$a['day'], $a['time']] <=> [$b['day'], $b['time']]);
+		}
+		unset($t);
+		usort($teams, static fn (array $a, array $b) => [!$a['mine'], $a['name'], $a['division']] <=> [!$b['mine'], $b['name'], $b['division']]);
+		return ['season' => $season, 'teams' => $teams];
+	}
+
+	private function myFollow(array $people): array {
+		$out = [];
+		$rows = [];
+		foreach (['assessment', 'goal', 'injury'] as $part) {
+			$rows[$part] = $people !== [] && $this->on($part) ? array_column($this->live($part), 'data') : [];
+		}
+		$points = $people !== [] && $this->on('ic_team') ? array_column($this->live('ic_points'), 'data') : [];
+		foreach ($people as $m) {
+			$id = $m['r']['uuid'];
+			$of = static fn (string $part, callable $f): array => array_values(array_filter($rows[$part], static fn (array $d) => $d['player'] === $id && $f($d)));
+			$pick = static fn (array $list, array $names): array => array_map(static fn (array $d) => array_intersect_key($d, array_flip($names)), $list);
+			$mine = array_values(array_filter($points, static fn (array $d) => $d['player'] === $id));
+			usort($mine, static fn (array $a, array $b) => $a['date'] <=> $b['date']);
+			$seen = $of('assessment', static fn (array $d) => !empty($d['shared']));
+			usort($seen, static fn (array $a, array $b) => $b['day'] <=> $a['day']);
+			$out[$id] = ['assessments' => $pick(array_slice($seen, 0, 6), ['day', 'author', 'technique', 'physical', 'mental', 'behaviour', 'strengths', 'next']), 'goals' => $pick($of('goal', static fn (array $d) => !empty($d['shared']) && $d['status'] !== 'dropped'), ['title', 'target_date', 'status', 'note']),
+				'injuries' => $pick($of('injury', static fn (array $d) => $d['status'] === 'active'), ['what', 'start_date', 'expected_return', 'training']), 'points' => $pick(array_slice($mine, -30), ['date', 'points'])];
+		}
+		return $out;
+	}
+}
