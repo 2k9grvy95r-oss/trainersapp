@@ -384,6 +384,8 @@
 	}
 	// --- bookkeeping: one book year, with the budget, the journal, the bank, expense notes and the till ---
 	let bookYear = null
+	let again = null
+	let reading = null // the statement being looked at: per account its lines, with what to do with them
 	let allEntries = false
 	let events = null
 	let orders = null
@@ -560,7 +562,7 @@
 			const taken = accounts.some((q) => q.id === 'cash')
 			const form = { ...holder, fields: holder.fields.map((f) => f.name === 'journal' ? { ...f, options: f.options.filter(([k]) => k === 'own' || (k === 'cash' && !taken)) } : f) }
 			const fixed = rec ? rec.data.journal : id && id.length === 4 ? id : null
-			editor(form, rec || null, refresh, { title: rec ? rec.data.name : x ? `${x.name}: naam en bank` : 'Nieuwe rekening', set: fixed && !rec ? { journal: fixed } : {}, hide: [...(fixed ? ['journal'] : []), ...(fixed === 'bank' ? ['start_on', 'start_cents'] : [])], start: { start_on: from },
+			editor(form, rec || null, refresh, { title: rec ? rec.data.name : x ? `${x.name}: naam en bank` : 'Nieuwe rekening', set: fixed && !rec ? { journal: fixed } : {}, hide: ['checked_on', 'checked_cents', ...(fixed ? ['journal'] : []), ...(fixed === 'bank' ? ['start_on', 'start_cents'] : [])], start: { start_on: from },
 				save: (v) => {
 					const now = { ...rec?.data, ...v }
 					if (accounts.some((y) => y.rec?.id !== rec?.id && y.name.toLowerCase() === String(now.name).toLowerCase())) throw new Error('Er is al een rekening met die naam.')
@@ -568,6 +570,14 @@
 					if (now.journal === 'own' && kid('fin_move').some((e) => e.data.account === rec?.id && e.data.entry_date < now.start_on)) throw new Error('Er staan al boekingen van voor die dag op deze rekening.')
 					return api('POST', 'part/fin_account/record', { id: rec?.id ?? null, values: v })
 				} })
+		}
+		// How an account compares with its last statement.
+		const nextDay = (d) => new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10)
+		const checked = (x) => {
+			const d = x.rec?.data
+			if (!d?.checked_on) return null
+			const off = d.checked_cents - x.at(nextDay(d.checked_on)), on = show({ type: 'date' }, d.checked_on)
+			return h('span', { class: 'ttc-under ttc-small ' + (off ? 'ttc-late' : 'ttc-muted') }, off ? `${euro(Math.abs(off))} ${off > 0 ? 'minder' : 'meer'} dan bij de bank op ${on}` : `gelijk met de bank op ${on}`)
 		}
 		const back = h('p', { class: 'ttc-back' }, h('a', { href: '#' + p.part }, '← ' + p.label))
 		const print = btn('Afdrukken of als PDF bewaren', async () => window.print())
@@ -644,18 +654,152 @@
 				h('p', { class: 'ttc-muted' }, [val(bank, l, 'booked_on'), l.data.message, !open && val(bank, l, 'status')].filter(Boolean).join(' · ')),
 				open && bank.write && h('div', { class: 'ttc-grid' }, h('label', {}, 'Categorie', cat), h('label', {}, 'Omschrijving in het dagboek', text), others.length > 0 && h('label', { class: 'wide' }, l.data.amount_cents > 0 ? 'Komt van een eigen rekening' : 'Gaat naar een eigen rekening', other)),
 				!open && others.some((x) => x.own) && l.data.status === 'booked' && h('p', { class: 'ttc-muted ttc-small' }, 'Was dit een overboeking? Wis dan ook de boeking op de andere rekening.'),
+				open && kid('fin_entry').some((e) => e.data.account === 'bank' && e.data.entry_date === l.data.booked_on && signed(e) === l.data.amount_cents) && h('p', { class: 'ttc-note' }, 'Er staat al een boeking met dezelfde datum en hetzelfde bedrag. Is dit dezelfde? Kies dan “Niet boeken”.'),
 				l.data.status === 'matched' && h('p', { class: 'ttc-note' }, 'Dit hoort bij een lidgeld of bestelling. Maak je het ongedaan, dan staat die weer als niet betaald.'),
 			], bank.write ? open ? [['Boeken', mirrored, 'primary'], ['Niet boeken', set({ status: 'ignored', category: '', description: '' })]] : [['Ongedaan maken', set({ status: 'open', category: '', description: '' })]] : [])
 		}
-		const upload = () => {
-			const file = h('input', { type: 'file', accept: '.csv,text/csv,text/plain' })
-			ask('Bankafschrift inlezen', [h('p', {}, 'Kies het CSV-bestand dat je in je bank bewaart. Regels die er al staan, komen er geen tweede keer bij. Betalingen met de gestructureerde mededeling van een lidgeld of bestelling worden vanzelf geboekt.'), file],
-				[['Inlezen', async () => {
-					if (!file.files[0]) throw new Error('Kies eerst een bestand.')
-					const a = await api('POST', 'bank', { csv: await readFile(file.files[0]) })
+		// Reading a statement: CODA gives a proposal for every line, to look at before anything is booked.
+		const signedEntries = () => entries.map((e) => ({ id: e.id, account: e.data.account, date: e.data.entry_date, amount: signed(e), text: e.data.description, category: e.data.category }))
+		const readCoda = async (files) => {
+			const got = await window.TtcCoda.read(files), all = signedEntries(), byId = new Map(all.map((e) => [e.id, e]))
+			const player = start.parts.some((x) => x.part === 'player' && x.level === 'write') ? await api('GET', 'part/player').catch(() => null) : null
+			const members = new Map((player?.records || []).map((r) => [r.id, `${r.data.first_name} ${r.data.last_name}`]))
+			const fees = (player?.children.member_fee?.records || []).filter((f) => f.data.state === 'open' && members.has(f.data.player)).map((f) => ({ id: f.id, who: members.get(f.data.player), left: f.data.amount_cents - (f.data.paid_cents || 0), digits: (f.data.reference || '').replace(/\D/g, ''), words: window.TtcCoda.words(members.get(f.data.player)) }))
+			const done = kid('fin_bank')
+			const samples = [...done.map((r) => ({ ...byId.get(r.data.entry), name: r.data.counterparty, message: r.data.message || '', amount: r.data.amount_cents, date: r.data.booked_on })),
+				...kid('bank_line').map((l) => ({ name: l.data.counterparty, message: l.data.message || '', amount: l.data.amount_cents, date: l.data.booked_on, category: l.data.category, text: l.data.description || '' })),
+				...all.map((e) => ({ message: '', amount: e.amount, date: e.date, category: e.category, text: e.text }))]
+			reading = got.map((g) => ({ ...g, fees, samples, ibans: got.map((x) => x.iban), account: accounts.find((x) => (x.rec?.data.iban || '').replace(/\s/g, '').toUpperCase() === g.iban)?.id || '' }))
+			reading.forEach(suggest)
+			redraw()
+		}
+		const suggest = (g) => {
+			g.rows = null
+			const a = accounts.find((x) => x.id === g.account)
+			if (!a) return
+			const own = new Map([...accounts.filter((x) => x.rec?.data.iban).map((x) => [x.rec.data.iban.replace(/\s/g, '').toUpperCase(), x.id]), ...reading.filter((x) => x.account).map((x) => [x.iban, x.account])])
+			const early = a.id === 'bank' ? null : a.start_on
+			g.rows = window.TtcCoda.propose({ id: a.id, lines: early ? g.lines.filter((l) => l.date >= early) : g.lines, from: g.from, until: g.until, entries: signedEntries(), own, names: new Map(accounts.map((x) => [x.id, x.name])), samples: g.samples, fees: a.id === 'bank' ? g.fees : [],
+				done: new Map(kid('fin_bank').filter((r) => r.data.account === a.id).map((r) => [r.data.ref, { state: r.data.status, entry: r.data.entry }])),
+				open: a.id === 'bank' ? kid('bank_line').filter((l) => l.data.status === 'open').map((l) => ({ id: l.id, amount: l.data.amount_cents, date: l.data.booked_on })) : [],
+				cats: cats.map((c) => ({ id: c.id, name: c.data.name, kind: c.data.kind })) })
+			g.early = g.lines.length - g.rows.length
+			for (const r of g.rows) r.pick = r.state === 'skipped' ? 'skip' : r.other ? 'a:' + r.other : r.fee ? 'f:' + r.fee : r.category ? 'c:' + r.category : ''
+		}
+		const statement = () => {
+			const file = h('input', { type: 'file', multiple: true, accept: '.cod,.coda,.zip,.csv,text/csv,text/plain' })
+			const open = h('section', { class: 'ttc-card' }, h('h3', {}, 'Kies je bestanden'),
+				h('p', {}, 'Neem de CODA-bestanden van je bank, of de zip waar ze in zitten. Je mag er meer tegelijk kiezen, ook van verschillende rekeningen. Je ziet daarna voor elke verrichting een voorstel. Er wordt niets geboekt voor je bevestigt.'),
+				h('p', { class: 'ttc-muted ttc-small' }, 'Een CSV-bestand kan ook, maar alleen voor de gewone bankrekening. Die regels komen dan bij “Bank: nog te boeken”.'),
+				h('div', { class: 'ttc-row' }, file, btn('Nakijken', async () => {
+					const files = [...file.files]
+					if (!files.length) throw new Error('Kies eerst een bestand.')
+					const csv = files.filter((f) => /\.csv$/i.test(f.name))
+					if (csv.length && files.length > 1) throw new Error('Lees een CSV-bestand apart in.')
+					if (!csv.length) {
+						if (!kid('fin_bank') || !child(p, 'fin_bank')) throw new Error('De nieuwe versie is nog niet klaar. Probeer het over vijf minuten opnieuw.')
+						return readCoda(files)
+					}
+					const a = await api('POST', 'bank', { csv: await readFile(csv[0]) })
 					say(`${a.new} nieuwe regels ingelezen, ${a.matched} automatisch geboekt.`)
-					await refresh()
-				}, 'primary']])
+					go(p.part)
+				}, 'primary')))
+			const title = h('div', { class: 'ttc-row ttc-between ttc-head' }, h('h2', {}, 'Afschrift inlezen'), reading && btn('Andere bestanden', async () => { reading = null; redraw() }))
+			if (!bank?.write) return [back, h('p', { class: 'ttc-note' }, 'Je mag hier geen afschrift inlezen.')]
+			return [back, title, ...(reading ? reading.flatMap(statementOf) : [open])]
+		}
+		const statementOf = (g) => {
+			const day1 = (d) => show({ type: 'date' }, d), a = accounts.find((x) => x.id === g.account)
+			const which = choose(accounts.map((x) => [x.id, x.name]), g.account)
+			which.addEventListener('change', () => { g.account = which.value; reading.forEach(suggest); redraw() })
+			const known = a && (a.rec?.data.iban || '').replace(/\s/g, '').toUpperCase() === g.iban
+			const head = [h('h3', {}, a ? a.name : `Rekening ${g.iban}`), h('p', { class: 'ttc-muted ttc-small' }, `${g.iban} · ${day1(g.from)} tot ${day1(g.until)} · ${g.lines.length} verrichtingen`),
+				!known && h('label', {}, 'Bij welke rekening hoort dit afschrift? Club onthoudt dat voor de volgende keer.', which)]
+			if (!g.rows) return [h('section', { class: 'ttc-card' }, head, h('p', { class: 'ttc-muted ttc-small' }, 'Staat de rekening er niet bij? Voeg ze eerst toe bij Rekeningen.'))]
+			const todo = g.rows.filter((r) => r.state === 'new'), skipped = g.rows.filter((r) => r.state === 'skipped'), there = g.rows.filter((r) => r.state === 'found' || r.state === 'done')
+			const takes = (r) => (r.state === 'new' || r.state === 'skipped') && r.pick && r.pick !== 'skip'
+			const other = (r) => r.pick.startsWith('a:') ? r.pick.slice(2) : null
+			// What will be on it here: with the bookings below, and with the halves that come from the other statements on this page.
+			const facts = h('dl', { class: 'ttc-facts' }), hint = h('p', { class: 'ttc-small' }), save = btn('', async () => {
+				const list = [...g.rows.filter(takes).map((r) => ({ ...r, do: 'book' })), ...g.rows.filter((r) => r.state === 'new' && r.pick === 'skip').map((r) => ({ ...r, do: 'skip' })), ...g.rows.filter((r) => r.state === 'found').map((r) => ({ ...r, do: 'known' }))]
+				const empty = list.find((r) => r.do === 'book' && !r.text.trim())
+				if (empty) throw new Error(`Vul een omschrijving in bij de verrichting van ${day1(empty.date)}.`)
+				const left = todo.filter((r) => !r.pick).length
+				const n = await api('POST', 'statement', { account: g.account, iban: g.iban, until: g.until, balance: g.end, rows: list.map((r) => ({ ref: r.ref, date: r.date, amount: r.amount, name: r.name, message: r.message, do: r.do,
+					...(r.do === 'known' ? { entry: r.entry } : r.do === 'book' ? { text: r.text.trim(), category: r.pick.startsWith('c:') ? r.pick.slice(2) : other(r) ? between(r.amount > 0 ? 'income' : 'expense') : r.pick === 'none' ? '' : r.category, line: r.line, fee: r.pick.startsWith('f:') ? r.pick.slice(2) : null,
+						...(other(r) ? { other: other(r), other_category: between(r.amount > 0 ? 'expense' : 'income'), other_text: r.text.trim() === halfText(r, other(r)) ? `Overboeking ${r.amount > 0 ? 'naar' : 'van'} ${a.name}` : r.text.trim() } : {}) } : {}) })) })
+				say(`${a.name}: ${n.booked} geboekt${n.skipped ? `, ${n.skipped} niet geboekt` : ''}${left ? `, ${left} nog open: lees het afschrift later opnieuw in` : ''}.`)
+				reading = reading.filter((x) => x !== g)
+				const next = await api('GET', 'part/' + p.part)
+				if (!reading.length) { reading = null; go(p.part); return }
+				// The rest once more: a transfer that was just booked is no longer new on the other account.
+				const mine = reading.map((x) => new Map((x.rows || []).map((r) => [r.ref, r])))
+				Object.assign(p, next)
+				again = mine
+				redraw()
+			}, 'primary')
+			const count = () => {
+				const n = g.rows.filter(takes), open = todo.filter((r) => !r.pick).length, skip = todo.filter((r) => r.pick === 'skip').length
+				const here = a.at(nextDay(g.until)) + total(n, (r) => r.amount) + total(reading.filter((x) => x !== g && x.rows).flatMap((x) => x.rows.filter((r) => takes(r) && other(r) === g.account && !g.rows.some((q) => takes(q) && other(q) === x.account && q.amount === -r.amount))), (r) => -r.amount)
+				const off = g.end - here
+				facts.replaceChildren(...[[`Bij de bank op ${day1(g.until)}`, g.end], ['In Club na het boeken', here], ...(off ? [['Verschil', off]] : [])].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', { class: k === 'Verschil' ? 'ttc-late' : null }, euro(v)))))
+				hint.className = 'ttc-small' + (off ? '' : ' ttc-muted')
+				hint.textContent = !off ? 'Club is dan gelijk met de bank.' : open + skip ? `Er ${open + skip === 1 ? 'is' : 'zijn'} nog ${open + skip} ${open + skip === 1 ? 'verrichting' : 'verrichtingen'} zonder boeking.` : 'Alle verrichtingen hebben een boeking. Het verschil zit dus in een oudere boeking, of in een boeking die niet op het afschrift staat.'
+				const seen = g.rows.some((r) => r.state === 'found')
+				save.textContent = n.length ? `${n.length} ${n.length === 1 ? 'verrichting' : 'verrichtingen'} boeken` : skip || seen || !open ? 'Afschrift afsluiten' : 'Nog niets te boeken'
+				save.disabled = !n.length && !skip && !seen && open > 0
+			}
+			const halfText = (r, id) => `Overboeking ${r.amount > 0 ? 'van' : 'naar'} ${accounts.find((x) => x.id === id)?.name}`
+			const line = (r) => {
+				const income = r.amount > 0, kind = income ? 'income' : 'expense'
+				const group = (label, list) => list.length > 0 && h('optgroup', { label }, list.map(([v, t]) => h('option', { value: v }, t)))
+				const pick = h('select', { 'aria-label': 'Boeken als' }, h('option', { value: '' }, 'Nog kiezen…'),
+					group('Categorie', [...catsOf(kind).map(([id, t]) => ['c:' + id, t]), ['none', 'Zonder categorie']]),
+					group(income ? 'Komt van een eigen rekening' : 'Gaat naar een eigen rekening', accounts.filter((x) => x !== a).map((x) => ['a:' + x.id, x.name])),
+					group('Lidgeld van', income && a.id === 'bank' ? g.fees.filter((f) => f.left === r.amount).map((f) => ['f:' + f.id, `Lidgeld ${f.who}`]) : []),
+					group('Of', [['skip', 'Niet boeken']]))
+				pick.value = r.pick
+				const text = h('input', { type: 'text', maxlength: 300, value: r.text, 'aria-label': 'Omschrijving in het dagboek' })
+				text.addEventListener('input', () => { r.text = text.value; r.typed = true })
+				const el = h('li', {}, h('div', { class: 'who' }, h('strong', {}, r.name || r.text || 'Verrichting'), h('span', { class: 'ttc-muted ttc-small' }, [day1(r.date), window.TtcCoda.said(r)].filter(Boolean).join(' · '))), h('span', { class: 'sum' + (income ? ' ttc-in' : '') }, (income ? '+ ' : '− ') + euro(Math.abs(r.amount))),
+					pick, text, h('span', { class: 'why ttc-muted ttc-small' }, r.half && r.pick.startsWith('c:') ? r.why : r.why && r.pick ? `Voorstel: ${r.why}` : r.why))
+				const shown = () => { el.classList.toggle('open', !r.pick); el.classList.toggle('off', r.pick === 'skip'); text.disabled = r.pick === 'skip' || r.pick.startsWith('f:') }
+				r.set = (v, own) => {
+					r.pick = pick.value = v
+					const f = v.startsWith('f:') && g.fees.find((x) => 'f:' + x.id === v)
+					if (f) r.text = `Lidgeld ${f.who}`
+					else if (v.startsWith('a:') && !r.typed) r.text = halfText(r, v.slice(2))
+					else if (!r.typed && /^(Overboeking (van|naar)|Lidgeld) /.test(r.text)) r.text = window.TtcCoda.name(r)
+					text.value = r.text
+					if (own) { r.own = true; r.why = '' ; el.querySelector('.why').textContent = '' }
+					shown()
+				}
+				pick.addEventListener('change', () => {
+					r.set(pick.value, true)
+					// The same name without a choice yet gets the same: one answer is enough.
+					if (/^[c]:/.test(r.pick) && r.name) for (const x of todo) if (x !== r && !x.own && !x.pick && x.name === r.name && (x.amount > 0) === income) x.set(r.pick)
+					count()
+				})
+				shown()
+				return el
+			}
+			const lines = (list) => h('ul', { class: 'ttc-lines2' }, list.map(line))
+			const check = todo.filter((r) => !r.sure), clear = todo.filter((r) => r.sure)
+			const was = (r) => entries.find((e) => e.id === r.entry)
+			const doubt = there.filter((r) => r.far)
+			count()
+			return [h('section', { class: 'ttc-card' }, head, facts, hint,
+				g.gaps.map((x) => h('p', { class: 'ttc-note' }, `Tussen ${day1(x.after)} en ${day1(x.before)} ontbreekt een afschrift: het saldo springt van ${euro(x.was)} naar ${euro(x.is)}. Lees dat afschrift ook in.`)),
+				g.early > 0 && h('p', { class: 'ttc-muted ttc-small' }, `${g.early} verrichtingen van voor ${day1(a.start_on)} tellen niet mee: die zitten in het beginsaldo.`),
+				h('div', { class: 'ttc-row' }, save)),
+			check.length > 0 && h('section', { class: 'ttc-card' }, h('h3', {}, `Kijk deze na (${check.length})`), h('p', { class: 'ttc-muted ttc-small' }, 'Hier is het voorstel niet zeker, of is er geen. Zonder keuze blijft een verrichting open.'), lines(check)),
+			clear.length > 0 && h('section', { class: 'ttc-card' }, h('h3', {}, `Duidelijk voorstel (${clear.length})`), lines(clear)),
+			there.length + skipped.length + g.rows.extra.length > 0 && h('section', { class: 'ttc-card' }, h('h3', {}, 'Niets meer aan te doen'),
+				g.rows.extra.length > 0 && h('details', { open: g.rows.extra.length < 6 }, h('summary', {}, `In het dagboek, maar niet op dit afschrift (${g.rows.extra.length})`), h('p', { class: 'ttc-muted ttc-small' }, 'Dubbel geboekt, of met een ander bedrag of een andere datum? Dan zit hier het verschil.'), h('ul', { class: 'ttc-lines2 done' }, g.rows.extra.map((e) => h('li', {}, h('div', { class: 'who' }, h('strong', {}, e.text), h('span', { class: 'ttc-muted ttc-small' }, day1(e.date))), h('span', { class: 'sum' }, euro(e.amount)))))),
+				there.length > 0 && h('details', { style: 'margin-top:12px' }, h('summary', {}, `Staan al in het dagboek (${there.length})`), doubt.length > 0 && h('p', { class: 'ttc-muted ttc-small' }, `Bij ${doubt.length} daarvan staat in het dagboek een andere dag. Is dat iets anders? Kies dan “Toch boeken”.`),
+					h('ul', { class: 'ttc-lines2 done' }, [...doubt, ...there.filter((r) => !r.far)].map((r) => h('li', {}, h('div', { class: 'who' }, h('strong', {}, was(r)?.data.description || r.name || 'Verrichting'), h('span', { class: 'ttc-muted ttc-small' }, [day1(r.date), r.far && was(r) && `in het dagboek op ${day1(was(r).data.entry_date)}`, r.name].filter(Boolean).join(' · '))), h('span', { class: 'sum' }, euro(r.amount)),
+						r.far > 0 && btn('Toch boeken', async () => { Object.assign(r, { state: 'new', entry: null, sure: false, far: 0 }); redraw() }))))),
+				skipped.length > 0 && h('details', { style: 'margin-top:12px' }, h('summary', {}, `Eerder niet geboekt (${skipped.length})`), lines(skipped)))].filter(Boolean)
 		}
 		const takeOver = () => {
 			const file = h('input', { type: 'file', accept: '.csv,text/csv,text/plain' })
@@ -666,6 +810,14 @@
 					say(`${a.new} boekingen ingelezen${a.known ? `, ${a.known} stonden er al` : ''}.`)
 					await refresh()
 				}, 'primary']])
+		}
+		if (sub() === 'afschrift') {
+			if (again && reading) {
+				const kept = again
+				again = null
+				reading.forEach((g, i) => { suggest(g); for (const r of g.rows || []) { const o = kept[i].get(r.ref); if (o?.own && r.state === 'new') Object.assign(r, { pick: o.pick, own: true, typed: o.typed, text: o.text, why: '' }); else if (o?.typed && r.state === 'new') Object.assign(r, { text: o.text, typed: true }) } })
+			}
+			return statement()
 		}
 		const settleClaim = (c) => {
 			const cat = choose(catsOf('expense'), c.data.category)
@@ -754,8 +906,8 @@
 			...above,
 			h('section', { class: 'ttc-band' }, h('dl', {}, ...(more1 ? [fact('Nu op alle rekeningen', total(accounts, (x) => x.at()))] : [fact('Nu op de bank', accounts[0].at()), fact('Nu in kas', accounts.find((x) => x.id === 'cash')?.at() || 0)]), fact(`Resultaat ${name(year)}`, all('income') - all('expense'))), chart),
 			holder && (holder.write || more1) && card('Rekeningen', holder.write && h('div', { class: 'ttc-row' }, accounts.length > 1 && btn('Overboeking', async () => transfer()), btn('Rekening toevoegen', async () => account())),
-				table(holder, accounts, [['Rekening', (x) => [x.name, x.bank && h('span', { class: 'ttc-under ttc-muted ttc-small' }, x.bank)]], ['Saldo nu', (x) => euro(x.at()), 'num']], (x) => account(x), '')),
-			bank && (bank.write || toBook.length + booked.length > 0) && card(toBook.length ? `Bank: nog te boeken (${toBook.length})` : 'Bank', bank.write && btn('Afschrift inlezen', async () => upload()),
+				table(holder, accounts, [['Rekening', (x) => [x.name, x.bank && h('span', { class: 'ttc-under ttc-muted ttc-small' }, x.bank), checked(x)]], ['Saldo nu', (x) => euro(x.at()), 'num']], (x) => account(x), '')),
+			bank && (bank.write || toBook.length + booked.length > 0) && card(toBook.length ? `Bank: nog te boeken (${toBook.length})` : 'Bank', bank.write && btn('Afschrift inlezen', async () => { reading = null; go(p.part + '/afschrift') }),
 				toBook.length ? table(bank, toBook, lineColumns, settleLine, '') : h('p', { class: 'ttc-muted' }, 'Er is niets meer te boeken.'),
 				booked.length > 0 && more(`Afgehandeld (${booked.length})`, table(bank, booked, [...lineColumns.slice(0, 2), ['Status', (l) => val(bank, l, 'status')], lineColumns[3]], settleLine, ''))),
 			claim && kid('expense_claim').length > 0 && card(toPay.length ? `Onkostennota’s: nog te betalen (${toPay.length})` : 'Onkostennota’s', null,
@@ -1082,7 +1234,7 @@
 	const sync = async (part) => {
 		try {
 			const p = await api('POST', `part/${part}/sync`)
-			if (!main.querySelector('dialog, .ttc-more[open]') && !['SELECT', 'INPUT'].includes(main.contains(document.activeElement) ? document.activeElement.tagName : '')) drawPart(p) // never under someone's hands
+			if (sub() !== 'afschrift' && !main.querySelector('dialog, .ttc-more[open]') && !['SELECT', 'INPUT'].includes(main.contains(document.activeElement) ? document.activeElement.tagName : '')) drawPart(p) // never under someone's hands
 		} catch { /* the page keeps what it shows */ }
 	}
 
@@ -1216,7 +1368,7 @@
 		drawNav()
 		document.getElementById('app-content').scrollTo?.(0, 0)
 		const here = page()
-		if (here !== shown) { search = ''; all = false; chip = null; allEntries = false; events = null; bookYear = null; shown = here }
+		if (here !== shown) { search = ''; all = false; chip = null; allEntries = false; events = null; bookYear = null; shown = here; reading = null }
 		try {
 			if (here === 'koppeling' && start.admin) return drawAdmin(await api('GET', 'admin'))
 			if (start.parts.some((p) => p.part === here)) { drawPart(await api('GET', 'part/' + here)); return sync(here) }

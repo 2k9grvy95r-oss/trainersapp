@@ -339,6 +339,170 @@ class RecordController extends Controller {
 	}
 
 	/**
+	 * What was decided for the lines of a CODA statement of one account, in one go: all of it or nothing. Each row is a line of the bank with
+	 * do = book (a new booking, with the other half when the money moved between two own accounts), known (it was booked already) or skip.
+	 * A line that was dealt with before is left alone, so sending the same statement twice changes nothing.
+	 */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/statement')]
+	public function statement(string $account, string $iban, string $until, int $balance, array $rows): JSONResponse {
+		$parts = [];
+		foreach (['fin_category', 'fin_bank', 'fin_entry', 'fin_move', 'fin_account'] as $name) {
+			$parts[$name] = $this->may($name, true);
+			if ($parts[$name] === null || $parts[$name]['direction'] !== 'both') {
+				return $this->no('Je mag hier geen afschrift inlezen.');
+			}
+		}
+		if (count($rows) > 5000) {
+			return $this->no('Lees hoogstens 5000 verrichtingen tegelijk in.', Http::STATUS_BAD_REQUEST);
+		}
+		$alive = fn (string $part, mixed $id): ?array => is_string($id) && ($r = $this->store->record($part, $id)) !== null && $r['deleted_at'] === null ? $r : null;
+		$accounts = array_values(array_filter($this->store->records('fin_account'), static fn (array $r) => $r['deleted_at'] === null));
+		$of = static fn (string $id): ?array => array_values(array_filter($accounts, static fn (array $r) => ($r['data']['journal'] === 'own' ? $r['uuid'] : $r['data']['journal']) === $id))[0] ?? null;
+		$known = static fn (string $id): bool => in_array($id, ['bank', 'cash'], true) || $of($id) !== null;
+		$cats = [];
+		foreach ($this->store->records('fin_category') as $c) {
+			if ($c['deleted_at'] === null) {
+				$cats[$c['uuid']] = $c['data']['kind'];
+			}
+		}
+		// A booking on any account: which part it goes to, and what is in it.
+		$booking = static function (string $id, array $row, int $cents, mixed $category, mixed $text) use ($parts, $of, $cats): array {
+			$kind = $cents > 0 ? 'income' : 'expense';
+			$part = in_array($id, ['bank', 'cash'], true) ? 'fin_entry' : 'fin_move';
+			$from = $of($id)['data'] ?? null;
+			if ($id !== 'bank' && !empty($from['start_on']) && $row['date'] < $from['start_on']) {
+				throw new \InvalidArgumentException($from['name'] . ' begint hier pas op ' . date('d/m/Y', strtotime($from['start_on'])) . '.');
+			}
+			if (!in_array($category, [null, ''], true) && ($cats[$category] ?? null) !== $kind) {
+				throw new \InvalidArgumentException('Deze categorie bestaat niet meer.');
+			}
+			$data = Fields::clean($parts[$part]['fields'], ['account' => $id, 'description' => $text, 'entry_date' => $row['date'], 'kind' => $kind, 'amount_cents' => abs($cents), 'category' => $category]);
+			if (empty($data['description'])) {
+				throw new \InvalidArgumentException('Vul een omschrijving in.');
+			}
+			return [$part, Fields::pick($parts[$part]['fields'], $data)];
+		};
+		$todo = [];
+		try {
+			$iban = strtoupper(preg_replace('/\s+/', '', $iban));
+			$last = Fields::clean($parts['fin_account']['fields'], ['iban' => $iban, 'checked_on' => $until, 'checked_cents' => $balance]);
+			if (!$known($account) || $iban === '' || empty($last['checked_on'])) {
+				throw new \InvalidArgumentException('Kies bij welke rekening dit afschrift hoort.');
+			}
+			foreach ($accounts as $a) {
+				if (($a['data']['iban'] ?? null) === $iban && $a !== $of($account)) {
+					throw new \InvalidArgumentException('Dit rekeningnummer hoort bij ' . $a['data']['name'] . '.');
+				}
+			}
+			foreach (array_values($rows) as $i => $row) {
+				$do = is_array($row) ? $row['do'] ?? null : null;
+				if (!in_array($do, ['book', 'known', 'skip'], true)) {
+					throw new \InvalidArgumentException('Verrichting ' . ($i + 1) . ' is ongeldig.');
+				}
+				try {
+					$line = Fields::pick($parts['fin_bank']['fields'], Fields::clean($parts['fin_bank']['fields'], ['account' => $account, 'ref' => $row['ref'] ?? '', 'booked_on' => $row['date'] ?? '', 'amount_cents' => $row['amount'] ?? null,
+						'counterparty' => $row['name'] ?? null, 'message' => $row['message'] ?? null, 'status' => $do === 'skip' ? 'skipped' : 'booked', 'entry' => $do === 'known' ? $row['entry'] ?? null : null]));
+					$cents = $line['amount_cents'];
+					$new = [];
+					$fee = $wait = null;
+					if ($do === 'known' && $alive('fin_entry', $line['entry']) === null && $alive('fin_move', $line['entry']) === null) {
+						throw new \InvalidArgumentException('De boeking hiervan is intussen gewist. Lees het afschrift opnieuw in.');
+					}
+					if ($do === 'book') {
+						if ($cents === 0) {
+							throw new \InvalidArgumentException('Het bedrag is nul.');
+						}
+						$new[] = $booking($account, $row, $cents, $row['category'] ?? null, $row['text'] ?? '');
+						$other = $row['other'] ?? null;
+						if ($other) {
+							if ($other === $account || !is_string($other) || !$known($other)) {
+								throw new \InvalidArgumentException('Kies een andere eigen rekening.');
+							}
+							$new[] = $booking($other, $row, -$cents, $row['other_category'] ?? null, $row['other_text'] ?? '');
+						}
+						if (!empty($row['line'])) { // it waits already in the list of the bank: then that line is booked
+							$wait = $alive('bank_line', $row['line']);
+							if ($account !== 'bank' || $this->may('bank_line', true) === null || $wait === null || $wait['data']['status'] !== 'open' || $wait['data']['amount_cents'] !== $cents) {
+								throw new \InvalidArgumentException('Deze regel is intussen al geboekt. Lees het afschrift opnieuw in.');
+							}
+						}
+						if (!empty($row['fee'])) {
+							$fee = $alive('member_fee', $row['fee']);
+							if ($account !== 'bank' || $other || $this->may('member_fee', true) === null || $fee === null || $fee['data']['state'] !== 'open' || $fee['data']['amount_cents'] - ($fee['data']['paid_cents'] ?? 0) !== $cents) {
+								throw new \InvalidArgumentException('Dit lidgeld is intussen al betaald of gewijzigd. Lees het afschrift opnieuw in.');
+							}
+						}
+					}
+				} catch (\InvalidArgumentException $e) {
+					throw new \InvalidArgumentException('Verrichting van ' . ($row['date'] ?? '?') . ' (' . number_format((int)($row['amount'] ?? 0) / 100, 2, ',', '.') . '): ' . $e->getMessage());
+				}
+				$todo[Fields::keyId(['account', 'ref'], $line)] = [$line, $new, $wait, $fee];
+			}
+		} catch (\InvalidArgumentException $e) {
+			return $this->no($e->getMessage() . ' Er is niets geboekt.', Http::STATUS_BAD_REQUEST);
+		}
+		$now = Store::now();
+		$who = $this->access->name();
+		$count = ['booked' => 0, 'skipped' => 0, 'known' => 0, 'before' => 0];
+		$fees = false;
+		$work = function () use ($todo, $account, $last, $of, $alive, $now, $who, &$count, &$fees): void {
+			$put = function (string $part, array $data, bool $app) use ($now, $who): string {
+				$id = self::uuid();
+				$this->store->addRecord(['part' => $part, 'uuid' => $id, 'data' => $data, 'times' => array_fill_keys(array_keys($data), $now), 'dirty' => (int)$app, 'changed_at' => $now, 'changed_by' => $who]);
+				return $id;
+			};
+			$set = fn (array $r, array $values): bool => $this->store->setRecord($r, ['data' => array_merge($r['data'], $values), 'times' => array_merge($r['times'] ?? [], array_fill_keys(array_keys($values), $now)), 'dirty' => 1, 'blocked' => 0, 'changed_at' => $now, 'changed_by' => $who]);
+			foreach ($todo as $id => [$line, $new, $wait, $fee]) {
+				$old = $this->store->record('fin_bank', $id);
+				if ($old !== null && $old['deleted_at'] === null && ($line['status'] === 'skipped' || ($old['data']['status'] === 'booked'
+					&& (empty($old['data']['entry']) || $alive('fin_entry', $old['data']['entry']) !== null || $alive('fin_move', $old['data']['entry']) !== null)))) {
+					$count['before']++;
+					continue;
+				}
+				foreach ($new as $n => [$part, $data]) {
+					if ($n === 0 && $wait !== null) {
+						if (!$set($wait, ['status' => 'booked', 'category' => $data['category'], 'description' => $data['description']])) {
+							throw new \UnexpectedValueException();
+						}
+					} elseif ($n > 0 || $fee === null) { // the app books a fee itself, when it is paid
+						$made = $put($part, $data, $part === 'fin_entry');
+						$line['entry'] ??= $n === 0 ? $made : null;
+					}
+				}
+				if ($fee !== null) {
+					$fees = true;
+					if (!$set($fee, ['state' => $wait === null ? 'paid' : 'booked', 'paid_on' => $line['booked_on']])) {
+						throw new \UnexpectedValueException();
+					}
+				}
+				$count[$line['status'] === 'skipped' ? 'skipped' : ($new === [] ? 'known' : 'booked')]++;
+				if ($old === null) {
+					$this->store->addRecord(['part' => 'fin_bank', 'uuid' => $id, 'data' => $line, 'changed_at' => $now, 'changed_by' => $who]);
+				} elseif (!$this->store->setRecord($old, ['data' => $line, 'deleted_at' => null, 'changed_at' => $now, 'changed_by' => $who])) {
+					throw new \UnexpectedValueException();
+				}
+			}
+			$a = $of($account);
+			if ($a === null) {
+				$this->store->addRecord(['part' => 'fin_account', 'uuid' => self::uuid(), 'data' => ['name' => $account === 'bank' ? 'Bank' : 'Kas', 'journal' => $account, 'bank' => null, 'start_on' => null, 'start_cents' => null] + $last, 'changed_at' => $now, 'changed_by' => $who]);
+			} elseif (!$this->store->setRecord($a, ['data' => array_merge($a['data'], ($a['data']['checked_on'] ?? '') <= $last['checked_on'] ? $last : ['iban' => $last['iban']]), 'changed_at' => $now, 'changed_by' => $who])) {
+				throw new \UnexpectedValueException();
+			}
+			$this->store->log('cloud', $who, 'bank', 'fin_bank', null, ($a['data']['name'] ?? $account) . ': ' . $count['booked'] . ' geboekt, ' . $count['skipped'] . ' niet geboekt');
+		};
+		try {
+			$this->store->atomic($work);
+		} catch (\UnexpectedValueException) {
+			return $this->no('Iemand anders wijzigt dit nu ook. Er is niets geboekt. Probeer opnieuw.', Http::STATUS_CONFLICT);
+		}
+		if ($fees) {
+			$this->update('player', 15);
+		}
+		return new JSONResponse($count);
+	}
+
+	/**
 	 * Takes over an earlier journal: rows of [date, description, category, account, income, expense] in cents.
 	 * All of it or nothing. What is in the journal already stays out, so the same file can be read twice.
 	 */

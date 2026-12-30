@@ -11,7 +11,7 @@ class Own {
 	/** Those that go with what the app offers, in the way the app describes its parts. */
 	public static function with(array $offered): array {
 		return (isset($offered['player']) ? ['member_card' => self::card()] : []) + ['member_past' => self::past()]
-			+ (isset($offered['fin_category']) ? ['fin_account' => self::account(), 'fin_move' => self::move(), 'fin_report' => self::report()] : []);
+			+ (isset($offered['fin_category']) ? ['fin_account' => self::account(), 'fin_move' => self::move(), 'fin_bank' => self::bank(), 'fin_report' => self::report()] : []);
 	}
 
 	/**
@@ -25,6 +25,9 @@ class Own {
 			['name' => 'bank', 'type' => 'text', 'label' => 'Bij welke bank', 'max' => 60],
 			['name' => 'start_on', 'type' => 'date', 'label' => 'Beginsaldo op'],
 			['name' => 'start_cents', 'type' => 'money', 'label' => 'Beginsaldo', 'min' => -1000000000, 'max' => 1000000000],
+			['name' => 'iban', 'type' => 'text', 'label' => 'Rekeningnummer', 'max' => 34],
+			['name' => 'checked_on', 'type' => 'date', 'label' => 'Laatste afschrift'],
+			['name' => 'checked_cents', 'type' => 'money', 'label' => 'Saldo op dat afschrift', 'min' => -1000000000, 'max' => 1000000000],
 		]];
 	}
 
@@ -39,6 +42,23 @@ class Own {
 			['name' => 'category', 'type' => 'ref', 'label' => 'Categorie', 'part' => 'fin_category', 'holds' => true],
 			['name' => 'event', 'type' => 'ref', 'label' => 'Evenement', 'part' => 'volunteer_event'],
 			['name' => 'document_url', 'type' => 'text', 'label' => 'Link naar het bewijsstuk', 'max' => 2000, 'format' => 'url'],
+		]];
+	}
+
+	/**
+	 * A line of a statement (CODA) that was dealt with: so that it never comes back as new, and so that the next line
+	 * of the same sender or receiver gets the same proposal. "entry" is its booking, in fin_entry or fin_move.
+	 */
+	private static function bank(): array {
+		return ['part' => 'fin_bank', 'label' => 'Ingelezen verrichtingen', 'parent' => 'fin_category', 'own' => true, 'forget' => true, 'nocreate' => true, 'key' => ['account', 'ref'], 'fields' => [
+			['name' => 'account', 'type' => 'text', 'label' => 'Rekening', 'required' => true, 'once' => true, 'max' => 36],
+			['name' => 'ref', 'type' => 'text', 'label' => 'Kenmerk van de bank', 'required' => true, 'once' => true, 'max' => 80],
+			['name' => 'booked_on', 'type' => 'date', 'label' => 'Datum', 'required' => true],
+			['name' => 'amount_cents', 'type' => 'money', 'label' => 'Bedrag', 'required' => true, 'min' => -1000000000, 'max' => 1000000000],
+			['name' => 'counterparty', 'type' => 'text', 'label' => 'Tegenpartij', 'max' => 200],
+			['name' => 'message', 'type' => 'text', 'label' => 'Mededeling', 'max' => 300],
+			['name' => 'status', 'type' => 'choice', 'label' => 'Status', 'required' => true, 'default' => 'booked', 'options' => [['booked', 'Geboekt'], ['skipped', 'Niet geboekt']]],
+			['name' => 'entry', 'type' => 'text', 'label' => 'Boeking', 'max' => 36],
 		]];
 	}
 
