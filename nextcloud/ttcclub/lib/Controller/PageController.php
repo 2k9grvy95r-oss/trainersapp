@@ -25,6 +25,7 @@ class PageController extends Controller {
 		Util::addScript(Application::ID, 'chat');
 		Util::addScript(Application::ID, 'order');
 		Util::addScript(Application::ID, 'more');
+		Util::addScript(Application::ID, 'events');
 		Util::addScript(Application::ID, 'lineup');
 		Util::addScript(Application::ID, 'tour');
 		Util::addScript(Application::ID, 'club');
