@@ -3,7 +3,7 @@
 window.ttcLineup = (k, s) => {
 	'use strict'
 	const { h, api, btn, run, say, ask, child, by, today, go } = k
-	const { kids, nameOf, options, card, back, head, day, plus, teamName, pool, openMatch } = s
+	const { away, awayCard, kids, nameOf, options, card, back, head, day, plus, teamName, pool, openMatch } = s
 	const DAYS = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag']
 	const LISTS = { men: 'heren', women: 'dames', veterans: 'veteranen', youth: 'jeugd' }
 	const REPLY = { yes: ['ok', 'Kan spelen'], maybe: ['wait', 'Misschien'], no: ['bad', 'Kan niet'] }
@@ -27,9 +27,11 @@ window.ttcLineup = (k, s) => {
 		for (const m of kids(p, 'ic_match')) {
 			const team = teams.get(m.data.team)
 			if (!team) continue
-			const answers = picks.get(m.id) || new Map(), size = team.t.data.size || (team.cat === 'men' ? 4 : 3), places = Array(size).fill(null), rest = []
+			const answers = new Map(picks.get(m.id) || []), size = team.t.data.size || (team.cat === 'men' ? 4 : 3), places = Array(size).fill(null), rest = []
 			for (const [id, x] of [...answers].filter(([, x]) => x.picked).sort((a, b) => (a[1].position ?? 99) - (b[1].position ?? 99))) { const n = x.position; if (n >= 1 && n <= 12 && !places[n - 1]) { while (places.length < n) places.push(null); places[n - 1] = id } else rest.push(id) }
 			for (const id of rest) { const n = places.indexOf(null); if (n < 0) places.push(id); else places[n] = id }
+			// Away on that day, and nothing said for this match itself: they cannot play.
+			if (m.data.score_home === null) for (const id of new Set([...team.members, ...answers.keys()])) { const x = answers.get(id), gone = !x?.reply && !x?.answer && away.find(p.away, id, m.data.date, 'match'); if (gone) answers.set(id, { ...x, reply: 'no', note: gone.note || 'Afwezig gemeld' }) }
 			let told = null
 			try { told = JSON.parse(m.data.published || 'null') } catch { /* then it was not told */ }
 			all.push({ m, team, size, places, answers, told, who: places.filter(Boolean) })
@@ -48,6 +50,7 @@ window.ttcLineup = (k, s) => {
 		const out = [], name = nameOf(b.p, id), a = x.answers.get(id), cat = x.team.cat, date = x.m.data.date
 		if (a?.answer === 'no') out.push(`${name} zei dat het niet gaat.`)
 		else if (a?.reply === 'no') out.push(`${name} kan niet spelen.`)
+		else if (!a?.reply && !a?.answer && away.find(b.p.away, id, date, 'match')) out.push(`${name} is dan afwezig.`)
 		if (never(b, id, date)) out.push(`${name} speelt nooit op ${DAYS[weekday(date) - 1]}.`)
 		for (const o of b.all) if (o !== x && near(o, x) && o.who.includes(id)) out.push(`${name} staat ook bij ploeg ${o.team.t.data.name} (${day(o.m.data.date)}).`)
 		if (!league(x) || x.team.top || ![...b.index.values()].some((i) => i[cat] != null)) return out
@@ -148,6 +151,7 @@ window.ttcLineup = (k, s) => {
 			p.write && todo.length > 1 && btn(`Alles bekendmaken (${todo.length})`, async () => ask('Alle opstellingen van deze week bekendmaken?', [h('p', {}, 'De spelers van deze ploegen zien dan wie er speelt.'), todo.map((x) => { const n = warnings(b, x).length; return h('p', {}, `${teamName(x.team.t)}, ${pool(x.team.t)}: ${x.who.length} ${x.who.length === 1 ? 'speler' : 'spelers'}${n ? `, ${n} ${n === 1 ? 'opmerking' : 'opmerkingen'}` : ''}`) })], [['Bekendmaken', async () => { for (const x of todo) await api('POST', `more/lineup/${x.m.id}/publish`, {}); await refresh(); say('De opstellingen zijn bekendgemaakt.') }, 'primary']]), 'primary')),
 			list.length ? h('div', { class: 'mo-board' }, list.map((x) => box(p, b, x, refresh, h('a', { href: `#ic_team/m-${x.m.id}` }, `${teamName(x.team.t)}: ${x.m.data.home ? 'thuis tegen' : 'op'} ${x.m.data.home ? x.m.data.away_team : x.m.data.home_team}`, h('span', { class: 'ttc-under ttc-muted ttc-small' }, [day(x.m.data.date), x.m.data.start_time, pool(x.team.t)].filter(Boolean).join(' · '))))))
 				: card('Geen wedstrijden', null, h('p', { class: 'ttc-muted' }, 'Er staan geen wedstrijden meer op de kalender.')),
+			awayCard(p, refresh),
 			(p.write || wishes.length > 0) && child(p, 'ic_wish') && card('Nooit op deze dagen', null, h('p', { class: 'ttc-muted ttc-small' }, 'Leden kunnen dit ook zelf invullen.'), wishes.length > 0 && h('ul', { class: 'ttc-present' }, wishes.map((w) => h('li', {}, h('div', { class: 'ttc-present-who' }, h('strong', {}, nameOf(p, w.data.player)), h('span', { class: 'ttc-under ttc-muted ttc-small' }, [w.data.never.split(',').map((n) => DAYS[n - 1]).join(', '), w.data.note].filter(Boolean).join(' · '))), p.write && btn('Wijzigen', async () => wishDialog(p, b, w.data.player, refresh))))), p.write && h('div', { style: 'margin-top:12px' }, add)),
 			h('p', { class: 'ttc-muted ttc-small' }, 'Club kijkt na wie dubbel staat en wat in de sterktelijst van de federatie te zien is. Het reglement zelf blijft de baas, bijvoorbeeld bij een dubbele aansluiting.')]
 	}

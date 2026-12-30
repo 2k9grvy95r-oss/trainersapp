@@ -5,6 +5,7 @@ namespace OCA\TtcClub\Controller;
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Access;
 use OCA\TtcClub\Service\Attest;
+use OCA\TtcClub\Service\Away;
 use OCA\TtcClub\Service\Calls;
 use OCA\TtcClub\Service\Claims;
 use OCA\TtcClub\Service\Lineup;
@@ -22,7 +23,7 @@ use OCP\IURLGenerator;
 
 /** The other side of what members do: the treasurer, who runs an event, who calls a meeting, and who sets up the teams. */
 class MoreController extends Controller {
-	public function __construct(IRequest $request, private Store $store, private Access $access, private Claims $claims, private Orders $orders, private Calls $calls, private Lineup $lineup, private Attest $attest, private IURLGenerator $urls) {
+	public function __construct(IRequest $request, private Store $store, private Access $access, private Claims $claims, private Orders $orders, private Calls $calls, private Lineup $lineup, private Attest $attest, private IURLGenerator $urls, private Away $away) {
 		parent::__construct(Application::ID, $request);
 	}
 
@@ -150,6 +151,24 @@ class MoreController extends Controller {
 	#[FrontpageRoute(verb: 'POST', url: '/api/more/lineup/{match}/publish')]
 	public function publish(string $match): Response {
 		return $this->may('ic_team', true, fn (string $who) => $this->lineup->publish($match, $who));
+	}
+
+	/** By a trainer, for a member who told it. @param array<string, mixed> $values see Away::save */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/more/away/{player}')]
+	public function away(string $player, array $values = [], string $id = '', bool $delete = false): Response {
+		return $this->may($this->level('ic_team') === 'write' ? 'ic_team' : 'training_group', true, function (string $who) use ($player, $values, $id, $delete) {
+			if ($delete) {
+				$this->away->delete($player, $id);
+			} else {
+				$r = $this->store->record('player', $player);
+				if ($r === null || $r['deleted_at'] !== null) {
+					throw new \InvalidArgumentException('Dit lid bestaat niet meer.');
+				}
+				$this->away->save(['r' => $r], $id, $values, $who);
+			}
+			return ['away' => $this->away->all()];
+		});
 	}
 
 	/** @param list<int> $days */

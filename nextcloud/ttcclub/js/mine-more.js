@@ -118,6 +118,19 @@ window.ttcMineMore = (k) => {
 			sheet('Wanneer speel je nooit?', [h('p', {}, 'Wie de ploeg opstelt, houdt daar rekening mee.'), h('div', { class: 'ticks' }, DAYS.map((d, n) => h('label', { class: 'tick' }, boxes[n], d))), h('label', {}, 'Bericht (mag leeg blijven)', note)], (close) => btn('Bewaren', async () => { update(await api('POST', 'wish', { player: p.id, days: boxes.flatMap((b, n) => b.checked ? [n + 1] : []), note: note.value.trim() }), 'Bewaard.'); close() }, { class: 'main wide' }))
 		}))
 	}
+	// --- being away: a day or a period ---
+	const gone = window.ttcAway(h)
+	const awayForm = (p, a) => {
+		const f = gone.form(a)
+		sheet(a ? 'Afwezigheid wijzigen' : several() ? `${p.first} is er niet` : 'Ik ben er niet', [f.el, h('p', { class: 'small' }, 'Je trainer ziet dit bij de trainingen en de opstelling. Je kan bij elke training of wedstrijd nog altijd apart antwoorden.')], (close) => [
+			btn('Bewaren', async () => { update(await api('POST', 'away', { player: p.id, id: a?.id || '', values: f.value() }), 'Bewaard.'); close() }, { class: 'main wide' }), a && btn('Wissen', async () => { update(await api('POST', `away/${a.id}/delete`, { player: p.id }), 'Gewist.'); close() }, { class: 'wide' })])
+	}
+	const away = () => {
+		const a = me().away, people = me().people.filter((p) => a?.who.includes(p.id))
+		if (!people.length) return null
+		return card('Afwezig', a.list.length ? h('ul', {}, a.list.map((x) => row(null, big(gone.days(x)), [several() && first(x.player), ...gone.text(x)].filter(Boolean), btn('Wijzigen', async () => awayForm(people.find((p) => p.id === x.player), x))))) : h('p', { class: 'small' }, 'Op reis of verhinderd? Geef een dag of een periode door, dan hoef je niet overal apart te antwoorden.'),
+			h('div', { class: 'row' }, people.map((p) => btn(several() ? `${p.first} is er niet` : 'Ik ben er niet', async () => awayForm(p, null)))))
+	}
 	const attest = (f) => me().attest && !f.open && f.paid_on && btn('Attest', async () => file(`attest/${f.id}`, `attest-lidgeld-${f.season || ''}.pdf`), { 'aria-label': `Attest voor je ziekenfonds, ${f.season}` })
-	return { claims, orders, call, confirm, rides, wish, attest }
+	return { claims, orders, call, confirm, rides, wish, away, attest }
 }

@@ -55,8 +55,11 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
 - Sport (`lib/Service/SportParts.php`, `Sport.php`, `js/sport.js`): trainingen, competitie, opvolging en blessures, enkel in Nextcloud en uit na de installatie. Opvolging en
   blessures zijn `strict`: ook een beheerder ziet ze pas via een groep met rechten, en het logboek toont geen namen of inhoud. Een blessure vraagt toestemming van de speler of een ouder.
 - Federatie (`lib/Service/Vttl.php`): met een clubnummer leest Club ploegen, kalender, uitslagen met partijen, stand en punten bij de webdienst van de VTTL (TabT, zonder account):
-  elke nacht alles, en tijdens een wedstrijd om de vijf minuten, tot de uitslag is afgesloten (een club kan het blad partij per partij invullen). Kapitein, afspraken en opstelling van de club blijven daarbij staan. De federatie geeft geen
+  op de momenten uit `VttlPlan.php` (per soort in te stellen bij Koppeling; tijdens een wedstrijd standaard elke 15 minuten), tot de uitslag is afgesloten (een club kan het blad partij per partij invullen). Kapitein, afspraken en opstelling van de club blijven daarbij staan. De federatie geeft geen
   punt-voor-punt stand; die telt de club zelf (`ic_live`, `js/score.js`). Voor tests: systeeminstelling `ttcclub_vttl_url`.
+- Cijfers (`lib/Service/Figures.php`, `js/figures.js`): partijen van de leden bij de federatie, gekoppeld op aansluitingsnummer, bewaard in de eigen tabel `ttcclub_game` en stap voor stap opgehaald.
+- Afwezig (`lib/Service/Away.php`, `js/away.js`): een dag of periode per lid, met vinkjes per soort (`KINDS`; een soort bijvoegen gebeurt daar) en dagen waarop het toch kan. Een apart antwoord bij een training of wedstrijd
+  gaat altijd voor. Schrijven kan enkel via de pagina van het lid of `/api/more/away`, nooit rechtstreeks in het onderdeel.
 - Chat (`lib/Service/Chat.php`, `js/chat.js`): een gesprek per trainingsgroep en ploeg (`g:`, `t:`), trainer met speler (`d:`) en volwassen leden onderling (`m:`). De deelnemers worden bij elke
   vraag opnieuw bepaald. Van wie jonger is dan 18 lezen de ouders altijd mee; zonder ouder met een e-mailadres is er geen gesprek met een trainer. Schrijfrecht op het onderdeel `chat` is meechatten als trainer,
   leesrecht is gemelde berichten opvolgen: die groep ziet alleen het gemelde bericht. Berichten verdwijnen na een jaar.

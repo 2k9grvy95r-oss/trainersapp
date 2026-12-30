@@ -352,9 +352,9 @@
 		}, () => me.hello ? `Dag ${me.hello}` : 'Welkom'],
 		agenda: ['Agenda', () => {
 			const all = [...me.agenda.map((a) => [a.day, a]), ...me.help.map((e) => [e.day, e]), ...me.trainings.map((t) => [t.day, t]), ...myMatches().map((m) => [m.day, m])].sort((a, b) => a[0].localeCompare(b[0]))
-			if (!all.length) return [card(null, h('p', {}, 'Er staat nog niets op de agenda.'))]
-			return all.map(([, a]) => a.group ? card(null, h('ul', {}, trainingRow(a)), a.trainer && h('p', { class: 'small' }, `Trainer: ${a.trainer}`), a.note && h('p', { class: 'details small' }, a.note), a.plan && h('p', { class: 'details' }, a.plan)) : a.home_team ? card(null, h('ul', {}, matchRow(a))) : h('section', { class: 'card' }, h('div', { class: 'row' }, date(a.day), h('div', { class: 'text' }, h('strong', {}, a.title), h('span', {}, whenOf(a)), a.location && h('span', {}, a.location), a.weeks && h('span', {}, a.weeks === 1 ? 'Elke week' : `Om de ${a.weeks} weken`))),
-				a.details && h('p', { class: 'details' }, a.details), a.signup && places(a.signup) && h('p', { class: 'small' }, places(a.signup)), a.signup && signButtons(a), a.rows && btn(me.canHelp ? 'Helpen' : 'Taken bekijken', async () => helpers(a))))
+			if (!all.length) return [more.away(), card(null, h('p', {}, 'Er staat nog niets op de agenda.'))].filter(Boolean)
+			return [more.away(), ...all.map(([, a]) => a.group ? card(null, h('ul', {}, trainingRow(a)), a.trainer && h('p', { class: 'small' }, `Trainer: ${a.trainer}`), a.note && h('p', { class: 'details small' }, a.note), a.plan && h('p', { class: 'details' }, a.plan)) : a.home_team ? card(null, h('ul', {}, matchRow(a))) : h('section', { class: 'card' }, h('div', { class: 'row' }, date(a.day), h('div', { class: 'text' }, h('strong', {}, a.title), h('span', {}, whenOf(a)), a.location && h('span', {}, a.location), a.weeks && h('span', {}, a.weeks === 1 ? 'Elke week' : `Om de ${a.weeks} weken`))),
+				a.details && h('p', { class: 'details' }, a.details), a.signup && places(a.signup) && h('p', { class: 'small' }, places(a.signup)), a.signup && signButtons(a), a.rows && btn(me.canHelp ? 'Helpen' : 'Taken bekijken', async () => helpers(a))))].filter(Boolean)
 		}, () => 'Agenda'],
 		chat: ['Chat', chats, () => 'Chat'],
 		club: ['Club', club.body, () => 'Club'],
