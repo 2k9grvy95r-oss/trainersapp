@@ -55,15 +55,16 @@ window.ttcFigures = (h) => {
 		season.value = String(played[0].nr)
 		const duel = (g) => look(`Tegen ${g.name || 'onbekend'}`, versus(all.find((o) => o.id === (g.opponent || g.name))))
 		const out = h('div', { class: 'fi-out' })
+		// Duels count every season together, whatever is chosen above.
+		const find = h('input', { type: 'search', placeholder: 'Zoek een tegenstander', 'aria-label': 'Zoek een tegenstander' }), met = h('ul', { class: 'fi-list' }), rows = all
+		const search = () => { const q = find.value.trim().toLowerCase(), hit = rows.filter((o) => `${o.name} ${o.club || ''}`.toLowerCase().includes(q)); met.replaceChildren(...hit.slice(0, q ? 30 : 10).map((o) => h('li', {}, h('div', { class: 'fi-text' }, h('button', { type: 'button', class: 'fi-name', onclick: () => duel(o.games[0]) }, o.name, o.ranking && ` (${o.ranking})`), h('span', {}, [o.club, `laatst op ${day(o.last)}`].filter(Boolean).join(' · '))), h('span', { class: 'fi-balance' }, `${o.won}–${o.played - o.won}`))), ...(hit.length ? [] : [h('li', {}, 'Niemand gevonden.')])) }
+		find.addEventListener('input', search); search()
 		const fill = () => {
 			const list = d.games.filter((g) => (!season.value || g.season === Number(season.value)) && (!kind.value || g.kind === kind.value)), s = compute(list, rankings)
 			if (!list.length) return out.replaceChildren(card('Geen partijen', h('p', {}, 'Er zijn geen partijen met deze keuze.')))
 			let shown = 10
 			const games = h('ul', { class: 'fi-list' }), more = h('button', { type: 'button', onclick: () => { shown += 40; part() } }, 'Meer tonen'), part = () => { games.replaceChildren(...list.slice(0, shown).map((g) => line(g, () => duel(g)))); more.hidden = shown >= list.length }
 			part()
-			const find = h('input', { type: 'search', placeholder: 'Zoek een tegenstander', 'aria-label': 'Zoek een tegenstander' }), met = h('ul', { class: 'fi-list' }), rows = opponents(list)
-			const search = () => { const q = find.value.trim().toLowerCase(), hit = rows.filter((o) => `${o.name} ${o.club || ''}`.toLowerCase().includes(q)); met.replaceChildren(...hit.slice(0, q ? 30 : 10).map((o) => h('li', {}, h('div', { class: 'fi-text' }, h('button', { type: 'button', class: 'fi-name', onclick: () => duel(o.games[0]) }, o.name, o.ranking && ` (${o.ranking})`), h('span', {}, [o.club, `laatst op ${day(o.last)}`].filter(Boolean).join(' · '))), h('span', { class: 'fi-balance' }, `${o.won}–${o.played - o.won}`))), ...(hit.length ? [] : [h('li', {}, 'Niemand gevonden.')])) }
-			find.addEventListener('input', search); search()
 			out.replaceChildren(...[
 				h('div', { class: 'fi-tiles' }, tile('Gewonnen', pct(s.won, s.played), `${s.won} van ${s.played} partijen`), tile('Sets', `${s.setsWon}–${s.setsLost}`, `${pct(s.setsWon, s.setsWon + s.setsLost)} gewonnen`), s.deciding.played > 0 && tile('Beslissende set', pct(s.deciding.won, s.deciding.played), `${s.deciding.won} van ${s.deciding.played} gewonnen`),
 					s.close.played > 0 && tile('Nipte sets', pct(s.close.won, s.close.played), `${s.close.won} van ${s.close.played} met 2 punten verschil`)),
@@ -72,11 +73,10 @@ window.ttcFigures = (h) => {
 					card('Per klassement van de tegenstander', bars(s.rankings, 'Klassement')),
 					(s.relation.length > 0 || s.place.length > 0) && card('Tegen wie en waar', s.relation.length > 0 && bars(s.relation, 'Tegenstander'), s.place.length > 0 && bars(s.place, 'Interclub')),
 					card('Uitslagen in sets', h('ul', { class: 'fi-scores' }, s.scores.map((x) => h('li', {}, h('span', { class: 'fi-score ' + (x.won ? 'won' : 'lost') }, x.text), ` ${x.n} keer`)))),
-					s.best.length > 0 && card('Beste overwinningen', h('ul', { class: 'fi-list' }, s.best.map((g) => line(g, () => duel(g))))),
-					card(`Onderlinge duels (${rows.length} tegenstanders)`, find, met))].filter(Boolean))
+					s.best.length > 0 && card('Beste overwinningen', h('ul', { class: 'fi-list' }, s.best.map((g) => line(g, () => duel(g))))))].filter(Boolean))
 		}
 		season.addEventListener('change', fill); kind.addEventListener('change', fill); fill()
-		box.append(h('div', { class: 'fi-choose' }, season, kind), out, h('div', { class: 'fi-cols' }, d.points.length > 1 && card('Punten bij de federatie', curve(d.points)),
+		box.append(h('div', { class: 'fi-choose' }, season, kind), out, h('div', { class: 'fi-cols' }, card(`Onderlinge duels (${rows.length} tegenstanders)`, h('p', { class: 'fi-note' }, 'Over alle seizoenen heen, interclub en tornooien samen.'), find, met), d.points.length > 1 && card('Punten bij de federatie', curve(d.points)),
 			card('Per seizoen', h('table', { class: 'fi-seasons' }, h('thead', {}, h('tr', {}, ['Seizoen', 'Klassement', 'Partijen', 'Gewonnen'].map((t) => h('th', {}, t)))), h('tbody', {}, played.map((s) => { const c = count(d.games.filter((g) => g.season === s.nr)); return h('tr', {}, h('td', {}, s.name), h('td', {}, rankings.get(s.nr) || '–'), h('td', {}, String(c.played)), h('td', {}, pct(c.won, c.played))) }))))) || '')
 		for (const x of [...box.querySelectorAll('.fi-cols')]) if (!x.children.length) x.remove()
 		return box

@@ -40,3 +40,4 @@
 .fi-duel strong { font: 400 34px/1.1 "Archivo Kop", system-ui, sans-serif; }
 .fi-duel strong:nth-of-type(2) { margin-left: 18px; }
 .fi-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fi-note { margin: 0; font-size: 14px; opacity: .85; }

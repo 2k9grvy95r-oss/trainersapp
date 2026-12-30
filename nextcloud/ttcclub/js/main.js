@@ -109,7 +109,9 @@
 	}
 
 	// --- navigation ---
-	const GROUPS = [['Leden', ['player', 'member_past']], ['Geld', ['fin_category', 'shop_item', 'event_order', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item', 'survey']], ['Sport', ['training_group', 'drill', 'ic_team', 'ladder', 'club_tour', 'camp', 'assessment', 'injury', 'chat']], ['Werking', ['volunteer_event', 'club_activity', 'material']]]
+	const GROUPS = [['Leden', ['player', 'member_past', 'chat']], ['Sport', ['training_group', 'ic_team', 'drill', 'assessment', 'injury']], ['Activiteiten', ['volunteer_event', 'event_order', 'club_activity', 'club_tour', 'ladder', 'camp']], ['Geld', ['fin_category', 'shop_item', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item', 'survey', 'material']]]
+	// With many parts only the group in use is open, plus what someone opened.
+	const MANY = 12, opened = new Set((() => { try { return JSON.parse(localStorage.getItem('ttcclub-menu') || '[]') } catch { return [] } })())
 	const go = (hash) => { location.hash = hash }
 	const page = () => location.hash.slice(1).split('/')[0]
 	const sub = () => location.hash.slice(1).split('/')[1] || null
@@ -119,9 +121,17 @@
 	const drawNav = () => {
 		const here = page(), placed = GROUPS.flatMap((g) => g[1])
 		const item = (hash, text) => h('a', { href: '#' + hash, 'aria-current': here === hash ? 'page' : null }, icon(hash), text)
-		const groups = [...GROUPS.map(([name, parts]) => [name, parts.map((x) => start.parts.find((p) => p.part === x)).filter(Boolean)]), ['Andere', start.parts.filter((p) => !placed.includes(p.part))]]
-			.filter((g) => g[1].length).map(([name, parts]) => h('div', { class: 'ttc-group', role: 'group', 'aria-label': name }, h('span', { class: 'ttc-group-name' }, name), parts.map((p) => item(p.part, p.label))))
-		const list = h('div', { class: 'ttc-nav-list', id: 'ttc-nav-list' }, hasStart() && item('start', 'Start'), groups, (start.admin || hasDoor()) && h('div', { class: 'ttc-group' }, h('span', { class: 'ttc-group-name' }, 'Beheer'), hasDoor() && item('toegang', 'Toegang leden'), start.admin && item('koppeling', adminName())))
+		const groups = [...GROUPS.map(([name, parts]) => [name, parts.map((x) => start.parts.find((p) => p.part === x)).filter(Boolean)]), ['Andere', start.parts.filter((p) => !placed.includes(p.part))]].map(([name, parts]) => [name, parts.map((p) => [p.part, p.label])])
+		groups.push(['Beheer', [hasDoor() && ['toegang', 'Toegang leden'], start.admin && ['koppeling', adminName()]].filter(Boolean)])
+		const fold = groups.reduce((n, g) => n + g[1].length, 0) > MANY
+		const block = ([name, items]) => {
+			const links = items.map(([hash, text]) => item(hash, text)), using = items.some(([hash]) => hash === here)
+			if (!fold) return h('div', { class: 'ttc-group', role: 'group', 'aria-label': name }, h('span', { class: 'ttc-group-name' }, name), links)
+			const box = h('details', { class: 'ttc-group', open: using || opened.has(name) }, h('summary', { class: 'ttc-group-name' }, name), links)
+			box.querySelector('summary').addEventListener('click', () => { box.open ? opened.delete(name) : opened.add(name); try { localStorage.setItem('ttcclub-menu', JSON.stringify([...opened])) } catch { /* only this visit */ } })
+			return box
+		}
+		const list = h('div', { class: 'ttc-nav-list', id: 'ttc-nav-list' }, hasStart() && item('start', 'Start'), h('div', { class: 'ttc-groups' }, groups.filter((g) => g[1].length).map(block)))
 		const toggle = h('button', { type: 'button', class: 'ttc-nav-toggle', 'aria-expanded': 'false', 'aria-controls': 'ttc-nav-list', onclick: () => { toggle.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) } },
 			icon('menu'), here === 'start' ? 'Start' : here === 'koppeling' ? adminName() : here === 'toegang' ? 'Toegang leden' : start.parts.find((p) => p.part === here)?.label || 'Club')
 		nav.classList.remove('open')
@@ -1536,6 +1546,10 @@
 		const week = new Date(Date.parse(now + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10)
 		for (const t of kids('training_group', 'training')) if (t.data.date >= now && t.data.date <= week && !t.data.cancelled) soon.push([t.data.date, `training_group/t-${t.id}`, `Training ${part('training_group').records.find((g) => g.id === t.data.group)?.data.name || ''}`, [[t.data.start_time, t.data.end_time].filter(Boolean).join('–'), t.data.location].filter(Boolean).join(', '), 'training_group'])
 		for (const m of kids('ic_team', 'ic_match')) if (m.data.date >= now && m.data.date <= week) soon.push([m.data.date, `ic_team/m-${m.id}`, `${m.data.home_team} – ${m.data.away_team}`, m.data.start_time, 'ic_team'])
+		const ago = new Date(Date.parse(now + 'T00:00:00Z') - 7 * 864e5).toISOString().slice(0, 10), noted = new Set(kids('training_group', 'training_presence').filter((r) => r.data.status).map((r) => r.data.training))
+		const may = (name) => start.parts.find((p) => p.part === name)?.level === 'write', dm = (d) => show({ type: 'date' }, d)
+		if (may('training_group')) for (const t of kids('training_group', 'training')) if (t.data.date < now && t.data.date >= ago && !t.data.cancelled && !noted.has(t.id)) todo.push(['training_group/t-' + t.id, 'Aanwezigheden invullen', `Training ${part('training_group').records.find((g) => g.id === t.data.group)?.data.name || ''}, ${dm(t.data.date)}`, null, 'training_group'])
+		if (may('ic_team')) for (const m of kids('ic_team', 'ic_match')) if (m.data.date >= now && m.data.date <= week && !m.data.published) todo.push(['ic_team/m-' + m.id, 'Ploeg opstellen', `${m.data.home_team} – ${m.data.away_team}, ${dm(m.data.date)}`, null, 'ic_team'])
 		soon.sort((a, b) => a[0].localeCompare(b[0]))
 		const nowMonth = Number(now.slice(5, 7)), duty = (part('board_calendar_item')?.records || []).filter((r) => [nowMonth, nowMonth % 12 + 1].includes(Number(r.data.month))).sort((a, b) => (Number(a.data.month) - nowMonth + 12) % 12 - (Number(b.data.month) - nowMonth + 12) % 12)
 		const day = (d, o) => new Intl.DateTimeFormat('nl-BE', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'))
@@ -1544,7 +1558,7 @@
 			h('section', { class: 'ttc-band ttc-hello' }, h('div', {}, h('h2', {}, user ? `Dag ${user}` : 'Welkom'), h('p', {}, day(now, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))),
 				facts.length > 0 && h('div', { class: 'ttc-figures' }, facts.map(([to, label, big, small]) => h('a', { href: '#' + to }, h('span', {}, label), h('strong', {}, big), h('span', {}, small))))),
 			got ? h('div', { class: 'ttc-cols even' },
-				shows('fin_category', 'board_action') && h('section', { class: 'ttc-card' }, h('h3', {}, 'Te doen'), todo.length ? h('ul', { class: 'ttc-todo' }, todo.map(([to, text, small, late]) => h('li', {}, h('a', { href: '#' + to }, icon(to), h('span', {}, h('strong', {}, text), small && h('span', { class: 'ttc-muted ttc-small' }, small)), late && h('span', { class: 'ttc-tag bad' }, late))))) : h('p', { class: 'ttc-muted' }, 'Alles is bijgewerkt.')),
+				(shows('fin_category', 'board_action') || may('training_group') || may('ic_team')) && h('section', { class: 'ttc-card' }, h('h3', {}, 'Te doen'), todo.length ? h('ul', { class: 'ttc-todo' }, todo.map(([to, text, small, late, pic]) => h('li', {}, h('a', { href: '#' + to }, icon(pic || to), h('span', {}, h('strong', {}, text), small && h('span', { class: 'ttc-muted ttc-small' }, small)), late && h('span', { class: 'ttc-tag bad' }, late))))) : h('p', { class: 'ttc-muted' }, 'Alles is bijgewerkt.')),
 				shows('board_meeting', 'volunteer_event', 'club_activity', 'board_calendar_item', 'training_group', 'ic_team') && h('section', { class: 'ttc-card' }, h('h3', {}, 'Binnenkort'), soon.length ? h('ul', { class: 'ttc-todo' }, soon.slice(0, 6).map(([d, to, text, small]) => h('li', {}, h('a', { href: '#' + to }, h('time', { datetime: d }, h('b', {}, day(d, { day: 'numeric' })), day(d, { month: 'short' }).replace('.', ''), d.slice(0, 4) !== now.slice(0, 4) && ' ' + d.slice(0, 4)), h('span', {}, h('strong', {}, text), small && h('span', { class: 'ttc-muted ttc-small' }, small)))))) : h('p', { class: 'ttc-muted' }, 'Er staat niets gepland.'),
 					duty.length > 0 && [h('h4', {}, 'Op de jaarkalender'), h('ul', { class: 'ttc-todo slim' }, duty.map((r) => h('li', {}, h('a', { href: '#board_calendar_item' }, h('span', {}, r.data.title), h('span', { class: 'ttc-muted ttc-small' }, [MONTHS[r.data.month - 1], r.data.owner].filter(Boolean).join(', '))))))]))
 				: h('p', { class: 'ttc-muted' }, 'Laden…'))
