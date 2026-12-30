@@ -37,7 +37,7 @@
 	const full = (d) => day(d, { day: 'numeric', month: 'long', year: 'numeric' })
 	const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Brussels' }).format(new Date())
 	const big = (t) => t.charAt(0).toUpperCase() + t.slice(1)
-	const ICONS = { club: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', start: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', sport: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', chat: 'M4 5h16v11H10l-5 4v-4H4z', card: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6' }
+	const ICONS = { shop: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', ladders: 'M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8', tours: 'M4 5h6v5H4M4 14h6v5H4M10 7.5h4v9h-4M14 12h6', camps: 'M12 4L3 20h18zM12 12l-4 8M12 12l4 8', surveys: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3', fee: 'M3 6h18v12H3zM3 10h18M6.5 14.5h3', claims: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', follow: 'M4 18l5-6 4 3 7-9M15 6h5v5', device: 'M6 10a6 6 0 0 1 12 0v4l2 3H4l2-3zM10 20h4', club: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', start: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', sport: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', chat: 'M4 5h16v11H10l-5 4v-4H4z', more: 'M5 6h14M5 12h14M5 18h14', card: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6' }
 	const icon = (n) => {
 		const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
 		s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[n]); s.append(p)
@@ -113,7 +113,8 @@
 
 	// --- pieces ---
 	const card = (title, ...kids) => h('section', { class: 'card' }, title && h('h2', {}, title), kids)
-	const row = (left, title, under, right) => h('li', { class: 'row' }, left, h('div', { class: 'text' }, h('strong', {}, title), [under].flat().filter(Boolean).map((t) => h('span', {}, t))), right)
+	/** open: what happens when the text is touched. */
+	const row = (left, title, under, right, open) => { const text = [h('strong', {}, title), [under].flat().filter(Boolean).map((t) => h('span', {}, t))]; return h('li', { class: 'row' }, left, open ? h('button', { type: 'button', class: 'text open', onclick: open }, text) : h('div', { class: 'text' }, text), right) }
 	const date = (d) => h('span', { class: 'date', 'aria-hidden': 'true' }, h('b', {}, day(d, { day: 'numeric' })), day(d, { month: 'short' }).replace('.', ''))
 	const hours = (a, b) => a ? (b ? `${a} tot ${b}` : a) : null
 	const whenOf = (a) => [big(day(a.day)), a.until && a.until !== a.day && `tot ${day(a.until, { day: 'numeric', month: 'long' })}`, hours(a.start, a.end)].filter(Boolean).join(', ')
@@ -161,27 +162,53 @@
 
 	const more = window.ttcMineMore({ h, api, set, say, btn, sheet, copy, card, row, date, day, full, big, today, euro, update, several, me: () => me })
 
-	const club = window.ttcMineClub({ h, api, set, say, btn, sheet, copy, card, row, date, day, full, big, euro, update, several, me: () => me, open: (f) => { f(); page = 'club'; draw(); scrollTo(0, 0) } })
+	const club = window.ttcMineClub({ h, api, set, say, btn, sheet, copy, card, row, date, day, full, big, euro, update, several, me: () => me, open: (f) => { f(); under('club') } })
 
 	// --- trainings and matches ---
-	const choice = (name, values, now, put) => h('div', { class: 'row' }, several() && h('strong', { class: 'whose' }, name), h('div', { class: 'pick' }, values.map(([v, t]) => btn(t, async () => put(v), { 'aria-pressed': String(now === v), 'aria-label': `${name}: ${t}` }))))
-	/** An answer with a few words, which may stay empty. */
-	const withNote = (title, text, was, f) => { const i = h('input', { type: 'text', maxlength: 200, value: was || '' }); sheet(title, h('label', {}, text, i), (close) => btn('Doorgeven', async () => { await f(i.value.trim()); close() }, { class: 'main wide' })) }
-	const trainingPick = (t) => t.cancelled ? h('span', { class: 'tag off' }, 'Gaat niet door') : h('div', { class: 'answers' }, t.mine.map((x) => choice(x.first, [['yes', 'Ik kom'], ['no', 'Ik kom niet']].map(([v, s]) => [v, several() ? s.replace('Ik kom', 'Komt') : s]), x.reply, async (v) => {
-		const send = async (reason) => update(await api('POST', 'training', { training: t.id, player: x.player, coming: v === 'yes', reason }), 'Doorgegeven.')
-		return v === 'yes' ? send('') : withNote(`${x.first} komt niet`, 'Bericht voor de trainer (mag leeg blijven)', x.reason, send)
-	})))
-	const trainingRow = (t) => { const r = row(date(t.day), `Training ${t.group}`, [[hours(t.start, t.end), t.location].filter(Boolean).join(', ')], null); r.append(trainingPick(t)); return r }
-	const first = (id) => me.people.find((p) => p.id === id)?.first || ''
-	const matchPick = (m) => m.day >= today() && !m.score && h('div', { class: 'answers' }, more.confirm(m), m.mine.map((x) => [x.team && !x.picked && choice(several() ? `Kan ${first(x.player)} spelen?` : 'Kun je spelen?', [['yes', 'Ja'], ['maybe', 'Misschien'], ['no', 'Nee']], x.reply, async (v) => {
-		const send = async (note) => update(await api('POST', 'available', { match: m.id, player: x.player, reply: v, note }), 'Doorgegeven.')
-		return v === 'yes' ? send('') : withNote(v === 'no' ? 'Niet beschikbaar' : 'Misschien beschikbaar', 'Bericht voor de kapitein (mag leeg blijven)', x.note, send)
-	})]))
-	const scoreTag = (m) => { if (!m.score) return null; const [a, b] = m.home ? m.score : [m.score[1], m.score[0]]; return h('span', { class: 'tag ' + (a > b ? '' : a < b ? 'off' : 'wait2') }, `${m.score.join('-')}${m.score_note ? ` ${m.score_note}` : ''}${m.going ? ' tussenstand' : ''}`) }
-	const matchRow = (m, answers = true) => {
-		const r = row(date(m.day), `${m.home_team} – ${m.away_team}`, [m.time], h('div', { class: 'row' }, scoreTag(m), btn('Bekijken', async () => matchSheet(m))))
-		if (answers && m.mine.length) r.append(...[!several() && m.mine[0].team && !m.mine[0].picked && !m.score && m.day >= today() && h('span', { class: 'ask' }, 'Kun je spelen?'), matchPick(m)].filter(Boolean))
+	/**
+	 * An answer on one line: two small signs as long as it is open, after that one tag that says what was answered.
+	 * a: who, title, under, now, words {yes, maybe, no}, away, tag, note (null: no message is asked), ask, put(value, note)
+	 */
+	const SIGN = { yes: ['', '✓'], maybe: ['wait2', '?'], no: ['off', '✕'] }
+	const answer = (a) => {
+		const open = () => {
+			const note = a.ask && h('input', { type: 'text', maxlength: 200, value: a.note || '' })
+			sheet(a.title, [h('p', {}, a.under), a.away && h('p', { class: 'small' }, 'Je gaf door dat je die dag afwezig bent. Een antwoord hier gaat voor.'), note && h('label', {}, a.ask, note)], (close) =>
+				h('div', { class: 'say-list' }, Object.entries(a.words).map(([v, t]) => btn([h('i', { class: v }, SIGN[v][1]), t], async () => { await a.put(v, v === 'yes' ? '' : note?.value.trim() || ''); close() }, { class: 'wide', 'aria-pressed': String(a.now === v), 'aria-label': `${a.who}: ${t}` }))))
+		}
+		if (a.now) return h('button', { type: 'button', class: `tag given ${SIGN[a.now][0]}`, 'aria-label': `${a.who}: ${a.away ? 'Afwezig' : a.words[a.now]}, wijzigen`, onclick: open }, a.away ? 'Afwezig' : `${SIGN[a.now][1]} ${a.tag?.[a.now] || a.words[a.now]}`)
+		return h('div', { class: 'quick' }, btn('✓', async () => a.put('yes', ''), { class: 'yes', 'aria-label': `${a.who}: ${a.words.yes}` }), h('button', { type: 'button', class: 'no', 'aria-label': `${a.who}: ${a.words.no}${a.words.maybe ? ' of misschien' : ''}`, onclick: open }, '✕'))
+	}
+	/** One answer stands at the end of the line; those of several children stand under it, each with the name. */
+	const answers = (r, list) => {
+		if (list.length === 1) {
+			const a = list[0]
+			if (several()) r.querySelector('.text').append(h('span', { class: 'who' }, [a.who, a.hint].filter(Boolean).join(': ')))
+			r.append(answer(a))
+		}
+		else if (list.length) r.append(h('div', { class: 'answers' }, list.map((a) => h('div', {}, h('span', {}, a.who, a.hint && h('small', {}, ` ${a.hint}`)), answer(a)))))
 		return r
+	}
+	const trainingRow = (t) => {
+		const title = `Training ${t.group}`, under = [hours(t.start, t.end), t.location].filter(Boolean).join(', '), info = [t.trainer && `Trainer: ${t.trainer}`, t.note, t.plan].filter(Boolean)
+		const r = row(date(t.day), title, [under], null, info.length > 0 && (() => sheet(title, [h('p', {}, `${big(day(t.day))}, ${under}`), ...info.map((x) => h('p', { class: 'details' }, x))])))
+		if (t.cancelled) { r.append(h('span', { class: 'tag off' }, 'Gaat niet door')); return r }
+		return answers(r, t.mine.map((x) => ({ who: x.first, title, under: `${big(day(t.day))}, ${under}`, now: x.reply, away: x.away, note: x.reason, ask: 'Bericht voor de trainer (mag leeg blijven)', words: several() ? { yes: 'Komt', no: 'Komt niet' } : { yes: 'Ik kom', no: 'Ik kom niet' },
+			put: async (v, reason) => update(await api('POST', 'training', { training: t.id, player: x.player, coming: v === 'yes', reason }), 'Doorgegeven.') })))
+	}
+	const first = (id) => me.people.find((p) => p.id === id)?.first || ''
+	/** Whether someone can play; and once the line-up is known, whether that is right. */
+	const matchAnswers = (m) => m.day < today() || m.score ? [] : m.mine.filter((x) => x.picked || x.team).map((x) => {
+		const base = { who: first(x.player), title: `${m.home_team} – ${m.away_team}`, under: [big(day(m.day)), m.time].filter(Boolean).join(', '), note: x.note }
+		return x.picked ? { ...base, hint: 'is opgesteld', now: x.answer, tag: { yes: several() ? 'Speelt' : 'Je speelt', no: 'Kan toch niet' }, words: { yes: 'Oké, ik speel', no: 'Kan toch niet' }, ask: 'Bericht (mag leeg blijven)',
+			put: async (v, note) => update(await api('POST', 'confirm', { match: m.id, player: x.player, ok: v === 'yes', note }), v === 'yes' ? 'Bevestigd.' : 'Doorgegeven aan wie de ploeg opstelt.') }
+			: { ...base, now: x.reply, away: x.away, words: several() ? { yes: 'Kan spelen', maybe: 'Misschien', no: 'Kan niet' } : { yes: 'Ik kan', maybe: 'Misschien', no: 'Ik kan niet' }, tag: { no: 'Kan niet' }, ask: 'Bericht voor de kapitein (mag leeg blijven)',
+				put: async (v, note) => update(await api('POST', 'available', { match: m.id, player: x.player, reply: v, note }), 'Doorgegeven.') }
+	})
+	const scoreTag = (m) => { if (!m.score) return null; const [a, b] = m.home ? m.score : [m.score[1], m.score[0]]; return h('span', { class: 'tag ' + (a > b ? '' : a < b ? 'off' : 'wait2') }, `${m.score.join('-')}${m.score_note ? ` ${m.score_note}` : ''}${m.going ? ' tussenstand' : ''}`) }
+	const matchRow = (m) => {
+		const list = matchAnswers(m), told = !several() && list.length === 1 && !list[0].now && (list[0].hint ? 'Je bent opgesteld. Kun je spelen?' : 'Kun je spelen?')
+		return answers(row(date(m.day), `${m.home_team} – ${m.away_team}`, [m.time, told], scoreTag(m), () => matchSheet(m).catch((e) => say(e.message, true))), list)
 	}
 	const matchSheet = async (m) => {
 		const got = await api('GET', `match/${m.id}`), l = got.lines
@@ -216,7 +243,7 @@
 	}
 	const myMatches = () => (me.competition?.teams || []).flatMap((t) => t.matches).filter((m) => m.mine.length && m.day >= today() && !m.score).filter((m, n, l) => l.findIndex((x) => x.id === m.id) === n)
 	const playsToday = () => (me.competition?.teams || []).some((t) => t.matches.some((m) => m.day === today()))
-	const liveCard = () => playsToday() && card('Wedstrijden vandaag', h('p', {}, 'Volg de stand, of tel mee als je speelt.'), btn('Live bekijken', live, { class: 'main' }))
+	const liveCard = () => playsToday() && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, 'Wedstrijden vandaag'), h('span', {}, 'Volg de stand of tel mee')), btn('Live', live, { class: 'main', 'aria-label': 'Live bekijken' })))
 
 	// --- what the trainer shares ---
 	const line = (points) => {
@@ -229,15 +256,18 @@
 	}
 	const figures = window.ttcFigures(h)
 	const TRAIN = { no: 'niet trainen', adapted: 'aangepast trainen', full: 'alles mag weer' }
+	const openFigures = (p, text, wide) => btn(text, async () => { const d = await api('GET', `figures/${p.id}`); sheet(`Cijfers van ${p.first}`, figures.view(d, card, (title, body) => sheet(title, body))) }, { class: wide || null, 'aria-label': `Partijen, statistieken en duels van ${p.first}` })
 	const figureCard = (p, named) => {
 		const f = me.follow?.[p.id], now = f?.points[f.points.length - 1]
 		if (!f || (!now && !f.figures)) return null
 		return card((f.figures ? 'Cijfers' : 'Punten') + (named ? ` van ${p.first}` : ''), now && h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', { class: 'big' }, String(now.points)), h('span', {}, `punten bij de federatie, op ${full(now.date)}`))), now && line(f.points),
-			f.figures && btn('Partijen, statistieken en duels', async () => { const d = await api('GET', `figures/${p.id}`); sheet(`Cijfers van ${p.first}`, figures.view(d, card, (title, body) => sheet(title, body))) }, { class: 'wide', 'aria-label': `Partijen, statistieken en duels van ${p.first}` }))
+			f.figures && openFigures(p, 'Partijen, statistieken en duels', 'wide'))
 	}
 	/** On the page Competitie, where players look for them first. */
 	const figureCards = () => {
-		const seen = me.people.filter((p) => me.follow?.[p.id]), cards = seen.map((p) => figureCard(p, several())).filter(Boolean)
+		const seen = me.people.filter((p) => me.follow?.[p.id]), some = seen.filter((p) => me.follow[p.id].figures)
+		if (some.length > 1) return [card('Cijfers', h('ul', { class: 'lines' }, some.map((p) => { const now = me.follow[p.id].points.at(-1); return row(null, p.first, [now ? `${now.points} punten bij de federatie` : 'Partijen, statistieken en duels'], openFigures(p, 'Bekijken')) })))]
+		const cards = seen.map((p) => figureCard(p, several())).filter(Boolean)
 		if (cards.length || !seen.length) return cards
 		return [card('Cijfers', h('p', {}, `Er staat nog geen federatienummer op ${several() ? 'de ledenfiches' : 'je ledenfiche'}. Vraag het bestuur om dat in te vullen, dan verschijnen hier de partijen en statistieken.`))]
 	}
@@ -245,7 +275,7 @@
 		const f = me.follow?.[p.id]
 		if (!f) return []
 		return [
-			figureCard(p),
+			!me.competition?.teams.length && figureCard(p),
 			f.injuries.length > 0 && card('Blessure', h('ul', {}, f.injuries.map((i) => row(null, i.what, [`Sinds ${full(i.start_date)}, ${TRAIN[i.training]}`, i.expected_return && `Verwacht terug op ${full(i.expected_return)}`]))), h('p', { class: 'small' }, 'Klopt dit niet meer, of wil je niet dat de club dit bijhoudt? Zeg het aan je trainer.')),
 			f.goals.length > 0 && card('Doelen', h('ul', {}, f.goals.map((g) => row(null, g.title, [g.note, g.target_date && `Tegen ${full(g.target_date)}`], g.status === 'achieved' ? h('span', { class: 'tag' }, 'Gehaald') : null)))),
 			...f.assessments.slice(0, 3).map((a) => card(`Van je trainer, ${full(a.day)}`, h('dl', { class: 'marks' }, [['technique', 'Techniek'], ['physical', 'Fysiek'], ['mental', 'Mentaal'], ['behaviour', 'Gedrag']].filter(([n]) => a[n]).map(([n, t]) => h('div', {}, h('dt', {}, t), h('dd', { 'aria-label': `${a[n]} op 5` }, '●'.repeat(a[n]) + '○'.repeat(5 - a[n]))))),
@@ -320,7 +350,7 @@
 		if (q.get('chat') && me.chat !== null) return openRoom(q.get('chat'))
 		const event = q.get('help') && me.help.find((e) => e.id === q.get('help'))
 		if (event) { page = 'start'; room = null; draw(); return helpers(event) }
-		if (to && Object.hasOwn(PAGES, to)) { page = to; room = null; draw(); scrollTo(0, 0) }
+		if (to && Object.hasOwn(PAGES, to)) { page = to; if (to === 'card') own = 'claims'; if (to === 'club') page = 'more'; room = null; draw(); scrollTo(0, 0) }
 	}
 	if (SUPPORT) navigator.serviceWorker.addEventListener('message', (e) => { if (me && e.data?.at) load().then(() => jump(e.data.at)).catch(() => {}) })
 
@@ -335,7 +365,21 @@
 		return out
 	}
 	const yesNo = (p, c) => h('div', { class: 'pick' }, [['yes', 'Ja'], ['no', 'Nee']].map(([v, t]) => btn(t, async () => update(await api('POST', 'consent', { player: p.id, name: c.name, value: v }), 'Bewaard.'), { 'aria-pressed': String(c.value === v), 'aria-label': `${c.text}, ${p.first}: ${t}` })))
-	const agendaRow = (a) => row(date(a.day), a.title, [[hours(a.start, a.end), a.location].filter(Boolean).join(', '), a.weeks && (a.weeks === 1 ? 'Elke week' : `Om de ${a.weeks} weken`)], null)
+	const agendaRow = (a) => {
+		const under = [hours(a.start, a.end), a.location].filter(Boolean).join(', '), week = a.weeks && (a.weeks === 1 ? 'Elke week' : `Om de ${a.weeks} weken`), long = a.until && a.until !== a.day && `Tot ${day(a.until, { day: 'numeric', month: 'long' })}`, left = a.signup && places(a.signup)
+		const r = row(date(a.day), a.title, [long, under, week, left], null, a.rows ? () => helpers(a) : (a.details || a.signup) && (() => sheet(a.title, [h('p', {}, [whenOf(a), a.location].filter(Boolean).join(', ')), a.details && h('p', { class: 'details' }, a.details), left && h('p', { class: 'small' }, left)])))
+		if (a.rows) r.append(btn(me.canHelp ? 'Helpen' : 'Taken', async () => helpers(a), { 'aria-label': `${a.title}: ${me.canHelp ? 'helpen' : 'taken bekijken'}` }))
+		else if (a.signup) { const s = signButtons(a); if (s?.childElementCount) { if (several()) s.classList.add('under'); r.append(s) } }
+		return r
+	}
+	/** What is ahead, in blocks of a week and later of a month. */
+	const blocks = (all) => {
+		const now = today(), at = (n) => new Date(Date.parse(now + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), rest = (7 - new Date(now + 'T00:00:00Z').getUTCDay()) % 7
+		const name = (d) => d <= at(rest) ? 'Deze week' : d <= at(rest + 7) ? 'Volgende week' : big(day(d, d.slice(0, 4) === now.slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' }))
+		const out = new Map()
+		for (const [d, el] of all) { const n = name(d); out.set(n, [...(out.get(n) || []), el]) }
+		return [...out].map(([n, list]) => card(n, h('ul', { class: 'lines' }, list.map((f) => f()))))
+	}
 	const install = () => {
 		if (matchMedia('(display-mode: standalone)').matches || navigator.standalone || localStorage.getItem('ttc-mijn-hint')) return null
 		const ios = /iPhone|iPad/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent)
@@ -346,7 +390,7 @@
 	const PAGES = {
 		start: ['Start', () => {
 			const jobs = [...todo(), ...club.todo()], help = me.help.filter((e) => e.rows.some((r) => r.left > 0)), calls = me.help.filter((e) => me.calls[e.id] && me.people.some((p) => !me.calls[e.id].mine[p.id]))
-			const next = [...me.agenda.map((a) => [a.day, a.start, () => { const r = agendaRow(a), s = signButtons(a); if (s) r.append(s); return r }]), ...me.trainings.map((t) => [t.day, t.start, () => trainingRow(t)]), ...myMatches().map((m) => [m.day, m.time, () => matchRow(m)])]
+			const next = [...me.agenda.map((a) => [a.day, a.start, () => agendaRow(a)]), ...me.trainings.map((t) => [t.day, t.start, () => trainingRow(t)]), ...myMatches().map((m) => [m.day, m.time, () => matchRow(m)])]
 				.sort((a, b) => a[0].localeCompare(b[0]) || String(a[1] || '').localeCompare(String(b[1] || ''))).slice(0, 5)
 			return [
 				liveCard(),
@@ -355,32 +399,40 @@
 				jobs.length > 0 && card('Nog te doen', h('ul', {}, jobs)),
 				...calls.map((e) => card(`Helpers gezocht: ${e.title}`, h('p', { class: 'small' }, big(day(e.day))), more.call(e))),
 				...more.orders(),
-				card('Binnenkort', next.length ? h('ul', {}, next.map((x) => x[2]())) : h('p', {}, 'Er staat nog niets op de agenda.')),
+				card('Binnenkort', next.length ? h('ul', { class: 'lines' }, next.map((x) => x[2]())) : h('p', {}, 'Er staat nog niets op de agenda.')),
 				help.length > 0 && card('Helpers gezocht', h('ul', {}, help.map((e) => row(date(e.day), e.title, `Nog ${e.rows.reduce((t, r) => t + r.left, 0)} plaatsen vrij`, btn('Bekijken', async () => helpers(e)))))),
 				!jobs.length && me.people.some((p) => p.fees.length) && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, 'Lidgeld')), h('span', { class: 'tag' }, 'Betaald'))),
 				install()]
 		}, () => me.hello ? `Dag ${me.hello}` : 'Welkom'],
 		agenda: ['Agenda', () => {
-			const all = [...me.agenda.map((a) => [a.day, a]), ...me.help.map((e) => [e.day, e]), ...me.trainings.map((t) => [t.day, t]), ...myMatches().map((m) => [m.day, m])].sort((a, b) => a[0].localeCompare(b[0]))
-			if (!all.length) return [more.away(), card(null, h('p', {}, 'Er staat nog niets op de agenda.'))].filter(Boolean)
-			return [more.away(), ...all.map(([, a]) => a.group ? card(null, h('ul', {}, trainingRow(a)), a.trainer && h('p', { class: 'small' }, `Trainer: ${a.trainer}`), a.note && h('p', { class: 'details small' }, a.note), a.plan && h('p', { class: 'details' }, a.plan)) : a.home_team ? card(null, h('ul', {}, matchRow(a))) : h('section', { class: 'card' }, h('div', { class: 'row' }, date(a.day), h('div', { class: 'text' }, h('strong', {}, a.title), h('span', {}, whenOf(a)), a.location && h('span', {}, a.location), a.weeks && h('span', {}, a.weeks === 1 ? 'Elke week' : `Om de ${a.weeks} weken`))),
-				a.details && h('p', { class: 'details' }, a.details), a.signup && places(a.signup) && h('p', { class: 'small' }, places(a.signup)), a.signup && signButtons(a), a.rows && btn(me.canHelp ? 'Helpen' : 'Taken bekijken', async () => helpers(a))))].filter(Boolean)
+			const all = [...[...me.agenda, ...me.help].map((a) => [a.day, a.start, () => agendaRow(a)]), ...me.trainings.map((t) => [t.day, t.start, () => trainingRow(t)]), ...myMatches().map((m) => [m.day, m.time, () => matchRow(m)])]
+				.sort((a, b) => a[0].localeCompare(b[0]) || String(a[1] || '').localeCompare(String(b[1] || ''))).map((x) => [x[0], x[2]])
+			return [more.away(), ...(all.length ? blocks(all) : [card(null, h('p', {}, 'Er staat nog niets op de agenda.'))])]
 		}, () => 'Agenda'],
-		chat: ['Chat', chats, () => 'Chat'],
-		club: ['Club', club.body, () => 'Club'],
 		sport: ['Competitie', () => {
 			const teams = me.competition.teams, t = teams.find((x) => x.id === team) || teams[0]
 			const next = t.matches.filter((m) => !m.score && m.day >= today()), done = t.matches.filter((m) => m.score).reverse()
-			const more = (list, f) => [h('ul', {}, list.slice(0, 5).map(f)), list.length > 5 && h('details', {}, h('summary', {}, `Alle ${list.length} tonen`), h('ul', { class: 'more' }, list.slice(5).map(f)))]
+			const more = (list, f) => [h('ul', { class: 'lines' }, list.slice(0, 5).map(f)), list.length > 5 && h('details', {}, h('summary', {}, `Alle ${list.length} tonen`), h('ul', { class: 'more lines' }, list.slice(5).map(f)))]
 			return [liveCard(), ...figureCards(),
 				teams.length > 1 && h('label', {}, 'Ploeg', (() => { const s = h('select', { onchange: (e) => { team = e.target.value; draw() } }, teams.map((x) => h('option', { value: x.id }, `Ploeg ${x.name}${x.mine ? ' (jouw ploeg)' : ''}, ${x.division}`))); s.value = t.id; return s })()),
 				card('Volgende wedstrijden', next.length ? more(next, (m) => matchRow(m)) : h('p', {}, 'Er zijn geen wedstrijden meer gepland.')),
-				done.length > 0 && card('Uitslagen', more(done, (m) => matchRow(m, false))),
+				done.length > 0 && card('Uitslagen', more(done, (m) => matchRow(m))),
 				t.table.length > 0 && card('Stand', h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Ploeg'), h('th', {}, 'Gesp.'), h('th', {}, 'Ptn.'))), h('tbody', {}, t.table.map((r) => h('tr', { class: r.ours ? 'ours' : null }, h('td', {}, String(r.pos)), h('td', {}, r.team), h('td', {}, String(r.played)), h('td', {}, String(r.points))))))),
 				h('p', { class: 'small' }, 'Kalender, uitslagen en stand komen van de tafeltennisfederatie (VTTL).')]
 		}, () => 'Competitie'],
-		card: ['Gegevens', () => {
-			const p = me.people.find((x) => x.id === who) || me.people[0]
+		chat: ['Chat', chats, () => 'Chat'],
+		more: ['Meer', () => {
+			const line = (k, text, right, to) => h('li', {}, h('button', { type: 'button', class: 'go', onclick: to }, icon(k), h('span', {}, text), right && h('small', {}, right), h('i', { 'aria-hidden': 'true' }, '›')))
+			const parts = club.parts()
+			return [parts.length > 0 && card('In de club', h('ul', { class: 'menu' }, parts.map(([id, text, right]) => line(id, text, right, () => { club.show(id); under('club') })))),
+				card(several() ? 'Jullie gegevens' : 'Jouw gegevens', h('ul', { class: 'menu' }, Object.entries(OWN).filter(([, x]) => !x[3] || x[3]()).map(([id, [text, , right, , pic]]) => line(pic, text, right?.(), () => { own = id; under('card') }))))]
+		}, () => 'Meer'],
+		club: ['Meer', club.body, () => club.title()],
+		card: ['Meer', () => OWN[own][1](person()), () => OWN[own][0]],
+	}
+	// The pages under "Meer": name, what it shows, what the menu says beside it, when it is there, sign.
+	const OWN = {
+		me: ['Gegevens', (p) => {
 			const c = p.card, fact = (a, b) => b && h('div', {}, h('dt', {}, a), h('dd', {}, b))
 			const edit = async () => {
 				const inputs = { mobile: h('input', { type: 'tel', autocomplete: 'tel', maxlength: 40 }), phone: h('input', { type: 'tel', maxlength: 40 }), address: h('input', { autocomplete: 'street-address', maxlength: 200 }), postcode: h('input', { autocomplete: 'postal-code', inputmode: 'numeric', maxlength: 12 }), city: h('input', { autocomplete: 'address-level2', maxlength: 100 }) }
@@ -391,31 +443,38 @@
 			const contact = [fact('Gsm', c.mobile), fact('Telefoon', c.phone), fact('Adres', [c.address, [c.postcode, c.city].filter(Boolean).join(' ')].filter(Boolean).join('\n')), fact('E-mailadres', p.email.join('\n'))].filter(Boolean)
 			return [
 				card('Contact', contact.length ? h('dl', {}, contact) : h('p', {}, 'Nog niets ingevuld.'), btn('Wijzigen', edit), h('p', { class: 'small' }, 'Een ander e-mailadres? Geef het door aan het bestuur, want daarmee meld je je aan.')),
-				card('Lidgeld', p.fees.length ? h('ul', {}, p.fees.map((f) => row(null, `${f.name} ${f.season}`, [euro(f.amount), f.paid_on && `betaald op ${full(f.paid_on)}`], f.open && f.left > 0 ? btn('Betalen', async () => pay(p, f), { class: 'main' }) : [h('span', { class: 'tag' }, 'Betaald'), more.attest(f)]))) : h('p', {}, 'Er is geen lidgeld aangerekend.'), me.attest && p.fees.some((f) => !f.open) && h('p', { class: 'small' }, 'Met het attest vraag je een tegemoetkoming aan bij je ziekenfonds.')),
-				more.claims(),
-				more.wish(p),
 				card('Speler', h('dl', {}, fact('Geboortedatum', p.birth_date && full(p.birth_date)), fact('Statuut', p.membership), fact('Klassement', p.ranking), fact('Federatienummer', p.number)), h('p', { class: 'small' }, 'Klopt er iets niet? Laat het weten aan het bestuur.')),
-				...followCards(p),
-				card('Toestemmingen', p.decides ? h('ul', {}, p.consents.map((x) => row(null, x.text, null, yesNo(p, x)))) : h('p', {}, p.minor ? 'Voor een minderjarig lid kiest een ouder of voogd. Staat je e-mailadres nog niet bij de ouders? Vraag het aan het bestuur.' : `${p.first} is meerderjarig en kiest dit zelf.`)),
+				card('Toestemmingen', p.decides ? h('ul', {}, p.consents.map((x) => row(null, x.text, null, yesNo(p, x)))) : h('p', {}, p.minor ? 'Voor een minderjarig lid kiest een ouder of voogd. Staat je e-mailadres nog niet bij de ouders? Vraag het aan het bestuur.' : `${p.first} is meerderjarig en kiest dit zelf.`))]
+		}, null, null, 'card'],
+		fee: ['Lidgeld', (p) => [card(null, p.fees.length ? h('ul', {}, p.fees.map((f) => row(null, `${f.name} ${f.season}`, [euro(f.amount), f.paid_on && `betaald op ${full(f.paid_on)}`], f.open && f.left > 0 ? btn('Betalen', async () => pay(p, f), { class: 'main' }) : [h('span', { class: 'tag' }, 'Betaald'), more.attest(f)]))) : h('p', {}, 'Er is geen lidgeld aangerekend.'), me.attest && p.fees.some((f) => !f.open) && h('p', { class: 'small' }, 'Met het attest vraag je een tegemoetkoming aan bij je ziekenfonds.'))], () => { const left = me.people.flatMap((p) => p.fees).reduce((t, f) => t + (f.open ? Math.max(0, f.left) : 0), 0); return left > 0 ? `${euro(left)} te betalen` : me.people.some((p) => p.fees.length) ? 'Betaald' : '' }, null, 'fee'],
+		claims: ['Onkostennota’s', () => [more.claims()], null, () => !!more.claims(), 'claims'],
+		follow: ['Van je trainer', (p) => { const list = followCards(p); return list.length ? list : [card(null, h('p', {}, 'Er staat nog niets.'))] }, null, () => me.people.some((p) => followCards(p).length), 'follow'],
+		device: ['Meldingen en toestellen', () => [
 				pushCard(),
 				card('Dit toestel', h('p', {}, 'Je blijft op dit toestel aangemeld.'), h('div', { class: 'row' }, btn('Nog een toestel aanmelden', async () => {
 					const { code } = await api('POST', 'again')
 					sheet('Nog een toestel aanmelden', [h('p', {}, 'Open op het andere toestel dit adres en geef de code in. De code werkt 30 minuten.'), h('p', {}, h('strong', {}, location.origin + location.pathname)), h('p', { style: 'font-size:30px;font-weight:700;letter-spacing:2px' }, code)])
-				}), btn('Afmelden', async () => { await api('POST', 'out'); me = null; door() })))]
-		}, () => (me.people.find((x) => x.id === who) || me.people[0]).name],
+				}), btn('Afmelden', async () => { await api('POST', 'out'); me = null; door() })))], () => SUPPORT ? me.push.on ? 'Aan' : 'Uit' : '', null, 'device'],
 	}
+	let own = 'me'
+	const person = () => me.people.find((x) => x.id === who) || me.people[0]
+	/** A page under "Meer". The back button of the phone goes to the menu again. */
+	const under = (to) => { history.pushState({ under: true }, ''); page = to; draw(); scrollTo(0, 0) }
+	addEventListener('popstate', () => { if (me && ['club', 'card'].includes(page)) { page = 'more'; draw(); scrollTo(0, 0) } })
 	const draw = () => {
-		if ((page === 'sport' && !me.competition?.teams.length) || (page === 'chat' && me.chat === null) || (page === 'club' && !club.any())) page = 'start'
+		if (page === 'chat' && me.chat === null) page = 'start'
+		if (page === 'club' && !club.any()) page = 'more'
+		if (page === 'sport' && !me.competition?.teams.length) page = 'start'
 		if (page !== 'chat') room = null
 		document.body.classList.toggle('talking', !!room)
 		if (room) return box.replaceChildren(...roomView())
 		const [, body, title] = PAGES[page]
-		const p = me.people.find((x) => x.id === who) || me.people[0]
+		const p = person(), low = ['club', 'card'].includes(page)
 		const y = scrollY
 		box.replaceChildren(
-			h('header', { class: 'top' }, h('p', {}, page === 'start' ? big(day(today())) : me.club), h('h1', {}, title()), page === 'card' && several() && h('div', { class: 'who' }, me.people.map((x) => h('button', { type: 'button', 'aria-pressed': String(x === p), onclick: () => { who = x.id; draw() } }, x.first)))),
+			h('header', { class: 'top' }, low ? h('button', { type: 'button', class: 'up', onclick: () => { if (history.state?.under) history.back(); else { page = 'more'; draw(); scrollTo(0, 0) } } }, '‹ Meer') : h('p', {}, page === 'start' ? big(day(today())) : me.club), h('h1', {}, title()), page === 'card' && ['me', 'fee', 'follow'].includes(own) && several() && h('div', { class: 'who' }, me.people.map((x) => h('button', { type: 'button', 'aria-pressed': String(x === p), onclick: () => { who = x.id; draw() } }, x.first)))),
 			h('main', {}, body().filter(Boolean)),
-			h('nav', { 'aria-label': 'Menu' }, Object.entries(PAGES).filter(([k]) => (k !== 'sport' || me.competition?.teams.length) && (k !== 'chat' || me.chat !== null) && (k !== 'club' || club.any())).map(([k, [text]]) => h('button', { type: 'button', 'aria-current': page === k ? 'page' : null, onclick: () => { page = k; draw(); scrollTo(0, 0) } }, h('span', {}, icon(k), k === 'chat' && h('b', { class: 'new', hidden: !me.chat }, me.chat > 99 ? '99+' : String(me.chat))), text))))
+			h('nav', { 'aria-label': 'Menu' }, Object.entries(PAGES).filter(([k]) => !['club', 'card'].includes(k) && (k !== 'sport' || me.competition?.teams.length) && (k !== 'chat' || me.chat !== null)).map(([k, [text]]) => h('button', { type: 'button', 'aria-current': page === k || (low && k === 'more') ? 'page' : null, onclick: () => { page = k; draw(); scrollTo(0, 0) } }, h('span', {}, icon(k), k === 'chat' && h('b', { class: 'new', hidden: !me.chat }, me.chat > 99 ? '99+' : String(me.chat))), text))))
 		scrollTo(0, y)
 	}
 	const load = async () => { me = await api('GET', 'me'); if (!room) draw() }

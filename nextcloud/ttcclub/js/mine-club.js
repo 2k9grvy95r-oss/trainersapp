@@ -69,7 +69,7 @@ window.ttcMineClub = (k) => {
 		const s = me().shop, kinds = Object.keys(KINDS).filter((x) => s.items.some((i) => i.kind === x)), n = lines().reduce((t, l) => t + l.n, 0), now = kinds.includes(kind) ? kind : ''
 		return [n > 0 && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, 'Mijn mandje'), h('span', {}, n === 1 ? '1 artikel' : `${n} artikelen`)), btn('Bekijken', async () => showBasket(), { class: 'main' }))),
 			s.orders.length > 0 && card('Mijn bestellingen', h('ul', {}, s.orders.map((o) => row(null, o.lines.map((l) => `${l.n} × ${l.name}`).join(', '), [`${full(o.day)}, ${euro(o.cents)}`, o.due > 0 && 'Nog te betalen'], [h('span', { class: 'tag ' + STATE[o.status][0] }, STATE[o.status][1]), btn('Bekijken', async () => bought(o))])))),
-			s.items.length > 0 && card('Shop', kinds.length > 1 && h('div', { class: 'pick wrap' }, [['', 'Alles'], ...kinds.map((x) => [x, KINDS[x]])].map(([v, t]) => btn(t, async () => { kind = v; update(me()) }, { 'aria-pressed': String(now === v) }))),
+			s.items.length > 0 && card(null, kinds.length > 1 && h('div', { class: 'pick wrap' }, [['', 'Alles'], ...kinds.map((x) => [x, KINDS[x]])].map(([v, t]) => btn(t, async () => { kind = v; update(me()) }, { 'aria-pressed': String(now === v) }))),
 				buyers().length ? null : h('p', { class: 'small' }, 'Een ouder bestelt voor jou.'), h('div', { class: 'cl-shop' }, s.items.filter((i) => !now || i.kind === now).map((i) => h('button', { type: 'button', onclick: () => buyers().length ? item(i) : say('Een ouder bestelt voor jou.') }, i.photo ? photo(i, '') : h('span', { class: 'cl-none', 'aria-hidden': 'true' }, i.name.slice(0, 1)), h('strong', {}, i.name), h('span', {}, sold(i) ? 'Uitverkocht' : priceOf(i))))))]
 	}
 
@@ -117,12 +117,16 @@ window.ttcMineClub = (k) => {
 		sheet(s.title, [text(s.info), h('p', { class: 'small' }, s.anonymous ? 'Je antwoord is anoniem: het bestuur ziet je naam niet.' : 'Het bestuur ziet je naam bij je antwoord.'), h('div', { class: 'cl-ask' }, s.questions.map(field))], (close) => btn('Versturen', async () => { update(await post('survey/' + s.id, { answers: Object.fromEntries(Object.entries(get).map(([id, f]) => [id, f()]).filter((x) => x[1] !== null)) }), 'Bedankt voor je antwoord.'); close() }, { class: 'main wide' }))
 	}
 	const surveyRow = (s) => row(null, s.title, [s.until && `Tot en met ${short(s.until)}`, s.anonymous && 'Anoniem'], s.done ? h('span', { class: 'tag' }, 'Ingevuld') : btn('Invullen', async () => survey(s), { class: 'main' }))
-	const surveys = () => [card('Enquêtes', h('ul', {}, me().surveys.map(surveyRow)))]
+	const surveys = () => [card(null, h('ul', {}, me().surveys.map(surveyRow)))]
 
 	// --- the page ------------------------------------------------------------------------------
 	const PARTS = [['shop', 'Shop', shop, () => me().shop && (me().shop.items.length || me().shop.orders.length)], ['ladders', 'Ladder', ladders, () => me().ladders?.length], ['tours', 'Tornooien', tours, () => me().tours?.length], ['camps', 'Stages', camps, () => me().camps?.length], ['surveys', 'Enquêtes', surveys, () => me().surveys?.length]]
 	const there = () => PARTS.filter((x) => x[3]())
-	const body = () => { const all = there(), now = all.find((x) => x[0] === part) || all[0]; return [all.length > 1 && h('div', { class: 'cl-tabs' }, all.map((x) => btn(x[1], async () => { part = x[0]; update(me()) }, { 'aria-pressed': String(x === now) }))), ...now[2]()].flat().filter(Boolean) }
+	const chosen = () => { const all = there(); return all.find((x) => x[0] === part) || all[0] }
+	const body = () => [chosen()[2]()].flat(2).filter(Boolean)
+	/** For the menu: id, name and what is worth knowing before opening it. */
+	const RIGHT = { shop: () => { const n = lines().reduce((t, l) => t + l.n, 0); return n ? `${n} in je mandje` : '' }, tours: () => me().tours.some((t) => t.open) ? 'Inschrijven kan' : '', camps: () => me().camps.some((c) => c.open) ? 'Inschrijven kan' : '', surveys: () => { const n = me().surveys.filter((s) => !s.done).length; return n ? `${n} in te vullen` : '' } }
+	const parts = () => there().map(([id, text]) => [id, text, RIGHT[id]?.() || ''])
 	/** What waits for an answer or for money, on the first page. */
 	const todo = () => {
 		const line = (title, under, to) => row(null, title, under, btn('Bekijken', async () => k.open(() => { part = to })))
@@ -131,5 +135,5 @@ window.ttcMineClub = (k) => {
 			...(me().camps || []).flatMap((c) => c.mine.filter((x) => x.status === 'in' && x.due > 0).map((x) => line(`${c.name}: ${name(x.player)}`, `${euro(x.due)} te betalen`, 'camps'))),
 			...(me().surveys || []).filter((s) => !s.done).map(surveyRow)]
 	}
-	return { any: () => there().length > 0, body, todo }
+	return { any: () => there().length > 0, body, todo, parts, show: (id) => { part = id }, title: () => chosen()?.[1] || '' }
 }

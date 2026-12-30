@@ -56,7 +56,7 @@ window.ttcMineMore = (k) => {
 		const c = me().claims
 		if (!c || (!c.list.length && !me().people.some((p) => p.is === 'parent' || !p.minor))) return null
 		const line = (x) => row(null, x.description, [`${euro(x.cents)}, ${full(x.day)}`, x.paid_on && `Betaald op ${full(x.paid_on)}`, x.answer], [h('span', { class: 'tag ' + STATE[x.status][0] }, STATE[x.status][1]), btn('Bekijken', async () => claim(x))])
-		return card('Onkostennota’s', c.list.length ? h('ul', {}, c.list.slice(0, 3).map(line)) : h('p', {}, 'Heb je iets betaald voor de club? Dien hier je ticket in.'), c.list.length > 3 && h('details', {}, h('summary', {}, `Alle ${c.list.length} tonen`), h('ul', { class: 'more' }, c.list.slice(3).map(line))), c.open && btn('Nota indienen', async () => claimNew(), { class: 'main' }))
+		return card(null, c.list.length ? h('ul', {}, c.list.slice(0, 3).map(line)) : h('p', {}, 'Heb je iets betaald voor de club? Dien hier je ticket in.'), c.list.length > 3 && h('details', {}, h('summary', {}, `Alle ${c.list.length} tonen`), h('ul', { class: 'more' }, c.list.slice(3).map(line))), c.open && btn('Nota indienen', async () => claimNew(), { class: 'main' }))
 	}
 	const claim = (x) => sheet(x.description, [h('p', {}, `${euro(x.cents)}, ${full(x.day)}`), h('div', {}, h('span', { class: 'tag ' + STATE[x.status][0] }, STATE[x.status][1])), x.answer && h('p', { class: 'details' }, x.answer)], (close) => [btn('Ticket bekijken', async () => file(`claim/${x.id}/file`, x.file === 'pdf' ? 'ticket.pdf' : 'Ticket', true), { class: 'wide' }),
 		x.status === 'submitted' && btn('Nota intrekken', async () => { update(await api('POST', `claim/${x.id}/back`), 'De nota is weg.'); close() }, { class: 'wide' })])
@@ -80,12 +80,6 @@ window.ttcMineMore = (k) => {
 	}
 
 	// --- line-up and transport ---
-	const confirm = (m) => m.mine.filter((x) => x.picked).map((x) => h('div', { class: 'row' }, h('span', { class: 'tag ' + (x.answer === 'no' ? 'off' : '') }, several() ? `${first(x.player)} speelt` : 'Je speelt'), h('div', { class: 'pick' }, [[true, 'Oké'], [false, 'Kan toch niet']].map(([v, t]) => btn(t, async () => {
-		const send = async (note) => update(await api('POST', 'confirm', { match: m.id, player: x.player, ok: v, note }), v ? 'Bevestigd.' : 'Doorgegeven aan wie de ploeg opstelt.')
-		if (v) return send('')
-		const i = h('input', { maxlength: 200 })
-		sheet(`${first(x.player)} kan toch niet spelen`, h('label', {}, 'Bericht (mag leeg blijven)', i), (close) => btn('Doorgeven', async () => { await send(i.value.trim()); close() }, { class: 'main wide' }))
-	}, { 'aria-pressed': String(x.answer === (v ? 'yes' : 'no')), 'aria-label': `${first(x.player)}: ${t}` })))))
 	/** Who drives to an away match. got = the answer of match/{id}; it is drawn again after every change. */
 	const rides = (m, got) => {
 		if (!got.rides) return null
@@ -113,10 +107,10 @@ window.ttcMineMore = (k) => {
 	const wish = (p) => {
 		const w = me().wishes[p.id]
 		if (!w) return null
-		return card('Wanneer speel je nooit?', h('p', {}, w.never.length ? `Niet op ${w.never.map((n) => DAYS[n - 1].toLowerCase()).join(', ')}.` : 'Je kunt op alle dagen spelen.', w.note && ` ${w.note}`), btn('Wijzigen', async () => {
+		return row(null, several() ? `Vaste dagen van ${p.first}` : 'Vaste dagen', [w.never.length ? `Speelt nooit op ${w.never.map((n) => DAYS[n - 1].toLowerCase()).join(', ')}` : 'Kan op alle dagen spelen', w.note], btn('Wijzigen', async () => {
 			const boxes = DAYS.map((_, n) => h('input', { type: 'checkbox', checked: w.never.includes(n + 1) })), note = h('input', { maxlength: 200, value: w.note || '' })
 			sheet('Wanneer speel je nooit?', [h('p', {}, 'Wie de ploeg opstelt, houdt daar rekening mee.'), h('div', { class: 'ticks' }, DAYS.map((d, n) => h('label', { class: 'tick' }, boxes[n], d))), h('label', {}, 'Bericht (mag leeg blijven)', note)], (close) => btn('Bewaren', async () => { update(await api('POST', 'wish', { player: p.id, days: boxes.flatMap((b, n) => b.checked ? [n + 1] : []), note: note.value.trim() }), 'Bewaard.'); close() }, { class: 'main wide' }))
-		}))
+		}, { class: 'soft', 'aria-label': `Vaste dagen van ${p.first} wijzigen` }))
 	}
 	// --- being away: a day or a period ---
 	const gone = window.ttcAway(h)
@@ -128,9 +122,10 @@ window.ttcMineMore = (k) => {
 	const away = () => {
 		const a = me().away, people = me().people.filter((p) => a?.who.includes(p.id))
 		if (!people.length) return null
-		return card('Afwezig', a.list.length ? h('ul', {}, a.list.map((x) => row(null, big(gone.days(x)), [several() && first(x.player), ...gone.text(x)].filter(Boolean), btn('Wijzigen', async () => awayForm(people.find((p) => p.id === x.player), x))))) : h('p', { class: 'small' }, 'Op reis of verhinderd? Geef een dag of een periode door, dan hoef je niet overal apart te antwoorden.'),
-			h('div', { class: 'row' }, people.map((p) => btn(several() ? `${p.first} is er niet` : 'Ik ben er niet', async () => awayForm(p, null)))))
+		const fixed = me().people.map(wish).filter(Boolean), one = people.length === 1
+		return card(null, h('div', { class: 'row' }, h('h2', { class: 'text' }, 'Afwezig'), people.map((p) => btn(one && !several() ? 'Ik ben er niet' : `${p.first} is er niet`, async () => awayForm(p, null)))),
+			(a.list.length > 0 || fixed.length > 0) && h('ul', { class: 'lines' }, a.list.map((x) => row(null, big(gone.days(x)), [several() && first(x.player), ...gone.text(x)].filter(Boolean), btn('Wijzigen', async () => awayForm(people.find((p) => p.id === x.player), x), { class: 'soft' }))), fixed))
 	}
 	const attest = (f) => me().attest && !f.open && f.paid_on && btn('Attest', async () => file(`attest/${f.id}`, `attest-lidgeld-${f.season || ''}.pdf`), { 'aria-label': `Attest voor je ziekenfonds, ${f.season}` })
-	return { claims, orders, call, confirm, rides, wish, away, attest }
+	return { claims, orders, call, rides, away, attest }
 }

@@ -8,7 +8,7 @@ window.ttcAway = (h) => {
 	const covers = (a, d, kind) => a.from <= d && d <= a.until && a.for.includes(kind) && !a.except.includes(d)
 	const find = (list, player, d, kind) => (list || []).find((a) => a.player === player && covers(a, d, kind)) || null
 	const days = (a) => a.from === a.until ? fmt(a.from, { weekday: 'long', day: 'numeric', month: 'long' }) : `${short(a.from)} tot en met ${short(a.until)}`
-	const what = (a) => KINDS.filter(([k]) => a.for.includes(k)).map(([, t]) => t).join(' en ')
+	const what = (a) => KINDS.filter(([k]) => a.for.includes(k)).map(([, t], n) => n ? t.toLowerCase() : t).join(' en ')
 	const text = (a) => [what(a), a.except.length > 0 && `Wel op ${a.except.map(short).join(', ')}`, a.note].filter(Boolean)
 	const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Brussels' }).format(new Date())
 	/** The form. value() gives what was filled in, or says what is missing. */
