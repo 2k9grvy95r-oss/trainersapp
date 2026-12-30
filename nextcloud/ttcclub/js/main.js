@@ -99,7 +99,7 @@
 		training_group: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2', ic_team: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', assessment: 'M4 19h16M6 15l4-4 3 3 5-7M14.5 7H18v3.5', injury: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
 		chat: 'M4 5h16v11H10l-5 4v-4H4z', phone: 'M6 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L16 12l5 2v4a2.5 2.5 0 0 1-2.5 2.5C10.5 20.5 3.5 13.5 3.5 5.5A2.5 2.5 0 0 1 6 3z', mail: 'M3 6h18v13H3zM3 7l9 7 9-7',
 	}
-	Object.assign(ICONS, { shop_item: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', survey: 'M5 3h14v18H5zM8.5 8h7M8.5 12h7M8.5 16h4', ladder: 'M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8', club_tour: 'M4 5h5v5h6M4 19h5v-5h6M15 8v8h5', camp: 'M12 4L3 20h18zM12 12l-4 8M12 12l4 8' })
+	Object.assign(ICONS, { drill: 'M4 5a3 3 0 0 1 3-2h13v15H7a3 3 0 0 0-3 3zM4 5v16h16M9 8h7M9 12h5', shop_item: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', survey: 'M5 3h14v18H5zM8.5 8h7M8.5 12h7M8.5 16h4', ladder: 'M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8', club_tour: 'M4 5h5v5h6M4 19h5v-5h6M15 8v8h5', camp: 'M12 4L3 20h18zM12 12l-4 8M12 12l4 8' })
 	const icon = (name) => {
 		const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), line = document.createElementNS('http://www.w3.org/2000/svg', 'path')
 		el.setAttribute('viewBox', '0 0 24 24'); el.setAttribute('aria-hidden', 'true'); el.setAttribute('class', 'ttc-icon')
@@ -109,7 +109,7 @@
 	}
 
 	// --- navigation ---
-	const GROUPS = [['Leden', ['player', 'member_past']], ['Geld', ['fin_category', 'shop_item', 'event_order', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item', 'survey']], ['Sport', ['training_group', 'ic_team', 'ladder', 'club_tour', 'camp', 'assessment', 'injury', 'chat']], ['Werking', ['volunteer_event', 'club_activity', 'material']]]
+	const GROUPS = [['Leden', ['player', 'member_past']], ['Geld', ['fin_category', 'shop_item', 'event_order', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item', 'survey']], ['Sport', ['training_group', 'drill', 'ic_team', 'ladder', 'club_tour', 'camp', 'assessment', 'injury', 'chat']], ['Werking', ['volunteer_event', 'club_activity', 'material']]]
 	const go = (hash) => { location.hash = hash }
 	const page = () => location.hash.slice(1).split('/')[0]
 	const sub = () => location.hash.slice(1).split('/')[1] || null
@@ -1241,7 +1241,8 @@
 	const cardOfPart = (title, button, ...rest) => h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, title), button), ...rest)
 	const more = window.ttcMore({ h, api, btn, run, say, ask, editor, child, table, show, by, today, choose, euro, cents, copy: copyText, download, base, start: () => start, card: cardOfPart, fieldOf })
 	Object.assign(VIEWS, window.ttcClub({ h, api, btn, run, say, ask, editor, child, table, show, by, today, go, sub, choose, download, euro, cents, base, money, fieldOf }))
-	Object.assign(VIEWS, window.ttcSport({ lineup: window.ttcLineup, main: () => main, h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
+	const drills = window.ttcDrills({ h, api, btn, run, say, ask, editor, show, by, today, go, base, start: () => start })
+	Object.assign(VIEWS, drills.views, window.ttcSport({ preparation: drills.preparation, lineup: window.ttcLineup, main: () => main, h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
 
 	// --- chat: its own page, for it has no records ---
 	const talk = window.ttcTalk({ h, api, say, options: (title, acts) => acts.length && ask(title, null, acts), form: (title, body, text, f) => ask(title, body, [[text, f, 'primary']]) })

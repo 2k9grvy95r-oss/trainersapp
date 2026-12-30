@@ -57,7 +57,19 @@ class SportParts {
 				['name' => 'cancelled', 'type' => 'bool', 'label' => 'Gaat niet door', 'default' => false],
 				self::text('plan', 'Wat gaan we doen? (de spelers zien dit)', 4000, $long),
 				self::text('report', 'Hoe ging het? (alleen voor trainers)', 4000, $long),
+				// How the trainer prepares it: see Drills.
+				self::text('program', 'Voorbereiding', 60000, ['readonly' => true, 'heavy' => true]),
+				['name' => 'prepared', 'type' => 'int', 'label' => 'Oefeningen klaar', 'readonly' => true],
 			], ['key' => ['group', 'date']]),
+			self::part('training_form', 'Sjablonen van trainingen', $p, [self::text('name', 'Naam', 80, ['required' => true]), self::text('program', 'Voorbereiding', 60000, ['readonly' => true, 'heavy' => true])], ['nocreate' => true]),
+			// The exercises of the club itself; the cards that come with the app are not records.
+			self::part('drill', 'Oefenbank', null, [
+				self::text('title', 'Naam', 120, ['required' => true]),
+				['name' => 'kind', 'type' => 'choice', 'label' => 'Soort', 'required' => true, 'default' => 'control', 'options' => [['control', 'Controle'], ['footwork', 'Voetenwerk'], ['tactical', 'Tactisch'], ['warmup', 'Opwarming']]],
+				['name' => 'minutes', 'type' => 'int', 'label' => 'Minuten', 'min' => 1, 'max' => 300],
+				self::text('steps', 'Verloop', 4000, $long),
+				self::text('info', 'Aandachtspunten', 2000, $long),
+			]),
 			self::part('training_presence', 'Aanwezigheden', $p, [
 				self::ref('training', 'Training', 'training'),
 				self::ref('player', 'Lid', 'player'),

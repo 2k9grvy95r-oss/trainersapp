@@ -1,7 +1,7 @@
 /* The parts for trainers and teams in the Club app: trainings, competition, following players and injuries. See SportParts.php. */
 window.ttcSport = (k) => {
 	'use strict'
-	const { h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start } = k
+	const { h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start, preparation } = k
 	const DATE = { type: 'date' }
 	const day = (d, o = { weekday: 'short', day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat('nl-BE', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'))
 	const long = (d) => { const t = day(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1) }
@@ -39,7 +39,7 @@ window.ttcSport = (k) => {
 			if (t.data.cancelled) return h('span', { class: 'ttc-tag bad' }, 'Gaat niet door')
 			const there = [...presenceOf(p, t.id).values()], n = (f) => there.filter(f).length
 			if (there.some((x) => x.status)) return `${n((x) => ['present', 'late'].includes(x.status))} aanwezig`
-			return [`${n((x) => x.reply === 'yes')} komen`, n((x) => x.reply === 'no') > 0 && `, ${n((x) => x.reply === 'no')} niet`]
+			return [t.data.prepared !== null && t.data.prepared !== undefined && h('span', { class: 'ttc-tag ok' }, 'Voorbereid'), ' ', `${n((x) => x.reply === 'yes')} komen`, n((x) => x.reply === 'no') > 0 && `, ${n((x) => x.reply === 'no')} niet`]
 		}]]
 	const openTraining = (t) => go(`training_group/t-${t.id}`)
 	const newTraining = (p, group, refresh) => {
@@ -116,7 +116,7 @@ window.ttcSport = (k) => {
 			t.data.cancelled && h('p', { class: 'ttc-note bad' }, 'Deze training gaat niet door. De spelers zien dat ook.'),
 			h('div', { class: 'ttc-cols' }, card('Aanwezigheden', p.write && ids.length > 0 && btn('De rest is aanwezig', async () => { const left = rest(); if (!left.length) return say('Iedereen is al ingevuld.'); await mark(Object.fromEntries(left.map((id) => [id, known.get(id)?.reply === 'no' ? 'excused' : 'present']))) }), sum,
 				ids.length ? list : h('p', { class: 'ttc-muted' }, 'Deze groep heeft nog geen spelers.'), p.write && h('div', { style: 'margin-top:12px' }, btn('Andere speler toevoegen', async () => pickPlayers(p, 'Wie trainde mee?', ids, async (more) => { await api('POST', 'sport/presence', { training: t.id, status: Object.fromEntries(more.map((id) => [id, 'present'])) }); await refresh() })))),
-			h('div', {}, ['plan', 'report'].map((n) => { const f = T.fields.find((x) => x.name === n); return card(n === 'plan' ? 'Wat gaan we doen?' : 'Hoe ging het?', null, h('p', { class: 'ttc-text' + (t.data[n] ? '' : ' ttc-muted') }, t.data[n] || (p.write ? 'Nog niets ingevuld. Kies “Wijzigen”.' : 'Nog niets ingevuld.')), h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:8px' }, f && n === 'plan' ? 'De spelers en ouders zien dit.' : 'Alleen wie hier in Club aan de trainingen kan, ziet dit.')) })))]
+			h('div', {}, ['plan', 'report'].map((n) => { const f = T.fields.find((x) => x.name === n); return card(n === 'plan' ? 'Wat gaan we doen?' : 'Hoe ging het?', null, h('p', { class: 'ttc-text' + (t.data[n] ? '' : ' ttc-muted') }, t.data[n] || (p.write ? 'Nog niets ingevuld. Kies “Wijzigen”.' : 'Nog niets ingevuld.')), h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:8px' }, f && n === 'plan' ? 'De spelers en ouders zien dit.' : 'Alleen wie hier in Club aan de trainingen kan, ziet dit.')) }))), !t.data.cancelled && preparation(p, t)]
 	}
 
 	// --- competition ---

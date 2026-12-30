@@ -1,0 +1,37 @@
+/* The exercises, and the preparation of a training. */
+.dr-browse, .dr-one { display: flex; flex-direction: column; gap: 12px; }
+.dr-browse > input { width: 100%; }
+.dr-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.dr-filters select { width: 100%; min-width: 0; }
+.dr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; align-items: stretch; }
+button.dr-card.dr-card { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 8px; width: 100%; height: auto; margin: 0; padding: 12px; border: 1px solid var(--color-border-dark, #b8c6dd); border-radius: 12px; background: var(--color-main-background, #fff); color: inherit; font-weight: 400; text-align: start; white-space: normal; }
+button.dr-card:hover { background: var(--soft); }
+.dr-draw { display: block; width: 100%; height: 110px; object-fit: contain; border-radius: 8px; background: #fff; }
+.dr-draw.big { height: auto; max-height: 300px; padding: 8px; }
+.dr-none { display: grid; place-items: center; height: 110px; border-radius: 8px; background: var(--soft); font-size: 34px; font-weight: 700; }
+.dr-what { flex: 1; min-width: 0; }
+.dr-what > * { display: block; overflow-wrap: anywhere; }
+.dr-what > span { font-size: 14px; opacity: .85; }
+.dr-short { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.dr-variant { font-weight: 700; }
+.dr-one button[aria-pressed=true] { background: #0a4fc4; color: #fff; }
+.dr-blocks, .dr-blocks ul { list-style: none; margin: 0; padding: 0; }
+.dr-blocks > li { padding: 14px 0; border-top: 2px solid var(--color-border-dark, #b8c6dd); }
+.dr-blocks h4 { margin: 0; font-size: 17px; }
+.dr-blocks ul > li { padding: 10px 0; }
+.dr-blocks ul > li + li { border-top: 1px solid var(--color-border, #dbe3f0); }
+.dr-item { display: flex; gap: 14px; align-items: flex-start; }
+.dr-item button.dr-look.dr-look { flex: 0 0 min(240px, 38%); height: auto; min-height: 0; margin: 0; padding: 4px; border: 1px solid var(--color-border, #dbe3f0); border-radius: 10px; background: #fff; }
+.dr-note { font-weight: 700; }
+.dr-acts { margin-top: 10px; }
+.dr-prep { margin-top: 16px; }
+@media (max-width: 560px) { .dr-item { flex-direction: column; } .dr-item button.dr-look.dr-look { width: 100%; flex: none; } }
+@media print {
+	body:has(.dr-prep) :is(#header, #ttc-nav, .ttc-back, .ttc-cols, .dr-tools, .dr-acts, .ttc-head button) { display: none !important; }
+	body:has(.dr-prep) :is(#content, #app-content, .ttc-wrap, #ttc-main) { position: static !important; height: auto !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; background: #fff !important; color: #000 !important; }
+	.dr-blocks ul > li, .dr-blocks h4 { break-inside: avoid; }
+	.dr-blocks > li > :not(ul):not(:last-child) { break-after: avoid; }
+	.ttc-say { display: none; }
+	.dr-prep.dr-prep { border: 0 !important; padding: 0 !important; break-inside: auto !important; }
+	button.dr-look.dr-look.dr-look { display: block !important; border: 0; }
+}
