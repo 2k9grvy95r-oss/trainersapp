@@ -306,6 +306,7 @@
 						? h('div', { class: 'ttc-access' }, people.filter(([id, name]) => known.has(id) || !/\(niet meer/.test(name)).map(([id, name]) => presence(id, name)))
 						: h('p', { class: 'ttc-muted' }, start.alone ? 'Zet op de ledenkaart van elk bestuurslid “Bestuurslid” aan. Dan staan ze hier.' : 'Geef de bestuursleden eerst hun functie in de app. Dan staan ze hier.')),
 					more.invites(p, r, refresh),
+					events1.documents('meeting', r, `${r.data.title} ${r.data.meeting_date}`, `${r.data.meeting_date} ${r.data.title}`, p.write),
 					actions,
 					h('section', { class: 'ttc-card' }, h('h3', {}, 'Algemeen verslag'), h('p', { class: 'ttc-text' + (r.data.notes ? '' : ' ttc-muted') }, r.data.notes || 'Nog geen verslag.'))]
 			},
@@ -342,6 +343,7 @@
 			add: 'Evenement toevoegen', open: 'page', sort: by((r) => (r.data.template ? 1 : 0), (r) => r.data.starts_on), hideNew: ['eval_strengths', 'eval_improvements'],
 			columns: (p) => ['title', ['Wanneer', (r) => r.data.template ? 'Sjabloon' : period(r)], ['Helpers', (r) => { const c = helpers(p, r); return c.needed ? `${c.filled} van ${c.needed}` : '–' }], ['Inschrijven', (r) => r.data.registration_open ? 'Open' : 'Gesloten']],
 			filter: ['Ook voorbije en sjablonen tonen', (r) => r.data.template || (r.data.ends_on ?? r.data.starts_on) < today()],
+			quick: (p, r) => p.write && btn(r.data.template ? 'Nieuw evenement hieruit' : 'Kopie voor een nieuwe datum', async () => events1.copy(r), r.data.template ? 'primary' : ''),
 			page: (p, r, refresh) => {
 				const of = (name) => (p.children[name]?.records || []).filter((x) => x.data.event === r.id)
 				const slot = child(p, 'volunteer_slot'), task = child(p, 'volunteer_task'), need = child(p, 'volunteer_need'), todo = child(p, 'volunteer_todo'), menu = child(p, 'event_menu_item'), shift = child(p, 'event_order_shift')
@@ -383,6 +385,8 @@
 						of('event_order_shift').length > 0 && h('div', { class: 'ttc-row', style: 'margin-top:12px' }, h('span', { class: 'ttc-muted' }, 'Shiften:'), of('event_order_shift').sort((a, b) => a.data.sort - b.data.sort).map((x) => btn(x.data.label, async () => editor(shift, x, refresh, { hide: ['sort'] })))),
 						h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, start.alone ? 'Dit menu staat op het bestelformulier.' : 'Dit menu staat op het bestelformulier. Een gerecht of shift wissen doe je in de app.')),
 					!r.data.template && orderCard(p, r, refresh),
+					events1.budgetHere(p, r, refresh),
+					!r.data.template && events1.documents('event', r, r.data.title, r.data.starts_on.slice(0, 4), p.write),
 					h('section', { class: 'ttc-card' }, h('h3', {}, 'Evaluatie'), h('dl', { class: 'ttc-facts ttc-wide' }, ['eval_strengths', 'eval_improvements', 'prev_strengths', 'prev_improvements'].map((n) => fieldOf(p, n))
 						.filter((f) => f && (r.data[f.name] || !f.readonly)).map((f) => h('div', {}, h('dt', {}, f.label), h('dd', { class: 'ttc-text' }, show(f, r.data[f.name]))))))]
 			},
@@ -574,7 +578,7 @@
 		const bar = (c) => { const b = plan(c)?.data.amount_cents; return b > 0 && h('div', { class: 'ttc-bar' + (c.data.kind === 'expense' && spent(c.id) > b ? ' over' : ''), role: 'img', 'aria-label': `${Math.round(100 * spent(c.id) / b)}% van begroot` }, h('i', { style: `width:${Math.min(100, Math.max(0, 100 * spent(c.id) / b)).toFixed(1)}%` })) }
 		const side = (kind, title, write = p.write) => h('section', { class: 'ttc-card' }, h('h3', {}, title), h('table', {},
 			h('thead', {}, h('tr', {}, h('th', {}, 'Categorie'), h('th', { class: 'num' }, 'Begroot'), h('th', { class: 'num' }, 'Werkelijk'))),
-			h('tbody', {}, cats.filter((c) => c.data.kind === kind).map((c) => h('tr', {}, h('td', {}, write ? h('button', { type: 'button', class: 'ttc-plain', onclick: () => editor(p, c, refresh) }, c.data.name) : c.data.name, ' ', onTheWay(c), bar(c)), h('td', { class: 'num' }, amount(c, write)),
+			h('tbody', {}, cats.filter((c) => c.data.kind === kind).map((c) => h('tr', {}, h('td', {}, write ? h('button', { type: 'button', class: 'ttc-plain', onclick: () => editor(p, c, refresh) }, c.data.name) : c.data.name, ' ', onTheWay(c), bar(c), events1.hint(p, events, year, c, plan(c)?.data.amount_cents)), h('td', { class: 'num' }, amount(c, write)),
 				h('td', { class: 'num' + (kind === 'expense' && plan(c) && spent(c.id) > plan(c).data.amount_cents ? ' ttc-late' : '') }, euro(spent(c.id))))),
 				loose(kind) > 0 && h('tr', {}, h('td', { class: 'ttc-muted' }, 'Zonder categorie'), h('td'), h('td', { class: 'num' }, euro(loose(kind)))),
 				h('tr', { class: 'ttc-total' }, h('td', {}, 'Totaal'), h('td', { class: 'num' }, euro(total(cats.filter((c) => c.data.kind === kind), (c) => plan(c)?.data.amount_cents || 0))), h('td', { class: 'num' }, euro(all(kind)))))))
@@ -687,6 +691,7 @@
 			const fact = (label, v) => h('div', {}, h('dt', {}, label), h('dd', {}, euro(v)))
 			return [back, h('div', { class: 'ttc-row ttc-between ttc-head' }, h('h2', {}, `Afrekening: ${events.find((e) => e.id === eventId)?.data.title || 'evenement'}`), print),
 				h('section', { class: 'ttc-card' }, h('dl', { class: 'ttc-facts' }, fact('Inkomsten', sum('income')), fact('Uitgaven', sum('expense')), fact('Resultaat', sum('income') - sum('expense')), open > 0 && fact('Bestellingen nog te betalen', open))),
+				...[events.find((e) => e.id === eventId)].filter(Boolean).map((e) => events1.budget(p, e, events, [], refresh)).filter(Boolean),
 				h('section', { class: 'ttc-card' }, h('h3', {}, 'Boekingen'), table(entry, mine, columns, editEntry, 'Nog geen boekingen voor dit evenement.'))]
 		}
 
@@ -720,9 +725,9 @@
 			const player = start.parts.some((x) => x.part === 'player' && x.level === 'write') ? await api('GET', 'part/player').catch(() => null) : null
 			const members = new Map((player?.records || []).map((r) => [r.id, `${r.data.first_name} ${r.data.last_name}`]))
 			const fees = (player?.children.member_fee?.records || []).filter((f) => f.data.state === 'open' && members.has(f.data.player)).map((f) => ({ id: f.id, who: members.get(f.data.player), left: f.data.amount_cents - (f.data.paid_cents || 0), digits: (f.data.reference || '').replace(/\D/g, ''), words: window.TtcCoda.words(members.get(f.data.player)) }))
-			const events1 = start.parts.some((x) => x.part === 'volunteer_event' && x.level === 'write') ? await api('GET', 'part/volunteer_event').catch(() => null) : null
-			const catOf = new Map((events1?.children.order_open?.records || []).map((o) => [o.data.event, o.data.category]))
-			for (const o of (events1?.children.order_in?.records || []).filter((x) => x.data.status === 'open')) fees.push({ id: 'order:' + o.id, who: o.data.name, left: o.data.total_cents, digits: o.data.reference.replace(/\D/g, ''), words: window.TtcCoda.words(o.data.name), category: catOf.get(o.data.event) || '', text: `Bestelling ${o.data.name}` })
+			const eventPart = start.parts.some((x) => x.part === 'volunteer_event' && x.level === 'write') ? await api('GET', 'part/volunteer_event').catch(() => null) : null
+			const catOf = new Map((eventPart?.children.order_open?.records || []).map((o) => [o.data.event, o.data.category]))
+			for (const o of (eventPart?.children.order_in?.records || []).filter((x) => x.data.status === 'open')) fees.push({ id: 'order:' + o.id, who: o.data.name, left: o.data.total_cents, digits: o.data.reference.replace(/\D/g, ''), words: window.TtcCoda.words(o.data.name), category: catOf.get(o.data.event) || '', text: `Bestelling ${o.data.name}` })
 			for (const [part, kind, rows, text] of [['shop_item', 'shop', 'shop_order', 'Shop'], ['camp', 'camp', 'camp_in', 'Stage']]) {
 				const got1 = start.parts.some((x) => x.part === part && x.level === 'write') ? await api('GET', 'part/' + part).catch(() => null) : null
 				for (const o of (got1?.children[rows]?.records || []).filter((x) => !x.data.paid_on && x.data.total_cents > 0 && !['cancelled', 'wait', 'out'].includes(x.data.status))) {
@@ -956,7 +961,7 @@
 		const toPay = kid('expense_claim').filter((c) => ['submitted', 'approved'].includes(c.data.status)).sort(newest('claim_date'))
 		const settled = kid('expense_claim').filter((c) => !toPay.includes(c) && c.data.claim_date >= from && c.data.claim_date < until).sort(newest('claim_date'))
 		const counts = kid('till_count').filter((t) => t.data.count_date >= from && t.data.count_date < until).sort(newest('count_date'))
-		const settle = [...new Set(inYear.map((e) => e.data.event).filter((id) => events.some((e) => e.id === id)))].map((id) => ({ id, name: events.find((e) => e.id === id).data.title, result: total(entries.filter((e) => e.data.event === id), signed) }))
+		const plans = events1.linesOf(p), settle = events.filter((e) => inYear.some((x) => x.data.event === e.id) || (plans.some((l) => l.data.event === e.id) && e.data.starts_on >= from && e.data.starts_on < until)).map((e) => { const l = plans.filter((x) => x.data.event === e.id); return { id: e.id, name: e.data.title, plan: l.length ? total(l, (x) => (x.data.kind === 'income' ? 1 : -1) * events1.worth(x)) : null, result: total(entries.filter((x) => x.data.event === e.id), signed) } })
 		return [
 			h('div', { class: 'ttc-row ttc-between ttc-head' }, h('div', {}, h('h2', {}, p.label), h('p', { class: 'ttc-muted ttc-small' }, start.alone ? '' : `gelijk met de app: ${when(p.last_sync)}`)),
 				h('div', { class: 'ttc-row' }, h('div', { class: 'ttc-year', role: 'group', 'aria-label': 'Boekjaar' }, turn(year - 1, '‹', 'Vorig boekjaar'), h('strong', {}, name(year)), turn(year + 1, '›', 'Volgend boekjaar')),
@@ -989,7 +994,7 @@
 				h('input', { type: 'search', class: 'ttc-search', placeholder: 'Zoeken', 'aria-label': 'Zoeken in het dagboek', value: search, oninput: (e) => { search = e.target.value; fill() } })), list),
 			till && (till.write || counts.length > 0) && card('Kassa', till.write && fieldOf(till, 'counts') && btn('Kassa tellen', async () => countTill()),
 				table(till, counts, ['count_date', ['Geteld', (t) => euro(t.data.counted_cents ?? counted(t.data.counts)), 'num'], ['Opbrengst', (t) => euro((t.data.counted_cents ?? counted(t.data.counts)) - t.data.opening_cents), 'num'], ['Opmerking', (t) => t.data.note || '–', 'opt']], showCount, 'Nog geen tellingen in dit boekjaar.')),
-			settle.length > 0 && card('Afrekening per evenement', null, table(entry, settle, [['Evenement', (e) => e.name], ['Resultaat', (e) => euro(e.result), 'num']], (e) => go(`${p.part}/evenement-${e.id}`), '')),
+			settle.length > 0 && card('Resultaat per evenement', null, table(entry, settle, [['Evenement', (e) => e.name], ['Begroot', (e) => e.plan === null ? '–' : euro(e.plan), 'num'], ['Werkelijk', (e) => euro(e.result), 'num']], (e) => go(`${p.part}/evenement-${e.id}`), '')),
 			h('p', { class: 'ttc-muted ttc-small' }, `Lidgelden beheer je ${start.parts.some((x) => x.part === 'player') ? 'bij Leden' : 'daar ook'}: een betaald lidgeld staat hier als “Lidgeld”, zonder naam.`)]
 	}
 	// --- members: the list, one member with card, parents and fees, and the fees of a season ---
@@ -1249,6 +1254,7 @@
 	}
 	const copyText = async (t) => { try { await navigator.clipboard.writeText(t) } catch { throw new Error('Kopiëren lukt niet in deze browser. Selecteer de tekst zelf.') } say('Gekopieerd.') }
 	const cardOfPart = (title, button, ...rest) => h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, title), button), ...rest)
+	const events1 = window.ttcEvents({ h, api, btn, say, ask, editor, child, menu, show, by, today, go, euro, cents, download, start: () => start })
 	const more = window.ttcMore({ h, api, btn, run, say, ask, editor, child, table, show, by, today, choose, euro, cents, copy: copyText, download, base, start: () => start, card: cardOfPart, fieldOf })
 	Object.assign(VIEWS, window.ttcClub({ h, api, btn, run, say, ask, editor, child, table, show, by, today, go, sub, choose, download, euro, cents, base, money, fieldOf }))
 	const drills = window.ttcDrills({ h, api, btn, run, say, ask, editor, show, by, today, go, base, start: () => start })

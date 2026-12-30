@@ -41,7 +41,22 @@ class MoreParts {
 				self::text('entry', 'Boeking', 36, $fixed),
 			], ['nocreate' => true]);
 		}
+		$file = ['name' => 'file', 'type' => 'int', 'label' => 'Map', 'readonly' => true];
+		if (isset($offered['volunteer_event'], $offered['fin_category'])) {
+			// What an event is expected to bring in and to cost. It follows the rights of the bookkeeping.
+			$out[] = self::part('event_budget', 'Begroting per evenement', 'fin_category', [
+				self::ref('event', 'Evenement', 'volunteer_event', $key),
+				['name' => 'kind', 'type' => 'choice', 'label' => 'Soort', 'required' => true, 'once' => true, 'options' => [['income', 'Inkomst'], ['expense', 'Uitgave']]],
+				self::text('name', 'Omschrijving', 200, ['required' => true]),
+				self::ref('category', 'Categorie', 'fin_category', ['holds' => true]),
+				['name' => 'count', 'type' => 'int', 'label' => 'Aantal', 'required' => true, 'default' => 1, 'min' => 0, 'max' => 100000],
+				['name' => 'price_cents', 'type' => 'money', 'label' => 'Bedrag per stuk', 'required' => true, 'min' => 0, 'max' => 100000000],
+				self::text('note', 'Opmerking', 500),
+				['name' => 'sort', 'type' => 'int', 'label' => 'Volgorde', 'default' => 100, 'min' => 0, 'max' => 100000],
+			]);
+		}
 		if (isset($offered['volunteer_event'])) {
+			$out[] = self::part('event_folder', 'Map van het evenement', 'volunteer_event', [self::ref('event', 'Evenement', 'volunteer_event', $key), $file], ['key' => ['event'], 'nocreate' => true]);
 			$event = self::ref('event', 'Evenement', 'volunteer_event', $key);
 			$out[] = self::part('order_open', 'Online bestellen', 'volunteer_event', [
 				$event,
@@ -70,6 +85,7 @@ class MoreParts {
 			$out[] = self::part('help_reply', 'Antwoorden op een oproep', 'volunteer_event', [$event, self::ref('player', 'Lid', 'player', $key), self::text('name', 'Naam', 200, $fixed), ['name' => 'reply', 'type' => 'choice', 'label' => 'Antwoord', 'readonly' => true, 'options' => [['yes', 'Wil helpen'], ['no', 'Kan niet']]], self::text('note', 'Bericht', 300, $fixed)], ['key' => ['event', 'player'], 'nocreate' => true, 'nolog' => true]);
 		}
 		if (isset($offered['board_meeting'])) {
+			$out[] = self::part('meeting_folder', 'Map van de vergadering', 'board_meeting', [self::ref('meeting', 'Vergadering', 'board_meeting', $key), $file], ['key' => ['meeting'], 'nocreate' => true]);
 			$out[] = self::part('meeting_invite', 'Uitgenodigd', 'board_meeting', [self::ref('meeting', 'Vergadering', 'board_meeting', $key), self::text('uid', 'Gebruiker', 64, $key), self::text('name', 'Naam', 200, $fixed),
 				['name' => 'reply', 'type' => 'choice', 'label' => 'Antwoord', 'readonly' => true, 'options' => [['yes', 'Komt'], ['maybe', 'Misschien'], ['no', 'Komt niet']]], self::text('note', 'Bericht', 300, $fixed)], ['key' => ['meeting', 'uid'], 'nocreate' => true, 'nolog' => true]);
 		}

@@ -234,6 +234,53 @@ class RecordController extends Controller {
 		}
 	}
 
+	/**
+	 * A new event like this one: the same time blocks, tasks, places, to-do list, menu, shifts and budget, on other days.
+	 * Helpers, orders and bookings stay with the old one.
+	 */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/event/{id}/copy', requirements: ['id' => '[0-9a-f-]{36}'])]
+	public function copy(string $id, string $title, string $starts_on): JSONResponse {
+		$e = $this->may('volunteer_event', true) === null ? null : $this->store->record('volunteer_event', $id);
+		if ($e === null || $e['deleted_at'] !== null) {
+			return $this->no('Dit evenement bestaat niet meer, of je mag het niet kopiëren.', Http::STATUS_NOT_FOUND);
+		}
+		$from = new \DateTimeImmutable($e['data']['starts_on']);
+		$to = \DateTimeImmutable::createFromFormat('!Y-m-d', $starts_on);
+		if ($to === false || $to->format('Y-m-d') !== $starts_on) {
+			return $this->no('Kies een datum.', Http::STATUS_BAD_REQUEST);
+		}
+		$days = (int)$from->diff($to)->format('%r%a');
+		$move = static fn (?string $d) => $d === null ? null : (new \DateTimeImmutable($d))->modify(sprintf('%+d days', $days))->format('Y-m-d');
+		$d = $e['data'];
+		$made = $this->save('volunteer_event', null, ['title' => $title, 'starts_on' => $starts_on, 'ends_on' => $move($d['ends_on'] ?? null), 'manager' => $d['manager'] ?? null, 'details' => $d['details'] ?? null, 'allow_when_full' => (bool)($d['allow_when_full'] ?? false), 'registration_open' => false, 'template' => false]);
+		if ($made->getStatus() !== Http::STATUS_OK) {
+			return $made;
+		}
+		$new = $made->getData()['id'];
+		$ids = [];
+		$lost = 0;
+		foreach (['volunteer_slot', 'volunteer_task', 'volunteer_need', 'volunteer_todo', 'event_menu_item', 'event_order_shift', 'event_budget'] as $part) {
+			$p = $this->may($part, true);
+			foreach ($p === null ? [] : $this->store->records($part) as $r) {
+				if ($r['deleted_at'] !== null || ($r['data']['event'] ?? null) !== $id) {
+					continue;
+				}
+				$v = ['event' => $new] + $r['data'];
+				if ($part === 'volunteer_slot') {
+					$v['day'] = $move($v['day']);
+				} elseif ($part === 'volunteer_need') {
+					$v = ['slot' => $ids[$v['slot']] ?? '', 'task' => $ids[$v['task']] ?? ''] + $v;
+				} elseif ($part === 'volunteer_todo') {
+					$v['status'] = 'open';
+				}
+				$one = $this->save($part, null, $v);
+				$one->getStatus() === Http::STATUS_OK ? $ids[$r['uuid']] = $one->getData()['id'] : $lost++;
+			}
+		}
+		return new JSONResponse(['id' => $new, 'lost' => $lost]);
+	}
+
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/part/{part}/record/{id}/{todo}', requirements: ['todo' => 'delete|restore'])]
 	public function bin(string $part, string $id, string $todo): JSONResponse {
