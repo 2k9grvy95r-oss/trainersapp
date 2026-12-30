@@ -229,13 +229,23 @@
 	}
 	const figures = window.ttcFigures(h)
 	const TRAIN = { no: 'niet trainen', adapted: 'aangepast trainen', full: 'alles mag weer' }
+	const figureCard = (p, named) => {
+		const f = me.follow?.[p.id], now = f?.points[f.points.length - 1]
+		if (!f || (!now && !f.figures)) return null
+		return card((f.figures ? 'Cijfers' : 'Punten') + (named ? ` van ${p.first}` : ''), now && h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', { class: 'big' }, String(now.points)), h('span', {}, `punten bij de federatie, op ${full(now.date)}`))), now && line(f.points),
+			f.figures && btn('Partijen, statistieken en duels', async () => { const d = await api('GET', `figures/${p.id}`); sheet(`Cijfers van ${p.first}`, figures.view(d, card, (title, body) => sheet(title, body))) }, { class: 'wide', 'aria-label': `Partijen, statistieken en duels van ${p.first}` }))
+	}
+	/** On the page Competitie, where players look for them first. */
+	const figureCards = () => {
+		const seen = me.people.filter((p) => me.follow?.[p.id]), cards = seen.map((p) => figureCard(p, several())).filter(Boolean)
+		if (cards.length || !seen.length) return cards
+		return [card('Cijfers', h('p', {}, `Er staat nog geen federatienummer op ${several() ? 'de ledenfiches' : 'je ledenfiche'}. Vraag het bestuur om dat in te vullen, dan verschijnen hier de partijen en statistieken.`))]
+	}
 	const followCards = (p) => {
 		const f = me.follow?.[p.id]
 		if (!f) return []
-		const now = f.points[f.points.length - 1]
 		return [
-			(now || f.figures) && card(f.figures ? 'Cijfers' : 'Punten', now && h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', { class: 'big' }, String(now.points)), h('span', {}, `punten bij de federatie, op ${full(now.date)}`))), now && line(f.points),
-				f.figures && btn('Partijen, statistieken en duels', async () => { const d = await api('GET', `figures/${p.id}`); sheet(`Cijfers van ${p.first}`, figures.view(d, card, (title, body) => sheet(title, body))) }, { class: 'wide' })),
+			figureCard(p),
 			f.injuries.length > 0 && card('Blessure', h('ul', {}, f.injuries.map((i) => row(null, i.what, [`Sinds ${full(i.start_date)}, ${TRAIN[i.training]}`, i.expected_return && `Verwacht terug op ${full(i.expected_return)}`]))), h('p', { class: 'small' }, 'Klopt dit niet meer, of wil je niet dat de club dit bijhoudt? Zeg het aan je trainer.')),
 			f.goals.length > 0 && card('Doelen', h('ul', {}, f.goals.map((g) => row(null, g.title, [g.note, g.target_date && `Tegen ${full(g.target_date)}`], g.status === 'achieved' ? h('span', { class: 'tag' }, 'Gehaald') : null)))),
 			...f.assessments.slice(0, 3).map((a) => card(`Van je trainer, ${full(a.day)}`, h('dl', { class: 'marks' }, [['technique', 'Techniek'], ['physical', 'Fysiek'], ['mental', 'Mentaal'], ['behaviour', 'Gedrag']].filter(([n]) => a[n]).map(([n, t]) => h('div', {}, h('dt', {}, t), h('dd', { 'aria-label': `${a[n]} op 5` }, '●'.repeat(a[n]) + '○'.repeat(5 - a[n]))))),
@@ -362,7 +372,7 @@
 			const teams = me.competition.teams, t = teams.find((x) => x.id === team) || teams[0]
 			const next = t.matches.filter((m) => !m.score && m.day >= today()), done = t.matches.filter((m) => m.score).reverse()
 			const more = (list, f) => [h('ul', {}, list.slice(0, 5).map(f)), list.length > 5 && h('details', {}, h('summary', {}, `Alle ${list.length} tonen`), h('ul', { class: 'more' }, list.slice(5).map(f)))]
-			return [liveCard(),
+			return [liveCard(), ...figureCards(),
 				teams.length > 1 && h('label', {}, 'Ploeg', (() => { const s = h('select', { onchange: (e) => { team = e.target.value; draw() } }, teams.map((x) => h('option', { value: x.id }, `Ploeg ${x.name}${x.mine ? ' (jouw ploeg)' : ''}, ${x.division}`))); s.value = t.id; return s })()),
 				card('Volgende wedstrijden', next.length ? more(next, (m) => matchRow(m)) : h('p', {}, 'Er zijn geen wedstrijden meer gepland.')),
 				done.length > 0 && card('Uitslagen', more(done, (m) => matchRow(m, false))),
