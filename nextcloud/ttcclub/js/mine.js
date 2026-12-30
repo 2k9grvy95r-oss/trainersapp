@@ -227,13 +227,15 @@
 		s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'points'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `Van ${v[0]} naar ${v[v.length - 1]} punten`); l.setAttribute('points', xy.join(' ')); s.append(l)
 		return s
 	}
+	const figures = window.ttcFigures(h)
 	const TRAIN = { no: 'niet trainen', adapted: 'aangepast trainen', full: 'alles mag weer' }
 	const followCards = (p) => {
 		const f = me.follow?.[p.id]
 		if (!f) return []
 		const now = f.points[f.points.length - 1]
 		return [
-			now && card('Punten', h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', { class: 'big' }, String(now.points)), h('span', {}, `bij de federatie, op ${full(now.date)}`))), line(f.points)),
+			(now || f.figures) && card(f.figures ? 'Cijfers' : 'Punten', now && h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', { class: 'big' }, String(now.points)), h('span', {}, `punten bij de federatie, op ${full(now.date)}`))), now && line(f.points),
+				f.figures && btn('Partijen, statistieken en duels', async () => { const d = await api('GET', `figures/${p.id}`); sheet(`Cijfers van ${p.first}`, figures.view(d, card, (title, body) => sheet(title, body))) }, { class: 'wide' })),
 			f.injuries.length > 0 && card('Blessure', h('ul', {}, f.injuries.map((i) => row(null, i.what, [`Sinds ${full(i.start_date)}, ${TRAIN[i.training]}`, i.expected_return && `Verwacht terug op ${full(i.expected_return)}`]))), h('p', { class: 'small' }, 'Klopt dit niet meer, of wil je niet dat de club dit bijhoudt? Zeg het aan je trainer.')),
 			f.goals.length > 0 && card('Doelen', h('ul', {}, f.goals.map((g) => row(null, g.title, [g.note, g.target_date && `Tegen ${full(g.target_date)}`], g.status === 'achieved' ? h('span', { class: 'tag' }, 'Gehaald') : null)))),
 			...f.assessments.slice(0, 3).map((a) => card(`Van je trainer, ${full(a.day)}`, h('dl', { class: 'marks' }, [['technique', 'Techniek'], ['physical', 'Fysiek'], ['mental', 'Mentaal'], ['behaviour', 'Gedrag']].filter(([n]) => a[n]).map(([n, t]) => h('div', {}, h('dt', {}, t), h('dd', { 'aria-label': `${a[n]} op 5` }, '●'.repeat(a[n]) + '○'.repeat(5 - a[n]))))),

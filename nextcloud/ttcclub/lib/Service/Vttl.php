@@ -16,7 +16,7 @@ class Vttl {
 	private const URL = 'https://api.vttl.be/index.php?s=vttl';
 	private const BY = 'Federatie';
 
-	public function __construct(private Store $store, private IClientService $clients, private IAppConfig $config, private IConfig $system, private LoggerInterface $logger) {
+	public function __construct(private Store $store, private IClientService $clients, private IAppConfig $config, private IConfig $system, private LoggerInterface $logger, private VttlPlan $plan) {
 	}
 
 	public function club(): string {
@@ -24,7 +24,7 @@ class Vttl {
 	}
 
 	public function state(): array {
-		return ['club' => $this->club(), 'at' => $this->config->getValueInt(Application::ID, 'vttl_at') ?: null, 'error' => $this->config->getValueString(Application::ID, 'vttl_error') ?: null];
+		return ['club' => $this->club(), 'at' => $this->config->getValueInt(Application::ID, 'vttl_at') ?: null, 'points_at' => $this->config->getValueInt(Application::ID, 'vttl_points_at') ?: null, 'live_at' => $this->config->getValueInt(Application::ID, 'vttl_live_at') ?: null, 'error' => $this->config->getValueString(Application::ID, 'vttl_error') ?: null, 'plan' => $this->plan->get()];
 	}
 
 	/** @throws \InvalidArgumentException */
@@ -36,6 +36,7 @@ class Vttl {
 		if ($club !== $this->club()) {
 			$this->config->setValueString(Application::ID, 'vttl_club', $club);
 			$this->config->setValueInt(Application::ID, 'vttl_at', 0);
+			$this->config->setValueInt(Application::ID, 'vttl_points_at', 0);
 			$this->config->setValueString(Application::ID, 'vttl_error', '');
 		}
 	}
@@ -46,6 +47,11 @@ class Vttl {
 
 	// --- the web service -----------------------------------------------------------------------
 	/** @param array<string, string|int> $ask @return array<string, list<mixed>> the answer: every element by name, each with a list */
+	public function ask(string $name, array $ask = []): array {
+		return $this->call($name, $ask);
+	}
+
+	/** @param array<string, string|int> $ask @return array<string, list<mixed>> */
 	private function call(string $name, array $ask = [], string $end = 'Request'): array {
 		$body = '';
 		foreach ($ask as $k => $v) {
@@ -53,7 +59,7 @@ class Vttl {
 		}
 		try {
 			$res = $this->clients->newClient()->post($this->system->getSystemValueString('ttcclub_vttl_url', self::URL), [
-				'headers' => ['Content-Type' => 'text/xml; charset=utf-8', 'SOAPAction' => $name], 'timeout' => 40, 'http_errors' => false,
+				'headers' => ['Content-Type' => 'text/xml; charset=utf-8', 'SOAPAction' => $name], 'timeout' => 75, 'http_errors' => false,
 				'body' => '<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:t="http://api.frenoy.net/TabTAPI"><s:Body><t:' . "$name$end>$body</t:$name$end></s:Body></s:Envelope>",
 			]);
 			$text = (string)$res->getBody();
@@ -81,68 +87,59 @@ class Vttl {
 		return $out === [] ? trim($el->textContent) : $out;
 	}
 
-	private static function one(mixed $a, string $name): ?string {
+	public static function one(mixed $a, string $name): ?string {
 		$v = is_array($a) ? $a[$name][0] ?? null : null;
 		return is_string($v) && $v !== '' ? $v : null;
 	}
 
-	private static function many(mixed $a, string $name): array {
+	public static function many(mixed $a, string $name): array {
 		return array_values(array_filter(is_array($a) ? $a[$name] ?? [] : [], 'is_array'));
 	}
 
 	// --- reading -------------------------------------------------------------------------------
-	/** From the background job: everything once a night, and while a match of today goes on its score every five minutes. */
+	/** From the background job: what is due, see VttlPlan. */
 	public function tick(): void {
 		if (!$this->on()) {
 			return;
 		}
-		$now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Brussels'));
-		$last = $this->config->getValueInt(Application::ID, 'vttl_at');
-		$tried = $this->config->getValueInt(Application::ID, 'vttl_tried');
-		$age = time() - $last;
+		$get = fn (string $n): int => $this->config->getValueInt(Application::ID, $n);
+		$due = $get('vttl_at') === 0 ? ['matches', 'points'] : array_values(array_filter(['matches', 'points'], fn (string $kind) => $this->plan->due($kind, $get($kind === 'matches' ? 'vttl_at' : 'vttl_points_at'))));
 		try {
-			if (time() - $tried < 240) {
-				return;
-			}
-			if ($last === 0 || $age > 86400 * 1.5 || ($age > 72000 && (int)$now->format('G') < 7)) {
-				if ($this->config->getValueString(Application::ID, 'vttl_error') !== '' && time() - $tried < 3600) {
-					return; // it did not work: not every five minutes again
+			if ($due !== [] && !($this->config->getValueString(Application::ID, 'vttl_error') !== '' && time() - $get('vttl_tried') < 3600)) { // it did not work: not every five minutes again
+				$this->all($due);
+			} else {
+				foreach ($this->store->records('ic_match') as $r) {
+					if ($r['deleted_at'] === null && $this->plan->live($r['data'], $get('vttl_live_at'))) {
+						$this->config->setValueInt(Application::ID, 'vttl_live_at', time());
+						$this->today($r['data']['date']);
+						break;
+					}
 				}
-				$this->all();
-			} elseif ($this->playing($now)) {
-				$this->config->setValueInt(Application::ID, 'vttl_tried', time());
-				$this->today($now->format('Y-m-d'));
 			}
 		} catch (\RuntimeException $e) {
 			$this->logger->warning('Federation: ' . $e->getMessage(), ['app' => Application::ID]);
 		}
 	}
 
-	/** Is there a match of today that began and is not closed yet? A club can fill in the sheet game by game, so a score may still grow. */
-	private function playing(\DateTimeImmutable $now): bool {
-		foreach ($this->store->records('ic_match') as $r) {
-			$d = $r['data'];
-			if ($d['date'] === $now->format('Y-m-d') && empty($d['final']) && ($d['start_time'] ?? '00:00') <= $now->format('H:i')) {
-				return true;
-			}
-		}
-		return false;
-	}
-
 	/** @throws \RuntimeException with a text for the user */
-	public function all(): void {
+	public function all(array $what = ['matches', 'points']): void {
 		$this->config->setValueInt(Application::ID, 'vttl_tried', time());
 		$this->config->setValueString(Application::ID, 'vttl_error', 'Het ophalen is halverwege gestopt. Probeer het opnieuw. Lukt het weer niet, dan stopt de hosting het te vroeg.'); // stays when the server is cut off
 		function_exists('set_time_limit') && @set_time_limit(180);
 		try {
-			$season = self::one($this->call('GetSeasons'), 'CurrentSeasonName') ?? throw new \RuntimeException('De federatie gaf geen seizoen.');
-			$teams = $this->teams($season);
-			if ($teams !== []) {
-				$this->matches($season, $teams, $this->call('GetMatches', ['Club' => $this->club(), 'WithDetails' => 'true']), true);
-				$this->tables($teams);
+			if (in_array('matches', $what, true)) {
+				$season = self::one($this->call('GetSeasons'), 'CurrentSeasonName') ?? throw new \RuntimeException('De federatie gaf geen seizoen.');
+				$teams = $this->teams($season);
+				if ($teams !== []) {
+					$this->matches($season, $teams, $this->call('GetMatches', ['Club' => $this->club(), 'WithDetails' => 'true']), true);
+					$this->tables($teams);
+				}
+				$this->config->setValueInt(Application::ID, 'vttl_at', time());
 			}
-			$this->points();
-			$this->config->setValueInt(Application::ID, 'vttl_at', time());
+			if (in_array('points', $what, true)) {
+				$this->points();
+				$this->config->setValueInt(Application::ID, 'vttl_points_at', time());
+			}
 			$this->config->setValueString(Application::ID, 'vttl_error', '');
 		} catch (\RuntimeException $e) {
 			$this->config->setValueString(Application::ID, 'vttl_error', mb_substr($e->getMessage(), 0, 300));
@@ -165,7 +162,7 @@ class Vttl {
 	}
 
 	/** Writes what the federation says, and leaves what the club added. True when something changed. */
-	private function put(string $part, string $id, array $data): bool {
+	public function put(string $part, string $id, array $data): bool {
 		for ($try = 0; $try < 5; $try++) {
 			$r = $this->store->record($part, $id);
 			$fields = array_fill_keys(array_column($this->store->part($part)['fields'], 'name'), null);
@@ -258,7 +255,7 @@ class Vttl {
 	}
 
 	/** Who played, and every game. In the sets the points of the home player come first. */
-	private static function lines(mixed $d): ?array {
+	public static function lines(mixed $d): ?array {
 		$games = self::many($d, 'IndividualMatchResults');
 		if ($games === []) {
 			return null;
@@ -269,7 +266,7 @@ class Vttl {
 			'hs' => (int)self::one($g, 'HomeSetCount'), 'as' => (int)self::one($g, 'AwaySetCount'), 'sets' => self::sets(self::one($g, 'Scores') ?? '')], $games)];
 	}
 
-	private static function name(?string $n): string {
+	public static function name(?string $n): string {
 		return $n !== null && $n === mb_strtoupper($n) ? mb_convert_case($n, MB_CASE_TITLE) : (string)$n;
 	}
 

@@ -22,12 +22,14 @@ $file = static fn (string $path): string => \OCP\Server::get(\OCP\IURLGenerator:
 <link rel="stylesheet" href="<?php p($file('css/chat.css')); ?>">
 <link rel="stylesheet" href="<?php p($file('css/order.css')); ?>">
 <link rel="stylesheet" href="<?php p($file('css/club.css')); ?>">
+<link rel="stylesheet" href="<?php p($file('css/figures.css')); ?>">
 <?php emit_script_tag($file('js/score.js')); ?>
 <?php emit_script_tag($file('js/chat.js')); ?>
 <?php emit_script_tag($file('js/order.js')); ?>
 <?php emit_script_tag($file('js/mine-more.js')); ?>
 <?php emit_script_tag($file('js/tour.js')); ?>
 <?php emit_script_tag($file('js/mine-club.js')); ?>
+<?php emit_script_tag($file('js/figures.js')); ?>
 <?php emit_script_tag($file('js/mine.js')); ?>
 </head>
 <body data-base="<?php p($_['base']); ?>" data-club="<?php p($_['club']); ?>" data-open="<?php p($_['open'] ? '1' : ''); ?>" data-mails="<?php p($_['mails'] ? '1' : ''); ?>" data-board="<?php p($_['board']); ?>" data-logo="<?php p($file('img/mijn-logo.png')); ?>">

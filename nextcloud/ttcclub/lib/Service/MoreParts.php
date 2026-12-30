@@ -81,6 +81,7 @@ class MoreParts {
 			$out[] = self::part('ic_seat', 'Rijdt mee', 'ic_team', [$match, $player, self::ref('driver', 'Bestuurder', 'player', ['required' => true])], ['key' => ['match', 'player'], 'nolog' => true]);
 			$out[] = self::part('ic_wish', 'Nooit op deze dagen', 'ic_team', [$player, self::text('never', 'Dagen', 20), self::text('note', 'Bericht', 200)], ['key' => ['player'], 'nolog' => true]);
 			$out[] = self::part('ic_index', 'Sterktelijst van de federatie', 'ic_team', [$player, $index('men', 'Heren'), $index('women', 'Dames'), $index('veterans', 'Veteranen'), $index('youth', 'Jeugd')], ['key' => ['player'], 'readonly' => true, 'nolog' => true]);
+			$out[] = self::part('ic_season', 'Cijfers per seizoen', 'ic_team', [$player, $index('season', 'Seizoen'), self::text('number', 'Federatienummer', 20), self::text('name', 'Naam bij de federatie', 120), self::text('ranking', 'Klassement', 8), $index('played', 'Partijen'), $index('won', 'Gewonnen'), $index('sets_won', 'Sets gewonnen'), $index('sets_lost', 'Sets verloren')], ['key' => ['player', 'season'], 'readonly' => true, 'nolog' => true]);
 		}
 		return array_column($out, null, 'part');
 	}
