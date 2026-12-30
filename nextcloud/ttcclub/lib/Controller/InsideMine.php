@@ -4,6 +4,7 @@ namespace OCA\TtcClub\Controller;
 
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Door;
+use OCA\TtcClub\Service\Mine;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
@@ -58,5 +59,11 @@ trait InsideMine {
 	private function fresh(): JSONResponse {
 		$d = $this->door->device($this->token());
 		return new JSONResponse($this->all($d === null ? [] : $this->door->people($d['who']), $d['who'] ?? ''));
+	}
+
+	/** One of the members this visitor sees; $decides: only who decides for them. */
+	private function one(array $people, string $player, bool $decides = false): array {
+		$m = $this->mine->one($people, $player);
+		return !$decides || Mine::decides($m) ? $m : throw new \InvalidArgumentException('Voor een minderjarig lid beslist een ouder of voogd.');
 	}
 }

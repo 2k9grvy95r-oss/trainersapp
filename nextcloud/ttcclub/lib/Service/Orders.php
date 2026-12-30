@@ -6,7 +6,7 @@ use OCP\Security\ISecureRandom;
 
 /** Ordering meals for an event, by members and by anyone with the link. Paid by bank transfer or at the till; there is no online payment. */
 class Orders {
-	public function __construct(private Kit $kit, private Store $store, private Ledger $ledger, private ISecureRandom $random) {
+	public function __construct(private Kit $kit, private Store $store, private Ledger $ledger, private Dues $dues, private ISecureRandom $random) {
 	}
 
 	/** A link of its own for every event, that nobody can guess. */
@@ -44,16 +44,6 @@ class Orders {
 	public function look(string $token): array {
 		$o = $this->form($token);
 		return ($o === null ? null : $this->menu($o)) ?? throw new \InvalidArgumentException('Dit bestelformulier bestaat niet (meer).');
-	}
-
-	/** Where to pay to. */
-	private function iban(): ?string {
-		foreach ($this->kit->live('fin_account') as $a) {
-			if ($a['data']['journal'] === 'bank' && !empty($a['data']['iban'])) {
-				return trim(chunk_split($a['data']['iban'], 4, ' '));
-			}
-		}
-		return null;
 	}
 
 	/**
@@ -108,11 +98,7 @@ class Orders {
 		if ($board === null && count(array_filter($all, static fn (array $d) => $d['event'] === $m['event'])) >= 2000) {
 			throw new \InvalidArgumentException('Er zijn te veel bestellingen. Vraag het aan het bestuur.');
 		}
-		$used = array_flip(array_filter([...array_column($all, 'reference'), ...array_column(array_column($this->store->records('member_fee'), 'data'), 'reference')]));
-		do {
-			$ref = Books::reference(random_int(1000000000, 9999999999));
-		} while (isset($used[$ref]));
-		$data = ['event' => $m['event'], 'name' => $name, 'email' => $mail ?: null, 'phone' => $phone, 'shift' => $m['shifts'] === [] ? null : $shift, 'note' => Kit::text($get('note'), 300, 'de opmerking'), 'lines' => json_encode($lines, JSON_UNESCAPED_UNICODE), 'total_cents' => $total, 'reference' => $ref, 'status' => $total === 0 ? 'paid' : 'open', 'who' => $who ?: null];
+		$data = ['event' => $m['event'], 'name' => $name, 'email' => $mail ?: null, 'phone' => $phone, 'shift' => $m['shifts'] === [] ? null : $shift, 'note' => Kit::text($get('note'), 300, 'de opmerking'), 'lines' => json_encode($lines, JSON_UNESCAPED_UNICODE), 'total_cents' => $total, 'reference' => $this->dues->reference(), 'status' => $total === 0 ? 'paid' : 'open', 'who' => $who ?: null];
 		$this->kit->write('order_in', $id, static fn (?array $now) => $now === null ? $data : null, $board ?? $name);
 		return $this->shown($this->store->record('order_in', $id));
 	}
@@ -120,7 +106,7 @@ class Orders {
 	private function shown(array $r): array {
 		$d = $r['data'];
 		return ['id' => $r['uuid'], 'event' => $d['event'], 'name' => $d['name'], 'lines' => array_map(static fn (array $l) => ['name' => $l['name'], 'n' => $l['n'], 'cents' => $l['cents']], json_decode((string)$d['lines'], true) ?: []), 'shift' => empty($d['shift']) ? null : $this->store->record('event_order_shift', $d['shift'])['data']['label'] ?? null,
-			'cents' => $d['total_cents'], 'status' => $d['status'], 'reference' => $d['reference'], 'iban' => $this->iban(), 'note' => $d['note'] ?? null];
+			'cents' => $d['total_cents'], 'status' => $d['status'], 'reference' => $d['reference'], 'iban' => $this->dues->iban(), 'note' => $d['note'] ?? null];
 	}
 
 	/** For one member: what can be ordered now, and what they ordered already. */
@@ -159,11 +145,6 @@ class Orders {
 			$entry = $status !== 'paid' || !$book || !is_string($v['account'] ?? null) || $v['account'] === '' ? null : $this->ledger->book(['account' => $v['account'], 'day' => $day, 'text' => 'Bestelling ' . $now['name'], 'kind' => 'income', 'cents' => $now['total_cents'], 'category' => ($v['category'] ?? null) ?: null, 'event' => $now['event']], $by);
 			return ['status' => $status, 'paid_on' => $status === 'paid' ? $day : null, 'entry' => $entry];
 		}, $by));
-	}
-
-	/** Paid by a line of a bank statement, which makes the booking itself. */
-	public function paid(string $id, string $day, ?string $entry, string $by): void {
-		$this->kit->write('order_in', $id, static fn (?array $now) => ($now['status'] ?? '') === 'open' ? ['status' => 'paid', 'paid_on' => $day, 'entry' => $entry] : throw new \UnexpectedValueException(), $by);
 	}
 
 	/** Names and phone numbers are not kept longer than needed: a year after the event the orders go. */

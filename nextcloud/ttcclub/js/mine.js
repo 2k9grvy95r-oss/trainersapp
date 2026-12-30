@@ -37,7 +37,7 @@
 	const full = (d) => day(d, { day: 'numeric', month: 'long', year: 'numeric' })
 	const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Brussels' }).format(new Date())
 	const big = (t) => t.charAt(0).toUpperCase() + t.slice(1)
-	const ICONS = { start: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', sport: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', chat: 'M4 5h16v11H10l-5 4v-4H4z', card: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6' }
+	const ICONS = { club: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', start: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', sport: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', chat: 'M4 5h16v11H10l-5 4v-4H4z', card: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6' }
 	const icon = (n) => {
 		const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
 		s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[n]); s.append(p)
@@ -161,6 +161,8 @@
 
 	const more = window.ttcMineMore({ h, api, set, say, btn, sheet, copy, card, row, date, day, full, big, today, euro, update, several, me: () => me })
 
+	const club = window.ttcMineClub({ h, api, set, say, btn, sheet, copy, card, row, date, day, full, big, euro, update, several, me: () => me, open: (f) => { f(); page = 'club'; draw(); scrollTo(0, 0) } })
+
 	// --- trainings and matches ---
 	const choice = (name, values, now, put) => h('div', { class: 'row' }, several() && h('strong', { class: 'whose' }, name), h('div', { class: 'pick' }, values.map(([v, t]) => btn(t, async () => put(v), { 'aria-pressed': String(now === v), 'aria-label': `${name}: ${t}` }))))
 	/** An answer with a few words, which may stay empty. */
@@ -239,7 +241,7 @@
 	}
 
 	// --- chat ---
-	const talk = window.ttcTalk({ h, api, say, options: (title, acts) => { const close = sheet(title, acts.map(([text, f]) => btn(text, async () => { await f(); close() }, { class: 'wide' }))) } })
+	const talk = window.ttcTalk({ h, api, say, options: (title, acts) => { const close = sheet(title, acts.map(([text, f]) => btn(text, async () => { await f(); close() }, { class: 'wide' }))) }, form: (title, body, text, f) => sheet(title, body, (close) => btn(text, async () => { await f(); close() }, { class: 'main wide' })) })
 	const count = (n) => { if (me && me.chat !== null && me.chat !== n) { me.chat = n; const b = document.querySelector('nav .new'); if (b) { b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n } } }
 	const openRoom = (id) => { page = 'chat'; room = id; draw(); scrollTo(0, 0) }
 	const chats = () => {
@@ -331,7 +333,7 @@
 	}
 	const PAGES = {
 		start: ['Start', () => {
-			const jobs = todo(), help = me.help.filter((e) => e.rows.some((r) => r.left > 0)), calls = me.help.filter((e) => me.calls[e.id] && me.people.some((p) => !me.calls[e.id].mine[p.id]))
+			const jobs = [...todo(), ...club.todo()], help = me.help.filter((e) => e.rows.some((r) => r.left > 0)), calls = me.help.filter((e) => me.calls[e.id] && me.people.some((p) => !me.calls[e.id].mine[p.id]))
 			const next = [...me.agenda.map((a) => [a.day, a.start, () => { const r = agendaRow(a), s = signButtons(a); if (s) r.append(s); return r }]), ...me.trainings.map((t) => [t.day, t.start, () => trainingRow(t)]), ...myMatches().map((m) => [m.day, m.time, () => matchRow(m)])]
 				.sort((a, b) => a[0].localeCompare(b[0]) || String(a[1] || '').localeCompare(String(b[1] || ''))).slice(0, 5)
 			return [
@@ -353,6 +355,7 @@
 				a.details && h('p', { class: 'details' }, a.details), a.signup && places(a.signup) && h('p', { class: 'small' }, places(a.signup)), a.signup && signButtons(a), a.rows && btn(me.canHelp ? 'Helpen' : 'Taken bekijken', async () => helpers(a))))
 		}, () => 'Agenda'],
 		chat: ['Chat', chats, () => 'Chat'],
+		club: ['Club', club.body, () => 'Club'],
 		sport: ['Competitie', () => {
 			const teams = me.competition.teams, t = teams.find((x) => x.id === team) || teams[0]
 			const next = t.matches.filter((m) => !m.score && m.day >= today()), done = t.matches.filter((m) => m.score).reverse()
@@ -390,7 +393,7 @@
 		}, () => (me.people.find((x) => x.id === who) || me.people[0]).name],
 	}
 	const draw = () => {
-		if ((page === 'sport' && !me.competition?.teams.length) || (page === 'chat' && me.chat === null)) page = 'start'
+		if ((page === 'sport' && !me.competition?.teams.length) || (page === 'chat' && me.chat === null) || (page === 'club' && !club.any())) page = 'start'
 		if (page !== 'chat') room = null
 		document.body.classList.toggle('talking', !!room)
 		if (room) return box.replaceChildren(...roomView())
@@ -400,7 +403,7 @@
 		box.replaceChildren(
 			h('header', { class: 'top' }, h('p', {}, page === 'start' ? big(day(today())) : me.club), h('h1', {}, title()), page === 'card' && several() && h('div', { class: 'who' }, me.people.map((x) => h('button', { type: 'button', 'aria-pressed': String(x === p), onclick: () => { who = x.id; draw() } }, x.first)))),
 			h('main', {}, body().filter(Boolean)),
-			h('nav', { 'aria-label': 'Menu' }, Object.entries(PAGES).filter(([k]) => (k !== 'sport' || me.competition?.teams.length) && (k !== 'chat' || me.chat !== null)).map(([k, [text]]) => h('button', { type: 'button', 'aria-current': page === k ? 'page' : null, onclick: () => { page = k; draw(); scrollTo(0, 0) } }, h('span', {}, icon(k), k === 'chat' && h('b', { class: 'new', hidden: !me.chat }, me.chat > 99 ? '99+' : String(me.chat))), text))))
+			h('nav', { 'aria-label': 'Menu' }, Object.entries(PAGES).filter(([k]) => (k !== 'sport' || me.competition?.teams.length) && (k !== 'chat' || me.chat !== null) && (k !== 'club' || club.any())).map(([k, [text]]) => h('button', { type: 'button', 'aria-current': page === k ? 'page' : null, onclick: () => { page = k; draw(); scrollTo(0, 0) } }, h('span', {}, icon(k), k === 'chat' && h('b', { class: 'new', hidden: !me.chat }, me.chat > 99 ? '99+' : String(me.chat))), text))))
 		scrollTo(0, y)
 	}
 	const load = async () => { me = await api('GET', 'me'); if (!room) draw() }

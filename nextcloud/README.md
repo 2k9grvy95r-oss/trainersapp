@@ -65,6 +65,12 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
 - Leden doen zelf (`lib/Service/MoreParts.php`, `Claims`, `Orders`, `Calls`, `Lineup`, `Attest`; `js/more.js`, `js/lineup.js`, `js/mine-more.js`): onkostennota met foto, maaltijd bestellen, antwoorden op een
   oproep, vervoer naar een uitwedstrijd, opstelling bevestigen en attest van het lidgeld. Velden met `readonly` schrijft alleen de dienst die de regels kent. Een betaling gaat als gewone boeking in het dagboek (`Ledger`).
   Bestellen zonder aanmelden: `/apps/ttcclub/bestellen/<code>` per evenement; een jaar na het evenement zijn de bestellingen weg. Foto's en handtekening staan in de eigen gegevensmap van de app, niet bij iemands bestanden.
+- Clubleven (`lib/Service/ClubParts.php`, `Shop`, `Ladder`, `Tour`, `Camps`, `Surveys`, `ClubRules`; `js/club.js`, `js/tour.js`, `js/mine-club.js`): shop, ladder, clubtornooien, stages en enquêtes, elk een onderdeel
+  met eigen rechten, enkel in Nextcloud en uit na de installatie. Leden vinden ze op de pagina "Club" van `/mijn`.
+  In de shop heeft elke combinatie (maat, dikte, kleur of eigen keuze) een eigen voorraad; `shop_move` onthoudt elke beweging. Bestellen haalt meteen van de voorraad, annuleren zet terug. Onder nul kan enkel bij een
+  nabestelling. Betalen loopt via `Dues` en het dagboek, ook vanzelf bij het inlezen van een afschrift met de mededeling.
+  Een anonieme enquête bewaart geen naam of tijdstip bij een antwoord; de resultaten verschijnen vanaf drie inzendingen.
+- Vraag met keuzes in de chat: de kolom `poll` bij het bericht. Trainers, ouders en volwassen leden stellen ze in een groep of ploeg; iedereen in het gesprek ziet wie wat koos.
 - Opstelling: een trainer zet een concept klaar, de spelers zien het na "Bekendmaken" (`ic_match.published`). De waarschuwingen komen uit de sterktelijst van de federatie en houden niemand tegen.
 - Website: `/apps/ttcclub/public/activities` geeft zonder inloggen de komende activiteiten met het vinkje "Tonen op de openbare clubpagina"
   (`lib/Controller/PublicController.php`). Alleen de velden die daar opgesomd staan, gaan naar buiten. Het thema van de clubsite leest dit adres.

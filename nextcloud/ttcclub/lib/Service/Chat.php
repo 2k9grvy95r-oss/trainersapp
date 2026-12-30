@@ -277,8 +277,8 @@ class Chat {
 		}
 		$stopped = $id[0] === 'm' ? $this->stopped($id) : null;
 		return ['id' => $id, 'kind' => $id[0], 'title' => $r['title'], 'sub' => $r['sub'], 'readers' => $this->readers($id, $r), 'muted' => !empty($seat['muted']), 'stopped' => $stopped === null ? null : ($stopped === $me['who'] ? 'me' : 'other'),
-			'may_hide' => $staff && $r['uid'] === null, 'more' => $more, 'messages' => array_map(static fn (array $m) => ['id' => (int)$m['id'], 'mine' => $m['author'] === $me['who'], 'name' => $m['name'], 'staff' => str_starts_with($m['author'], 'nc:'),
-				'text' => $m['hidden_by'] === null ? $m['text'] : null, 'hidden_by' => $m['hidden_by'], 'at' => (int)$m['created_at']], $rows)];
+			'may_ask' => $this->mayAsk($me, $id), 'may_hide' => $staff && $r['uid'] === null, 'more' => $more, 'messages' => array_map(static fn (array $m) => ['id' => (int)$m['id'], 'mine' => $m['author'] === $me['who'], 'name' => $m['name'], 'staff' => str_starts_with($m['author'], 'nc:'),
+				'text' => $m['hidden_by'] === null ? $m['text'] : null, 'poll' => self::shown($me, $m), 'hidden_by' => $m['hidden_by'], 'at' => (int)$m['created_at']], $rows)];
 	}
 
 	/** Who can read this, in words. */
@@ -337,7 +337,8 @@ class Chat {
 		return substr(hash('sha256', $id), 0, 40);
 	}
 
-	public function say(array $me, string $id, string $text): void {
+	/** @param ?array{options: list<string>, many: bool} $poll answers to choose from: then the text is the question */
+	public function say(array $me, string $id, string $text, ?array $poll = null): void {
 		$text = trim(str_replace("\r\n", "\n", $text));
 		if ($text === '' || mb_strlen($text) > self::MAX || !mb_check_encoding($text, 'UTF-8')) {
 			throw new \InvalidArgumentException($text === '' ? 'Schrijf eerst een bericht.' : 'Een bericht kan hoogstens ' . self::MAX . ' tekens lang zijn.');
@@ -352,11 +353,81 @@ class Chat {
 				throw new \InvalidArgumentException('Met dit lid kun je hier geen gesprek beginnen.');
 			}
 		}
+		$asks = $poll === null ? null : $this->asks($me, $id, $poll);
 		$q = $this->db->getQueryBuilder();
-		$q->insert('ttcclub_chat')->values(['channel' => $q->createNamedParameter($id), 'author' => $q->createNamedParameter($me['who']), 'name' => $q->createNamedParameter(mb_substr($r['as'], 0, 200)), 'text' => $q->createNamedParameter($text), 'created_at' => self::int($q, Store::now())])->executeStatement();
+		$q->insert('ttcclub_chat')->values(($asks === null ? [] : ['poll' => $q->createNamedParameter($asks)]) + ['channel' => $q->createNamedParameter($id), 'author' => $q->createNamedParameter($me['who']), 'name' => $q->createNamedParameter(mb_substr($r['as'], 0, 200)), 'text' => $q->createNamedParameter($text), 'created_at' => self::int($q, Store::now())])->executeStatement();
 		$new = $q->getLastInsertId();
 		$this->seat($id, $me['who'], ['seen' => $new]);
-		$this->told($me, $id, $r, $text);
+		$this->told($me, $id, $r, $asks === null ? $text : 'Vraag: ' . $text);
+	}
+
+	// --- a question with answers to choose from ---
+	/** Trainers and adults ask something in the chat of a group or team. */
+	private function mayAsk(array $me, string $id): bool {
+		return in_array($id[0], ['g', 't'], true) && (!isset($me['people']) || array_filter($me['people'], static fn (array $m) => $m['is'] === 'parent' || !Mine::minor($m)) !== []);
+	}
+
+	private function asks(array $me, string $id, array $poll): string {
+		if (!$this->mayAsk($me, $id)) {
+			throw new \InvalidArgumentException('Een vraag stellen kan alleen in het gesprek van een groep of ploeg, door een volwassene.');
+		}
+		$options = [];
+		foreach (is_array($poll['options'] ?? null) ? $poll['options'] : [] as $o) {
+			$o = is_string($o) ? Kit::text($o, 100, 'een antwoord') : null;
+			if ($o !== null && !in_array($o, $options, true)) {
+				$options[] = $o;
+			}
+		}
+		if (count($options) < 2 || count($options) > 10) {
+			throw new \InvalidArgumentException('Geef twee tot tien antwoorden.');
+		}
+		return json_encode(['options' => $options, 'many' => !empty($poll['many']), 'closed' => false, 'votes' => (object)[]], JSON_UNESCAPED_UNICODE);
+	}
+
+	/** Changes the poll of a message; two at the same moment both count. $f gets the poll and gives it back changed. */
+	private function poll(array $me, int $id, callable $f): string {
+		for ($try = 0; $try < 8; $try++) {
+			$m = $this->message($id);
+			$r = $m === null || $m['poll'] === null || $m['hidden_by'] !== null ? null : $this->room($m['channel'], $me, $this->rooms());
+			if ($r === null) {
+				throw new \InvalidArgumentException('Deze vraag is er niet meer.');
+			}
+			$q = $this->db->getQueryBuilder();
+			$new = $f(json_decode($m['poll'], true), $r, $m);
+			$new['votes'] = (object)$new['votes'];
+			$q->update('ttcclub_chat')->set('poll', $q->createNamedParameter(json_encode($new, JSON_UNESCAPED_UNICODE)))->set('poll_rev', self::int($q, (int)$m['poll_rev'] + 1))
+				->where($q->expr()->eq('id', self::int($q, $id)))->andWhere($q->expr()->eq('poll_rev', self::int($q, (int)$m['poll_rev'])));
+			if ($q->executeStatement() === 1) {
+				return $m['channel'];
+			}
+		}
+		throw new \InvalidArgumentException('Iemand anders antwoordt nu ook. Probeer opnieuw.');
+	}
+
+	/** @param list<int> $picks none: takes the vote back. @return string the chat it is in */
+	public function vote(array $me, int $id, array $picks): string {
+		return $this->poll($me, $id, static function (array $p, array $r) use ($me, $picks): array {
+			$picks = array_values(array_unique(array_filter($picks, static fn (mixed $n) => is_int($n) && isset($p['options'][$n]))));
+			if ($p['closed'] || (!$p['many'] && count($picks) > 1)) {
+				throw new \InvalidArgumentException($p['closed'] ? 'Deze vraag is afgesloten.' : 'Kies één antwoord.');
+			}
+			$p['votes'][$me['who']] = [$r['as'], $picks];
+			if ($picks === []) {
+				unset($p['votes'][$me['who']]);
+			}
+			return $p;
+		});
+	}
+
+	/** Who asked it, or a trainer, ends it. */
+	public function close(array $me, int $id): string {
+		return $this->poll($me, $id, static fn (array $p, array $r, array $m) => !isset($me['people']) || $m['author'] === $me['who'] ? ['closed' => true] + $p : throw new \InvalidArgumentException('Alleen wie de vraag stelde, of een trainer, sluit ze af.'));
+	}
+
+	private static function shown(array $me, array $m): ?array {
+		$p = $m['poll'] === null || $m['hidden_by'] !== null ? null : json_decode($m['poll'], true);
+		return $p === null ? null : ['many' => $p['many'], 'closed' => $p['closed'], 'people' => count($p['votes']), 'may_close' => !$p['closed'] && (!isset($me['people']) || $m['author'] === $me['who']), 'mine' => $p['votes'][$me['who']][1] ?? [],
+			'options' => array_map(static fn (string $o, int $n) => ['text' => $o, 'names' => array_values(array_map(static fn (array $v) => $v[0], array_filter($p['votes'], static fn (array $v) => in_array($n, $v[1], true))))], $p['options'], array_keys($p['options']))];
 	}
 
 	/** To everyone else in this chat, except who turned that off. A trainer hears of a group once they opened that chat. */
@@ -474,6 +545,20 @@ class Chat {
 		$there = [];
 		foreach ($this->door->everyone() as $e) {
 			$there += array_fill_keys($e['ids'], true);
+		}
+		$q = $this->db->getQueryBuilder();
+		foreach ($this->rows($q->select('id', 'poll', 'poll_rev')->from('ttcclub_chat')->where($q->expr()->isNotNull('poll'))) as $r) {
+			$p = json_decode($r['poll'], true);
+			$votes = [];
+			foreach ($p['votes'] as $who => $v) {
+				$left = !str_starts_with((string)$who, 'gone') && (str_starts_with((string)$who, 'nc:') ? !$this->users->userExists(substr((string)$who, 3)) : !isset($there[$who]));
+				$votes[$left ? 'gone' . bin2hex(random_bytes(4)) : $who] = $left ? ['Vroeger lid', $v[1]] : $v;
+			}
+			if ($votes !== $p['votes']) {
+				$q = $this->db->getQueryBuilder();
+				$q->update('ttcclub_chat')->set('poll', $q->createNamedParameter(json_encode(['votes' => (object)$votes] + $p, JSON_UNESCAPED_UNICODE)))->set('poll_rev', self::int($q, (int)$r['poll_rev'] + 1))
+					->where($q->expr()->eq('id', self::int($q, (int)$r['id'])))->andWhere($q->expr()->eq('poll_rev', self::int($q, (int)$r['poll_rev'])))->executeStatement();
+			}
 		}
 		$q = $this->db->getQueryBuilder();
 		foreach ($this->rows($q->selectDistinct('author')->from('ttcclub_chat')->where($q->expr()->neq('author', $q->createNamedParameter('gone')))) as $r) {

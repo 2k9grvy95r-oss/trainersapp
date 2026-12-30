@@ -4,6 +4,7 @@ namespace OCA\TtcClub\BackgroundJob;
 
 use OCA\TtcClub\Service\Chat;
 use OCA\TtcClub\Service\Claims;
+use OCA\TtcClub\Service\ClubRules;
 use OCA\TtcClub\Service\Door;
 use OCA\TtcClub\Service\Notes;
 use OCA\TtcClub\Service\Orders;
@@ -15,7 +16,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
 
 class SyncJob extends TimedJob {
-	public function __construct(ITimeFactory $time, private Sync $sync, private Store $store, private Door $door, private Sport $sport, private Vttl $vttl, private Chat $chat, private Notes $notes, private Claims $claims, private Orders $orders) {
+	public function __construct(ITimeFactory $time, private Sync $sync, private Store $store, private Door $door, private Sport $sport, private Vttl $vttl, private Chat $chat, private Notes $notes, private Claims $claims, private Orders $orders, private ClubRules $rules) {
 		parent::__construct($time);
 		$this->setInterval(240); // every run of cron.php (5 minutes)
 		$this->setAllowParallelRuns(false);
@@ -30,6 +31,7 @@ class SyncJob extends TimedJob {
 		$this->chat->purge();
 		$this->claims->purge();
 		$this->orders->purge();
+		$this->rules->purge();
 		$this->notes->purge();
 		$this->notes->send();
 	}

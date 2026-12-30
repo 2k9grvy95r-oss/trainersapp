@@ -26,6 +26,8 @@ class PageController extends Controller {
 		Util::addScript(Application::ID, 'order');
 		Util::addScript(Application::ID, 'more');
 		Util::addScript(Application::ID, 'lineup');
+		Util::addScript(Application::ID, 'tour');
+		Util::addScript(Application::ID, 'club');
 		Util::addScript(Application::ID, 'sport');
 		Util::addScript(Application::ID, 'main', 'coda');
 		Util::addStyle(Application::ID, 'main');
@@ -33,6 +35,7 @@ class PageController extends Controller {
 		Util::addStyle(Application::ID, 'chat');
 		Util::addStyle(Application::ID, 'order');
 		Util::addStyle(Application::ID, 'more');
+		Util::addStyle(Application::ID, 'club');
 		return new TemplateResponse(Application::ID, 'main');
 	}
 }

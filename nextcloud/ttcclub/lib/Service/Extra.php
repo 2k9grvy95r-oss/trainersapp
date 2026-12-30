@@ -4,7 +4,7 @@ namespace OCA\TtcClub\Service;
 
 /** What members and parents can do beside their own card, in one answer for their page. */
 class Extra {
-	public function __construct(private Kit $kit, private Claims $claims, private Orders $orders, private Calls $calls, private Attest $attest) {
+	public function __construct(private Kit $kit, private Claims $claims, private Orders $orders, private Calls $calls, private Attest $attest, private Shop $shop, private Ladder $ladder, private Tour $tour, private Camps $camps, private Surveys $surveys) {
 	}
 
 	/** @param list<array> $people see Door::people() */
@@ -26,6 +26,7 @@ class Extra {
 				}
 			}
 		}
-		return ['claims' => $this->claims->open() || $notes !== [] ? ['open' => $this->claims->open(), 'list' => $notes] : null, 'orders' => $this->orders->mine($who), 'calls' => (object)$this->calls->mine($ids), 'attest' => $this->attest->ready(), 'wishes' => (object)$wishes];
+		return ['claims' => $this->claims->open() || $notes !== [] ? ['open' => $this->claims->open(), 'list' => $notes] : null, 'orders' => $this->orders->mine($who), 'calls' => (object)$this->calls->mine($ids), 'attest' => $this->attest->ready(), 'wishes' => (object)$wishes,
+			'shop' => $this->shop->mine($who), 'ladders' => $this->ladder->mine($ids), 'tours' => $this->tour->mine($ids), 'camps' => $this->camps->mine($ids), 'surveys' => $this->surveys->mine($who)];
 	}
 }

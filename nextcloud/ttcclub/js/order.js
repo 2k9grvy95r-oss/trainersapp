@@ -33,5 +33,5 @@ window.ttcOrder = (h) => {
 		o.shift && h('p', {}, `Uur: ${o.shift}`), o.note && h('p', {}, `Opmerking: ${o.note}`),
 		o.status === 'paid' ? h('p', {}, h('span', { class: 'tag ttc-tag ok' }, 'Betaald')) : [h('p', {}, o.iban ? 'Schrijf het bedrag over. Neem de mededeling precies over, dan herkent de club je betaling.' : 'Het bestuur laat weten hoe je betaalt. Vermeld dan deze mededeling.'),
 			...[o.iban && ['Rekeningnummer', o.iban], ['Mededeling', o.reference]].filter(Boolean).map(([a, b]) => h('div', { class: 'row or-pay' }, h('div', { class: 'text' }, h('span', {}, a), h('strong', {}, b)), copy(b)))])
-	return { form, receipt, euro, day }
+	return { form, receipt, euro, day, key }
 }
