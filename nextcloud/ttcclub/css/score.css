@@ -1,0 +1,21 @@
+.sc-list { list-style: none; margin: 0; padding: 0; }
+.sc-game { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #8b9bb855; }
+.sc-game:first-child { border-top: 0; }
+.sc-names { flex: 1; min-width: 0; }
+.sc-names strong, .sc-names span { display: block; overflow-wrap: anywhere; }
+.sc-names span { font-size: 14px; opacity: .8; }
+.sc-sets { white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+.sc-now { text-align: right; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.sc-now b { display: block; font-size: 21px; }
+.sc-now span { font-size: 14px; }
+.sc-score { font: 400 34px/1.1 "Archivo Kop", system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sc-counter { display: flex; flex-direction: column; gap: 12px; }
+.sc-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sc-counter button.sc-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: auto; min-height: 210px; margin: 0; padding: 14px 8px; border: 0; border-radius: 18px; background: #0a4fc4; color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2; touch-action: manipulation; user-select: none; -webkit-user-select: none; white-space: normal; overflow-wrap: anywhere; }
+.sc-counter button.sc-side.them { background: #07142f; }
+.sc-counter button.sc-side b { font: 400 74px/1 "Archivo Kop", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.sc-counter button.sc-side:disabled { opacity: .75; }
+.sc-counter .sc-sets { text-align: center; font-weight: 600; }
+.sc-note:empty { display: none; }
+.sc-note { font-weight: 600; color: #8f1616; background: #fde8e8; border-radius: 10px; padding: 10px 12px; }
+.sc-counter .sc-undo { width: 100%; min-height: 48px; margin: 0; }

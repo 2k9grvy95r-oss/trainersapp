@@ -21,8 +21,11 @@ class PageController extends Controller {
 	#[FrontpageRoute(verb: 'GET', url: '/')]
 	public function index(): TemplateResponse {
 		Util::addScript(Application::ID, 'coda');
+		Util::addScript(Application::ID, 'score');
+		Util::addScript(Application::ID, 'sport');
 		Util::addScript(Application::ID, 'main', 'coda');
 		Util::addStyle(Application::ID, 'main');
+		Util::addStyle(Application::ID, 'score');
 		return new TemplateResponse(Application::ID, 'main');
 	}
 }

@@ -37,7 +37,7 @@
 .ttc-tag.ok { background: color-mix(in srgb, #1f9d55 18%, var(--color-main-background)); color: color-mix(in srgb, #0f7a3c 65%, var(--color-main-text)); }
 .ttc-tag.wait { background: color-mix(in srgb, #ffc21b 32%, var(--color-main-background)); color: color-mix(in srgb, #a86400 45%, var(--color-main-text)); }
 .ttc-tag.bad { background: color-mix(in srgb, #d92c2c 17%, var(--color-main-background)); color: color-mix(in srgb, #c01d1d 60%, var(--color-main-text)); }
-.ttc-note { border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; background: color-mix(in srgb, #ffc21b 26%, var(--color-main-background)); color: var(--color-main-text); }
+.ttc-note { border-radius: 10px; padding: 12px 14px; margin: 0 0 14px !important; background: color-mix(in srgb, #ffc21b 26%, var(--color-main-background)); color: var(--color-main-text); }
 .ttc-note.bad { background: color-mix(in srgb, #d92c2c 17%, var(--color-main-background)); }
 .ttc-issue { border-top: 1px solid var(--color-border); padding: 14px 0; }
 .ttc-issue:first-of-type { border-top: 0; padding-top: 0; }
@@ -276,3 +276,14 @@
 .ttc-list { margin: 0; padding-inline-start: 20px; list-style: disc; display: flex; flex-direction: column; gap: 6px; }
 .ttc .ttc-code { font-size: 34px; font-weight: 700; letter-spacing: 3px; font-variant-numeric: tabular-nums; }
 .ttc button.ttc-add { min-height: 32px; height: 32px; min-width: 32px; padding: 0 8px; margin: 6px 0 0; }
+.ttc-present { list-style: none; margin: 10px 0 0; padding: 0; }
+.ttc-present li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 9px 0; border-top: 1px solid var(--color-border); }
+.ttc-present-who { flex: 1 1 180px; min-width: 0; }
+.ttc-present-who .ttc-tag { margin-inline-start: 8px; }
+.ttc-segment { display: flex; flex-wrap: wrap; gap: 4px; }
+.ttc .ttc-segment button { margin: 0; min-height: 40px; padding: 0 11px; font-size: 14px; font-weight: 600; background: var(--color-background-dark); color: var(--color-main-text); border: 0; }
+.ttc .ttc-segment button[aria-pressed=true] { background: #0a4fc4; color: #fff; }
+.ttc .ttc-segment button.s-absent[aria-pressed=true] { background: #a81c1c; }
+.ttc-ours td { font-weight: 700; background: var(--soft); }
+.ttc-stars { letter-spacing: 2px; color: var(--color-primary-element); }
+@media (max-width: 700px) { .ttc .ttc-segment { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); } .ttc .ttc-segment button { min-height: 44px; padding: 0 2px; font-size: 13px; } }

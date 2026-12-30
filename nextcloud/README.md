@@ -52,6 +52,11 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
   e-mailadres op de ledenkaart of bij de ouders, of bij een lid zonder adres. Codes en toestellen staan enkel als hash in `ttcclub_door`, en bij elke vraag wordt opnieuw gekeken bij wie het adres hoort.
   `Mine.php` somt veld per veld op wat naar buiten gaat. Het bestuur maakt en stopt codes bij "Toegang leden". Bij de installatie staat dit uit.
 - Inschrijven voor activiteiten: `activity_open` en `activity_signup`, enkel in Nextcloud. Als helper inschrijven kan pas als Club zelfstandig werkt.
+- Sport (`lib/Service/SportParts.php`, `Sport.php`, `js/sport.js`): trainingen, competitie, opvolging en blessures, enkel in Nextcloud en uit na de installatie. Opvolging en
+  blessures zijn `strict`: ook een beheerder ziet ze pas via een groep met rechten, en het logboek toont geen namen of inhoud. Een blessure vraagt toestemming van de speler of een ouder.
+- Federatie (`lib/Service/Vttl.php`): met een clubnummer leest Club ploegen, kalender, uitslagen met partijen, stand en punten bij de webdienst van de VTTL (TabT, zonder account):
+  elke nacht alles, en tijdens een wedstrijd om de vijf minuten, tot de uitslag is afgesloten (een club kan het blad partij per partij invullen). Kapitein, afspraken en opstelling van de club blijven daarbij staan. De federatie geeft geen
+  punt-voor-punt stand; die telt de club zelf (`ic_live`, `js/score.js`). Voor tests: systeeminstelling `ttcclub_vttl_url`.
 - Website: `/apps/ttcclub/public/activities` geeft zonder inloggen de komende activiteiten met het vinkje "Tonen op de openbare clubpagina"
   (`lib/Controller/PublicController.php`). Alleen de velden die daar opgesomd staan, gaan naar buiten. Het thema van de clubsite leest dit adres.
   Datums die in de app bij een herhaalde activiteit zijn overgeslagen, kent Nextcloud niet.

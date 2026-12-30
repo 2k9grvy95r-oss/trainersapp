@@ -160,6 +160,21 @@ class Store {
 		return $this->select('record', ['part' => $part, 'uuid' => $uuid])[0] ?? null;
 	}
 
+	/** @return array<string, array> those of these records that are there, by id */
+	public function some(string $part, array $uuids): array {
+		$out = [];
+		foreach (array_chunk(array_values(array_unique($uuids)), 500) as $chunk) {
+			$q = $this->db->getQueryBuilder();
+			$q->select('*')->from('ttcclub_record')->where($q->expr()->eq('part', $q->createNamedParameter($part)))->andWhere($q->expr()->in('uuid', $q->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)));
+			$res = $q->executeQuery();
+			foreach ($res->fetchAll() as $r) {
+				$out[$r['uuid']] = $this->row($r);
+			}
+			$res->closeCursor();
+		}
+		return $out;
+	}
+
 	public function addRecord(array $values): void {
 		$this->insert('record', $this->settled($values));
 	}
@@ -284,6 +299,13 @@ class Store {
 
 	// --- log -----------------------------------------------------------------------------------
 	public function log(string $side, ?string $actor, string $action, ?string $part = null, ?string $uuid = null, ?string $title = null, ?array $detail = null): void {
+		$rules = $part === null ? [] : $this->part($part)['rules'] ?? [];
+		if (!empty($rules['nolog']) && in_array($action, ['created', 'changed', 'deleted'], true)) {
+			return;
+		}
+		if (!empty($rules['strict']) && $action !== 'settings') {
+			[$uuid, $title, $detail] = [null, $this->part($part)['label'], null];
+		}
 		$this->insert('log', ['at' => self::now(), 'actor' => $actor, 'side' => $side, 'part' => $part, 'uuid' => $uuid,
 			'title' => $title === null ? null : mb_substr($title, 0, 200), 'action' => $action, 'detail' => $detail]);
 	}

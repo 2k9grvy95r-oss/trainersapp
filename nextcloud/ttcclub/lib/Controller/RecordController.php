@@ -10,6 +10,7 @@ use OCA\TtcClub\Service\Overview;
 use OCA\TtcClub\Service\Own;
 use OCA\TtcClub\Service\Remote;
 use OCA\TtcClub\Service\RemoteException;
+use OCA\TtcClub\Service\Sport;
 use OCA\TtcClub\Service\Store;
 use OCA\TtcClub\Service\Sync;
 use OCP\AppFramework\Controller;
@@ -29,6 +30,7 @@ class RecordController extends Controller {
 		private Remote $remote,
 		private Overview $overview,
 		private Books $books,
+		private Sport $sport,
 	) {
 		parent::__construct(Application::ID, $request);
 	}
@@ -39,6 +41,7 @@ class RecordController extends Controller {
 
 	/** Without the app, what it did by itself happens here: see Books. */
 	private function follow(string $part, string $id, ?array $old, ?array $new, string $who): ?array {
+		$new = $this->sport->check($part, $old, $new, $who);
 		return $this->store->alone() ? $this->books->apply($part, $id, $old, $new, $who) : $new;
 	}
 
@@ -82,11 +85,16 @@ class RecordController extends Controller {
 		$live = [];
 		$issues = $write ? $this->store->issues($part) : [];
 		$children = $this->store->childParts($part);
+		$season = $part === 'ic_team' ? $this->sport->season() : null;
 		foreach ([$p, ...$children] as $one) {
 			$owners = Fields::owners($one);
+			$inside = ['source' => 1] + array_column(array_filter($one['fields'], static fn (array $f) => !empty($f['heavy'])), 'heavy', 'name');
 			foreach ($this->store->records($one['part']) as $r) {
+				if ($r['deleted_at'] === null && !$this->sport->shown($one['part'], $r, $live, $season)) {
+					continue;
+				}
 				if ($r['deleted_at'] === null) {
-					$all[$one['part']][] = ['id' => $r['uuid'], 'data' => array_diff_key($r['data'], ['source' => 1]), 'waiting' => $r['dirty'] === 1, 'changed_at' => $r['changed_at'], 'changed_by' => $r['changed_by']];
+					$all[$one['part']][] = ['id' => $r['uuid'], 'data' => array_diff_key($r['data'], $inside), 'waiting' => $r['dirty'] === 1, 'changed_at' => $r['changed_at'], 'changed_by' => $r['changed_by']];
 				} elseif ($write && empty($one['rules']['forget']) && empty($one['key_fields']) && empty($r['data'][$one['rules']['keep'] ?? '']) && array_filter($owners, static fn (string $of, string $f) => !isset($live[$of][$r['data'][$f] ?? '']), ARRAY_FILTER_USE_BOTH) === []) {
 					// What went together with its parent comes back together with it. A number in a table is just typed again.
 					$bin[] = ['part' => $one['part'], 'id' => $r['uuid'], 'title' => $this->store->title($one, $r['data']), 'deleted_at' => $r['deleted_at'], 'changed_by' => $r['changed_by']];
@@ -100,7 +108,7 @@ class RecordController extends Controller {
 		$wrong = array_values(array_filter([$p, ...$children], static fn (array $x) => $x['status'] !== 'ok'))[0] ?? $p;
 		return new JSONResponse([
 			'part' => $part, 'label' => $p['label'], 'fields' => $p['fields'], 'led' => Store::led($p), 'own' => Own::has($p), 'status' => $wrong['status'], 'message' => $wrong['message'], 'last_sync' => $p['last_sync'],
-			'write' => $write && $p['direction'] === 'both', 'nodelete' => !empty($p['rules']['nodelete']), 'forget' => !empty($p['rules']['forget']), 'direction' => $p['direction'], 'records' => $all[$part] ?? [], 'bin' => $bin, 'issues' => $issues,
+			'write' => $write && $p['direction'] === 'both', 'nodelete' => !empty($p['rules']['nodelete']), 'forget' => !empty($p['rules']['forget']), 'direction' => $p['direction'], 'names' => in_array($part, Sport::NAMES, true) ? (object)$this->sport->names() : null, 'records' => $all[$part] ?? [], 'bin' => $bin, 'issues' => $issues,
 			'children' => (object)array_combine(array_column($children, 'part'), array_map(static fn (array $c) => ['part' => $c['part'], 'label' => $c['label'], 'fields' => $c['fields'], 'nodelete' => !empty($c['rules']['nodelete']), 'nocreate' => !empty($c['rules']['nocreate']), 'forget' => !empty($c['rules']['forget']), 'keep' => $c['rules']['keep'] ?? null, 'readonly' => !empty($c['rules']['readonly']),
 				'records' => $all[$c['part']] ?? []], $children)),
 		]);

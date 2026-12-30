@@ -217,6 +217,56 @@ class MineController extends Controller {
 		});
 	}
 
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 300, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/training')]
+	public function training(string $training, string $player, bool $coming, string $reason = ''): JSONResponse {
+		return $this->in(function (array $people) use ($training, $player, $coming, $reason) {
+			$this->mine->training($people, $training, $player, $coming, $reason);
+			return $this->fresh();
+		});
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 300, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/available')]
+	public function available(string $match, string $player, string $reply, string $note = ''): JSONResponse {
+		return $this->in(function (array $people) use ($match, $player, $reply, $note) {
+			$this->mine->available($people, $match, $player, $reply, $note);
+			return $this->fresh();
+		});
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 900, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/match/{id}')]
+	public function match(string $id): JSONResponse {
+		return $this->in(fn (array $people) => new JSONResponse($this->mine->match($people, $id)));
+	}
+
+	/** Phones that follow a match ask this every quarter of a minute, and a whole hall can share one address. */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 3000, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/live')]
+	public function live(): JSONResponse {
+		return $this->in(fn (array $people) => new JSONResponse($this->mine->today($people)));
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 3000, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/live')]
+	public function count(string $match, int $number, ?string $was = null, ?string $points = null, string $ours = '', string $theirs = '', int $best = 5): JSONResponse {
+		return $this->in(function (array $people) use ($match, $number, $was, $points, $ours, $theirs, $best) {
+			$this->mine->count($people, $match, $number, $was, $points, $ours, $theirs, $best);
+			return new JSONResponse($this->mine->today($people));
+		});
+	}
+
 	/** What they see after a change, read again. */
 	private function fresh(): JSONResponse {
 		$d = $this->door->device($this->token());

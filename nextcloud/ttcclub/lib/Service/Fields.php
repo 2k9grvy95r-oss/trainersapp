@@ -18,7 +18,7 @@ class Fields {
 	/** @return array<string, string> field => part: the records this one cannot do without */
 	public static function owners(array $part): array {
 		$out = [];
-		foreach ($part['parent'] === null ? [] : $part['fields'] as $f) {
+		foreach ($part['parent'] === null && empty($part['rules']['strict']) ? [] : $part['fields'] as $f) {
 			if ($f['type'] === 'ref' && !empty($f['required'])) {
 				$out[$f['name']] = $f['part'];
 			}

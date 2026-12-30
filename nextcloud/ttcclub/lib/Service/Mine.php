@@ -13,7 +13,7 @@ class Mine {
 	private const CONSENTS = ['consent_email' => 'E-mails van de club', 'consent_sms' => 'Sms’en van de club', 'consent_photo' => 'Foto’s op de website en sociale media',
 		'consent_birth' => 'Geboortedatum tonen in de club', 'consent_list' => 'Op de ledenlijst staan'];
 
-	public function __construct(private Store $store, private Door $door) {
+	public function __construct(private Store $store, private Door $door, private Sport $sport) {
 	}
 
 	private function on(string $part): ?array {
@@ -41,7 +41,8 @@ class Mine {
 	// --- to look at ----------------------------------------------------------------------------
 	/** @param list<array> $people see Door::people() */
 	public function get(array $people, string $who): array {
-		return ['hello' => $this->hello($people, $who), 'people' => array_map($this->person(...), $people), 'pay' => $this->pay(), 'agenda' => $this->agenda($people), 'help' => $this->help($people), 'canHelp' => $this->store->alone()];
+		return ['hello' => $this->hello($people, $who), 'people' => array_map($this->person(...), $people), 'pay' => $this->pay(), 'agenda' => $this->agenda($people), 'help' => $this->help($people), 'canHelp' => $this->store->alone()]
+			+ $this->sport->mine($people, static fn (array $m) => $m['is'] === 'self' || self::minor($m));
 	}
 
 	/** The first name of who looks, when it is known. */
@@ -264,6 +265,40 @@ class Mine {
 			$set = ['data' => $data, 'changed_at' => Store::now(), 'changed_by' => $who];
 			$r === null ? $this->store->addRecord(['part' => 'activity_signup', 'uuid' => $id] + $set) : $this->store->setRecord($r, $set);
 		});
+	}
+
+	public function training(array $people, string $training, string $player, bool $coming, string $reason): void {
+		$this->sport->reply($training, $player, $coming, $reason, $this->actor($this->one($people, $player)));
+	}
+
+	public function available(array $people, string $match, string $player, string $reply, string $note): void {
+		$this->sport->available($match, $player, $reply, $note, $this->actor($this->one($people, $player)));
+	}
+
+	/** One match with its games. Who plays and what they answered only for the players of that team. */
+	public function match(array $people, string $id): array {
+		$m = $this->sport->on('ic_team') ? $this->sport->match($id) : throw new \InvalidArgumentException('Dit kan nu niet.');
+		$ids = self::ids($people);
+		$all = $this->sport->lineup($m);
+		$inside = array_filter($all, static fn (array $p) => in_array($p['id'], $ids, true)) !== [];
+		$who = array_map(static fn (array $p) => ['name' => $p['name'], 'ranking' => $p['ranking'], 'picked' => $p['picked'], 'reply' => $p['reply']], $inside ? $all : []);
+		return ['lines' => json_decode((string)($m['data']['lines'] ?? 'null'), true), 'who' => $who];
+	}
+
+	public function today(array $people): array {
+		$ids = self::ids($people);
+		return ['matches' => $this->sport->on('ic_team') ? $this->sport->today(fn (array $m) => $this->sport->counts($m, $ids)) : []];
+	}
+
+	public function count(array $people, string $match, int $number, ?string $was, ?string $points, string $ours, string $theirs, int $best): void {
+		if (!$this->sport->on('ic_team') || !$this->sport->counts($this->sport->match($match), self::ids($people))) {
+			throw new \InvalidArgumentException('Alleen wie meespeelt, kan deze wedstrijd tellen.');
+		}
+		$this->sport->count($match, $number, $was, $points, $ours, $theirs, $best, $this->actor($people[0]));
+	}
+
+	private static function ids(array $people): array {
+		return array_map(static fn (array $m) => $m['r']['uuid'], $people);
 	}
 
 	/** Signs a member up as a helper, or off again. */
