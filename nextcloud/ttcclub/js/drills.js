@@ -30,7 +30,7 @@ window.ttcDrills = (k) => {
 	const title = (c) => c.h || $t`Oefening ${c.k}`
 	const tags = (c) => [KINDS[c.t], SIDE[c.a], FORM[c.f], REG[c.r]].filter(Boolean).join(' · ')
 	const drawing = (c, cls = 'dr-draw') => c.d && h('img', { class: cls, src: `${base}/api/drill/drawing/${encodeURIComponent(c.d)}?v=${version}`, alt: $t`Tekening van oefening ${c.k}`, loading: 'lazy' })
-	const about = (c) => [drawing(c, 'dr-draw big'), c.w && h('p', { class: 'dr-variant' }, $t`Variatie: ${c.w}`), c.p && h('p', { class: 'ttc-text dr-steps' }, c.p), c.b && h('p', {}, $t`Herhalen vanaf ${c.b}`), c.i && h('p', { class: 'ttc-text' }, c.i), c.m && h('p', { class: 'ttc-text ttc-muted' }, c.m)]
+	const about = (c) => [drawing(c, 'dr-draw big'), window.ttcFilm.can(c.p, c.b) && btn($t('Filmpje bekijken'), async () => window.ttcFilm.open(h, title(c), c.p, c.b)), c.w && h('p', { class: 'dr-variant' }, $t`Variatie: ${c.w}`), c.p && h('p', { class: 'ttc-text dr-steps' }, c.p), c.b && h('p', {}, $t`Herhalen vanaf ${c.b}`), c.i && h('p', { class: 'ttc-text' }, c.i), c.m && h('p', { class: 'ttc-text ttc-muted' }, c.m)]
 
 	/** Searching the cards. tap(card, draw) is what happens on a tap; draw() shows the list again. */
 	const browser = (b, tap, kind = '') => {
@@ -83,7 +83,9 @@ window.ttcDrills = (k) => {
 	const clock = (from, n) => { if (!from) return ''; const [a, b] = from.split(':').map(Number), m = a * 60 + b + n; return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
 	const minutesOf = (b) => b.minutes || b.items.reduce((t, i) => t + (i.minutes || 0), 0)
 	/** The card on the page of a training. It saves after every change. */
+	const chrono = window.ttcRun({ h, drawing: (n) => `${base}/api/drill/drawing/${encodeURIComponent(n)}?v=${version}` })
 	const preparation = (p, t) => {
+		const told = () => blocks.map((x) => ({ ...x, items: x.items.map((i) => { const c = i.card && b?.all.get(i.card); return { title: c ? c.h : i.name || (i.card ? '' : i.text), card: i.card, variant: c?.w, text: c?.p, info: c?.i, repeat: c?.b, draw: c?.d, minutes: i.minutes, note: i.note } }) }))
 		const box = h('section', { class: 'ttc-card dr-prep' }, h('h3', {}, $t('Voorbereiding')), h('p', { class: 'ttc-muted' }, $t('Laden…')))
 		const length = t.data.end_time ? (Date.parse(`2000-01-01T${t.data.end_time}Z`) - Date.parse(`2000-01-01T${t.data.start_time}Z`)) / 60000 : 0
 		let blocks = [], rev = '', b = null, editing = false, going = Promise.resolve()
@@ -119,7 +121,7 @@ window.ttcDrills = (k) => {
 		const draw = () => {
 			let at = 0
 			const total = blocks.reduce((s, x) => s + minutesOf(x), 0)
-			box.replaceChildren(h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, $t('Voorbereiding')), h('div', { class: 'ttc-row dr-tools' }, blocks.length > 0 && btn($t('Afdrukken'), async () => print()), p.write && blocks.length > 0 && !editing && btn($t('Bewerken'), async () => { editing = true; draw() }, 'primary'), editing && btn($t('Klaar'), async () => { editing = false; draw() }, 'primary'))),
+			box.replaceChildren(h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, $t('Voorbereiding')), h('div', { class: 'ttc-row dr-tools' }, blocks.length > 0 && !editing && btn(chrono.busy(t.id) ? $t('Terug naar de chrono') : $t('Starten met chrono'), async () => chrono.open(t.id, p.records.find((g) => g.id === t.data.group)?.data.name || $t('Training'), told(), draw)), blocks.length > 0 && btn($t('Afdrukken'), async () => print()), p.write && blocks.length > 0 && !editing && btn($t('Bewerken'), async () => { editing = true; draw() }, 'primary'), editing && btn($t('Klaar'), async () => { editing = false; draw() }, 'primary'))),
 				...(blocks.length ? [h('p', { class: 'ttc-small ' + (length && total > length ? 'ttc-late' : 'ttc-muted') }, $t`${total} minuten${length ? $t` van ${length}` : ''}. Alleen trainers zien dit.`), h('ol', { class: 'dr-blocks' }, blocks.map((x, n) => {
 					const m = minutesOf(x), when = clock(t.data.start_time, at); at += m
 					return h('li', {}, h('div', { class: 'ttc-row ttc-between' }, h('h4', {}, x.name), h('span', { class: 'ttc-muted' }, [when, m && $t`${m} min`].filter(Boolean).join(' · '))), x.info && h('p', { class: 'ttc-text ttc-muted ttc-small' }, x.info), h('ul', {}, x.items.map((i, y) => line(i, n, y))),

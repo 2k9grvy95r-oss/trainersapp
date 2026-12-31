@@ -71,6 +71,27 @@ class Drills {
 		return self::shown($this->kit->there($part, $id, 'Deze training bestaat niet meer.')['data']);
 	}
 
+	/** A training to give it, with what is on the cards. A variant (45a) has what its card (45) has, unless it says otherwise. @return list<array> */
+	public function told(string $training): array {
+		$blocks = $this->program('training', $training)['blocks'];
+		$cards = array_filter(array_column(array_merge([], ...array_column($blocks, 'items')), 'card')) === [] ? [] : array_column(json_decode($this->cards(), true), null, 'k');
+		foreach ($blocks as &$b) {
+			foreach ($b['items'] as &$i) {
+				$key = $i['card'] ?? null;
+				$c = $key === null ? null : $cards[$key] ?? null;
+				$own = $key === null || $c !== null ? null : $this->own($key);
+				if ($c !== null && isset($c['w'])) {
+					$c += array_diff_key($cards[substr($key, 0, -1)] ?? [], ['p' => 1]);
+				}
+				$i = array_filter(['title' => $c['h'] ?? $own['title'] ?? $i['name'] ?? ($key === null ? $i['text'] ?? null : null), 'card' => $c === null ? null : $key, 'variant' => $c['w'] ?? null, 'text' => $c['p'] ?? $own['steps'] ?? null, 'info' => $c['i'] ?? $own['info'] ?? null,
+					'repeat' => $c['b'] ?? null, 'draw' => $c['d'] ?? null, 'minutes' => $i['minutes'] ?? null, 'note' => $i['note'] ?? null], static fn ($v) => $v !== null && $v !== '');
+			}
+			unset($i);
+		}
+		unset($b);
+		return $blocks;
+	}
+
 	/** @param string $rev what the writer started from; when someone else wrote meanwhile, nothing is lost and the writer hears so */
 	public function save(string $training, array $blocks, string $rev, string $by): array {
 		[$text, $n] = $this->clean($blocks);

@@ -11,7 +11,7 @@ class Coach {
 	private const BACK = 21;
 	private const AHEAD = 28;
 
-	public function __construct(private Kit $kit, private Store $store, private Door $door, private Sport $sport, private Join $join, private Away $away) {
+	public function __construct(private Kit $kit, private Store $store, private Door $door, private Sport $sport, private Join $join, private Away $away, private Drills $drills) {
 	}
 
 	/** @return array<string, array> the active groups of this trainer, by id */
@@ -85,7 +85,7 @@ class Coach {
 				$who[] = ['id' => $p, 'reply' => $d['reply'] ?? ($gone === null ? null : 'no'), 'reason' => $d['reason'] ?? $gone['note'] ?? null, 'status' => $d['status'] ?? null];
 			}
 			$list[] = ['id' => $r['uuid'], 'group' => $t['group'], 'day' => $t['date'], 'start' => $t['start_time'], 'end' => $t['end_time'] ?? null, 'location' => $t['location'] ?? null, 'cancelled' => !empty($t['cancelled']),
-				'plan' => $t['plan'] ?? null, 'report' => $t['report'] ?? null, 'players' => $who, 'trials' => array_map(static fn (array $x) => ['id' => $x['id'], 'name' => $x['name'], 'came' => $x['came']], $trials[$r['uuid']] ?? [])];
+				'plan' => $t['plan'] ?? null, 'report' => $t['report'] ?? null, 'prepared' => (int)($t['prepared'] ?? 0), 'players' => $who, 'trials' => array_map(static fn (array $x) => ['id' => $x['id'], 'name' => $x['name'], 'came' => $x['came']], $trials[$r['uuid']] ?? [])];
 		}
 		usort($list, static fn (array $a, array $b) => [$a['day'], $a['start']] <=> [$b['day'], $b['start']]);
 		foreach (array_merge([], ...array_values($players)) as $p) {
@@ -114,6 +114,12 @@ class Coach {
 			}
 		}
 		return array_filter($out);
+	}
+
+	/** The preparation of a training of an own group, to give it. */
+	public function program(array $trainer, string $training): array {
+		$this->training($trainer['uuid'], $training);
+		return ['blocks' => $this->drills->told($training)];
 	}
 
 	/** @param array<string, ?string> $status player => present, late, excused, absent or nothing */

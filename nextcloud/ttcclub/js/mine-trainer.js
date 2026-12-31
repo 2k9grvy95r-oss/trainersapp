@@ -3,6 +3,16 @@ window.ttcMineTrainer = (k) => {
 	'use strict'
 	const { h, api, btn, say, sheet, card, row, date, day, big, full, draw, extra } = k
 	let d = null, open = null // the training that is shown
+	const run = window.ttcRun({ h, drawing: (n) => `${document.body.dataset.base}/api/trainer/drawing/${encodeURIComponent(n)}?v=1` }), programs = {}
+	/** What was prepared in Club, and the clock to give it. */
+	const program = (t) => {
+		if (!t.prepared && !programs[t.id]?.length) return t.day >= d.today && card($t('Voorbereiding'), h('p', {}, $t('Deze training is nog niet voorbereid.')))
+		const b = programs[t.id]
+		if (typeof b === 'string') return card($t('Voorbereiding'), h('p', {}, b))
+		if (!b) return card($t('Voorbereiding'), h('p', {}, $t('Laden…')))
+		return b.length > 0 && card($t('Voorbereiding'), btn(run.busy(t.id) ? $t('Terug naar de chrono') : $t('Training starten met chrono'), async () => run.open(t.id, group(t.group).name, b, draw), { class: 'main wide' }), run.plan(b, t.start))
+	}
+	const fetchProgram = async (id) => { try { programs[id] = (await api('GET', 'trainer/program/' + id)).blocks } catch (e) { programs[id] = e.message } if (open === id) draw() }
 	const STATUS = { present: [$t('Aanwezig'), ''], late: [$t('Te laat'), 'wait2'], excused: [$t('Verwittigd'), 'wait2'], absent: [$t('Afwezig'), 'off'] }
 	const put = async (path, body, text) => { d = await api('POST', 'trainer/' + path, body); draw(); if (text) say(text) }
 	const group = (id) => d.groups.find((g) => g.id === id)
@@ -13,7 +23,7 @@ window.ttcMineTrainer = (k) => {
 	const line = (t) => {
 		const yes = t.players.filter((p) => p.reply === 'yes').length, no = t.players.filter((p) => p.reply === 'no').length
 		return row(date(t.day), group(t.group).name, [hours(t), t.cancelled ? null : t.players.some((p) => p.status) ? $t`${t.players.filter((p) => ['present', 'late'].includes(p.status)).length} van ${t.players.length} aanwezig` : [yes && (yes === 1 ? $t('1 komt') : $t`${yes} komen`), no && $t`${no} afgemeld`].filter(Boolean).join(', ')],
-			t.cancelled ? h('span', { class: 'tag off' }, $t('Gaat niet door')) : t.day <= d.today && t.players.length > 0 && left(t) === t.players.length ? h('span', { class: 'tag wait2' }, $t('Invullen')) : null, () => { open = t.id; history.pushState({ under: true }, ''); draw(); scrollTo(0, 0) })
+			t.cancelled ? h('span', { class: 'tag off' }, $t('Gaat niet door')) : t.day <= d.today && t.players.length > 0 && left(t) === t.players.length ? h('span', { class: 'tag wait2' }, $t('Invullen')) : null, () => { open = t.id; fetchProgram(t.id); history.pushState({ under: true }, ''); draw(); scrollTo(0, 0) })
 	}
 	const tick = (t, p) => {
 		const save = (s) => put('presence', { training: t.id, status: { [p.id]: s } })
@@ -26,6 +36,7 @@ window.ttcMineTrainer = (k) => {
 		const can = past(t) && !t.cancelled
 		return [
 			t.cancelled && card(null, h('p', {}, h('strong', {}, $t('Deze training gaat niet door.'))), t.day >= d.today && btn($t('Toch laten doorgaan'), async () => put('training', { training: t.id, cancelled: false }, $t('De training gaat door.')))),
+			!t.cancelled && program(t),
 			card($t`Spelers (${t.players.length})`, t.players.length ? h('ul', { class: 'lines' }, t.players.map((p) => row(null, name(p.id), [p.reply === 'yes' ? $t('Zei: komt') : p.reply === 'no' ? $t`Zei: komt niet${p.reason ? `, ${p.reason}` : ''}` : null], can ? tick(t, p) : p.reply ? h('span', { class: 'tag' + (p.reply === 'yes' ? '' : ' off') }, p.reply === 'yes' ? $t('Komt') : $t('Komt niet')) : null))) : h('p', {}, group(t.group).free ? $t('Nog niemand ingeschreven.') : $t('Er zitten nog geen spelers in deze groep.')),
 				can && left(t) > 0 && btn(left(t) === t.players.length ? $t('Iedereen aanwezig') : $t('De rest is aanwezig'), async () => put('presence', { training: t.id, status: Object.fromEntries(t.players.filter((p) => !p.status).map((p) => [p.id, 'present'])) }, $t('Bewaard.')), { class: 'wide' }),
 				!can && !t.cancelled && t.players.length > 0 && h('p', { class: 'small' }, $t('Aanwezigheden vul je in vanaf de dag van de training.'))),

@@ -38,7 +38,7 @@ class DrillController extends Controller {
 	}
 
 	/** These come with a version of the app and never change in it: the address holds the version. */
-	private static function fixed(string $data, string $type): Response {
+	public static function fixed(string $data, string $type): Response {
 		return new DataDisplayResponse($data, Http::STATUS_OK, ['Content-Type' => $type, 'Cache-Control' => 'private, max-age=2592000, immutable', 'X-Content-Type-Options' => 'nosniff']);
 	}
 
