@@ -20,13 +20,13 @@ window.ttcScore = (h, sendIt) => {
 		return m.score && m.score[0] + m.score[1] >= t[0] + t[1] ? m.score : m.home ? t : t.reverse()
 	}
 	/** Where that score comes from. */
-	const source = (m) => m.score && m.final ? 'Uitslag bij de federatie.' : m.score && total(m) === m.score ? 'Tussenstand bij de federatie.' : m.games.length ? 'Stand volgens de partijen die hier geteld zijn.' : `Begint om ${m.start || '–'}. Nog geen stand.`
+	const source = (m) => m.score && m.final ? $t('Uitslag bij de federatie.') : m.score && total(m) === m.score ? $t('Tussenstand bij de federatie.') : m.games.length ? $t('Stand volgens de partijen die hier geteld zijn.') : $t`Begint om ${m.start || '–'}. Nog geen stand.`
 	const pair = (a) => a.join('-')
 	const line = (g, open) => {
 		const s = count(g.points, g.best)
 		return h('li', { class: 'sc-game' + (s.done ? ' done' : '') },
-			h('div', { class: 'sc-names' }, h('strong', {}, `${g.number}. ${g.ours}`), h('span', {}, `tegen ${g.theirs || 'tegenstander'}`), s.sets.length > 0 && h('span', { class: 'sc-sets' }, s.sets.map(pair).join('  '))),
-			h('div', { class: 'sc-now' }, h('b', {}, pair(s.won)), h('span', {}, s.done ? (s.won[0] > s.won[1] ? 'gewonnen' : 'verloren') : pair(s.now))), open && open(g))
+			h('div', { class: 'sc-names' }, h('strong', {}, `${g.number}. ${g.ours}`), h('span', {}, $t`tegen ${g.theirs || $t('tegenstander')}`), s.sets.length > 0 && h('span', { class: 'sc-sets' }, s.sets.map(pair).join('  '))),
+			h('div', { class: 'sc-now' }, h('b', {}, pair(s.won)), h('span', {}, s.done ? (s.won[0] > s.won[1] ? $t('gewonnen') : $t('verloren')) : pair(s.now))), open && open(g))
 	}
 
 	/**
@@ -46,7 +46,7 @@ window.ttcScore = (h, sendIt) => {
 				theirs = points
 				note = ''
 			} catch (e) {
-				if (e.status === 409) { note = e.message; gone = true; e.latest?.() } else { note = 'Geen verbinding. De punten blijven hier staan en worden straks verstuurd.'; clearTimeout(timer); timer = setTimeout(push, 3000) }
+				if (e.status === 409) { note = e.message; gone = true; e.latest?.() } else { note = $t('Geen verbinding. De punten blijven hier staan en worden straks verstuurd.'); clearTimeout(timer); timer = setTimeout(push, 3000) }
 			}
 			busy = false
 			draw()
@@ -55,12 +55,12 @@ window.ttcScore = (h, sendIt) => {
 		const tap = (points) => { if (gone) return; mine = points; draw(); push() }
 		const draw = () => {
 			const s = count(mine, g.best)
-			const side = (n, name, letter) => h('button', { type: 'button', class: 'sc-side' + (n ? ' them' : ''), disabled: s.done || gone, 'aria-label': `Punt voor ${name}`, onclick: () => tap(mine + letter) }, h('span', {}, name), h('b', {}, String(s.now[n])), h('span', {}, `${s.won[n]} ${s.won[n] === 1 ? 'set' : 'sets'}`))
+			const side = (n, name, letter) => h('button', { type: 'button', class: 'sc-side' + (n ? ' them' : ''), disabled: s.done || gone, 'aria-label': $t`Punt voor ${name}`, onclick: () => tap(mine + letter) }, h('span', {}, name), h('b', {}, String(s.now[n])), h('span', {}, `${s.won[n]} ${s.won[n] === 1 ? $t('set') : 'sets'}`))
 			box.replaceChildren(
-				h('div', { class: 'sc-sides' }, side(0, g.ours, 'w'), side(1, g.theirs || 'Tegenstander', 'l')),
-				h('p', { class: 'sc-sets', role: 'status' }, s.done ? `${s.won[0] > s.won[1] ? g.ours : g.theirs || 'De tegenstander'} wint met ${pair(s.won[0] > s.won[1] ? s.won : s.won.slice().reverse())}.` : s.sets.length ? 'Sets: ' + s.sets.map(pair).join('  ') : 'Tik op de speler die het punt wint.'),
+				h('div', { class: 'sc-sides' }, side(0, g.ours, 'w'), side(1, g.theirs || $t('Tegenstander'), 'l')),
+				h('p', { class: 'sc-sets', role: 'status' }, s.done ? $t`${s.won[0] > s.won[1] ? g.ours : g.theirs || $t('De tegenstander')} wint met ${pair(s.won[0] > s.won[1] ? s.won : s.won.slice().reverse())}.` : s.sets.length ? $t('Sets: ') + s.sets.map(pair).join('  ') : $t('Tik op de speler die het punt wint.')),
 				h('p', { class: 'sc-note', role: 'alert' }, note),
-				h('button', { type: 'button', class: 'sc-undo', disabled: !mine || gone, onclick: () => tap(mine.slice(0, -1)) }, 'Laatste punt terugnemen'))
+				h('button', { type: 'button', class: 'sc-undo', disabled: !mine || gone, onclick: () => tap(mine.slice(0, -1)) }, $t('Laatste punt terugnemen')))
 		}
 		draw()
 		if (g.isNew) push()

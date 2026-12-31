@@ -20,6 +20,7 @@ class PageController extends Controller {
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/')]
 	public function index(): TemplateResponse {
+		Util::addScript(Application::ID, 'lang');
 		Util::addScript(Application::ID, 'coda');
 		Util::addScript(Application::ID, 'score');
 		Util::addScript(Application::ID, 'chat');

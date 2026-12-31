@@ -17,23 +17,23 @@
 	const { form, receipt, day } = window.ttcOrder(h)
 	const api = async (method, path, body) => {
 		let res
-		try { res = await fetch(set.at + path, { method, headers: { 'X-Bestellen': '1', 'Content-Type': 'application/json', Accept: 'application/json' }, body: body && JSON.stringify(body) }) } catch { throw new Error('Geen verbinding. Probeer opnieuw.') }
+		try { res = await fetch(set.at + path, { method, headers: { 'X-Bestellen': '1', 'Content-Type': 'application/json', Accept: 'application/json' }, body: body && JSON.stringify(body) }) } catch { throw new Error($t('Geen verbinding. Probeer opnieuw.')) }
 		const json = await res.json().catch(() => null)
-		if (res.status === 429) throw new Error('Dat waren veel pogingen. Wacht enkele minuten en probeer opnieuw.')
-		if (!res.ok || !json) throw new Error(json?.error || 'Dat lukte niet. Probeer opnieuw.')
+		if (res.status === 429) throw new Error($t('Dat waren veel pogingen. Wacht enkele minuten en probeer opnieuw.'))
+		if (!res.ok || !json) throw new Error($tx(json?.error) || $t('Dat lukte niet. Probeer opnieuw.'))
 		return json
 	}
-	const copy = (text) => { const b = h('button', { type: 'button', 'aria-label': 'Kopieer ' + text }, 'Kopiëren'); b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); b.textContent = 'Gekopieerd' } catch { b.textContent = 'Lukt niet' } }); return b }
-	const page = (title, under, ...body) => { box.replaceChildren(h('header', { class: 'top' }, h('p', {}, set.club), h('h1', {}, title)), h('main', {}, h('section', { class: 'card' }, under && h('p', {}, under), body))); scrollTo(0, 0) }
+	const copy = (text) => { const b = h('button', { type: 'button', 'aria-label': $t('Kopieer ') + text }, $t('Kopiëren')); b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); b.textContent = $t('Gekopieerd') } catch { b.textContent = $t('Lukt niet') } }); return b }
+	const page = (title, under, ...body) => { box.replaceChildren(h('header', { class: 'top' }, h('p', {}, set.club), h('h1', {}, title)), h('main', {}, h('section', { class: 'card' }, under && h('p', {}, under), body), $langs(h))); scrollTo(0, 0) }
 	const KEEP = 'ttc-order-' + set.at.split('/').pop()
 	const start = async () => {
 		const m = await api('GET', '/menu')
 		const when = day(m.day)[0].toUpperCase() + day(m.day).slice(1)
-		const thanks = (o) => page('Bedankt voor je bestelling', `${m.title}, ${day(m.day)}`, receipt(o, copy), h('p', { class: 'small' }, 'Neem een schermafbeelding, dan heb je alles bij de hand.'), m.open && h('button', { type: 'button', onclick: () => { try { localStorage.removeItem(KEEP) } catch { /* private window */ } ask() } }, 'Nog iets bestellen'))
-		const ask = () => m.open ? page(m.title, `${when}. Bestellen kan tot en met ${day(m.until)}.`, form(m, { send: async (order) => { const o = await api('POST', '', { order }); try { localStorage.setItem(KEEP, JSON.stringify(o)) } catch { /* private window */ } thanks(o) } })) : page(m.title, when, h('p', {}, 'Bestellen kan nu niet (meer). Heb je een vraag? Neem contact op met de club.'))
+		const thanks = (o) => page($t('Bedankt voor je bestelling'), `${m.title}, ${day(m.day)}`, receipt(o, copy), h('p', { class: 'small' }, $t('Neem een schermafbeelding, dan heb je alles bij de hand.')), m.open && h('button', { type: 'button', onclick: () => { try { localStorage.removeItem(KEEP) } catch { /* private window */ } ask() } }, $t('Nog iets bestellen')))
+		const ask = () => m.open ? page(m.title, $t`${when}. Bestellen kan tot en met ${day(m.until)}.`, form(m, { send: async (order) => { const o = await api('POST', '', { order }); try { localStorage.setItem(KEEP, JSON.stringify(o)) } catch { /* private window */ } thanks(o) } })) : page(m.title, when, h('p', {}, $t('Bestellen kan nu niet (meer). Heb je een vraag? Neem contact op met de club.')))
 		let had = null
 		try { had = JSON.parse(localStorage.getItem(KEEP) || 'null') } catch { /* nothing kept */ }
 		had?.lines && had.event === m.event ? thanks(had) : ask()
 	}
-	start().catch((e) => page('Bestellen', null, h('p', {}, e.message)))
+	start().catch((e) => page($t('Bestellen'), null, h('p', {}, e.message)))
 })()

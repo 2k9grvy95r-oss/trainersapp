@@ -9,6 +9,7 @@ use OCA\TtcClub\Service\Feed;
 use OCA\TtcClub\Service\Guests;
 use OCA\TtcClub\Service\Join;
 use OCA\TtcClub\Service\Store;
+use OCA\TtcClub\Service\Words;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
@@ -28,12 +29,12 @@ use OCP\IURLGenerator;
 
 /** Two forms for people without any access: who wants to become a member, and who wants to help at an event. And the agenda for a calendar. */
 class JoinController extends Controller {
-	public function __construct(IRequest $request, private Join $join, private Guests $guests, private Feed $feed, private Store $store, private Entry $entry, private Access $access, private IAppConfig $config, private IURLGenerator $urls) {
+	public function __construct(IRequest $request, private Words $words, private Join $join, private Guests $guests, private Feed $feed, private Store $store, private Entry $entry, private Access $access, private IAppConfig $config, private IURLGenerator $urls) {
 		parent::__construct(Application::ID, $request);
 	}
 
 	private function page(string $kind, string $token): TemplateResponse {
-		$res = new TemplateResponse(Application::ID, 'visit', ['kind' => $kind, 'title' => $kind === 'help' ? 'Helpen' : 'Lid worden', 'club' => $this->config->getValueString(Application::ID, 'club') ?: 'Club', 'at' => $this->urls->linkToRoute('ttcclub.join.' . ($kind === 'help' ? 'help' : 'index'), ['token' => $token])], TemplateResponse::RENDER_AS_BLANK);
+		$res = new TemplateResponse(Application::ID, 'visit', ['kind' => $kind, 'lang' => $this->words->lang(), 'title' => $this->words->in($kind === 'help' ? 'Helpen' : 'Lid worden', $this->words->lang()), 'club' => $this->config->getValueString(Application::ID, 'club') ?: 'Club', 'at' => $this->urls->linkToRoute('ttcclub.join.' . ($kind === 'help' ? 'help' : 'index'), ['token' => $token])], TemplateResponse::RENDER_AS_BLANK);
 		$res->setContentSecurityPolicy(new ContentSecurityPolicy());
 		return $res;
 	}

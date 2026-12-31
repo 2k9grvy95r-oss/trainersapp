@@ -10,6 +10,7 @@ use OCA\TtcClub\Service\Extra;
 use OCA\TtcClub\Service\Mine;
 use OCA\TtcClub\Service\Notes;
 use OCA\TtcClub\Service\Store;
+use OCA\TtcClub\Service\Words;
 use OCA\TtcClub\Service\WebPush;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -36,7 +37,7 @@ use Psr\Log\LoggerInterface;
 class MineController extends Controller {
 	use InsideMine;
 
-	public function __construct(IRequest $request, private Door $door, private Mine $mine, private Chat $chat, private Notes $notes, private WebPush $push, private Extra $extra, private IAppConfig $config, private IURLGenerator $urls, private IMailer $mailer, private LoggerInterface $logger, private Access $access, private Store $store) {
+	public function __construct(IRequest $request, private Words $words, private Door $door, private Mine $mine, private Chat $chat, private Notes $notes, private WebPush $push, private Extra $extra, private IAppConfig $config, private IURLGenerator $urls, private IMailer $mailer, private LoggerInterface $logger, private Access $access, private Store $store) {
 		parent::__construct(Application::ID, $request);
 	}
 
@@ -44,7 +45,7 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/mijn')]
 	public function index(): TemplateResponse {
-		$res = new TemplateResponse(Application::ID, 'mine', ['club' => $this->club(), 'open' => $this->door->open(), 'mails' => $this->door->mails(), 'base' => $this->urls->linkToRoute('ttcclub.mine.index'),
+		$res = new TemplateResponse(Application::ID, 'mine', ['lang' => $this->words->lang(), 'club' => $this->club(), 'open' => $this->door->open(), 'mails' => $this->door->mails(), 'base' => $this->urls->linkToRoute('ttcclub.mine.index'),
 			'board' => $this->urls->linkToRoute('ttcclub.page.index'), 'coaches' => $this->door->coaches(), 'trainer' => $this->door->isTrainer((string)($this->request->getCookie(TrainerController::COOKIE) ?? '')),
 			'account' => $this->door->linked($this->access->uid()) !== [],
 			// Who is signed in to Nextcloud and works with some part: this page only shows the way to it, what they may do is looked up there.
@@ -61,7 +62,7 @@ class MineController extends Controller {
 	#[FrontpageRoute(verb: 'GET', url: '/mijn/manifest.json')]
 	public function manifest(): JSONResponse {
 		$page = $this->urls->linkToRoute('ttcclub.mine.index');
-		return new JSONResponse(['id' => $page, 'name' => $this->club(), 'short_name' => 'Mijn club', 'lang' => 'nl', 'start_url' => $page, 'scope' => $this->urls->getWebroot() . '/', 'display' => 'standalone', 'background_color' => '#07142f', 'theme_color' => '#07142f',
+		return new JSONResponse(['id' => $page, 'name' => $this->club(), 'short_name' => $this->words->in('Mijn club', $this->words->lang()), 'lang' => $this->words->lang(), 'start_url' => $page, 'scope' => $this->urls->getWebroot() . '/', 'display' => 'standalone', 'background_color' => '#07142f', 'theme_color' => '#07142f',
 			'icons' => array_map(fn (int $n) => ['src' => $this->urls->imagePath(Application::ID, "mijn-$n.png"), 'sizes' => "{$n}x$n", 'type' => 'image/png', 'purpose' => 'any'], [192, 512])]);
 	}
 
@@ -86,8 +87,9 @@ class MineController extends Controller {
 				if ($code !== null) {
 					$m = $this->mailer->createMessage();
 					$m->setTo([$email]);
-					$m->setSubject('Je code voor ' . $this->club());
-					$m->setPlainBody("Dag,\n\nJe code om je aan te melden bij " . $this->club() . ":\n\n$code\n\nDe code werkt 30 minuten, voor één toestel.\nHeb je dit niet gevraagd? Dan hoef je niets te doen.\n\n" . $this->club());
+					$lang = $this->words->lang();
+					$m->setSubject($this->words->in('Je code voor ' . $this->club(), $lang));
+					$m->setPlainBody($this->words->in("Dag,\n\nJe code om je aan te melden bij " . $this->club() . ":\n\n$code\n\nDe code werkt 30 minuten, voor één toestel.\nHeb je dit niet gevraagd? Dan hoef je niets te doen.", $lang) . "\n\n" . $this->club());
 					$this->mailer->send($m);
 				}
 			} catch (\Throwable $e) {
@@ -358,7 +360,7 @@ class MineController extends Controller {
 	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/push')]
 	public function push(string $endpoint, string $p256dh, string $auth): Response {
 		return $this->in(function (array $people, string $who) use ($endpoint, $p256dh, $auth) {
-			$this->notes->on($who, $this->door->id($this->token()), $endpoint, $p256dh, $auth);
+			$this->notes->on($who, $this->door->id($this->token()), $endpoint, $p256dh, $auth, $this->words->lang());
 			return null;
 		});
 	}
