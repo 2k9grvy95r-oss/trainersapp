@@ -271,23 +271,16 @@
 		return card((f.figures ? 'Cijfers' : 'Punten') + (named ? ` van ${p.first}` : ''), now && h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', { class: 'big' }, String(now.points)), h('span', {}, `punten bij de federatie, op ${full(now.date)}`))), now && line(f.points),
 			f.figures && openFigures(p, 'Partijen, statistieken en duels', 'wide'))
 	}
-	/** The same in short, on the first page. */
+	/** The figures are only here, on the first page. */
 	const shortFigures = () => {
-		const seen = me.people.filter((p) => me.follow?.[p.id]?.short), now = (p) => me.follow[p.id].points.at(-1)
-		if (!seen.length) return null
-		if (seen.length > 1) return card('Cijfers', h('ul', { class: 'lines' }, seen.map((p) => { const s = me.follow[p.id].short; return row(null, p.first, [[s.ranking, now(p) && `${now(p).points} punten`].filter(Boolean).join(', '), `${s.won} van ${s.played} gewonnen${s.now ? ' dit seizoen' : ` in ${s.season}`}`], openFigures(p, 'Bekijken')) })))
+		const all = me.people.filter((p) => me.follow?.[p.id]), now = (p) => me.follow[p.id].points.at(-1), seen = all.filter((p) => me.follow[p.id].short || me.follow[p.id].figures || now(p))
+		if (!seen.length) return all.length && me.competition?.teams.length ? card('Cijfers', h('p', {}, `Er staat nog geen federatienummer op ${several() ? 'de ledenfiches' : 'je ledenfiche'}. Vraag het bestuur om dat in te vullen, dan verschijnen hier de partijen en statistieken.`)) : null
+		if (seen.length > 1) return card('Cijfers', h('ul', { class: 'lines' }, seen.map((p) => { const s = me.follow[p.id].short; return row(null, p.first, [[s?.ranking, now(p) && `${now(p).points} punten`].filter(Boolean).join(', '), s ? `${s.won} van ${s.played} gewonnen${s.now ? ' dit seizoen' : ` in ${s.season}`}` : 'Nog geen partijen'], me.follow[p.id].figures ? openFigures(p, 'Bekijken') : null) })))
+		if (!me.follow[seen[0].id].short) return figureCard(seen[0], several())
 		const p = seen[0], s = me.follow[p.id].short, tile = (text, big1, under) => h('div', {}, h('span', {}, text), h('strong', {}, big1), under && h('span', {}, under))
 		return card(null, h('div', { class: 'row head' }, h('h2', { class: 'text' }, 'Cijfers' + (several() ? ` van ${p.first}` : '')), openFigures(p, 'Alle cijfers', 'soft')),
 			h('div', { class: 'short' }, s.ranking && tile('Klassement', s.ranking), now(p) && tile('Punten', String(now(p).points)), tile('Gewonnen', `${Math.round(100 * s.won / s.played)}%`, `${s.won} van ${s.played}${s.now ? '' : `, ${s.season}`}`)),
 			h('div', { class: 'form' }, h('span', {}, s.last.length > 1 ? `Laatste ${s.last.length}` : 'Laatste'), s.last.map((g) => h('span', { class: 'tag' + (g.won ? '' : ' off'), title: `${day(g.day)}, ${g.name || 'onbekend'}` }, h('span', { class: 'fi-hide' }, `${g.won ? 'Gewonnen' : 'Verloren'} tegen ${g.name || 'onbekend'} `), g.sets ? g.sets.join('-') : g.won ? 'W' : 'V'))))
-	}
-	/** On the page Competitie, where players look for them first. */
-	const figureCards = () => {
-		const seen = me.people.filter((p) => me.follow?.[p.id]), some = seen.filter((p) => me.follow[p.id].figures)
-		if (some.length > 1) return [card('Cijfers', h('ul', { class: 'lines' }, some.map((p) => { const now = me.follow[p.id].points.at(-1); return row(null, p.first, [now ? `${now.points} punten bij de federatie` : 'Partijen, statistieken en duels'], openFigures(p, 'Bekijken')) })))]
-		const cards = seen.map((p) => figureCard(p, several())).filter(Boolean)
-		if (cards.length || !seen.length) return cards
-		return [card('Cijfers', h('p', {}, `Er staat nog geen federatienummer op ${several() ? 'de ledenfiches' : 'je ledenfiche'}. Vraag het bestuur om dat in te vullen, dan verschijnen hier de partijen en statistieken.`))]
 	}
 	const ASPECTS = [['technique', 'Techniek'], ['physical', 'Fysiek'], ['mental', 'Mentaal'], ['behaviour', 'Gedrag']]
 	/** How the player sees it; the trainer reads it. */
@@ -303,7 +296,6 @@
 		const f = me.follow?.[p.id]
 		if (!f) return []
 		return [
-			!me.competition?.teams.length && figureCard(p),
 			f.injuries.length > 0 && card('Blessure', h('ul', {}, f.injuries.map((i) => row(null, i.what, [`Sinds ${full(i.start_date)}, ${TRAIN[i.training]}`, i.expected_return && `Verwacht terug op ${full(i.expected_return)}`]))), h('p', { class: 'small' }, 'Klopt dit niet meer, of wil je niet dat de club dit bijhoudt? Zeg het aan je trainer.')),
 			f.goals.length > 0 && card('Doelen', h('ul', {}, f.goals.map((g) => row(null, g.title, [g.note, g.target_date && `Tegen ${full(g.target_date)}`], g.status === 'achieved' ? h('span', { class: 'tag' }, 'Gehaald') : null)))),
 			f.tests?.length > 0 && card('Fysieke testen', h('ul', {}, f.tests.map((t) => { const a = t.list.at(-1), b = t.list.at(-2), n = (v) => Number(v.value.replace(',', '.')), unit = t.unit ? ` ${t.unit}` : ''; return row(null, t.name, [`${a.value}${unit} op ${full(a.day)}`, b && `Vorige keer ${b.value}${unit}`], b && n(a) !== n(b) && (n(a) > n(b)) !== t.lower ? h('span', { class: 'tag' }, 'Beter') : null) }))),
@@ -452,7 +444,7 @@
 			const teams = me.competition.teams, t = teams.find((x) => x.id === team) || teams[0]
 			const next = t.matches.filter((m) => !m.score && m.day >= today()), done = t.matches.filter((m) => m.score).reverse()
 			const more = (list, f) => [h('ul', { class: 'lines' }, list.slice(0, 5).map(f)), list.length > 5 && h('details', {}, h('summary', {}, `Alle ${list.length} tonen`), h('ul', { class: 'more lines' }, list.slice(5).map(f)))]
-			return [liveCard(), ...figureCards(),
+			return [liveCard(),
 				teams.length > 1 && h('label', {}, 'Ploeg', (() => { const s = h('select', { onchange: (e) => { team = e.target.value; draw() } }, teams.map((x) => h('option', { value: x.id }, `Ploeg ${x.name}${x.mine ? ' (jouw ploeg)' : ''}, ${x.division}`))); s.value = t.id; return s })()),
 				card('Volgende wedstrijden', next.length ? more(next, (m) => matchRow(m)) : h('p', {}, 'Er zijn geen wedstrijden meer gepland.')),
 				done.length > 0 && card('Uitslagen', more(done, (m) => matchRow(m))),

@@ -9,6 +9,22 @@ window.ttcJoin = (k) => {
 	const facts = (list) => h('dl', { class: 'ttc-facts' }, list.filter((x) => x && x[1]).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', { class: 'ttc-text' }, b))))
 	const full = (r) => `${r.data.first_name} ${r.data.last_name}`
 
+	/** Sends a link with a text of our own: in the mail program, in WhatsApp, or copied. Nothing leaves from the server. to: who it is for, when that is known. */
+	const phoneOf = (v) => { const t = v.replace(/\(0\)/g, '').replace(/[^\d+]/g, ''), n = t.startsWith('+') ? t.slice(1) : t.startsWith('00') ? t.slice(2) : t.startsWith('0') ? '32' + t.slice(1) : t; return n.replace(/\D/g, '') }
+	const send = (title, url, subject, message, to = {}, warn) => {
+		const text = h('textarea', { rows: 12, value: message }), mail = h('input', { type: 'email', autocomplete: 'off', value: to.email || '' }), phone = h('input', { type: 'tel', autocomplete: 'off', value: to.phone || '', placeholder: '0470 12 34 56' })
+		const full = () => { if (!text.value.includes(url)) throw new Error('De link staat niet meer in de tekst. Zet hem er weer in: ' + url); return text.value }
+		ask(title, [warn && h('p', { class: 'ttc-note', style: 'margin:0' }, warn), h('label', {}, 'Bericht', text), h('label', {}, 'E-mailadres', mail), h('label', {}, 'Gsm-nummer voor WhatsApp', phone),
+			note('Je mailprogramma of WhatsApp opent met dit bericht erin. Je verstuurt het daar zelf. Zonder adres of nummer kies je daar naar wie.')], [
+			['WhatsApp', async () => { const n = phoneOf(phone.value), t = full(); if (phone.value.trim() && n.length < 9) throw new Error('Kijk het gsm-nummer na.'); window.open(`https://wa.me/${n}?text=${encodeURIComponent(t)}`, '_blank', 'noopener'); return false }, 'primary'],
+			['E-mail', async () => { const t = full(); if (!mail.checkValidity()) throw new Error('Kijk het e-mailadres na.'); location.href = `mailto:${encodeURIComponent(mail.value.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(t.replace(/\n/g, '\r\n'))}`; return false }, 'primary'],
+			['Alleen de link kopiëren', async () => { await copy(url); return false }]])
+	}
+	const signed = (p) => p.form.club ? `\n\nGroeten\n${p.form.club}` : '\n\nGroeten'
+
+	/** The link to become a member, also from the start page. p: the part with the applicants. */
+	const invite = (p) => { const url = `${location.origin}${base}/lid-worden/${p.form.token}`; send('Link om lid te worden', url, `Lid worden${p.form.club ? ` bij ${p.form.club}` : ''}`, `Dag\n\nLeuk dat je bij ons wilt komen spelen! Via deze link meld je je aan:\n${url}${signed(p)}`, {}, !p.form.open && 'Aanmelden is nu gesloten. Open het eerst bij “Formulier”, anders kan niemand het invullen.') }
+
 	// --- new members ---
 	const STATUS = { new: ['Nieuw', 'wait'], trial: ['Komt proberen', 'ok'], wait: ['Wachtlijst', ''], member: ['Lid geworden', 'ok'], no: ['Gaat niet door', 'bad'] }
 	const settings = (p, refresh) => {
@@ -46,12 +62,12 @@ window.ttcJoin = (k) => {
 		chips: () => ['new', 'trial', 'wait'].map((s) => [STATUS[s][0], (r) => r.data.status === s]),
 		filter: ['Ook afgehandelde tonen', (r) => ['member', 'no'].includes(r.data.status)],
 		note: 'Wie geen lid wordt, verdwijnt na een jaar. Wie lid is geworden, verdwijnt hier na drie maanden, want dan staat alles op de ledenfiche. De wachtlijst blijft.',
-		tools: (p, refresh) => p.write && [p.form.token && btn('Link kopiëren', async () => copy(`${location.origin}${base}/lid-worden/${p.form.token}`)), btn(p.form.token ? (p.form.open ? 'Formulier' : 'Formulier (gesloten)') : 'Formulier openen', async () => settings(p, refresh))],
+		tools: (p, refresh) => p.write && [p.form.token && btn('Link versturen', async () => invite(p)), btn(p.form.token ? (p.form.open ? 'Formulier' : 'Formulier (gesloten)') : 'Formulier openen', async () => settings(p, refresh))],
 		page: (p, r, refresh) => {
 			const d = r.data, set = (status) => async () => { await api('POST', 'part/applicant/record', { id: r.id, values: { status } }); await refresh() }, age = ageOn(d.birth_date), done = ['member', 'no'].includes(d.status)
 			return [h('div', { class: 'ttc-row', style: 'margin-bottom:16px' }, h('span', { class: 'ttc-tag ' + STATUS[d.status][1] }, STATUS[d.status][0]), p.write && !done && [may('player') && btn('Lid maken', async () => make(r, refresh), 'primary'), d.status !== 'wait' && btn('Op de wachtlijst', set('wait')), btn('Gaat niet door', set('no'))], p.write && d.status === 'no' && btn('Weer openen', set('new')), d.member && start().parts.some((x) => x.part === 'player') && btn('Ledenfiche openen', async () => go('player/' + d.member))),
 				card('Gegevens', null, facts([['Geboortedatum', d.birth_date && `${DATE(d.birth_date)} (${age} jaar)`], ['E-mailadres', d.email && h('a', { href: 'mailto:' + d.email }, d.email)], ['Telefoon', d.phone && h('a', { href: 'tel:' + d.phone.replace(/[^\d+]/g, '') }, d.phone)], ['Ouder of voogd', [d.parent_first, d.parent_last].filter(Boolean).join(' ')], ['Bericht', d.wish]])),
-				card('Aansluiting bij de federatie', p.write && h('div', { class: 'ttc-row' }, !done && p.form.token && btn('Link om aan te vullen', async () => copy(`${location.origin}${base}/lid-worden/${p.form.token}/verder/${r.id}`)), d.status !== 'no' && may('player') && btn('Formulier invullen', async () => entry.make(entry.fromApplicant(r), async (v) => { const keep = Object.fromEntries(Object.entries(v).filter(([n]) => p.fields.some((f) => f.name === n) && n !== 'phone' && n !== 'email')); if (Object.keys(keep).length) { await api('POST', 'part/applicant/record', { id: r.id, values: keep }); await refresh() } }, () => api('GET', `join/${r.id}/signs`)), 'primary')),
+				card('Aansluiting bij de federatie', p.write && h('div', { class: 'ttc-row' }, !done && p.form.token && btn('Link om aan te vullen', async () => { const url = `${location.origin}${base}/lid-worden/${p.form.token}/verder/${r.id}`; send(`Persoonlijke link voor ${full(r)}`, url, 'Je aansluiting bij de club', `Dag ${age !== null && age < 18 && d.parent_first || d.first_name}\n\nVia deze link vul je de gegevens voor de aansluiting${age !== null && age < 18 ? ` van ${d.first_name}` : ''} aan en teken je op je gsm:\n${url}\n\nDe link is persoonlijk. Stuur hem niet door.${signed(p)}`, d) }), d.status !== 'no' && may('player') && btn('Formulier invullen', async () => entry.make(entry.fromApplicant(r), async (v) => { const keep = Object.fromEntries(Object.entries(v).filter(([n]) => p.fields.some((f) => f.name === n) && n !== 'phone' && n !== 'email')); if (Object.keys(keep).length) { await api('POST', 'part/applicant/record', { id: r.id, values: keep }); await refresh() } }, () => api('GET', `join/${r.id}/signs`)), 'primary')),
 					facts([['Statuut', show(p.fields.find((f) => f.name === 'kind'), d.kind).replace('–', '')], ['Geslacht', show(p.fields.find((f) => f.name === 'sex'), d.sex).replace('–', '')], ['Adres', [[d.street, d.house_number, d.box && `bus ${d.box}`].filter(Boolean).join(' '), [d.postcode, d.city].filter(Boolean).join(' ')].filter(Boolean).join('\n')], ['Nationaliteit', d.nationality], ['In België sinds', d.be_since], ['Ander verbond', [d.other_federation, d.other_ranking].filter(Boolean).join(', ')], ['Tweede ouder', d.parent2_email], ['G-sporter', d.g_sport && 'Ja'], ['Getekend', d.signed_on && `Op ${DATE(d.signed_on)}${d.signed_parent ? ', ook door de ouder' : ''}`]]),
 					!d.street && note('Wie eerst kwam proberen, vult dit later aan met de persoonlijke link. Je kunt het ook zelf invullen.')),
 				(d.training || p.write) && card('Proefles', p.write && !done && btn(d.training ? 'Andere proefles' : 'Proefles kiezen', async () => {
@@ -118,5 +134,5 @@ window.ttcJoin = (k) => {
 			d.matches.length ? h('div', { class: 'ttc-sheet' }, table({}, d.matches.map((m) => ({ data: {}, ...m })), [['Wedstrijd', (m) => [`${m.home_team} – ${m.away_team}`, h('span', { class: 'ttc-under ttc-muted ttc-small' }, `Ploeg ${m.team}, ${m.division}`)]], ['Wanneer', (m) => `${day(m.day, { weekday: 'short', day: 'numeric', month: 'short' })} ${m.time}`, 'opt'], ['Onze spelers', (m) => wins(m) || '–'], ['Uitslag', (m) => m.score ? h('span', { class: 'ttc-tag ' + WORD[m.result][1] }, h('span', { class: 'hidden-visually' }, WORD[m.result][0] + ' '), `${m.score.join('-')}${m.note ? ` ${m.note}` : ''}`) : '–']], (m) => go('ic_team/m-' + m.id), '')) : card('Geen wedstrijden', null, h('p', {}, 'In deze week zijn er geen wedstrijden.'))]
 	})
 
-	return { views: { applicant: applicants, clearance }, guests, report, week }
+	return { views: { applicant: applicants, clearance }, invite, guests, report, week }
 }

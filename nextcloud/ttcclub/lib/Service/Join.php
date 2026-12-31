@@ -17,7 +17,7 @@ class Join {
 	/** @return array{open: bool, intro: string, thanks: string, token: string} */
 	public function get(): array {
 		$d = json_decode($this->config->getValueString(Application::ID, 'join'), true) ?: [];
-		return ['open' => !empty($d['open']), 'intro' => (string)($d['intro'] ?? ''), 'thanks' => (string)($d['thanks'] ?? ''), 'token' => (string)($d['token'] ?? '')];
+		return ['open' => !empty($d['open']), 'intro' => (string)($d['intro'] ?? ''), 'thanks' => (string)($d['thanks'] ?? ''), 'token' => (string)($d['token'] ?? ''), 'club' => $this->config->getValueString(Application::ID, 'club')];
 	}
 
 	public function set(bool $open, string $intro, string $thanks): array {
