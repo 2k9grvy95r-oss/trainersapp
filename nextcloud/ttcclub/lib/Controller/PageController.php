@@ -31,6 +31,8 @@ class PageController extends Controller {
 		Util::addScript(Application::ID, 'club');
 		Util::addScript(Application::ID, 'drills');
 		Util::addScript(Application::ID, 'away');
+		Util::addScript(Application::ID, 'entry');
+		Util::addScript(Application::ID, 'join');
 		Util::addScript(Application::ID, 'figures');
 		Util::addScript(Application::ID, 'sport');
 		Util::addScript(Application::ID, 'main', 'coda');

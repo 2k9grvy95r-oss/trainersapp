@@ -40,9 +40,9 @@ class Mine {
 
 	// --- to look at ----------------------------------------------------------------------------
 	/** @param list<array> $people see Door::people() */
-	public function get(array $people, string $who): array {
+	public function get(array $people, string $who, int $days = 28): array {
 		$all = ['hello' => $this->hello($people, $who), 'people' => array_map($this->person(...), $people), 'pay' => $this->pay(), 'agenda' => $this->agenda($people), 'help' => $this->help($people), 'canHelp' => $this->store->alone()]
-			+ $this->sport->mine($people, static fn (array $m) => $m['is'] === 'self' || self::minor($m));
+			+ $this->sport->mine($people, static fn (array $m) => $m['is'] === 'self' || self::minor($m), $days);
 		// A few figures for the first page, for the same people as their follow-up.
 		foreach ($this->figures->open() ? $all['follow'] : [] as $id => $f) {
 			if ($f['figures']) {
@@ -130,7 +130,7 @@ class Mine {
 			if ($day === null) {
 				continue;
 			}
-			$one = ['id' => $r['uuid'], 'title' => $a['title'], 'day' => $day, 'until' => empty($a['every_weeks']) ? $a['ends_on'] ?? null : null, 'weeks' => $a['every_weeks'] ?? null, 'start' => $a['start_time'] ?? null, 'end' => $a['end_time'] ?? null,
+			$one = ['id' => $r['uuid'], 'title' => $a['title'], 'day' => $day, 'until' => empty($a['every_weeks']) ? $a['ends_on'] ?? null : null, 'weeks' => $a['every_weeks'] ?? null, 'last' => $a['ends_on'] ?? null, 'start' => $a['start_time'] ?? null, 'end' => $a['end_time'] ?? null,
 				'location' => $a['location'] ?? null, 'details' => $a['details'] ?? null, 'signup' => null];
 			$o = $open[$r['uuid']] ?? null;
 			if ($o !== null && empty($a['every_weeks'])) {

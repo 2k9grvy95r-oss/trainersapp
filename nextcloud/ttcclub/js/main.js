@@ -99,7 +99,7 @@
 		training_group: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2', ic_team: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', assessment: 'M4 19h16M6 15l4-4 3 3 5-7M14.5 7H18v3.5', injury: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
 		chat: 'M4 5h16v11H10l-5 4v-4H4z', phone: 'M6 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L16 12l5 2v4a2.5 2.5 0 0 1-2.5 2.5C10.5 20.5 3.5 13.5 3.5 5.5A2.5 2.5 0 0 1 6 3z', mail: 'M3 6h18v13H3zM3 7l9 7 9-7',
 	}
-	Object.assign(ICONS, { drill: 'M4 5a3 3 0 0 1 3-2h13v15H7a3 3 0 0 0-3 3zM4 5v16h16M9 8h7M9 12h5', shop_item: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', survey: 'M5 3h14v18H5zM8.5 8h7M8.5 12h7M8.5 16h4', ladder: 'M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8', club_tour: 'M4 5h5v5h6M4 19h5v-5h6M15 8v8h5', camp: 'M12 4L3 20h18zM12 12l-4 8M12 12l4 8' })
+	Object.assign(ICONS, { handtekening: 'M4 20h16M4 15c3-8 6-11 7.5-10S9 15 11 15s2.5-4 4-4 .5 4 2.5 4H20', applicant: 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20c0-4 3-6 7-6 1.6 0 3 .3 4.2 1M18 14v7M14.5 17.5h7', clearance: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5', cijfers: 'M4 20h16M6.5 20v-7M12 20V5M17.5 20v-11', drill: 'M4 5a3 3 0 0 1 3-2h13v15H7a3 3 0 0 0-3 3zM4 5v16h16M9 8h7M9 12h5', shop_item: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', survey: 'M5 3h14v18H5zM8.5 8h7M8.5 12h7M8.5 16h4', ladder: 'M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8', club_tour: 'M4 5h5v5h6M4 19h5v-5h6M15 8v8h5', camp: 'M12 4L3 20h18zM12 12l-4 8M12 12l4 8' })
 	const icon = (name) => {
 		const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), line = document.createElementNS('http://www.w3.org/2000/svg', 'path')
 		el.setAttribute('viewBox', '0 0 24 24'); el.setAttribute('aria-hidden', 'true'); el.setAttribute('class', 'ttc-icon')
@@ -109,7 +109,7 @@
 	}
 
 	// --- navigation ---
-	const GROUPS = [['Leden', ['player', 'member_past', 'chat']], ['Sport', ['training_group', 'ic_team', 'drill', 'assessment', 'injury']], ['Activiteiten', ['volunteer_event', 'event_order', 'club_activity', 'club_tour', 'ladder', 'camp']], ['Geld', ['fin_category', 'shop_item', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item', 'survey', 'material']]]
+	const GROUPS = [['Leden', ['player', 'applicant', 'member_past', 'chat']], ['Sport', ['training_group', 'ic_team', 'drill', 'assessment', 'injury']], ['Activiteiten', ['volunteer_event', 'event_order', 'club_activity', 'club_tour', 'ladder', 'camp']], ['Geld', ['fin_category', 'shop_item', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item', 'survey', 'material', 'clearance']]]
 	// With many parts only the group in use is open, plus what someone opened.
 	const MANY = 12, opened = new Set((() => { try { return JSON.parse(localStorage.getItem('ttcclub-menu') || '[]') } catch { return [] } })())
 	const go = (hash) => { location.hash = hash }
@@ -122,7 +122,8 @@
 		const here = page(), placed = GROUPS.flatMap((g) => g[1])
 		const item = (hash, text) => h('a', { href: '#' + hash, 'aria-current': here === hash ? 'page' : null }, icon(hash), text)
 		const groups = [...GROUPS.map(([name, parts]) => [name, parts.map((x) => start.parts.find((p) => p.part === x)).filter(Boolean)]), ['Andere', start.parts.filter((p) => !placed.includes(p.part))]].map(([name, parts]) => [name, parts.map((p) => [p.part, p.label])])
-		groups.push(['Beheer', [hasDoor() && ['toegang', 'Toegang leden'], start.admin && ['koppeling', adminName()]].filter(Boolean)])
+		if (start.parts.some((p) => p.part === 'player')) groups.find((g) => g[0] === 'Bestuur')[1].push(['cijfers', 'Cijfers van de club'])
+		groups.push(['Beheer', [start.parts.length > 0 && ['handtekening', 'Mijn handtekening'], hasDoor() && ['toegang', 'Toegang leden'], start.admin && ['koppeling', adminName()]].filter(Boolean)])
 		const fold = groups.reduce((n, g) => n + g[1].length, 0) > MANY
 		const block = ([name, items]) => {
 			const links = items.map(([hash, text]) => item(hash, text)), using = items.some(([hash]) => hash === here)
@@ -133,7 +134,7 @@
 		}
 		const list = h('div', { class: 'ttc-nav-list', id: 'ttc-nav-list' }, hasStart() && item('start', 'Start'), h('div', { class: 'ttc-groups' }, groups.filter((g) => g[1].length).map(block)))
 		const toggle = h('button', { type: 'button', class: 'ttc-nav-toggle', 'aria-expanded': 'false', 'aria-controls': 'ttc-nav-list', onclick: () => { toggle.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) } },
-			icon('menu'), here === 'start' ? 'Start' : here === 'koppeling' ? adminName() : here === 'toegang' ? 'Toegang leden' : start.parts.find((p) => p.part === here)?.label || 'Club')
+			icon('menu'), here === 'start' ? 'Start' : here === 'koppeling' ? adminName() : here === 'toegang' ? 'Toegang leden' : here === 'cijfers' ? 'Cijfers van de club' : here === 'handtekening' ? 'Mijn handtekening' : start.parts.find((p) => p.part === here)?.label || 'Club')
 		nav.classList.remove('open')
 		nav.replaceChildren(...(start.parts.length + (start.admin ? 1 : 0) + (hasDoor() ? 1 : 0) > 1 ? [toggle, list] : []))
 		nav.hidden = !nav.firstChild
@@ -376,6 +377,7 @@
 							: h('p', { class: 'ttc-muted' }, 'Voeg eerst een tijdsblok en een taak toe.'),
 						h('p', { class: 'ttc-muted ttc-small', style: 'margin-top:10px' }, start.alone ? 'Vul per vakje in hoeveel helpers je nodig hebt. Met + schrijf je zelf iemand in. Tik op een naam om die weg te halen.' : 'Vul per vakje in hoeveel helpers je nodig hebt. Helpers op een taak zetten doe je in de app.')),
 					more.calls(p, r, refresh),
+					join.guests(p, r, refresh),
 					todo && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Draaiboek'), p.write && btn('Punt toevoegen', async () => editor(todo, null, refresh, { title: 'Nieuw punt in het draaiboek', set: { event: r.id } }))),
 						table(todo, of('volunteer_todo').sort(by((x) => due(r, x), (x) => x.data.title)), ['title', ['Tegen', (x) => h('span', { class: late(x) ? 'ttc-late' : null }, show({ type: 'date' }, due(r, x)) + (late(x) ? ' (te laat)' : ''))], ['Wie', (x) => x.data.owner || '–'], 'status', 'note'],
 							(x) => editor(todo, x, refresh), 'Nog geen punten.')),
@@ -1198,7 +1200,7 @@
 			h('p', { class: 'ttc-muted ttc-small' }, 'Betaalt een lid met de gestructureerde mededeling, dan wordt het lidgeld vanzelf op betaald gezet als je het bankafschrift inleest bij Boekhouding.')].filter(Boolean)
 	}
 	VIEWS.player = {
-		add: 'Lid toevoegen', open: 'page', title: fullName, sort: by(fullName), new: newMember, page: memberPage, face: (r) => rank(r, true), under: (p, r) => [!r.data.active && 'Niet actief', age(r) !== null && `${age(r)} jaar`, kindOf(p, r) !== '–' && kindOf(p, r), cardOf(p, r)?.data.city].filter(Boolean).join(' · '), quick: (p, r) => { const c = cardOf(p, r)?.data || {}, t = c.mobile || c.phone, m = c.email; return [t && h('a', { class: 'ttc-quick', href: 'tel:' + t.replace(/[^\d+]/g, '') }, icon('phone'), 'Bellen'), m && h('a', { class: 'ttc-quick', href: 'mailto:' + m }, icon('mail'), 'E-mail')] }, subs: { lidgelden: feesPage },
+		add: 'Lid toevoegen', open: 'page', title: fullName, sort: by(fullName), new: newMember, page: memberPage, face: (r) => rank(r, true), under: (p, r) => [!r.data.active && 'Niet actief', age(r) !== null && `${age(r)} jaar`, kindOf(p, r) !== '–' && kindOf(p, r), cardOf(p, r)?.data.city].filter(Boolean).join(' · '), quick: (p, r) => { const c = cardOf(p, r)?.data || {}, t = c.mobile || c.phone, m = c.email; return [t && h('a', { class: 'ttc-quick', href: 'tel:' + t.replace(/[^\d+]/g, '') }, icon('phone'), 'Bellen'), m && h('a', { class: 'ttc-quick', href: 'mailto:' + m }, icon('mail'), 'E-mail'), p.write && btn('Aansluitingsformulier', async () => entry.make(entry.fromMember(r, c, of(p, 'guardian', r))))] }, subs: { lidgelden: feesPage, formulier: () => entry.settings() },
 		columns: (p) => [['Naam', (r) => h('span', { class: 'ttc-who' }, rank(r), h('span', {}, fullName(r), !r.data.active && h('span', { class: 'ttc-muted ttc-small' }, ' (niet actief)'), h('span', { class: 'ttc-phone ttc-muted ttc-small' }, [age(r) !== null && `${age(r)} jaar`, cardOf(p, r)?.data.mobile].filter(Boolean).join(' · '))))], ['Statuut', (r) => kindOf(p, r), 'opt'],
 			['Leeftijd', (r) => age(r) ?? '–', 'opt num'], ['Gemeente', (r) => cardOf(p, r)?.data.city || '–', 'opt'], ['Gsm', (r) => cardOf(p, r)?.data.mobile || cardOf(p, r)?.data.phone || '–', 'opt'], ['Lidgeld', (r) => { const f = feesNow(p, r); return f.length ? feeTag(f.find((x) => x.data.state === 'open') || f[0]) : '–' }]],
 		filter: ['Ook niet-actieve tonen', (r) => !r.data.active],
@@ -1212,7 +1214,7 @@
 		},
 		tools: (p, refresh, visible) => [
 			p.children.fee_plan && btn('Lidgelden', async () => go(p.part + '/lidgelden')),
-			menu('Meer', p.write && p.children.member_fee && btn('Attest voor het ziekenfonds', more.attest), btn('E-mailadressen kopiëren', async () => {
+			menu('Meer', p.write && p.children.member_fee && btn('Attest voor het ziekenfonds', more.attest), p.write && btn('Aansluitingsformulier', async () => go('player/formulier')), btn('E-mailadressen kopiëren', async () => {
 				const no = visible().filter((r) => cardOf(p, r)?.data.consent_email === 'no'), yes = visible().filter((r) => !no.includes(r))
 				const mails = [...new Set(yes.flatMap((r) => mailsOf(p, r)))], none = yes.filter((r) => !mailsOf(p, r).length)
 				const area = h('textarea', { rows: 5, readonly: true, value: mails.join('; ') })
@@ -1257,8 +1259,11 @@
 	const events1 = window.ttcEvents({ h, api, btn, say, ask, editor, child, menu, show, by, today, go, euro, cents, download, start: () => start })
 	const more = window.ttcMore({ h, api, btn, run, say, ask, editor, child, table, show, by, today, choose, euro, cents, copy: copyText, download, base, start: () => start, card: cardOfPart, fieldOf })
 	Object.assign(VIEWS, window.ttcClub({ h, api, btn, run, say, ask, editor, child, table, show, by, today, go, sub, choose, download, euro, cents, base, money, fieldOf }))
+	const entry = window.ttcEntry({ pad: more.pad, picture: more.picture, h, api, btn, ask, say, today, go, card: cardOfPart })
+	const join = window.ttcJoin({ entry, h, api, btn, say, ask, editor, child, table, show, by, today, go, copy: copyText, base, start: () => start, card: cardOfPart })
+	Object.assign(VIEWS, join.views)
 	const drills = window.ttcDrills({ h, api, btn, run, say, ask, editor, show, by, today, go, base, start: () => start })
-	Object.assign(VIEWS, drills.views, window.ttcSport({ preparation: drills.preparation, lineup: window.ttcLineup, main: () => main, h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
+	Object.assign(VIEWS, drills.views, window.ttcSport({ week: join.week, preparation: drills.preparation, lineup: window.ttcLineup, main: () => main, h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
 
 	// --- chat: its own page, for it has no records ---
 	const talk = window.ttcTalk({ h, api, say, options: (title, acts) => acts.length && ask(title, null, acts), form: (title, body, text, f) => ask(title, body, [[text, f, 'primary']]) })
@@ -1330,7 +1335,7 @@
 		fill()
 		main.replaceChildren(
 			h('div', { class: 'ttc-row ttc-between ttc-head' },
-				h('div', {}, h('h2', {}, p.label), v.sum && h('p', {}, v.sum(p)), h('p', { class: 'ttc-muted ttc-small' }, `${v.sum ? '' : `${listed.length} in de lijst · `}${p.own ? (start.alone ? '' : 'staat alleen in Nextcloud') : 'gelijk met de app: ' + when(p.last_sync)}`)),
+				h('div', {}, h('h2', {}, p.label), v.sum && h('p', {}, v.sum(p)), h('p', { class: 'ttc-muted ttc-small' }, [!v.sum && `${listed.length} in de lijst`, p.own ? !start.alone && 'staat alleen in Nextcloud' : 'gelijk met de app: ' + when(p.last_sync)].filter(Boolean).join(' · '))),
 				h('div', { class: 'ttc-row' }, v.tools?.(p, refresh, () => found), p.write && btn(v.add || 'Toevoegen', async () => v.new ? v.new(p, refresh) : editor(p, null, refresh, { hide: v.hideNew }), 'primary'))),
 			h('div', { class: 'ttc-row ttc-find' }, find, picks.length > 0 && h('div', { class: 'ttc-chips' }, pick(null, 'Alle', listed.length), picks.map((x) => pick(...x))), more),
 			...notes(p),
@@ -1535,6 +1540,8 @@
 			if (lines) todo.push(['fin_category', many(lines, 'bankverrichting te boeken', 'bankverrichtingen te boeken')])
 			if (claims) todo.push(['fin_category', many(claims, 'onkostennota te betalen', 'onkostennota’s te betalen')])
 		}
+		const fresh = (part('applicant')?.records || []).filter((r) => r.data.status === 'new')
+		if (fresh.length) todo.push(['applicant', many(fresh.length, 'nieuwe aanmelding', 'nieuwe aanmeldingen'), fresh.slice(0, 3).map((r) => `${r.data.first_name} ${r.data.last_name}`).join(', ')])
 		const actions = (part('board_action')?.records || []).filter((r) => r.data.status !== 'done').sort(VIEWS.board_action.sort)
 		for (const r of actions.slice(0, 5)) todo.push(['board_action', r.data.title, [r.data.owner, r.data.due_date && `tegen ${show({ type: 'date' }, r.data.due_date)}`].filter(Boolean).join(', '), r.data.due_date && r.data.due_date < now && 'Te laat'])
 		if (actions.length > 5) todo.push(['board_action', many(actions.length - 5, 'andere actie', 'andere acties')])
@@ -1564,7 +1571,7 @@
 			h('section', { class: 'ttc-band ttc-hello' }, h('div', {}, h('h2', {}, user ? `Dag ${user}` : 'Welkom'), h('p', {}, day(now, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))),
 				facts.length > 0 && h('div', { class: 'ttc-figures' }, facts.map(([to, label, big, small]) => h('a', { href: '#' + to }, h('span', {}, label), h('strong', {}, big), h('span', {}, small))))),
 			got ? h('div', { class: 'ttc-cols even' },
-				(shows('fin_category', 'board_action') || may('training_group') || may('ic_team')) && h('section', { class: 'ttc-card' }, h('h3', {}, 'Te doen'), todo.length ? h('ul', { class: 'ttc-todo' }, todo.map(([to, text, small, late, pic]) => h('li', {}, h('a', { href: '#' + to }, icon(pic || to), h('span', {}, h('strong', {}, text), small && h('span', { class: 'ttc-muted ttc-small' }, small)), late && h('span', { class: 'ttc-tag bad' }, late))))) : h('p', { class: 'ttc-muted' }, 'Alles is bijgewerkt.')),
+				(shows('fin_category', 'board_action', 'applicant') || may('training_group') || may('ic_team')) && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, 'Te doen'), may('applicant') && part('applicant')?.form.open && btn('Nieuw lid uitnodigen', async () => join.invite(part('applicant')))), todo.length ? h('ul', { class: 'ttc-todo' }, todo.map(([to, text, small, late, pic]) => h('li', {}, h('a', { href: '#' + to }, icon(pic || to), h('span', {}, h('strong', {}, text), small && h('span', { class: 'ttc-muted ttc-small' }, small)), late && h('span', { class: 'ttc-tag bad' }, late))))) : h('p', { class: 'ttc-muted' }, 'Alles is bijgewerkt.')),
 				shows('board_meeting', 'volunteer_event', 'club_activity', 'board_calendar_item', 'training_group', 'ic_team') && h('section', { class: 'ttc-card' }, h('h3', {}, 'Binnenkort'), soon.length ? h('ul', { class: 'ttc-todo' }, soon.slice(0, 6).map(([d, to, text, small]) => h('li', {}, h('a', { href: '#' + to }, h('time', { datetime: d }, h('b', {}, day(d, { day: 'numeric' })), day(d, { month: 'short' }).replace('.', ''), d.slice(0, 4) !== now.slice(0, 4) && ' ' + d.slice(0, 4)), h('span', {}, h('strong', {}, text), small && h('span', { class: 'ttc-muted ttc-small' }, small)))))) : h('p', { class: 'ttc-muted' }, 'Er staat niets gepland.'),
 					duty.length > 0 && [h('h4', {}, 'Op de jaarkalender'), h('ul', { class: 'ttc-todo slim' }, duty.map((r) => h('li', {}, h('a', { href: '#board_calendar_item' }, h('span', {}, r.data.title), h('span', { class: 'ttc-muted ttc-small' }, [MONTHS[r.data.month - 1], r.data.owner].filter(Boolean).join(', '))))))]))
 				: h('p', { class: 'ttc-muted' }, 'Laden…'))
@@ -1572,7 +1579,7 @@
 	const openStart = async () => {
 		drawStart(null)
 		const got = {}
-		await Promise.all(start.parts.filter((p) => ['player', 'fin_category', 'board_action', 'board_meeting', 'volunteer_event', 'club_activity', 'board_calendar_item', 'training_group', 'ic_team'].includes(p.part)).map(async (p) => { try { got[p.part] = await api('GET', 'part/' + p.part) } catch { /* the rest still shows */ } }))
+		await Promise.all(start.parts.filter((p) => ['player', 'fin_category', 'board_action', 'board_meeting', 'volunteer_event', 'club_activity', 'board_calendar_item', 'training_group', 'ic_team', 'applicant'].includes(p.part)).map(async (p) => { try { got[p.part] = await api('GET', 'part/' + p.part) } catch { /* the rest still shows */ } }))
 		if (page() === 'start') drawStart(got)
 	}
 
@@ -1586,6 +1593,8 @@
 			if (here === 'chat' && start.parts.some((p) => p.part === 'chat')) return await drawChat()
 			if (here === 'koppeling' && start.admin) return drawAdmin(await api('GET', 'admin'))
 			if (here === 'toegang' && hasDoor()) return drawDoor(await api('GET', 'door'))
+			if (here === 'handtekening' && start.parts.length) return main.replaceChildren(...entry.own())
+			if (here === 'cijfers' && start.parts.some((p) => p.part === 'player')) return main.replaceChildren(...join.report())
 			if (start.parts.some((p) => p.part === here)) { drawPart(await api('GET', 'part/' + here)); return sync(here) }
 			if (here === 'start' && hasStart()) return openStart()
 			if (start.parts.length) return location.replace('#' + (hasStart() ? 'start' : start.parts[0].part))

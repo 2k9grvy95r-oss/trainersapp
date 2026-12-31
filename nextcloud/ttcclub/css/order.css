@@ -8,3 +8,19 @@
 .or-count output { min-width: 28px; text-align: center; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .or-sum { font-size: 18px; display: flex; justify-content: space-between; }
 .or-pay strong { font-size: 16px; white-space: nowrap; }
+/* The form to become a member and that for helpers. */
+.vi-off { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.vi-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+fieldset { margin: 0; padding: 14px; border: 1px solid var(--line, #dbe3f0); border-radius: 12px; }
+fieldset[hidden] { display: none; }
+legend { padding: 0 6px; font-weight: 700; }
+label.vi-tick { flex-direction: row; align-items: flex-start; gap: 12px; font-weight: 500; }
+.vi-tick input { flex: none; width: 26px; min-height: 26px; height: 26px; margin: 0; padding: 0; accent-color: #0a4fc4; }
+.vi-tick span strong, .vi-tick span span { display: block; }
+.vi-list { display: flex; flex-direction: column; }
+.vi-list label { padding: 12px 0; border-bottom: 1px solid #dbe3f0; }
+.vi-more { display: flex; flex-direction: column; gap: 14px; }
+.vi-more[hidden], label[hidden] { display: none; }
+.vi-half { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; }
+.vi-pad { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; margin-top: 8px; border: 1.5px solid #8b9bb8; border-radius: 12px; touch-action: none; cursor: crosshair; }
+.vi-more > div[hidden] { display: none; }

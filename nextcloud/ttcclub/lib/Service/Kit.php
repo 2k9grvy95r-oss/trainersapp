@@ -13,6 +13,10 @@ class Kit {
 		return !empty($this->store->part($part)['enabled']);
 	}
 
+	public function part(string $part): ?array {
+		return $this->store->part($part);
+	}
+
 	/** @return list<array> the records of a part that is on */
 	public function live(string $part): array {
 		return !$this->on($part) ? [] : array_values(array_filter($this->store->records($part), static fn (array $r) => $r['deleted_at'] === null));
@@ -68,6 +72,25 @@ class Kit {
 			}
 		}
 		throw new \InvalidArgumentException('Iemand anders wijzigt dit nu ook. Probeer opnieuw.');
+	}
+
+	/** One at a time for the same record: the last place goes to one person only. $f gets the data and may refuse. */
+	public function turn(string $part, string $id, string $gone, callable $f): void {
+		for ($try = 0; $try < 8; $try++) {
+			$r = $this->there($part, $id, $gone);
+			$done = $this->store->atomic(function () use ($r, $f): bool {
+				if (!$this->store->setRecord($r, ['data' => $r['data']])) { // whoever comes second reads again
+					return false;
+				}
+				$f($r['data']);
+				return true;
+			});
+			if ($done) {
+				return;
+			}
+			usleep(50000);
+		}
+		throw new \InvalidArgumentException('Het is nu druk. Probeer opnieuw.');
 	}
 
 	/** @var array<string, string> */

@@ -172,6 +172,25 @@ class Door {
 		return $this->code($who, Store::now() + $minutes * 60000, 1, true);
 	}
 
+	// --- calendar ------------------------------------------------------------------------------
+	/** The secret address of someone's agenda, for a calendar that cannot sign in. $new: another one, and the old one stops. */
+	public function calendar(string $who, bool $new = false): string {
+		$key = 'cal_' . substr($this->hash('cal', $who), 0, 24);
+		$n = $this->config->getValueInt(Application::ID, $key);
+		$new && $this->config->setValueInt(Application::ID, $key, ++$n);
+		return substr($this->hash('calendar', "$n:$who"), 0, 40);
+	}
+
+	/** Whose agenda this is; null = nobody (any more). */
+	public function whose(string $token): ?string {
+		foreach (strlen($token) !== 40 || !$this->open() ? [] : array_merge(...array_column($this->everyone(), 'ids')) as $who) {
+			if (hash_equals($this->calendar((string)$who), $token)) {
+				return (string)$who;
+			}
+		}
+		return null;
+	}
+
 	// --- devices -------------------------------------------------------------------------------
 	/** Trades a code for the token of a device; null = the code is not right (any more). */
 	public function enter(string $code, string $device): ?string {

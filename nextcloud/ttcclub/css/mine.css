@@ -65,6 +65,11 @@ dialog > div { display: flex; flex-direction: column; gap: 16px; }
 @media (min-width: 620px) { body { background: #dfe8f7; } dialog { margin: auto; border-radius: 22px; } }
 @media (prefers-reduced-motion: no-preference) { dialog[open] { animation: up .18s ease-out; } @keyframes up { from { transform: translateY(24px); opacity: .4; } } }
 .tag.off { background: #fbdcdc; color: #8f1616; }
+.scale { display: flex; gap: 8px; margin-top: 6px; }
+.scale button { flex: 1 1 0; min-width: 0; padding: 0; justify-content: center; }
+.scale button[aria-pressed=true] { background: var(--navy); color: #fff; }
+.given-in { background: #d5f0df; color: #0c5a2e; }
+.text.address { font-size: 14px; overflow-wrap: anywhere; user-select: all; }
 .whose { min-width: 70px; }
 .plain, .games, .more { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .more { gap: 14px; margin-top: 14px; }

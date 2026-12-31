@@ -10,6 +10,7 @@ use OCA\TtcClub\Service\ClubRules;
 use OCA\TtcClub\Service\Dues;
 use OCA\TtcClub\Service\Fields;
 use OCA\TtcClub\Service\Orders;
+use OCA\TtcClub\Service\Join;
 use OCA\TtcClub\Service\Overview;
 use OCA\TtcClub\Service\Own;
 use OCA\TtcClub\Service\Remote;
@@ -40,6 +41,7 @@ class RecordController extends Controller {
 		private Sport $sport,
 		private Orders $orders,
 		private ClubRules $rules,
+		private Join $join,
 	) {
 		parent::__construct(Application::ID, $request);
 	}
@@ -51,7 +53,7 @@ class RecordController extends Controller {
 	/** Without the app, what it did by itself happens here: see Books. */
 	private function follow(string $part, string $id, ?array $old, ?array $new, string $who): ?array {
 		$new = $this->sport->check($part, $old, $new, $who);
-		if ($part === 'order_open' && $new !== null && empty($new['token'])) {
+		if (in_array($part, ['order_open', 'guest_open'], true) && $new !== null && empty($new['token'])) {
 			$new['token'] = $this->orders->token();
 		}
 		if ($new === null && in_array($part, ['fin_entry', 'fin_move'], true)) {
@@ -62,6 +64,9 @@ class RecordController extends Controller {
 					}
 				}
 			}
+		}
+		if ($part === 'applicant' && $new !== null) {
+			$new['since'] ??= Books::today();
 		}
 		$this->rules->check($part, $id, $old, $new);
 		if ($new === null && in_array($part, ['expense_note', 'order_in'], true) && ($old['status'] ?? '') === 'paid') {
@@ -136,7 +141,8 @@ class RecordController extends Controller {
 			'write' => $write && $p['direction'] === 'both', 'nodelete' => !empty($p['rules']['nodelete']), 'forget' => !empty($p['rules']['forget']), 'direction' => $p['direction'], 'names' => in_array($part, Sport::NAMES, true) ? (object)$this->sport->names() : null, 'records' => $all[$part] ?? [], 'bin' => $bin, 'issues' => $issues,
 			'children' => (object)array_combine(array_column($children, 'part'), array_map(static fn (array $c) => ['part' => $c['part'], 'label' => $c['label'], 'fields' => $c['fields'], 'nodelete' => !empty($c['rules']['nodelete']), 'nocreate' => !empty($c['rules']['nocreate']), 'forget' => !empty($c['rules']['forget']), 'keep' => $c['rules']['keep'] ?? null, 'readonly' => !empty($c['rules']['readonly']),
 				'records' => $all[$c['part']] ?? []], $children)),
-		] + ($part === 'ic_team' ? ['federation' => $this->vttl->state()] : []) + (in_array($part, ['ic_team', 'training_group'], true) ? ['away' => $this->away->all()] : []));
+		] + ($part === 'ic_team' ? ['federation' => $this->vttl->state()] : []) + (in_array($part, ['ic_team', 'training_group'], true) ? ['away' => $this->away->all()] : [])
+			+ ($part === 'training_group' ? ['trials' => (object)$this->join->trainers()] : []) + ($part === 'clearance' ? ['trainers' => $this->sport->trainers()] : []) + ($part === 'applicant' ? ['form' => $this->join->get(), 'lessons' => $this->join->lessons()] : []));
 	}
 
 	#[NoAdminRequired]
