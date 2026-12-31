@@ -35,7 +35,7 @@ $file = static fn (string $path): string => \OCP\Server::get(\OCP\IURLGenerator:
 <?php emit_script_tag($file('js/mine-trainer.js')); ?>
 <?php emit_script_tag($file('js/mine.js')); ?>
 </head>
-<body data-base="<?php p($_['base']); ?>" data-club="<?php p($_['club']); ?>" data-open="<?php p($_['open'] ? '1' : ''); ?>" data-mails="<?php p($_['mails'] ? '1' : ''); ?>" data-board="<?php p($_['board']); ?>" data-coaches="<?php p($_['coaches'] ? '1' : ''); ?>" data-trainer="<?php p($_['trainer'] ? '1' : ''); ?>" data-staff="<?php p($_['staff'] ? '1' : ''); ?>" data-logo="<?php p($file('img/mijn-logo.png')); ?>">
+<body data-base="<?php p($_['base']); ?>" data-club="<?php p($_['club']); ?>" data-open="<?php p($_['open'] ? '1' : ''); ?>" data-mails="<?php p($_['mails'] ? '1' : ''); ?>" data-board="<?php p($_['board']); ?>" data-coaches="<?php p($_['coaches'] ? '1' : ''); ?>" data-trainer="<?php p($_['trainer'] ? '1' : ''); ?>" data-account="<?php p($_['account'] ? '1' : ''); ?>" data-staff="<?php p($_['staff'] ? '1' : ''); ?>" data-logo="<?php p($file('img/mijn-logo.png')); ?>">
 <div id="app"><p class="wait">Laden…</p></div>
 <noscript><p class="wait">Zet JavaScript aan om je club te openen.</p></noscript>
 </body>

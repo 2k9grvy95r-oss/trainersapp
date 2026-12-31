@@ -6,6 +6,7 @@ use OCA\TtcClub\AppInfo\Application;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use OCP\IUserManager;
 use OCP\Security\ICrypto;
 use OCP\Security\ISecureRandom;
 
@@ -26,8 +27,11 @@ class Door {
 	public const TRAINER = 'trainer:';
 	private const TRAINER_CODE_DAYS = 7;
 	private const TRAINER_DAYS = 60;
+	/** In with an account of Nextcloud: until the browser closes or this is over, and then again by itself. */
+	private const ACCOUNT = 'Nextcloud:';
+	private const ACCOUNT_DAYS = 14;
 
-	public function __construct(private IDBConnection $db, private IAppConfig $config, private Store $store, private ICrypto $crypto, private ISecureRandom $random) {
+	public function __construct(private IDBConnection $db, private IAppConfig $config, private Store $store, private ICrypto $crypto, private ISecureRandom $random, private IUserManager $users) {
 	}
 
 	public function open(): bool {
@@ -262,11 +266,73 @@ class Door {
 		return ['token' => $token, 'trainer' => $trainer];
 	}
 
+	// --- with an account of Nextcloud ------------------------------------------------------------
+	/** The cards of who has this account, as long as it can be used. See People. @return list<string> */
+	public function linked(string $uid): array {
+		if ($uid === '' || !($this->users->get($uid)?->isEnabled() ?? false)) {
+			return [];
+		}
+		$q = $this->db->getQueryBuilder();
+		$res = $q->select('who')->from('ttcclub_link')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeQuery();
+		$who = array_column($res->fetchAll(), 'who');
+		$res->closeCursor();
+		return $who;
+	}
+
+	/** How someone with an account gets in: as in "who", as member or parent and as trainer. */
+	private function routes(string $uid): array {
+		$keys = $this->linked($uid);
+		$of = static fn (string $kind): array => array_map(static fn (string $k) => substr($k, strlen($kind) + 1), array_values(array_filter($keys, static fn (string $k) => str_starts_with($k, "$kind:"))));
+		$ways = [];
+		foreach ($this->open() ? $of('player') : [] as $id) {
+			// The own address when that shows this member, so that the children and the chat of that address come along.
+			foreach ($this->members() as $m) {
+				if ($m['r']['uuid'] === $id) {
+					array_push($ways, ...$m['own'], ...[$id]);
+				}
+			}
+		}
+		foreach ($this->open() ? $of('guardian') : [] as $id) {
+			$g = $this->store->record('guardian', $id);
+			$g !== null && $g['deleted_at'] === null && $ways[] = self::mail($g['data']['email'] ?? null);
+		}
+		$best = ['', 0];
+		foreach (array_unique(array_filter($ways)) as $w) {
+			$n = count($this->people($w));
+			$n > $best[1] && $best = [$w, $n];
+		}
+		$coach = '';
+		foreach ($of('account') as $id) {
+			$this->trainer(self::TRAINER . $id) !== null && $coach = self::TRAINER . $id;
+		}
+		return ['me' => $best[0], 'trainer' => $coach];
+	}
+
+	/** Lets in who is signed in to Nextcloud. Such a device counts only as long as that account is linked and can be used. @return array{me: ?string, trainer: ?string} tokens */
+	public function enterAs(string $uid, bool $me, bool $trainer): array {
+		return array_map(function (string $who) use ($uid): ?string {
+			if ($who === '') {
+				return null;
+			}
+			$token = $this->random->generate(48, ISecureRandom::CHAR_ALPHANUMERIC);
+			$this->add('device', $token, $who, Store::now() + self::ACCOUNT_DAYS * self::DAY, name: self::ACCOUNT . $uid);
+			return $token;
+		}, array_merge($this->routes($uid), $me ? [] : ['me' => ''], $trainer ? [] : ['trainer' => '']));
+	}
+
+	/** Signs out what got in with this account: it may be linked to someone else later. */
+	public function leaveAs(string $uid): void {
+		$this->delete(['kind' => 'device', 'name' => self::ACCOUNT . $uid]);
+	}
+
 	/** Who this device belongs to; it stays signed in as long as it is used now and then. @return ?array{who: string, renew: bool} */
 	public function device(string $token): ?array {
 		$row = $token === '' ? null : $this->select(['kind' => 'device', 'hash' => $this->hash('device', $token)])[0] ?? null;
 		if ($row === null || $row['until'] < Store::now()) {
 			return null;
+		}
+		if (str_starts_with((string)$row['name'], self::ACCOUNT)) {
+			return $this->linked(substr($row['name'], strlen(self::ACCOUNT))) === [] ? null : ['who' => $row['who'], 'renew' => false];
 		}
 		$renew = $row['seen_at'] < Store::now() - self::DAY;
 		if ($renew) {

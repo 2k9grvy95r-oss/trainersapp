@@ -46,6 +46,7 @@ class MineController extends Controller {
 	public function index(): TemplateResponse {
 		$res = new TemplateResponse(Application::ID, 'mine', ['club' => $this->club(), 'open' => $this->door->open(), 'mails' => $this->door->mails(), 'base' => $this->urls->linkToRoute('ttcclub.mine.index'),
 			'board' => $this->urls->linkToRoute('ttcclub.page.index'), 'coaches' => $this->door->coaches(), 'trainer' => $this->door->isTrainer((string)($this->request->getCookie(TrainerController::COOKIE) ?? '')),
+			'account' => $this->door->linked($this->access->uid()) !== [],
 			// Who is signed in to Nextcloud and works with some part: this page only shows the way to it, what they may do is looked up there.
 			'staff' => $this->access->uid() !== '' && array_filter($this->store->parts(), fn (array $p) => $this->access->level($p) !== 'none') !== []], TemplateResponse::RENDER_AS_BLANK);
 		$csp = new ContentSecurityPolicy();
@@ -118,6 +119,30 @@ class MineController extends Controller {
 		}
 		$res = new JSONResponse(['ok' => true, 'trainer' => $in['trainer']]);
 		$res->addCookie($in['trainer'] ? TrainerController::COOKIE : self::COOKIE, $in['token'], Door::expires($in['trainer']), 'Strict');
+		return $res;
+	}
+
+	/** Without a code, for who is signed in to Nextcloud with the account that the club linked to them. */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 60, period: 300)]
+	#[UserRateLimit(limit: 60, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/account')]
+	public function account(): JSONResponse {
+		if ($this->request->getHeader('X-Mijn') !== '1') {
+			return $this->no('Ongeldige vraag.', Http::STATUS_BAD_REQUEST);
+		}
+		// Who is in on this device already, stays that way.
+		$here = $this->door->device($this->token());
+		$here = $here !== null && $this->door->people($here['who']) !== [];
+		$coach = $this->door->isTrainer((string)($this->request->getCookie(TrainerController::COOKIE) ?? ''));
+		$in = $this->door->enterAs($this->access->uid(), !$here, !$coach);
+		if (!$here && !$coach && $in['me'] === null && $in['trainer'] === null) {
+			return $this->no('Dit account is niet gekoppeld aan een lid, ouder of trainer.', Http::STATUS_FORBIDDEN);
+		}
+		$res = new JSONResponse(['me' => $here || $in['me'] !== null, 'trainer' => $coach || $in['trainer'] !== null]);
+		$in['me'] !== null && $res->addCookie(self::COOKIE, $in['me'], null, 'Strict');
+		$in['trainer'] !== null && $res->addCookie(TrainerController::COOKIE, $in['trainer'], null, 'Strict');
 		return $res;
 	}
 

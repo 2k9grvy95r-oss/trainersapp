@@ -25,3 +25,13 @@
 .en-map select, .en-map input { width: 100%; }
 .en-map input { margin-top: 6px; }
 @media (max-width: 600px) { .en-map thead { display: none; } .en-map tr { display: grid; grid-template-columns: 34px minmax(0, 1fr); padding: 8px 0; border-bottom: 1px solid var(--color-border); } .en-map td, .en-map td:first-child { width: auto; border: 0; padding: 2px 4px; } .en-map td:last-child { grid-column: 1 / -1; width: auto; min-width: 0; padding-top: 6px; } }
+
+/* Persons and groups */
+.ttc-tabs2 { margin: 0 0 16px; }
+.ttc-tabs2 a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 12px; background: var(--color-background-dark); color: var(--color-main-text); font-weight: 600; text-decoration: none; }
+.ttc-tabs2 a[aria-current] { background: var(--color-primary-element); color: var(--color-primary-element-text); }
+.ttc-open { font-weight: 600; color: var(--color-main-text); }
+.ttc-open:hover { text-decoration: underline; }
+#ttc-main > h2:has(+ .ttc-card) { margin-bottom: 14px; }
+#ttc-main > h2:has(+ .ttc-intro) { margin-bottom: 8px; }
+#ttc-main > .ttc-intro { margin-bottom: 14px; max-width: 760px; }
