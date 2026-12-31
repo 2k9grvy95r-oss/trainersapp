@@ -3,11 +3,13 @@ declare(strict_types=1);
 namespace OCA\TtcClub\Controller;
 
 use OCA\TtcClub\AppInfo\Application;
+use OCA\TtcClub\Service\Access;
 use OCA\TtcClub\Service\Chat;
 use OCA\TtcClub\Service\Door;
 use OCA\TtcClub\Service\Extra;
 use OCA\TtcClub\Service\Mine;
 use OCA\TtcClub\Service\Notes;
+use OCA\TtcClub\Service\Store;
 use OCA\TtcClub\Service\WebPush;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -34,7 +36,7 @@ use Psr\Log\LoggerInterface;
 class MineController extends Controller {
 	use InsideMine;
 
-	public function __construct(IRequest $request, private Door $door, private Mine $mine, private Chat $chat, private Notes $notes, private WebPush $push, private Extra $extra, private IAppConfig $config, private IURLGenerator $urls, private IMailer $mailer, private LoggerInterface $logger) {
+	public function __construct(IRequest $request, private Door $door, private Mine $mine, private Chat $chat, private Notes $notes, private WebPush $push, private Extra $extra, private IAppConfig $config, private IURLGenerator $urls, private IMailer $mailer, private LoggerInterface $logger, private Access $access, private Store $store) {
 		parent::__construct(Application::ID, $request);
 	}
 
@@ -43,20 +45,22 @@ class MineController extends Controller {
 	#[FrontpageRoute(verb: 'GET', url: '/mijn')]
 	public function index(): TemplateResponse {
 		$res = new TemplateResponse(Application::ID, 'mine', ['club' => $this->club(), 'open' => $this->door->open(), 'mails' => $this->door->mails(), 'base' => $this->urls->linkToRoute('ttcclub.mine.index'),
-			'board' => $this->urls->linkToRoute('ttcclub.page.index')], TemplateResponse::RENDER_AS_BLANK);
+			'board' => $this->urls->linkToRoute('ttcclub.page.index'), 'coaches' => $this->door->coaches(), 'trainer' => $this->door->isTrainer((string)($this->request->getCookie(TrainerController::COOKIE) ?? '')),
+			// Who is signed in to Nextcloud and works with some part: this page only shows the way to it, what they may do is looked up there.
+			'staff' => $this->access->uid() !== '' && array_filter($this->store->parts(), fn (array $p) => $this->access->level($p) !== 'none') !== []], TemplateResponse::RENDER_AS_BLANK);
 		$csp = new ContentSecurityPolicy();
 		$csp->addAllowedWorkerSrcDomain("'self'");
 		$res->setContentSecurityPolicy($csp);
 		return $res;
 	}
 
-	/** So that a phone can put it on the home screen as an app of its own. */
+	/** So that a phone can put it on the home screen as an app of its own: one for members, trainers and board, so the pages of the board are part of it. */
 	#[PublicPage]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/mijn/manifest.json')]
 	public function manifest(): JSONResponse {
 		$page = $this->urls->linkToRoute('ttcclub.mine.index');
-		return new JSONResponse(['id' => $page, 'name' => $this->club(), 'short_name' => 'Mijn club', 'lang' => 'nl', 'start_url' => $page, 'scope' => $page, 'display' => 'standalone', 'background_color' => '#07142f', 'theme_color' => '#07142f',
+		return new JSONResponse(['id' => $page, 'name' => $this->club(), 'short_name' => 'Mijn club', 'lang' => 'nl', 'start_url' => $page, 'scope' => $this->urls->getWebroot() . '/', 'display' => 'standalone', 'background_color' => '#07142f', 'theme_color' => '#07142f',
 			'icons' => array_map(fn (int $n) => ['src' => $this->urls->imagePath(Application::ID, "mijn-$n.png"), 'sizes' => "{$n}x$n", 'type' => 'image/png', 'purpose' => 'any'], [192, 512])]);
 	}
 
@@ -104,16 +108,16 @@ class MineController extends Controller {
 		if ($this->request->getHeader('X-Mijn') !== '1') {
 			return $this->no('Ongeldige vraag.', Http::STATUS_BAD_REQUEST);
 		}
-		if (!$this->door->open()) {
+		if (!$this->door->open() && !$this->door->coaches()) {
 			return $this->no(self::SHUT, Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 		$agent = $this->request->getHeader('User-Agent');
-		$token = $this->door->enter($code, preg_match('/iPhone|iPad|Android|Windows|Macintosh|Linux/', $agent, $x) ? $x[0] : 'Toestel');
-		if ($token === null) {
+		$in = $this->door->enter($code, preg_match('/iPhone|iPad|Android|Windows|Macintosh|Linux/', $agent, $x) ? $x[0] : 'Toestel');
+		if ($in === null) {
 			return $this->no('Deze code werkt niet (meer). Kijk ze na of vraag een nieuwe.', Http::STATUS_FORBIDDEN);
 		}
-		$res = new JSONResponse(['ok' => true]);
-		$res->addCookie(self::COOKIE, $token, Door::expires(), 'Strict');
+		$res = new JSONResponse(['ok' => true, 'trainer' => $in['trainer']]);
+		$res->addCookie($in['trainer'] ? TrainerController::COOKIE : self::COOKIE, $in['token'], Door::expires($in['trainer']), 'Strict');
 		return $res;
 	}
 

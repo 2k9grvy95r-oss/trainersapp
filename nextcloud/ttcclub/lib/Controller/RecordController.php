@@ -7,6 +7,7 @@ use OCA\TtcClub\Service\Access;
 use OCA\TtcClub\Service\Away;
 use OCA\TtcClub\Service\Books;
 use OCA\TtcClub\Service\ClubRules;
+use OCA\TtcClub\Service\Coach;
 use OCA\TtcClub\Service\Dues;
 use OCA\TtcClub\Service\Fields;
 use OCA\TtcClub\Service\Orders;
@@ -42,6 +43,7 @@ class RecordController extends Controller {
 		private Orders $orders,
 		private ClubRules $rules,
 		private Join $join,
+		private Coach $coach,
 	) {
 		parent::__construct(Application::ID, $request);
 	}
@@ -142,7 +144,7 @@ class RecordController extends Controller {
 			'children' => (object)array_combine(array_column($children, 'part'), array_map(static fn (array $c) => ['part' => $c['part'], 'label' => $c['label'], 'fields' => $c['fields'], 'nodelete' => !empty($c['rules']['nodelete']), 'nocreate' => !empty($c['rules']['nocreate']), 'forget' => !empty($c['rules']['forget']), 'keep' => $c['rules']['keep'] ?? null, 'readonly' => !empty($c['rules']['readonly']),
 				'records' => $all[$c['part']] ?? []], $children)),
 		] + ($part === 'ic_team' ? ['federation' => $this->vttl->state()] : []) + (in_array($part, ['ic_team', 'training_group'], true) ? ['away' => $this->away->all()] : [])
-			+ ($part === 'training_group' ? ['trials' => (object)$this->join->trainers()] : []) + ($part === 'clearance' ? ['trainers' => $this->sport->trainers()] : []) + ($part === 'applicant' ? ['form' => $this->join->get(), 'lessons' => $this->join->lessons()] : []));
+			+ ($part === 'training_group' ? ['trials' => (object)$this->join->trainers()] : []) + ($part === 'clearance' ? ['trainers' => $this->sport->trainers()] : []) + ($part === 'applicant' ? ['form' => $this->join->get(), 'lessons' => $this->join->lessons()] : []) + ($part === 'account' ? ['coach' => $this->coach->choices()] : []));
 	}
 
 	#[NoAdminRequired]

@@ -8,6 +8,7 @@
 	let page = 'start'
 	let room = null // the chat that is open
 	let team = null // the team that "Competitie" shows
+	let role = 'me' // one app for everyone: what someone is here, me (member or parent) or trainer; the board goes to Club itself
 
 	const h = (tag, props = {}, ...kids) => {
 		const el = document.createElement(tag)
@@ -21,12 +22,14 @@
 		el.append(...kids.flat(9).filter((x) => x !== null && x !== undefined && x !== false))
 		return el
 	}
-	const api = async (method, path, body) => {
+	const api = async (method, path, body, quiet) => {
 		let res
 		try {
 			res = await fetch(set.base + '/api/' + path, { method, headers: { 'X-Mijn': '1', 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'same-origin', body: body && JSON.stringify(body) })
 		} catch { throw new Error('Geen verbinding. Probeer opnieuw.') }
 		const json = await res.json().catch(() => null)
+		if (res.status === 401 && path.startsWith('trainer')) { set.trainer = ''; role = 'me'; me ? draw() : door(); throw Object.assign(new Error('Meld je opnieuw aan als trainer.'), { out: true }) }
+		if (res.status === 401 && quiet) throw Object.assign(new Error(), { out: true })
 		if (res.status === 401) { me = null; door(); throw Object.assign(new Error('Meld je opnieuw aan.'), { out: true }) }
 		if (res.status === 429) throw new Error('Dat waren veel pogingen. Wacht enkele minuten en probeer opnieuw.')
 		if (!res.ok || !json) throw Object.assign(new Error(json?.error || 'Dat lukte niet. Probeer opnieuw.'), { status: res.status })
@@ -76,6 +79,25 @@
 	const update = (next, text) => { me = next; draw(); if (text) say(text) }
 
 	// --- signing in ---
+	/** A code of a member or of a trainer; the club knows which. Someone can be both on one phone. */
+	const enter = async (code) => {
+		const got = await api('POST', 'enter', { code })
+		history.replaceState(null, '', location.pathname); scrollTo(0, 0)
+		if (!got.trainer) { role = 'me'; page = 'start'; return load() }
+		set.trainer = '1'
+		role = 'trainer'
+		await coach.load()
+		draw()
+	}
+	const another = () => { const input = h('input', { class: 'code', maxlength: 12, autocomplete: 'one-time-code', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'XXXX-XXXX' }); sheet('Nog een code ingeven', [h('p', {}, 'Ben je lid of ouder en ook trainer? Geef hier de andere code in. Je wisselt dan bovenaan.'), h('label', {}, 'Je code', input)], (close) => btn('Aanmelden', async () => { await enter(input.value); close() }, { class: 'main wide' })) }
+	/** Who is more than one thing here changes at the top. The board works in Club itself, with the account of Nextcloud. */
+	const wasStaff = () => { try { return localStorage.getItem('ttc-staff') === '1' } catch { return false } }
+	const roles = () => {
+		const all = [me && ['me', 'Mijn club'], set.trainer && ['trainer', 'Trainer'], (set.staff || wasStaff()) && ['staff', 'Beheer']].filter(Boolean)
+		try { localStorage.setItem('ttc-app', JSON.stringify(all.map((x) => x[0]))) } catch { /* only this visit */ }
+		return all.length < 2 ? null : h('div', { class: 'roles', role: 'group', 'aria-label': 'Wat wil je zien?' }, all.map(([k, text]) => k === 'staff' ? h('a', { href: set.board }, text)
+			: h('button', { type: 'button', 'aria-pressed': String(role === k), onclick: async () => { try { if (k === 'trainer' && !coach.ready()) await coach.load(); role = k; page = 'start'; room = null; draw(); scrollTo(0, 0) } catch (e) { say(e.message, true) } } }, text)))
+	}
 	const door = (step = set.mails ? 'mail' : 'code', mail = '') => {
 		const given = new URLSearchParams(location.hash.slice(1)).get('code') || ''
 		if (given) step = 'code'
@@ -91,24 +113,23 @@
 			}]
 		}
 		let form
-		if (!set.open) form = h('p', {}, 'De toegang voor leden staat nog niet open. Vraag het aan het bestuur.')
-		else if (step === 'mail') {
+		if (!set.open && !set.coaches) form = h('p', {}, 'De toegang voor leden staat nog niet open. Vraag het aan het bestuur.')
+		else if (step === 'mail' && set.open) {
 			const input = h('input', { type: 'email', required: true, autocomplete: 'email', value: mail })
 			const [err, b, go] = send('Stuur mij een code', async () => { await api('POST', 'code', { email: input.value }); door('sent', input.value) })
 			form = h('form', { onsubmit: go }, h('label', {}, 'Je e-mailadres bij de club', input), err, b, h('button', { type: 'button', class: 'link', onclick: () => door('code') }, 'Ik heb al een code'))
 		} else {
 			const input = h('input', { class: 'code', required: true, maxlength: 12, autocomplete: 'one-time-code', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'XXXX-XXXX', value: given })
 			const [err, b, go] = send('Aanmelden', async () => {
-				await api('POST', 'enter', { code: input.value })
-				history.replaceState(null, '', location.pathname)
-				await load()
+				await enter(input.value)
 			})
 			form = h('form', { onsubmit: go }, step === 'sent' && h('p', {}, `Hoort ${mail} bij een lid of ouder, dan krijg je zo een e-mail met je code. Kijk ook bij de ongewenste e-mails.`),
 				h('label', {}, step === 'sent' ? 'De code uit je mailbox' : 'Je code', input), err, b,
-				set.mails ? h('button', { type: 'button', class: 'link', onclick: () => { history.replaceState(null, '', location.pathname); door('mail', mail) } }, 'Stuur mij een code') : h('p', { class: 'small' }, 'Nog geen code? Vraag ze aan het bestuur.'))
+				set.mails && set.open ? h('button', { type: 'button', class: 'link', onclick: () => { history.replaceState(null, '', location.pathname); door('mail', mail) } }, 'Stuur mij een code') : h('p', { class: 'small' }, 'Nog geen code? Vraag ze aan het bestuur.'))
 		}
-		box.replaceChildren(h('div', { class: 'door' }, h('img', { src: set.logo, alt: set.club }), h('h1', {}, 'Welkom bij je club'), h('section', { class: 'card' }, h('h2', {}, 'Lid of ouder'), form),
-			h('a', { class: 'button wide staff', href: set.board }, 'Bestuurslid of trainer? Via Nextcloud')))
+		box.replaceChildren(h('div', { class: 'door' }, h('img', { src: set.logo, alt: set.club }), h('h1', {}, 'Welkom bij je club'), h('section', { class: 'card' }, h('h2', {}, set.coaches ? 'Lid, ouder of trainer' : 'Lid of ouder'), form),
+			h('a', { class: 'button wide staff', href: set.board }, set.staff ? 'Naar het beheer van de club' : 'Bestuurslid? Via Nextcloud'),
+			me || role === 'trainer' ? btn('Terug', async () => draw(), { class: 'wide' }) : null))
 	}
 
 	// --- pieces ---
@@ -161,6 +182,9 @@
 	}
 
 	const more = window.ttcMineMore({ h, api, set, say, btn, sheet, copy, card, row, date, day, full, big, today, euro, update, several, me: () => me })
+
+	const coach = window.ttcMineTrainer({ h, api, btn, say, sheet, card, row, date, day, big, full, draw: () => draw(), extra: () => [install(), card('Dit toestel', h('p', {}, 'Je bent hier aangemeld als trainer. Vergrendel je gsm, want je ziet namen van spelers.'), h('div', { class: 'row' }, !me && btn('Ook lid of ouder?', async () => another()),
+		btn('Afmelden als trainer', async () => { await api('POST', 'trainer/out'); set.trainer = ''; role = 'me'; me ? draw() : door() })))] })
 
 	const club = window.ttcMineClub({ h, api, set, say, btn, sheet, copy, card, row, date, day, full, big, euro, update, several, me: () => me, open: (f) => { f(); under('club') } })
 
@@ -485,14 +509,20 @@
 				card('Dit toestel', h('p', {}, 'Je blijft op dit toestel aangemeld.'), h('div', { class: 'row' }, btn('Nog een toestel aanmelden', async () => {
 					const { code } = await api('POST', 'again')
 					sheet('Nog een toestel aanmelden', [h('p', {}, 'Open op het andere toestel dit adres en geef de code in. De code werkt 30 minuten.'), h('p', {}, h('strong', {}, location.origin + location.pathname)), h('p', { style: 'font-size:30px;font-weight:700;letter-spacing:2px' }, code)])
-				}), btn('Afmelden', async () => { await api('POST', 'out'); me = null; door() })))], () => SUPPORT ? me.push.on ? 'Aan' : 'Uit' : '', null, 'device'],
+				}), set.coaches && !set.trainer && btn('Ook trainer?', async () => another()), btn('Afmelden', async () => { await api('POST', 'out'); me = null; if (!set.trainer) return door(); role = 'trainer'; if (!coach.ready()) await coach.load(); draw() })))], () => SUPPORT ? me.push.on ? 'Aan' : 'Uit' : '', null, 'device'],
 	}
 	let own = 'me'
 	const person = () => me.people.find((x) => x.id === who) || me.people[0]
 	/** A page under "Meer". The back button of the phone goes to the menu again. */
 	const under = (to) => { history.pushState({ under: true }, ''); page = to; draw(); scrollTo(0, 0) }
-	addEventListener('popstate', () => { if (me && ['club', 'card'].includes(page)) { page = 'more'; draw(); scrollTo(0, 0) } })
+	addEventListener('popstate', () => { if (role === 'trainer' && coach.back()) { draw(); return scrollTo(0, 0) } if (me && ['club', 'card'].includes(page)) { page = 'more'; draw(); scrollTo(0, 0) } })
 	const draw = () => {
+		if (role === 'trainer') {
+			document.body.classList.remove('talking')
+			const y = scrollY, up = () => { if (history.state?.under) history.back(); else { coach.back(); draw(); scrollTo(0, 0) } }
+			box.replaceChildren(h('header', { class: 'top' }, coach.under() ? h('button', { type: 'button', class: 'up', onclick: up }, '‹ Terug') : roles(), h('p', {}, coach.sub()), h('h1', {}, coach.title())), h('main', {}, coach.body()))
+			return scrollTo(0, y)
+		}
 		if (page === 'chat' && me.chat === null) page = 'start'
 		if (page === 'club' && !club.any()) page = 'more'
 		if (page === 'sport' && !me.competition?.teams.length) page = 'start'
@@ -503,18 +533,28 @@
 		const p = person(), low = ['club', 'card'].includes(page)
 		const y = scrollY
 		box.replaceChildren(
-			h('header', { class: 'top' }, low ? h('button', { type: 'button', class: 'up', onclick: () => { if (history.state?.under) history.back(); else { page = 'more'; draw(); scrollTo(0, 0) } } }, '‹ Meer') : h('p', {}, page === 'start' ? big(day(today())) : me.club), h('h1', {}, title()), page === 'card' && ['me', 'fee', 'follow'].includes(own) && several() && h('div', { class: 'who' }, me.people.map((x) => h('button', { type: 'button', 'aria-pressed': String(x === p), onclick: () => { who = x.id; draw() } }, x.first)))),
+			h('header', { class: 'top' }, !low && roles(), low ? h('button', { type: 'button', class: 'up', onclick: () => { if (history.state?.under) history.back(); else { page = 'more'; draw(); scrollTo(0, 0) } } }, '‹ Meer') : h('p', {}, page === 'start' ? big(day(today())) : me.club), h('h1', {}, title()), page === 'card' && ['me', 'fee', 'follow'].includes(own) && several() && h('div', { class: 'who' }, me.people.map((x) => h('button', { type: 'button', 'aria-pressed': String(x === p), onclick: () => { who = x.id; draw() } }, x.first)))),
 			h('main', {}, body().filter(Boolean)),
 			h('nav', { 'aria-label': 'Menu' }, Object.entries(PAGES).filter(([k]) => !['club', 'card'].includes(k) && (k !== 'sport' || me.competition?.teams.length) && (k !== 'chat' || me.chat !== null)).map(([k, [text]]) => h('button', { type: 'button', 'aria-current': page === k || (low && k === 'more') ? 'page' : null, onclick: () => { page = k; draw(); scrollTo(0, 0) } }, h('span', {}, icon(k), k === 'chat' && h('b', { class: 'new', hidden: !me.chat }, me.chat > 99 ? '99+' : String(me.chat))), text))))
 		scrollTo(0, y)
 	}
-	const load = async () => { me = await api('GET', 'me'); if (!room) draw() }
-	const begin = () => load().catch((e) => { if (e.out) return; set.open ? box.replaceChildren(h('div', { class: 'wait' }, h('p', {}, e.message), h('p', { style: 'margin-top:16px' }, btn('Opnieuw', begin)))) : door() })
-	begin().then(() => {
-		if (!me) return
-		if (location.hash.length > 1) { const at = location.hash.slice(1); history.replaceState(null, '', location.pathname); jump(at) }
+	const load = async () => { me = await api('GET', 'me'); if (!room && role === 'me') draw() }
+	const failed = (e) => { if (!e.out) box.replaceChildren(h('div', { class: 'wait' }, h('p', {}, e.message), h('p', { style: 'margin-top:16px' }, btn('Opnieuw', begin)))) }
+	/** Opens what someone is on this phone: the own page, else that of the trainer, else the board; else the door. */
+	const begin = async () => {
+		const at = location.hash.slice(1), code = new URLSearchParams(at).get('code')
+		try { me = await api('GET', 'me', undefined, true) } catch (e) { if (!e.out && set.open) return failed(e) }
+		try {
+			if (code) { await (me || set.trainer ? enter(code).catch((e) => { history.replaceState(null, '', location.pathname); say(e.message, true) }) : door()); if (!me && !set.trainer) return }
+			else if (set.trainer && (!me || at === 'trainer')) { await coach.load(); role = 'trainer'; history.replaceState(null, '', location.pathname); return draw() }
+			if (role === 'trainer') return
+			if (!me) return set.staff && at !== 'lid' ? location.replace(set.board) : door()
+		} catch (e) { return failed(e) }
+		draw()
+		if (at && !code) { history.replaceState(null, '', location.pathname); jump(at) }
 		pushSame().catch(() => {})
-	})
+	}
+	begin()
 	// Back after a while: show what changed meanwhile, but never under someone's hands.
-	document.addEventListener('visibilitychange', () => { if (!document.hidden && me && !document.querySelector('dialog')) load().catch(() => {}) })
+	document.addEventListener('visibilitychange', () => { if (document.hidden || document.querySelector('dialog')) return; if (role === 'trainer') coach.load().then(draw).catch(() => {}); else if (me) load().catch(() => {}) })
 })()

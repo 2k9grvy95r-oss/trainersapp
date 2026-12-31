@@ -22,6 +22,10 @@ class Door {
 	private const USES = 3;
 	private const CODE_DAYS = 14;
 	private const DEVICE_DAYS = 180;
+	/** Someone who trains sees other people's children: one device per code, and signed out sooner. */
+	public const TRAINER = 'trainer:';
+	private const TRAINER_CODE_DAYS = 7;
+	private const TRAINER_DAYS = 60;
 
 	public function __construct(private IDBConnection $db, private IAppConfig $config, private Store $store, private ICrypto $crypto, private ISecureRandom $random) {
 	}
@@ -64,6 +68,49 @@ class Door {
 			}
 		}
 		return $out;
+	}
+
+	/** The trainer who gets in this way, as long as the club allows it. See Coach. */
+	public function trainer(string $who): ?array {
+		$id = str_starts_with($who, self::TRAINER) ? substr($who, strlen(self::TRAINER)) : '';
+		if ($id === '' || empty($this->store->part('account')['enabled']) || empty($this->store->part('training_group')['enabled'])) {
+			return null;
+		}
+		$r = $this->store->record('account', $id);
+		return $r !== null && $r['deleted_at'] === null && !empty($r['data']['active']) && ($r['data']['until'] ?? '9999') >= Books::today() ? $r : null;
+	}
+
+	/** Codes and devices of the trainers, by trainer. @return array<string, array{devices: int, seen_at: ?int, code_until: ?int}> */
+	public function trainers(): array {
+		$out = [];
+		foreach ($this->select([]) as $r) {
+			if (str_starts_with($r['who'], self::TRAINER) && $r['until'] > Store::now() && ($r['kind'] === 'device' || $r['uses'] > 0)) {
+				$x = &$out[substr($r['who'], strlen(self::TRAINER))];
+				$x ??= ['devices' => 0, 'seen_at' => null, 'code_until' => null];
+				if ($r['kind'] === 'device') {
+					$x['devices']++;
+					$x['seen_at'] = max($x['seen_at'] ?? 0, $r['seen_at']);
+				} else {
+					$x['code_until'] = $r['until'];
+				}
+				unset($x);
+			}
+		}
+		return $out;
+	}
+
+	/** Trainers can get in, also while the entrance for members is closed. */
+	public function coaches(): bool {
+		return !empty($this->store->part('account')['enabled']) && !empty($this->store->part('training_group')['enabled']);
+	}
+
+	public function isTrainer(string $token): bool {
+		$d = $this->device($token);
+		return $d !== null && $this->trainer($d['who']) !== null;
+	}
+
+	private static function days(string $who): int {
+		return str_starts_with($who, self::TRAINER) ? self::TRAINER_DAYS : self::DEVICE_DAYS;
 	}
 
 	public static function mail(?string $m): string {
@@ -159,6 +206,9 @@ class Door {
 
 	/** From the board: for two weeks, and for a few devices. */
 	public function give(string $who): string {
+		if (str_starts_with($who, self::TRAINER)) {
+			return $this->code($who, Store::now() + self::TRAINER_CODE_DAYS * self::DAY, 1, false);
+		}
 		return $this->code($who, Store::now() + self::CODE_DAYS * self::DAY, self::USES, false);
 	}
 
@@ -192,23 +242,24 @@ class Door {
 	}
 
 	// --- devices -------------------------------------------------------------------------------
-	/** Trades a code for the token of a device; null = the code is not right (any more). */
-	public function enter(string $code, string $device): ?string {
+	/** Trades a code for the token of a device; null = the code is not right (any more). @return ?array{token: string, trainer: bool} */
+	public function enter(string $code, string $device): ?array {
 		$code = strtoupper(preg_replace('/[^0-9A-Za-z]/', '', $code));
 		$hash = $this->hash('code', $code);
 		$row = strlen($code) === 8 ? $this->select(['kind' => 'code', 'hash' => $hash])[0] ?? null : null;
-		if ($row === null) {
+		$trainer = str_starts_with($row['who'] ?? '', self::TRAINER);
+		if ($row === null || (!$trainer && !$this->open())) {
 			return null;
 		}
 		$q = $this->db->getQueryBuilder(); // two at the same moment: the number of devices still counts
 		$q->update('ttcclub_door')->set('uses', $q->createFunction('uses - 1'))->where($q->expr()->eq('id', $q->createNamedParameter($row['id'], IQueryBuilder::PARAM_INT)))
 			->andWhere($q->expr()->gt('uses', $q->createNamedParameter(0, IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->gt('until', $q->createNamedParameter(Store::now(), IQueryBuilder::PARAM_INT)));
-		if ($q->executeStatement() !== 1 || $this->people($row['who']) === []) {
+		if ($q->executeStatement() !== 1 || ($trainer ? $this->trainer($row['who']) === null : $this->people($row['who']) === [])) {
 			return null;
 		}
 		$token = $this->random->generate(48, ISecureRandom::CHAR_ALPHANUMERIC);
-		$this->add('device', $token, $row['who'], Store::now() + self::DEVICE_DAYS * self::DAY, name: mb_substr($device, 0, 80));
-		return $token;
+		$this->add('device', $token, $row['who'], Store::now() + self::days($row['who']) * self::DAY, name: mb_substr($device, 0, 80));
+		return ['token' => $token, 'trainer' => $trainer];
 	}
 
 	/** Who this device belongs to; it stays signed in as long as it is used now and then. @return ?array{who: string, renew: bool} */
@@ -220,7 +271,7 @@ class Door {
 		$renew = $row['seen_at'] < Store::now() - self::DAY;
 		if ($renew) {
 			$q = $this->db->getQueryBuilder();
-			$q->update('ttcclub_door')->set('seen_at', $q->createNamedParameter(Store::now(), IQueryBuilder::PARAM_INT))->set('until', $q->createNamedParameter(Store::now() + self::DEVICE_DAYS * self::DAY, IQueryBuilder::PARAM_INT))
+			$q->update('ttcclub_door')->set('seen_at', $q->createNamedParameter(Store::now(), IQueryBuilder::PARAM_INT))->set('until', $q->createNamedParameter(Store::now() + self::days($row['who']) * self::DAY, IQueryBuilder::PARAM_INT))
 				->where($q->expr()->eq('id', $q->createNamedParameter($row['id'], IQueryBuilder::PARAM_INT)));
 			$q->executeStatement();
 		}
@@ -246,8 +297,8 @@ class Door {
 		return array_values(array_unique([$m['r']['uuid'], ...$m['own'], ...($parents ? $m['family'] : [])]));
 	}
 
-	public static function expires(): \DateTime {
-		return new \DateTime('+' . self::DEVICE_DAYS . ' days');
+	public static function expires(bool $trainer = false): \DateTime {
+		return new \DateTime('+' . ($trainer ? self::TRAINER_DAYS : self::DEVICE_DAYS) . ' days');
 	}
 
 	public function leave(string $token): void {
@@ -265,6 +316,9 @@ class Door {
 	public function purge(): void {
 		$there = array_flip(array_merge(...array_column($this->everyone(), 'ids')));
 		foreach ($this->select([]) as $r) {
+			if (str_starts_with($r['who'], self::TRAINER) && $this->trainer($r['who']) !== null) {
+				$there[$r['who']] = true;
+			}
 			if ($r['until'] < Store::now() || ($r['kind'] === 'code' && $r['uses'] < 1) || !isset($there[$r['who']])) {
 				$this->delete(['id' => (string)$r['id']]);
 			}

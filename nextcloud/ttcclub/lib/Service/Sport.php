@@ -32,7 +32,7 @@ class Sport {
 		return $out;
 	}
 
-	/** Who trains others, by the card of the member. @return list<string> */
+	/** Who trains others, by the card of the member or as a trainer with a code. @return list<string> */
 	public function trainers(): array {
 		$names = $this->names();
 		$out = [];
@@ -42,6 +42,12 @@ class Sport {
 				$out[] = $n['first'] . ' ' . $n['last'];
 			}
 		}
+		foreach ($this->on('account') ? $this->live('account') : [] as $r) {
+			if (!empty($r['data']['active'])) {
+				$out[] = $r['data']['name'];
+			}
+		}
+		$out = array_values(array_unique($out));
 		sort($out);
 		return $out;
 	}

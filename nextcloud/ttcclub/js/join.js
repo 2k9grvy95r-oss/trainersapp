@@ -134,5 +134,5 @@ window.ttcJoin = (k) => {
 			d.matches.length ? h('div', { class: 'ttc-sheet' }, table({}, d.matches.map((m) => ({ data: {}, ...m })), [['Wedstrijd', (m) => [`${m.home_team} – ${m.away_team}`, h('span', { class: 'ttc-under ttc-muted ttc-small' }, `Ploeg ${m.team}, ${m.division}`)]], ['Wanneer', (m) => `${day(m.day, { weekday: 'short', day: 'numeric', month: 'short' })} ${m.time}`, 'opt'], ['Onze spelers', (m) => wins(m) || '–'], ['Uitslag', (m) => m.score ? h('span', { class: 'ttc-tag ' + WORD[m.result][1] }, h('span', { class: 'hidden-visually' }, WORD[m.result][0] + ' '), `${m.score.join('-')}${m.note ? ` ${m.note}` : ''}`) : '–']], (m) => go('ic_team/m-' + m.id), '')) : card('Geen wedstrijden', null, h('p', {}, 'In deze week zijn er geen wedstrijden.'))]
 	})
 
-	return { views: { applicant: applicants, clearance }, invite, guests, report, week }
+	return { views: { applicant: applicants, clearance }, invite, send, guests, report, week }
 }
