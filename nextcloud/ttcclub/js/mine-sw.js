@@ -5,7 +5,7 @@ const HOME = self.registration.scope.replace(/\/$/, '')
 self.addEventListener('push', (e) => {
 	let n = {}
 	try { n = e.data.json() } catch { /* the phone wants something shown anyway */ }
-	e.waitUntil(self.registration.showNotification(n.title || 'Je club', { body: n.body || 'Er is nieuws.', tag: n.tag, renotify: !!n.tag, data: { at: n.at || '' }, icon: '%ICON%', lang: 'nl' }))
+	e.waitUntil(self.registration.showNotification(n.title || 'Je club', { body: n.body || 'Er is nieuws.', tag: n.tag, renotify: !!n.tag, data: { at: n.at || '' }, icon: '%ICON%' }))
 })
 self.addEventListener('notificationclick', (e) => {
 	e.notification.close()

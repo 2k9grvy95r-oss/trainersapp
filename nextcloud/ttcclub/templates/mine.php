@@ -2,7 +2,7 @@
 /** @var array $_ */
 $file = static fn (string $path): string => \OCP\Server::get(\OCP\IURLGenerator::class)->linkTo('ttcclub', $path) . '?v=' . substr(md5_file(dirname(__DIR__) . '/' . $path), 0, 8);
 ?><!DOCTYPE html>
-<html lang="nl">
+<html lang="<?php p($_['lang']); ?>">
 <head>
 <meta charset="utf-8">
 <title><?php p($_['club']); ?></title>
@@ -24,6 +24,7 @@ $file = static fn (string $path): string => \OCP\Server::get(\OCP\IURLGenerator:
 <link rel="stylesheet" href="<?php p($file('css/club.css')); ?>">
 <link rel="stylesheet" href="<?php p($file('css/figures.css')); ?>">
 <link rel="stylesheet" href="<?php p($file('css/away.css')); ?>">
+<?php foreach (\OCA\TtcClub\Service\Words::scripts($_['lang']) as $script) { emit_script_tag($file($script)); } ?>
 <?php emit_script_tag($file('js/score.js')); ?>
 <?php emit_script_tag($file('js/chat.js')); ?>
 <?php emit_script_tag($file('js/order.js')); ?>
@@ -36,7 +37,7 @@ $file = static fn (string $path): string => \OCP\Server::get(\OCP\IURLGenerator:
 <?php emit_script_tag($file('js/mine.js')); ?>
 </head>
 <body data-base="<?php p($_['base']); ?>" data-club="<?php p($_['club']); ?>" data-open="<?php p($_['open'] ? '1' : ''); ?>" data-mails="<?php p($_['mails'] ? '1' : ''); ?>" data-board="<?php p($_['board']); ?>" data-coaches="<?php p($_['coaches'] ? '1' : ''); ?>" data-trainer="<?php p($_['trainer'] ? '1' : ''); ?>" data-account="<?php p($_['account'] ? '1' : ''); ?>" data-staff="<?php p($_['staff'] ? '1' : ''); ?>" data-logo="<?php p($file('img/mijn-logo.png')); ?>">
-<div id="app"><p class="wait">Laden…</p></div>
+<div id="app"><p class="wait">…</p></div>
 <noscript><p class="wait">Zet JavaScript aan om je club te openen.</p></noscript>
 </body>
 </html>

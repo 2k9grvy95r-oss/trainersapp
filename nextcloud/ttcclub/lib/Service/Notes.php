@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 class Notes {
 	private bool $later = false;
 
-	public function __construct(private IDBConnection $db, private Door $door, private WebPush $push, private IClientService $clients, private IManager $manager, private IURLGenerator $urls, private LoggerInterface $logger) {
+	public function __construct(private IDBConnection $db, private Door $door, private WebPush $push, private IClientService $clients, private IManager $manager, private IURLGenerator $urls, private LoggerInterface $logger, private Words $words) {
 	}
 
 	private function rows(IQueryBuilder $q): array {
@@ -29,7 +29,7 @@ class Notes {
 
 	// --- the phones ----------------------------------------------------------------------------
 	/** @throws \InvalidArgumentException */
-	public function on(string $who, string $device, string $endpoint, string $p256dh, string $auth): void {
+	public function on(string $who, string $device, string $endpoint, string $p256dh, string $auth, string $lang = 'nl'): void {
 		if (!$this->push->known($endpoint)) {
 			throw new \InvalidArgumentException('Deze browser kan geen meldingen van de club krijgen.');
 		}
@@ -38,7 +38,7 @@ class Notes {
 		$this->forget($device); // one per device
 		$q = $this->db->getQueryBuilder();
 		$q->insert('ttcclub_push');
-		foreach (['hash' => hash('sha256', $endpoint), 'who' => $who, 'device' => $device, 'data' => json_encode(['endpoint' => $endpoint, 'p256dh' => $p256dh, 'auth' => $auth], JSON_UNESCAPED_SLASHES)] as $k => $v) {
+		foreach (['hash' => hash('sha256', $endpoint), 'who' => $who, 'device' => $device, 'data' => json_encode(['endpoint' => $endpoint, 'p256dh' => $p256dh, 'auth' => $auth, 'lang' => $lang], JSON_UNESCAPED_SLASHES)] as $k => $v) {
 			$q->setValue($k, $q->createNamedParameter($v));
 		}
 		$q->setValue('created_at', $q->createNamedParameter(Store::now(), IQueryBuilder::PARAM_INT));
@@ -135,7 +135,7 @@ class Notes {
 				}
 				try {
 					$to = json_decode($n['to'], true);
-					$wait[] = [$n, $to, $this->clients->newClient()->postAsync($to['endpoint'], $this->push->request($to, json_decode($n['data'], true)))];
+					$wait[] = [$n, $to, $this->clients->newClient()->postAsync($to['endpoint'], $this->push->request($to, $this->said(json_decode($n['data'], true), $to['lang'] ?? 'nl')))];
 				} catch (\Throwable $e) {
 					$this->failed($n, 0, $e->getMessage());
 				}
@@ -157,6 +157,11 @@ class Notes {
 				}
 			}
 		}
+	}
+
+	/** In the language of that phone; what someone wrote in the chat stays as it is. */
+	private function said(array $d, string $lang): array {
+		return $lang === 'nl' || str_starts_with((string)($d['tag'] ?? ''), 'chat-') ? $d : ['title' => $this->words->in($d['title'], $lang), 'body' => $this->words->in($d['body'], $lang)] + $d;
 	}
 
 	private function done(int $id): void {

@@ -4,6 +4,7 @@ namespace OCA\TtcClub\Controller;
 
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Orders;
+use OCA\TtcClub\Service\Words;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
@@ -20,7 +21,7 @@ use OCP\IURLGenerator;
 
 /** Ordering a meal without signing in, for who has the link of the event. */
 class OrderController extends Controller {
-	public function __construct(IRequest $request, private Orders $orders, private IAppConfig $config, private IURLGenerator $urls) {
+	public function __construct(IRequest $request, private Words $words, private Orders $orders, private IAppConfig $config, private IURLGenerator $urls) {
 		parent::__construct(Application::ID, $request);
 	}
 
@@ -29,7 +30,7 @@ class OrderController extends Controller {
 	#[AnonRateLimit(limit: 600, period: 300)]
 	#[FrontpageRoute(verb: 'GET', url: '/bestellen/{token}')]
 	public function index(string $token): TemplateResponse {
-		$res = new TemplateResponse(Application::ID, 'order', ['club' => $this->config->getValueString(Application::ID, 'club') ?: 'Club', 'at' => $this->urls->linkToRoute('ttcclub.order.index', ['token' => $token])], TemplateResponse::RENDER_AS_BLANK);
+		$res = new TemplateResponse(Application::ID, 'order', ['lang' => $this->words->lang(), 'title' => $this->words->in('Bestellen', $this->words->lang()), 'club' => $this->config->getValueString(Application::ID, 'club') ?: 'Club', 'at' => $this->urls->linkToRoute('ttcclub.order.index', ['token' => $token])], TemplateResponse::RENDER_AS_BLANK);
 		$res->setContentSecurityPolicy(new ContentSecurityPolicy());
 		return $res;
 	}
