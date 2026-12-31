@@ -61,7 +61,7 @@ class Own {
 		return (isset($offered['player']) ? ['member_card' => self::card()] + SportParts::all() : []) + ['member_past' => self::past()]
 			+ (isset($offered['club_activity']) ? ['activity_open' => self::activityOpen(), 'activity_signup' => self::activitySignup()] : [])
 			+ (isset($offered['fin_category']) ? ['fin_account' => self::account(), 'fin_move' => self::move(), 'fin_bank' => self::bank(), 'fin_report' => self::report()] : [])
-			+ MoreParts::all($offered) + (isset($offered['player']) ? ClubParts::all($offered) : []);
+			+ MoreParts::all($offered) + (isset($offered['player']) ? ClubParts::all($offered) : []) + JoinParts::all($offered);
 	}
 
 	/**

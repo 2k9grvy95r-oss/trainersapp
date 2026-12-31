@@ -39,6 +39,9 @@ class SportParts {
 				self::text('trainer', 'Trainer', 120),
 				self::text('note', 'Info voor de spelers', 1000, $long),
 				['name' => 'active', 'type' => 'bool', 'label' => 'Actieve groep', 'default' => true],
+				['name' => 'trial', 'type' => 'int', 'label' => 'Plaatsen per training voor wie komt proberen', 'min' => 0, 'max' => 50],
+				['name' => 'free', 'type' => 'bool', 'label' => 'Vrij spelen: elk lid kan zich inschrijven', 'default' => false],
+				['name' => 'places', 'type' => 'int', 'label' => 'Hoogstens zoveel spelers, bij vrij spelen', 'min' => 1, 'max' => 500],
 			]),
 			self::part('training_slot', 'Vaste momenten', $p, [
 				self::ref('group', 'Groep', $p),

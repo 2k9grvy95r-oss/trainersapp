@@ -142,5 +142,5 @@ window.ttcMore = (k) => {
 			say(got.ready ? 'Bewaard. Leden met een betaald lidgeld kunnen hun attest ophalen.' : 'Bewaard. Vul ook de club, de naam en de handtekening in, dan kunnen leden hun attest ophalen.')
 		}, 'primary']])
 	}
-	return { claim, claimColumns, claimSwitch, orders, calls, invites, attest, attestOf: (fee) => open('more/attest/' + fee) }
+	return { claim, claimColumns, claimSwitch, orders, calls, invites, attest, pad, picture, attestOf: (fee) => open('more/attest/' + fee) }
 }

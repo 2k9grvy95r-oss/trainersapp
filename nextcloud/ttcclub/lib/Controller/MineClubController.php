@@ -12,6 +12,7 @@ use OCA\TtcClub\Service\Ladder;
 use OCA\TtcClub\Service\Mine;
 use OCA\TtcClub\Service\Notes;
 use OCA\TtcClub\Service\Shop;
+use OCA\TtcClub\Service\Sport;
 use OCA\TtcClub\Service\Surveys;
 use OCA\TtcClub\Service\Tour;
 use OCA\TtcClub\Service\WebPush;
@@ -24,13 +25,14 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 
 /** What members and parents do in the shop, on the ladder, in tournaments, for camps and with surveys. See MineController. */
 class MineClubController extends Controller {
 	use InsideMine;
 
 	public function __construct(IRequest $request, private Door $door, private Mine $mine, private Chat $chat, private Notes $notes, private WebPush $push, private Extra $extra, private IAppConfig $config,
-		private Shop $shop, private Ladder $ladder, private Tour $tour, private Camps $camps, private Surveys $surveys) {
+		private Shop $shop, private Ladder $ladder, private Tour $tour, private Camps $camps, private Surveys $surveys, private Sport $sport, private IURLGenerator $urls) {
 		parent::__construct(Application::ID, $request);
 	}
 
@@ -184,5 +186,39 @@ class MineClubController extends Controller {
 			$this->surveys->answer($id, $answers, $who, mb_substr($name, 0, 200));
 			return null;
 		});
+	}
+
+	/** @param array<string, mixed> $values see Sport::self */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 60, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/self')]
+	public function self(string $player, array $values): Response {
+		return $this->in(function (array $people) use ($player, $values) {
+			$m = $this->one($people, $player);
+			$this->sport->self($m['r']['uuid'], $values, $this->mine->actor($m));
+			return null;
+		});
+	}
+
+	private function address(string $who, bool $new): JSONResponse {
+		return new JSONResponse(['url' => $this->urls->linkToRouteAbsolute('ttcclub.join.calendar', ['token' => $this->door->calendar($who, $new)])]);
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 120, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/calendar')]
+	public function calendar(): Response {
+		return $this->in(fn (array $people, string $who) => $this->address($who, false));
+	}
+
+	/** Another address; the old one stops at once. */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 20, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/calendar')]
+	public function calendarNew(): Response {
+		return $this->in(fn (array $people, string $who) => $this->address($who, true));
 	}
 }

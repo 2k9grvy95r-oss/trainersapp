@@ -4,7 +4,7 @@ namespace OCA\TtcClub\Service;
 
 /** What has to be right before a record of ClubParts changes or goes, and what follows from it. */
 class ClubRules {
-	public function __construct(private Shop $shop, private Tour $tour, private Camps $camps, private Surveys $surveys, private Dues $dues) {
+	public function __construct(private Shop $shop, private Tour $tour, private Camps $camps, private Surveys $surveys, private Dues $dues, private Join $join, private Guests $guests) {
 	}
 
 	/** @throws \InvalidArgumentException when it cannot be. $new null: the record goes */
@@ -17,6 +17,8 @@ class ClubRules {
 			$part === 'club_tour' || $part === 'tour_entry' => $this->tour->check($part, $old, $new),
 			$part === 'camp' || $part === 'camp_in' => $this->camps->check($part, $id, $old, $new),
 			$part === 'survey' => $this->surveys->check($part, $id, $old, $new),
+			$part === 'fit_result' && $new !== null && !preg_match('/^\d{1,6}([.,]\d{1,3})?$/D', $new['value']) => throw new \InvalidArgumentException('Een uitslag is een getal, bijvoorbeeld 12,4.'),
+			$part === 'clearance' && $new !== null && $new['issued_on'] > Books::today() => throw new \InvalidArgumentException('De datum van het uittreksel ligt in de toekomst.'),
 			default => null,
 		};
 	}
@@ -42,5 +44,7 @@ class ClubRules {
 	public function purge(): void {
 		$this->shop->purge();
 		$this->camps->purge();
+		$this->join->purge();
+		$this->guests->purge();
 	}
 }

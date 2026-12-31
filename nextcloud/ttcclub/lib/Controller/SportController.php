@@ -4,6 +4,8 @@ namespace OCA\TtcClub\Controller;
 
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Access;
+use OCA\TtcClub\Service\Join;
+use OCA\TtcClub\Service\Report;
 use OCA\TtcClub\Service\Sport;
 use OCA\TtcClub\Service\Store;
 use OCP\AppFramework\Controller;
@@ -15,7 +17,7 @@ use OCP\IRequest;
 
 /** What trainers and captains do in Club with more than one record at once. The rest goes through RecordController. */
 class SportController extends Controller {
-	public function __construct(IRequest $request, private Store $store, private Access $access, private Sport $sport) {
+	public function __construct(IRequest $request, private Store $store, private Access $access, private Sport $sport, private Join $join, private Report $report) {
 		parent::__construct(Application::ID, $request);
 	}
 
@@ -50,6 +52,30 @@ class SportController extends Controller {
 	#[FrontpageRoute(verb: 'GET', url: '/api/sport/match/{id}')]
 	public function match(string $id): JSONResponse {
 		return $this->may('ic_team', false, fn () => ['lines' => json_decode((string)($this->sport->match($id)['data']['lines'] ?? 'null'), true)]);
+	}
+
+	/** Whether someone came to try. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/sport/trial/{id}')]
+	public function trial(string $id, ?bool $came = null): JSONResponse {
+		return $this->may('training_group', true, function (string $who) use ($id, $came) {
+			$this->join->came($id, $came, $who);
+			return ['trials' => (object)$this->join->trainers()];
+		});
+	}
+
+	/** The matches of one week, from any day in it. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/sport/week/{day}')]
+	public function week(string $day): JSONResponse {
+		return $this->may('ic_team', false, fn () => $this->report->week($day));
+	}
+
+	/** The club in figures, of the parts that this user may see. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/report/{year}')]
+	public function report(int $year): JSONResponse {
+		return $this->may('player', false, fn () => $this->report->season($year, fn (string $part) => ($p = $this->store->part($part)) !== null && $this->access->level($p) !== 'none'));
 	}
 
 	#[NoAdminRequired]

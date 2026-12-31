@@ -190,9 +190,17 @@
 		return r
 	}
 	const trainingRow = (t) => {
-		const title = `Training ${t.group}`, under = [hours(t.start, t.end), t.location].filter(Boolean).join(', '), info = [t.trainer && `Trainer: ${t.trainer}`, t.note, t.plan].filter(Boolean)
+		const title = t.free ? t.group : `Training ${t.group}`, under = [hours(t.start, t.end), t.location].filter(Boolean).join(', '), info = [t.trainer && `Trainer: ${t.trainer}`, t.note, t.plan].filter(Boolean)
 		const r = row(date(t.day), title, [under], null, info.length > 0 && (() => sheet(title, [h('p', {}, `${big(day(t.day))}, ${under}`), ...info.map((x) => h('p', { class: 'details' }, x))])))
 		if (t.cancelled) { r.append(h('span', { class: 'tag off' }, 'Gaat niet door')); return r }
+		if (t.free) { // whoever wants to play takes a place
+			const left = t.places === null ? null : Math.max(0, t.places - t.coming)
+			r.querySelector('.text').append(h('span', {}, [t.coming === 1 ? '1 speler komt' : `${t.coming} spelers komen`, left !== null && (left ? `nog ${left} ${left === 1 ? 'plaats' : 'plaatsen'}` : 'volzet')].filter(Boolean).join(', ')))
+			const put = (x, coming) => async () => update(await api('POST', 'training', { training: t.id, player: x.player, coming, reason: '' }), coming ? 'Ingeschreven.' : 'Uitgeschreven.')
+			const list = t.mine.map((x) => x.reply === 'yes' ? btn(`${several() ? `${x.first} ` : ''}✓`, put(x, false), { class: 'given-in', 'aria-label': `${x.first} is ingeschreven, uitschrijven` }) : left !== 0 && btn(several() ? x.first : 'Inschrijven', put(x, true), { 'aria-label': `${x.first} inschrijven` })).filter(Boolean)
+			list.length && r.append(h('div', { class: 'row' + (several() ? ' under' : '') }, list))
+			return r
+		}
 		return answers(r, t.mine.map((x) => ({ who: x.first, title, under: `${big(day(t.day))}, ${under}`, now: x.reply, away: x.away, note: x.reason, ask: 'Bericht voor de trainer (mag leeg blijven)', words: several() ? { yes: 'Komt', no: 'Komt niet' } : { yes: 'Ik kom', no: 'Ik kom niet' },
 			put: async (v, reason) => update(await api('POST', 'training', { training: t.id, player: x.player, coming: v === 'yes', reason }), 'Doorgegeven.') })))
 	}
@@ -281,6 +289,16 @@
 		if (cards.length || !seen.length) return cards
 		return [card('Cijfers', h('p', {}, `Er staat nog geen federatienummer op ${several() ? 'de ledenfiches' : 'je ledenfiche'}. Vraag het bestuur om dat in te vullen, dan verschijnen hier de partijen en statistieken.`))]
 	}
+	const ASPECTS = [['technique', 'Techniek'], ['physical', 'Fysiek'], ['mental', 'Mentaal'], ['behaviour', 'Gedrag']]
+	/** How the player sees it; the trainer reads it. */
+	const selfCard = (p, last) => {
+		const open = () => {
+			const chosen = Object.fromEntries(ASPECTS.map(([n]) => [n, null])), note = h('textarea', { rows: 3, maxlength: 1000 })
+			const scale = ([n, text]) => { const b = [1, 2, 3, 4, 5].map((v) => h('button', { type: 'button', 'aria-pressed': 'false', 'aria-label': `${text}: ${v} op 5`, onclick: () => { chosen[n] = chosen[n] === v ? null : v; b.forEach((x, i) => x.setAttribute('aria-pressed', String(chosen[n] === i + 1))) } }, String(v))); return h('div', {}, h('h3', {}, text), h('div', { class: 'scale' }, b)) }
+			sheet(`Hoe ${several() ? `ziet ${p.first}` : 'zie jij'} het?`, [h('p', {}, '1 is nog moeilijk, 5 gaat heel goed. Je trainers lezen dit.'), ASPECTS.map(scale), h('label', {}, 'Waar wil je aan werken?', note)], (close) => btn('Bewaren', async () => { update(await api('POST', 'self', { player: p.id, values: { ...chosen, note: note.value } }), 'Doorgegeven aan de trainers.'); close() }, { class: 'main wide' }))
+		}
+		return card(several() ? `Hoe ziet ${p.first} het zelf?` : 'Hoe zie jij het?', last.day ? [h('p', { class: 'small' }, `Ingevuld op ${full(last.day)}`), h('dl', { class: 'marks' }, ASPECTS.filter(([n]) => last[n]).map(([n, t]) => h('div', {}, h('dt', {}, t), h('dd', { 'aria-label': `${last[n]} op 5` }, '●'.repeat(last[n]) + '○'.repeat(5 - last[n]))))), last.note && h('p', { class: 'details' }, last.note)] : h('p', {}, 'Geef jezelf een cijfer en zeg waar je aan wilt werken. Je trainers lezen het.'), btn(last.day ? 'Opnieuw invullen' : 'Invullen', async () => open()))
+	}
 	const followCards = (p) => {
 		const f = me.follow?.[p.id]
 		if (!f) return []
@@ -288,7 +306,9 @@
 			!me.competition?.teams.length && figureCard(p),
 			f.injuries.length > 0 && card('Blessure', h('ul', {}, f.injuries.map((i) => row(null, i.what, [`Sinds ${full(i.start_date)}, ${TRAIN[i.training]}`, i.expected_return && `Verwacht terug op ${full(i.expected_return)}`]))), h('p', { class: 'small' }, 'Klopt dit niet meer, of wil je niet dat de club dit bijhoudt? Zeg het aan je trainer.')),
 			f.goals.length > 0 && card('Doelen', h('ul', {}, f.goals.map((g) => row(null, g.title, [g.note, g.target_date && `Tegen ${full(g.target_date)}`], g.status === 'achieved' ? h('span', { class: 'tag' }, 'Gehaald') : null)))),
-			...f.assessments.slice(0, 3).map((a) => card(`Van je trainer, ${full(a.day)}`, h('dl', { class: 'marks' }, [['technique', 'Techniek'], ['physical', 'Fysiek'], ['mental', 'Mentaal'], ['behaviour', 'Gedrag']].filter(([n]) => a[n]).map(([n, t]) => h('div', {}, h('dt', {}, t), h('dd', { 'aria-label': `${a[n]} op 5` }, '●'.repeat(a[n]) + '○'.repeat(5 - a[n]))))),
+			f.tests?.length > 0 && card('Fysieke testen', h('ul', {}, f.tests.map((t) => { const a = t.list.at(-1), b = t.list.at(-2), n = (v) => Number(v.value.replace(',', '.')), unit = t.unit ? ` ${t.unit}` : ''; return row(null, t.name, [`${a.value}${unit} op ${full(a.day)}`, b && `Vorige keer ${b.value}${unit}`], b && n(a) !== n(b) && (n(a) > n(b)) !== t.lower ? h('span', { class: 'tag' }, 'Beter') : null) }))),
+			f.self && selfCard(p, f.self),
+			...f.assessments.slice(0, 3).map((a) => card(`Van je trainer, ${full(a.day)}`, h('dl', { class: 'marks' }, ASPECTS.filter(([n]) => a[n]).map(([n, t]) => h('div', {}, h('dt', {}, t), h('dd', { 'aria-label': `${a[n]} op 5` }, '●'.repeat(a[n]) + '○'.repeat(5 - a[n]))))),
 				a.strengths && h('div', {}, h('h3', {}, 'Wat gaat goed?'), h('p', { class: 'details' }, a.strengths)), a.next && h('div', {}, h('h3', {}, 'Waar werken we aan?'), h('p', { class: 'details' }, a.next)), a.author && h('p', { class: 'small' }, a.author)))].filter(Boolean)
 	}
 
@@ -390,6 +410,15 @@
 		for (const [d, el] of all) { const n = name(d); out.set(n, [...(out.get(n) || []), el]) }
 		return [...out].map(([n, list]) => card(n, h('ul', { class: 'lines' }, list.map((f) => f()))))
 	}
+	/** The agenda in the calendar of the phone: a secret address that the calendar reads by itself. */
+	const calendarCard = () => card('In je eigen agenda', h('p', {}, 'Zet trainingen, wedstrijden en activiteiten in de agenda van je telefoon of computer. Wijzigingen komen vanzelf mee.'), btn('In mijn agenda zetten', async () => {
+		const show = ({ url }) => {
+			const at = url.replace(/^https?:/, 'webcal:')
+			const close = sheet('In je eigen agenda', [h('h3', {}, 'iPhone, iPad of Mac'), h('a', { class: 'button main wide', href: at }, 'Openen in Agenda'), h('p', { class: 'small' }, 'Kies daarna “Abonneer” of “Voeg toe”.'), h('h3', {}, 'Google Agenda (Android)'), h('p', { class: 'small' }, 'Open calendar.google.com op een computer. Kies bij “Andere agenda’s” het plusteken en dan “Via URL”. Plak dit adres. Google leest het enkele keren per dag opnieuw.'), h('div', { class: 'row' }, h('span', { class: 'text address' }, url), copy(url)),
+				h('p', { class: 'small' }, 'Dit adres is alleen voor jou. Wie het heeft, ziet jullie agenda. Heb je het per ongeluk gedeeld? Maak dan een nieuw adres. Het oude stopt meteen.')], () => btn('Nieuw adres maken', async () => { const got = await api('POST', 'calendar'); close(); show(got); say('Het oude adres werkt niet meer.') }, { class: 'wide' }))
+		}
+		show(await api('GET', 'calendar'))
+	}))
 	const install = () => {
 		if (matchMedia('(display-mode: standalone)').matches || navigator.standalone || localStorage.getItem('ttc-mijn-hint')) return null
 		const ios = /iPhone|iPad/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent)
@@ -417,7 +446,7 @@
 		agenda: ['Agenda', () => {
 			const all = [...[...me.agenda, ...me.help].map((a) => [a.day, a.start, () => agendaRow(a)]), ...me.trainings.map((t) => [t.day, t.start, () => trainingRow(t)]), ...myMatches().map((m) => [m.day, m.time, () => matchRow(m)])]
 				.sort((a, b) => a[0].localeCompare(b[0]) || String(a[1] || '').localeCompare(String(b[1] || ''))).map((x) => [x[0], x[2]])
-			return [more.away(), ...(all.length ? blocks(all) : [card(null, h('p', {}, 'Er staat nog niets op de agenda.'))])]
+			return [more.away(), ...(all.length ? blocks(all) : [card(null, h('p', {}, 'Er staat nog niets op de agenda.'))]), calendarCard()]
 		}, () => 'Agenda'],
 		sport: ['Competitie', () => {
 			const teams = me.competition.teams, t = teams.find((x) => x.id === team) || teams[0]
