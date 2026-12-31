@@ -97,4 +97,10 @@ class Words {
 	public static function scripts(string $lang): array {
 		return $lang === 'nl' ? ['js/lang.js'] : ["js/words-$lang.js", 'js/lang.js'];
 	}
+
+	/** The same for the pages of the board and the widget, which show more. @return list<string> */
+	public function board(): array {
+		$lang = $this->lang();
+		return $lang === 'nl' ? ['lang'] : ["words-$lang", "words-board-$lang", 'lang'];
+	}
 }
