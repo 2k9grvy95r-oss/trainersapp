@@ -96,7 +96,7 @@
 		sponsor: 'M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z', board_meeting: 'M4 5h16v11H10l-5 4v-4H4z', board_action: 'M4 12.5l5 5L20 6.5',
 		board_calendar_item: 'M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5', volunteer_event: 'M6 21V4h12l-3 4 3 4H6', club_activity: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5',
 		material: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', toegang: 'M8 14.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11.5 11.5H21M18 11.5v3.5M14.5 11.5v2.5', koppeling: 'M9 12h6M10 7H8a5 5 0 0 0 0 10h2M14 7h2a5 5 0 0 1 0 10h-2', menu: 'M4 7h16M4 12h16M4 17h16',
-		account: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c.6-3.6 3.4-5.6 7-5.6M15 17.5l2 2 4-4.5', training_group: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2', ic_team: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', assessment: 'M4 19h16M6 15l4-4 3 3 5-7M14.5 7H18v3.5', injury: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
+		personen: 'M9 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM2.5 19.5c.5-3.4 3-5.3 6.5-5.3s6 1.900 6.5 5.300M16 5a3.300 3.300 0 0 1 0 6.400M18 14.600c2 .7 3.200 2.300 3.500 4.900', account: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c.6-3.6 3.4-5.6 7-5.6M15 17.5l2 2 4-4.5', training_group: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2', ic_team: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', assessment: 'M4 19h16M6 15l4-4 3 3 5-7M14.5 7H18v3.5', injury: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
 		chat: 'M4 5h16v11H10l-5 4v-4H4z', phone: 'M6 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L16 12l5 2v4a2.5 2.5 0 0 1-2.5 2.5C10.5 20.5 3.5 13.5 3.5 5.5A2.5 2.5 0 0 1 6 3z', mail: 'M3 6h18v13H3zM3 7l9 7 9-7',
 	}
 	Object.assign(ICONS, { handtekening: 'M4 20h16M4 15c3-8 6-11 7.5-10S9 15 11 15s2.5-4 4-4 .5 4 2.5 4H20', applicant: 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20c0-4 3-6 7-6 1.6 0 3 .3 4.2 1M18 14v7M14.5 17.5h7', clearance: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5', cijfers: 'M4 20h16M6.5 20v-7M12 20V5M17.5 20v-11', drill: 'M4 5a3 3 0 0 1 3-2h13v15H7a3 3 0 0 0-3 3zM4 5v16h16M9 8h7M9 12h5', shop_item: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', survey: 'M5 3h14v18H5zM8.5 8h7M8.5 12h7M8.5 16h4', ladder: 'M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8', club_tour: 'M4 5h5v5h6M4 19h5v-5h6M15 8v8h5', camp: 'M12 4L3 20h18zM12 12l-4 8M12 12l4 8' })
@@ -134,7 +134,7 @@
 		const item = (hash, text) => h('a', { href: '#' + hash, 'aria-current': here === hash ? 'page' : null }, icon(hash), text)
 		const groups = [...GROUPS.map(([name, parts]) => [name, parts.map((x) => start.parts.find((p) => p.part === x)).filter(Boolean)]), ['Andere', start.parts.filter((p) => !placed.includes(p.part))]].map(([name, parts]) => [name, parts.map((p) => [p.part, p.label])])
 		if (start.parts.some((p) => p.part === 'player')) groups.find((g) => g[0] === 'Bestuur')[1].push(['cijfers', 'Cijfers van de club'])
-		groups.push(['Beheer', [start.parts.length > 0 && ['handtekening', 'Mijn handtekening'], hasDoor() && ['toegang', 'Toegang leden'], start.admin && ['koppeling', adminName()]].filter(Boolean)])
+		groups.push(['Beheer', [start.parts.length > 0 && ['handtekening', 'Mijn handtekening'], hasDoor() && ['toegang', 'Toegang leden'], start.admin && ['personen', 'Personen en groepen'], start.admin && ['koppeling', adminName()]].filter(Boolean)])
 		const fold = groups.reduce((n, g) => n + g[1].length, 0) > MANY
 		const block = ([name, items]) => {
 			const links = items.map(([hash, text]) => item(hash, text)), using = items.some(([hash]) => hash === here)
@@ -145,7 +145,7 @@
 		}
 		const list = h('div', { class: 'ttc-nav-list', id: 'ttc-nav-list' }, hasStart() && item('start', 'Start'), h('div', { class: 'ttc-groups' }, groups.filter((g) => g[1].length).map(block)))
 		const toggle = h('button', { type: 'button', class: 'ttc-nav-toggle', 'aria-expanded': 'false', 'aria-controls': 'ttc-nav-list', onclick: () => { toggle.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) } },
-			icon('menu'), here === 'start' ? 'Start' : here === 'koppeling' ? adminName() : here === 'toegang' ? 'Toegang leden' : here === 'cijfers' ? 'Cijfers van de club' : here === 'handtekening' ? 'Mijn handtekening' : start.parts.find((p) => p.part === here)?.label || 'Club')
+			icon('menu'), here === 'start' ? 'Start' : here === 'koppeling' ? adminName() : here === 'toegang' ? 'Toegang leden' : here === 'personen' ? 'Personen en groepen' : here === 'cijfers' ? 'Cijfers van de club' : here === 'handtekening' ? 'Mijn handtekening' : start.parts.find((p) => p.part === here)?.label || 'Club')
 		nav.classList.remove('open')
 		const full = start.parts.length + (start.admin ? 1 : 0) + (hasDoor() ? 1 : 0) > 1
 		list.append(h('div', { class: 'ttc-in-app' }, !roles.length && h('a', { href: `${base}/mijn#lid` }, icon('player'), 'Mijn eigen pagina'), h('a', { class: 'ttc-out', href: OC.generateUrl('/').replace(/index\.php\/$/, '') }, icon('menu'), 'Naar Nextcloud')))
@@ -1273,6 +1273,7 @@
 	const more = window.ttcMore({ h, api, btn, run, say, ask, editor, child, table, show, by, today, choose, euro, cents, copy: copyText, download, base, start: () => start, card: cardOfPart, fieldOf })
 	Object.assign(VIEWS, window.ttcClub({ h, api, btn, run, say, ask, editor, child, table, show, by, today, go, sub, choose, download, euro, cents, base, money, fieldOf }))
 	const entry = window.ttcEntry({ pad: more.pad, picture: more.picture, h, api, btn, ask, say, today, go, card: cardOfPart })
+	const people = window.ttcPeople({ h, api, btn, say, ask, main, page, choose, code: async (who) => (await api('POST', 'door/codes', { who: [who] })), send: (...x) => join.send(...x), base })
 	const trainers = window.ttcTrainers({ h, api, btn, say, ask, editor, by, today, show, card: cardOfPart, send: (...x) => join.send(...x) })
 	const join = window.ttcJoin({ entry, h, api, btn, say, ask, editor, child, table, show, by, today, go, copy: copyText, base, start: () => start, card: cardOfPart })
 	Object.assign(VIEWS, join.views, trainers.views)
@@ -1365,7 +1366,8 @@
 	}
 
 	// --- managing the link ---
-	const ACTIONS = { vttl_plan: 'Tijden voor de VTTL gewijzigd', vttl: 'Clubnummer van de federatie bewaard', alone: 'Club werkt zonder de Tafeltennis App', codes: 'codes gemaakt', closed: 'toegang ingetrokken', door_open: 'Toegang voor leden geopend', door_shut: 'Toegang voor leden gesloten', created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', bank: 'afschrift ingelezen', journal: 'dagboek ingelezen', connected: 'Verbinding gemaakt', members: 'ledenlijst ingelezen', left: 'naar oud-leden verhuisd', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
+	const RIGHT = { '': 'geen toegang', read: 'bekijken', write: 'wijzigen' }
+	const ACTIONS = { linked: 'gekoppeld aan een account van Nextcloud', unlinked: 'losgekoppeld van een account van Nextcloud', member: 'groepen gewijzigd', filled: 'leden van de groep gewijzigd', group: 'groep gemaakt', bound: 'groep gekoppeld aan Nextcloud', ungroup: 'groep gewist', rights: 'rechten van de groep gewijzigd', vttl_plan: 'Tijden voor de VTTL gewijzigd', vttl: 'Clubnummer van de federatie bewaard', alone: 'Club werkt zonder de Tafeltennis App', codes: 'codes gemaakt', closed: 'toegang ingetrokken', door_open: 'Toegang voor leden geopend', door_shut: 'Toegang voor leden gesloten', created: 'toegevoegd', changed: 'gewijzigd', deleted: 'gewist', restored: 'teruggezet', decided: 'gekozen', bank: 'afschrift ingelezen', journal: 'dagboek ingelezen', connected: 'Verbinding gemaakt', members: 'ledenlijst ingelezen', left: 'naar oud-leden verhuisd', disconnected: 'Verbinding verbroken', settings: 'instellingen gewijzigd', field: 'nieuw veld in gebruik', compare: 'alles opnieuw vergeleken', adapt: 'velden aangepast aan de app' }
 	const drawAdmin = (a) => {
 		if (page() !== 'koppeling') return
 		const partOf = (name) => a.parts.find((p) => p.part === name)
@@ -1456,7 +1458,8 @@
 			const changes = l.detail && l.action !== 'settings' && p ? Object.entries(l.detail).map(([k, [o, n]]) => {
 				const f = p.fields.find((x) => x.name === k)
 				return h('div', { class: 'ttc-small' }, `${f?.label || k}: `, h('span', { class: 'ttc-old' }, short(f, o)), ' ', short(f, n))
-			}) : null
+			}) : ['member', 'filled'].includes(l.action) ? h('div', { class: 'ttc-small' }, [l.detail?.in?.length && `In: ${l.detail.in.join(', ')}`, l.detail?.uit?.length && `Uit: ${l.detail.uit.join(', ')}`].filter(Boolean).join('. '))
+				: l.action === 'rights' ? Object.entries(l.detail || {}).map(([k, [o, n]]) => h('div', { class: 'ttc-small' }, `${k}: `, h('span', { class: 'ttc-old' }, RIGHT[o]), ' ', RIGHT[n])) : null
 			return h('tr', {}, h('td', { style: 'white-space:nowrap' }, when(l.at)), h('td', {}, l.actor || '–'), h('td', { class: 'opt' }, l.side === 'app' ? 'App' : 'Nextcloud'), h('td', {}, l.title ? [h('strong', {}, l.title), ' '] : null, ACTIONS[l.action] || l.action, changes))
 		}
 
@@ -1606,6 +1609,7 @@
 		try {
 			if (here === 'chat' && start.parts.some((p) => p.part === 'chat')) return await drawChat()
 			if (here === 'koppeling' && start.admin) return drawAdmin(await api('GET', 'admin'))
+			if (here === 'personen' && start.admin) return people.draw(await api('GET', 'people'))
 			if (here === 'toegang' && hasDoor()) return drawDoor(await api('GET', 'door'))
 			if (here === 'handtekening' && start.parts.length) return main.replaceChildren(...entry.own())
 			if (here === 'cijfers' && start.parts.some((p) => p.part === 'player')) return main.replaceChildren(...join.report())

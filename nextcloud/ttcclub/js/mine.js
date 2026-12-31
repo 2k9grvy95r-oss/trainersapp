@@ -89,6 +89,9 @@
 		await coach.load()
 		draw()
 	}
+	/** With the account of Nextcloud, when the club linked it. Who signs out here, stays out until they ask for it. */
+	const stay = (v) => { try { if (v === undefined) return localStorage.getItem('ttc-out') === '1'; v ? localStorage.setItem('ttc-out', '1') : localStorage.removeItem('ttc-out') } catch { return false } }
+	const enterAs = async () => { const got = await api('POST', 'account', {}); stay(false); if (got.trainer) set.trainer = '1'; if (got.me) me = await api('GET', 'me') }
 	const another = () => { const input = h('input', { class: 'code', maxlength: 12, autocomplete: 'one-time-code', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'XXXX-XXXX' }); sheet('Nog een code ingeven', [h('p', {}, 'Ben je lid of ouder en ook trainer? Geef hier de andere code in. Je wisselt dan bovenaan.'), h('label', {}, 'Je code', input)], (close) => btn('Aanmelden', async () => { await enter(input.value); close() }, { class: 'main wide' })) }
 	/** Who is more than one thing here changes at the top. The board works in Club itself, with the account of Nextcloud. */
 	const wasStaff = () => { try { return localStorage.getItem('ttc-staff') === '1' } catch { return false } }
@@ -128,6 +131,7 @@
 				set.mails && set.open ? h('button', { type: 'button', class: 'link', onclick: () => { history.replaceState(null, '', location.pathname); door('mail', mail) } }, 'Stuur mij een code') : h('p', { class: 'small' }, 'Nog geen code? Vraag ze aan het bestuur.'))
 		}
 		box.replaceChildren(h('div', { class: 'door' }, h('img', { src: set.logo, alt: set.club }), h('h1', {}, 'Welkom bij je club'), h('section', { class: 'card' }, h('h2', {}, set.coaches ? 'Lid, ouder of trainer' : 'Lid of ouder'), form),
+			set.account && btn('Openen met mijn Nextcloud-account', async () => { await enterAs(); role = me ? 'me' : 'trainer'; page = 'start'; if (!me) await coach.load(); draw() }, { class: 'main wide' }),
 			h('a', { class: 'button wide staff', href: set.board }, set.staff ? 'Naar het beheer van de club' : 'Bestuurslid? Via Nextcloud'),
 			me || role === 'trainer' ? btn('Terug', async () => draw(), { class: 'wide' }) : null))
 	}
@@ -184,7 +188,7 @@
 	const more = window.ttcMineMore({ h, api, set, say, btn, sheet, copy, card, row, date, day, full, big, today, euro, update, several, me: () => me })
 
 	const coach = window.ttcMineTrainer({ h, api, btn, say, sheet, card, row, date, day, big, full, draw: () => draw(), extra: () => [install(), card('Dit toestel', h('p', {}, 'Je bent hier aangemeld als trainer. Vergrendel je gsm, want je ziet namen van spelers.'), h('div', { class: 'row' }, !me && btn('Ook lid of ouder?', async () => another()),
-		btn('Afmelden als trainer', async () => { await api('POST', 'trainer/out'); set.trainer = ''; role = 'me'; me ? draw() : door() })))] })
+		btn('Afmelden als trainer', async () => { await api('POST', 'trainer/out'); stay(true); set.trainer = ''; role = 'me'; me ? draw() : door() })))] })
 
 	const club = window.ttcMineClub({ h, api, set, say, btn, sheet, copy, card, row, date, day, full, big, euro, update, several, me: () => me, open: (f) => { f(); under('club') } })
 
@@ -509,7 +513,7 @@
 				card('Dit toestel', h('p', {}, 'Je blijft op dit toestel aangemeld.'), h('div', { class: 'row' }, btn('Nog een toestel aanmelden', async () => {
 					const { code } = await api('POST', 'again')
 					sheet('Nog een toestel aanmelden', [h('p', {}, 'Open op het andere toestel dit adres en geef de code in. De code werkt 30 minuten.'), h('p', {}, h('strong', {}, location.origin + location.pathname)), h('p', { style: 'font-size:30px;font-weight:700;letter-spacing:2px' }, code)])
-				}), set.coaches && !set.trainer && btn('Ook trainer?', async () => another()), btn('Afmelden', async () => { await api('POST', 'out'); me = null; if (!set.trainer) return door(); role = 'trainer'; if (!coach.ready()) await coach.load(); draw() })))], () => SUPPORT ? me.push.on ? 'Aan' : 'Uit' : '', null, 'device'],
+				}), set.coaches && !set.trainer && btn('Ook trainer?', async () => another()), btn('Afmelden', async () => { await api('POST', 'out'); stay(true); me = null; if (!set.trainer) return door(); role = 'trainer'; if (!coach.ready()) await coach.load(); draw() })))], () => SUPPORT ? me.push.on ? 'Aan' : 'Uit' : '', null, 'device'],
 	}
 	let own = 'me'
 	const person = () => me.people.find((x) => x.id === who) || me.people[0]
@@ -544,6 +548,7 @@
 	const begin = async () => {
 		const at = location.hash.slice(1), code = new URLSearchParams(at).get('code')
 		try { me = await api('GET', 'me', undefined, true) } catch (e) { if (!e.out && set.open) return failed(e) }
+		if (set.account && !code && !stay() && (!me || !set.trainer)) await enterAs().catch(() => {})
 		try {
 			if (code) { await (me || set.trainer ? enter(code).catch((e) => { history.replaceState(null, '', location.pathname); say(e.message, true) }) : door()); if (!me && !set.trainer) return }
 			else if (set.trainer && (!me || at === 'trainer')) { await coach.load(); role = 'trainer'; history.replaceState(null, '', location.pathname); return draw() }
