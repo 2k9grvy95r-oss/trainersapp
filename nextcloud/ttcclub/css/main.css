@@ -111,7 +111,14 @@ details.ttc-group > a { margin-left: 8px; }
 .ev-questions textarea { min-height: 40px; resize: vertical; }
 .ev-questions .known textarea { background: var(--soft); }
 
+.ttc-ways, .ttc-in-app { display: none; }
 @media (max-width: 1024px) {
+	/* One app on the phone, for members, trainers and board. On the home screen the bar of Nextcloud is not there. */
+	.ttc-ways { display: flex; gap: 4px; max-width: 420px; margin: 4px 0 6px; padding: 4px; border-radius: 14px; background: #1b2c52; }
+	#ttc-nav .ttc-ways > * { flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; border-radius: 11px; color: #fff; font-weight: 700; }
+	#ttc-nav .ttc-ways > [aria-current] { background: var(--yellow); color: var(--navy); }
+	.ttc-in-app { display: block; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .18); }
+	.ttc-in-app .ttc-out { display: none !important; }
 	.ttc-wrap { display: block; }
 	#ttc-nav { z-index: 50; height: auto; max-height: calc(100dvh - var(--header-height, 50px)); padding: 6px 10px; }
 	#ttc-nav .ttc-nav-toggle, #ttc-nav .ttc-nav-toggle:hover { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; margin: 0; padding: 0 8px; border: 0; background: none; color: #fff; font-size: 17px; font-weight: 700; justify-content: flex-start; }
@@ -325,3 +332,11 @@ details.ttc-group > a { margin-left: 8px; }
 @media (max-width: 900px) { .ttc-chat.open { grid-template-columns: minmax(0, 1fr); } .ttc-chat.open > .ttc-card:first-child { order: 2; } }
 .ttc-times { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(150px, 220px) minmax(150px, 220px); gap: 10px 14px; align-items: center; margin: 12px 0; }
 @media (max-width: 640px) { .ttc-times { grid-template-columns: 1fr 1fr; } .ttc-times > span { grid-column: 1 / -1; font-weight: 600; margin-top: 6px; } }
+
+@media (max-width: 1024px) {
+	body.ttc-own { --header-height: 0px; --body-container-margin: 0px; --body-container-radius: 0px; }
+	body.ttc-own #header { display: none; }
+	body.ttc-own #content { margin-top: 0 !important; height: 100dvh !important; }
+	body.ttc-own #ttc-nav { padding-top: calc(6px + env(safe-area-inset-top)); }
+	body.ttc-own #ttc-nav .ttc-in-app .ttc-out { display: flex !important; }
+}

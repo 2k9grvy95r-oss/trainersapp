@@ -62,6 +62,17 @@ class JoinParts {
 				self::of('date', 'signed_on', 'Getekend op', $fixed),
 				self::of('bool', 'signed_parent', 'Ook getekend door de ouder', $fixed),
 			]),
+			// Who trains without an account of Nextcloud: gets in with a code on the page of members, and sees only the own groups. See Coach.
+			self::part('account', 'Trainers', null, [
+				self::text('name', 'Naam', 120, $must),
+				self::text('email', 'E-mailadres', 200, ['format' => 'email']),
+				self::text('phone', 'Gsm', 40, ['format' => 'tel']),
+				self::of('bool', 'active', 'Heeft toegang', ['default' => true]),
+				self::of('date', 'until', 'Toegang tot en met (mag leeg blijven)'),
+				self::of('bool', 'contact', 'Ziet ook telefoonnummers (van een minderjarige die van de ouders)', ['default' => false]),
+				self::text('note', 'Nota', 300),
+			]),
+			self::part('account_group', 'Groepen van een trainer', 'account', [self::of('ref', 'account', 'Trainer', ['part' => 'account'] + $key), self::of('ref', 'group', 'Groep', ['part' => 'training_group'] + $key)], ['key' => ['account', 'group']]),
 			// Not the document itself: only that it was shown, and of which day it is.
 			self::part('clearance', 'Uittreksels strafregister', null, [
 				self::text('name', 'Naam', 120, $must),

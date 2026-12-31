@@ -96,7 +96,7 @@
 		sponsor: 'M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z', board_meeting: 'M4 5h16v11H10l-5 4v-4H4z', board_action: 'M4 12.5l5 5L20 6.5',
 		board_calendar_item: 'M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5', volunteer_event: 'M6 21V4h12l-3 4 3 4H6', club_activity: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5',
 		material: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', toegang: 'M8 14.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11.5 11.5H21M18 11.5v3.5M14.5 11.5v2.5', koppeling: 'M9 12h6M10 7H8a5 5 0 0 0 0 10h2M14 7h2a5 5 0 0 1 0 10h-2', menu: 'M4 7h16M4 12h16M4 17h16',
-		training_group: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2', ic_team: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', assessment: 'M4 19h16M6 15l4-4 3 3 5-7M14.5 7H18v3.5', injury: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
+		account: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c.6-3.6 3.4-5.6 7-5.6M15 17.5l2 2 4-4.5', training_group: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2', ic_team: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', assessment: 'M4 19h16M6 15l4-4 3 3 5-7M14.5 7H18v3.5', injury: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
 		chat: 'M4 5h16v11H10l-5 4v-4H4z', phone: 'M6 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L16 12l5 2v4a2.5 2.5 0 0 1-2.5 2.5C10.5 20.5 3.5 13.5 3.5 5.5A2.5 2.5 0 0 1 6 3z', mail: 'M3 6h18v13H3zM3 7l9 7 9-7',
 	}
 	Object.assign(ICONS, { handtekening: 'M4 20h16M4 15c3-8 6-11 7.5-10S9 15 11 15s2.5-4 4-4 .5 4 2.5 4H20', applicant: 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20c0-4 3-6 7-6 1.6 0 3 .3 4.2 1M18 14v7M14.5 17.5h7', clearance: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5', cijfers: 'M4 20h16M6.5 20v-7M12 20V5M17.5 20v-11', drill: 'M4 5a3 3 0 0 1 3-2h13v15H7a3 3 0 0 0-3 3zM4 5v16h16M9 8h7M9 12h5', shop_item: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', survey: 'M5 3h14v18H5zM8.5 8h7M8.5 12h7M8.5 16h4', ladder: 'M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8', club_tour: 'M4 5h5v5h6M4 19h5v-5h6M15 8v8h5', camp: 'M12 4L3 20h18zM12 12l-4 8M12 12l4 8' })
@@ -109,7 +109,7 @@
 	}
 
 	// --- navigation ---
-	const GROUPS = [['Leden', ['player', 'applicant', 'member_past', 'chat']], ['Sport', ['training_group', 'ic_team', 'drill', 'assessment', 'injury']], ['Activiteiten', ['volunteer_event', 'event_order', 'club_activity', 'club_tour', 'ladder', 'camp']], ['Geld', ['fin_category', 'shop_item', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item', 'survey', 'material', 'clearance']]]
+	const GROUPS = [['Leden', ['player', 'applicant', 'member_past', 'chat']], ['Sport', ['training_group', 'account', 'ic_team', 'drill', 'assessment', 'injury']], ['Activiteiten', ['volunteer_event', 'event_order', 'club_activity', 'club_tour', 'ladder', 'camp']], ['Geld', ['fin_category', 'shop_item', 'sponsor']], ['Bestuur', ['board_meeting', 'board_action', 'board_calendar_item', 'survey', 'material', 'clearance']]]
 	// With many parts only the group in use is open, plus what someone opened.
 	const MANY = 12, opened = new Set((() => { try { return JSON.parse(localStorage.getItem('ttcclub-menu') || '[]') } catch { return [] } })())
 	const go = (hash) => { location.hash = hash }
@@ -118,6 +118,17 @@
 	const hasStart = () => start.parts.length > 1
 	const hasDoor = () => start.parts.some((p) => p.part === 'player' && p.level === 'write')
 	const adminName = () => start.alone ? 'Instellingen' : 'Koppeling'
+	/** On a phone there is one app for everyone, see mine.js: who is also a member or a trainer there changes at the top. */
+	const roles = (() => { try { return JSON.parse(localStorage.getItem('ttc-app') || '[]').filter((x) => x !== 'staff') } catch { return [] } })()
+	const ways = () => roles.length > 0 && h('div', { class: 'ttc-ways', role: 'group', 'aria-label': 'Wat wil je zien?' }, roles.includes('me') && h('a', { href: `${base}/mijn#lid` }, 'Mijn club'), roles.includes('trainer') && h('a', { href: `${base}/mijn#trainer` }, 'Trainer'), h('span', { 'aria-current': 'page' }, 'Beheer'))
+	const oneApp = () => {
+		const head = (tag, find, set) => { const el = document.head.querySelector(find) || document.head.appendChild(document.createElement(tag)); for (const [k, v] of Object.entries(set)) el.setAttribute(k, v) }
+		head('link', 'link[rel=manifest]', { rel: 'manifest', href: `${base}/mijn/manifest.json` })
+		head('link', 'link[rel=apple-touch-icon]', { rel: 'apple-touch-icon', href: OC.filePath('ttcclub', 'img', 'mijn-180.png') })
+		head('meta', 'meta[name=apple-mobile-web-app-title]', { name: 'apple-mobile-web-app-title', content: 'Mijn club' })
+		if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) { document.body.classList.add('ttc-own'); head('meta', 'meta[name=viewport]', { content: 'width=device-width, initial-scale=1, viewport-fit=cover' }) }
+		try { start.parts.length || start.admin ? localStorage.setItem('ttc-staff', '1') : localStorage.removeItem('ttc-staff') } catch { /* only this visit */ }
+	}
 	const drawNav = () => {
 		const here = page(), placed = GROUPS.flatMap((g) => g[1])
 		const item = (hash, text) => h('a', { href: '#' + hash, 'aria-current': here === hash ? 'page' : null }, icon(hash), text)
@@ -136,7 +147,9 @@
 		const toggle = h('button', { type: 'button', class: 'ttc-nav-toggle', 'aria-expanded': 'false', 'aria-controls': 'ttc-nav-list', onclick: () => { toggle.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) } },
 			icon('menu'), here === 'start' ? 'Start' : here === 'koppeling' ? adminName() : here === 'toegang' ? 'Toegang leden' : here === 'cijfers' ? 'Cijfers van de club' : here === 'handtekening' ? 'Mijn handtekening' : start.parts.find((p) => p.part === here)?.label || 'Club')
 		nav.classList.remove('open')
-		nav.replaceChildren(...(start.parts.length + (start.admin ? 1 : 0) + (hasDoor() ? 1 : 0) > 1 ? [toggle, list] : []))
+		const full = start.parts.length + (start.admin ? 1 : 0) + (hasDoor() ? 1 : 0) > 1
+		list.append(h('div', { class: 'ttc-in-app' }, !roles.length && h('a', { href: `${base}/mijn#lid` }, icon('player'), 'Mijn eigen pagina'), h('a', { class: 'ttc-out', href: OC.generateUrl('/').replace(/index\.php\/$/, '') }, icon('menu'), 'Naar Nextcloud')))
+		nav.replaceChildren(...[ways(), full && toggle, full && list].filter(Boolean))
 		nav.hidden = !nav.firstChild
 	}
 
@@ -1260,8 +1273,9 @@
 	const more = window.ttcMore({ h, api, btn, run, say, ask, editor, child, table, show, by, today, choose, euro, cents, copy: copyText, download, base, start: () => start, card: cardOfPart, fieldOf })
 	Object.assign(VIEWS, window.ttcClub({ h, api, btn, run, say, ask, editor, child, table, show, by, today, go, sub, choose, download, euro, cents, base, money, fieldOf }))
 	const entry = window.ttcEntry({ pad: more.pad, picture: more.picture, h, api, btn, ask, say, today, go, card: cardOfPart })
+	const trainers = window.ttcTrainers({ h, api, btn, say, ask, editor, by, today, show, card: cardOfPart, send: (...x) => join.send(...x) })
 	const join = window.ttcJoin({ entry, h, api, btn, say, ask, editor, child, table, show, by, today, go, copy: copyText, base, start: () => start, card: cardOfPart })
-	Object.assign(VIEWS, join.views)
+	Object.assign(VIEWS, join.views, trainers.views)
 	const drills = window.ttcDrills({ h, api, btn, run, say, ask, editor, show, by, today, go, base, start: () => start })
 	Object.assign(VIEWS, drills.views, window.ttcSport({ week: join.week, preparation: drills.preparation, lineup: window.ttcLineup, main: () => main, h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
 
@@ -1603,5 +1617,5 @@
 		} catch (e) { main.replaceChildren(h('p', { class: 'ttc-note bad' }, e.message)) }
 	}
 	window.addEventListener('hashchange', route)
-	api('GET', 'start').then((s) => { start = s; return route() }).catch((e) => main.replaceChildren(h('p', { class: 'ttc-note bad' }, e.message)))
+	api('GET', 'start').then((s) => { start = s; oneApp(); return route() }).catch((e) => main.replaceChildren(h('p', { class: 'ttc-note bad' }, e.message)))
 })()
