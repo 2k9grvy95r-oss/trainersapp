@@ -1,4 +1,5 @@
 /* French, by the Dutch text. See lang.js. */
+window.ttcLang = 'fr'
 window.ttcWords = {
 	"Aanwezig": "Présent",
 	"Te laat": "En retard",

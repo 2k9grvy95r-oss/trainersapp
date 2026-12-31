@@ -6,22 +6,22 @@
 	// --- files ---
 	/** The files in a zip, by name. Only what a statement needs: stored or deflated, no password. */
 	const unzip = async (buf) => {
-		const d = new DataView(buf), bytes = new Uint8Array(buf), wrong = () => new Error('Dit zip-bestand is niet te lezen.')
+		const d = new DataView(buf), bytes = new Uint8Array(buf), wrong = () => new Error($t('Dit zip-bestand is niet te lezen.'))
 		let end = buf.byteLength - 22
 		while (end >= 0 && d.getUint32(end, true) !== 0x06054b50) end--
 		if (end < 0) throw wrong()
 		const count = d.getUint16(end + 10, true), out = []
 		let at = d.getUint32(end + 16, true), sum = 0
-		if (count > 3000) throw new Error('Er zitten te veel bestanden in deze zip.')
+		if (count > 3000) throw new Error($t('Er zitten te veel bestanden in deze zip.'))
 		for (let i = 0; i < count; i++) {
 			if (at + 46 > buf.byteLength || d.getUint32(at, true) !== 0x02014b50) throw wrong()
 			const flags = d.getUint16(at + 8, true), how = d.getUint16(at + 10, true), size = d.getUint32(at + 20, true), full = d.getUint32(at + 24, true)
 			const nameLen = d.getUint16(at + 28, true), from = d.getUint32(at + 42, true), name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLen))
 			at += 46 + nameLen + d.getUint16(at + 30, true) + d.getUint16(at + 32, true)
 			if (name.endsWith('/') || name.startsWith('__MACOSX/')) continue
-			if (flags & 1) throw new Error('Deze zip heeft een wachtwoord. Pak ze eerst uit.')
+			if (flags & 1) throw new Error($t('Deze zip heeft een wachtwoord. Pak ze eerst uit.'))
 			sum += full
-			if (sum > MAX) throw new Error('De bestanden in deze zip zijn samen te groot.')
+			if (sum > MAX) throw new Error($t('De bestanden in deze zip zijn samen te groot.'))
 			if (from + 30 > buf.byteLength || (how !== 0 && how !== 8)) throw wrong()
 			const start = from + 30 + d.getUint16(from + 26, true) + d.getUint16(from + 28, true), part = bytes.slice(start, start + size)
 			let data = part
@@ -83,13 +83,13 @@
 				else if (b === '23' && m) { m.iban = number(l.slice(10, 47)); m.name = tidy(l.slice(47, 82)); m.raw += l.slice(82, 125) }
 				else if (b === '31' && m) m.more = l[39] === '1' ? l.slice(40, 113) : m.more
 				else if (a === '8') { s.end = amount(l[41], l.slice(42, 57)); s.until = day(l.slice(57, 63)) }
-			} catch { throw new Error(`Regel ${i + 1} van ${file || 'dit bestand'} is geen geldige CODA. Er is niets ingelezen.`) }
+			} catch { throw new Error($t`Regel ${i + 1} van ${file || $t('dit bestand')} is geen geldige CODA. Er is niets ingelezen.`) }
 		})
-		if (!out.length) throw new Error(`${file || 'Dit bestand'} is geen CODA-bestand.`)
+		if (!out.length) throw new Error($t`${file || $t('Dit bestand')} is geen CODA-bestand.`)
 		for (const x of out) {
-			if (x.end === null) throw new Error(`${file || 'Dit bestand'} is niet volledig: het eindsaldo ontbreekt.`)
+			if (x.end === null) throw new Error($t`${file || $t('Dit bestand')} is niet volledig: het eindsaldo ontbreekt.`)
 			x.lines = x.lines.filter((y) => y.detail === '0000') // the parts of a sum come after the sum itself
-			if (x.start + x.lines.reduce((t, y) => t + y.amount, 0) !== x.end) throw new Error(`In ${file || 'dit bestand'} kloppen de bedragen niet met het saldo. Er is niets ingelezen.`)
+			if (x.start + x.lines.reduce((t, y) => t + y.amount, 0) !== x.end) throw new Error($t`In ${file || $t('dit bestand')} kloppen de bedragen niet met het saldo. Er is niets ingelezen.`)
 		}
 		return out
 	}
@@ -125,11 +125,11 @@
 			statements.push(...parse(text, name.split('/').pop()))
 		}
 		for (const f of files) {
-			if (f.size > MAX) throw new Error(`${f.name} is te groot.`)
+			if (f.size > MAX) throw new Error($t`${f.name} is te groot.`)
 			const buf = await f.arrayBuffer(), head = new Uint8Array(buf.slice(0, 2))
 			if (head[0] === 0x50 && head[1] === 0x4b) {
 				const inside = (await unzip(buf)).filter((x) => /\.(cod|coda|txt|bc2)$/i.test(x.name))
-				if (!inside.length) throw new Error(`In ${f.name} zit geen CODA-bestand.`)
+				if (!inside.length) throw new Error($t`In ${f.name} zit geen CODA-bestand.`)
 				for (const x of inside) one(x.name, x.data)
 			} else one(f.name, buf)
 		}
@@ -140,7 +140,7 @@
 	const STOP = new Set('ttc ttcst tafeltennisclub tafeltennis tafeltenniscenter sint truiden van den der het een voor met aan bij uit naar via the and betaling betaald factuur fact overschrijving maand seizoen vzw nvsegregated account none bulkrecon client bvba op pq gorsem datum nummer'.split(' '))
 	const plain = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '')
 	const words = (t) => [...new Set(plain(t).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !/\d/.test(w) && !STOP.has(w)))]
-	const keyOf = (l) => l.costs ? 'kosten van de bank' : plain(l.name).split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ')
+	const keyOf = (l) => l.costs ? $t('kosten van de bank') : plain(l.name).split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ')
 	const months = (a, b) => Math.max(0, (Date.parse(b) - Date.parse(a)) / 2629800000)
 
 	/** Learns from what is booked: samples = [{ name, message, amount (signed), date, category, text }], name only for lines of a bank. */
@@ -203,7 +203,7 @@
 	}
 
 	/** The message as a person wants to read it: without the long codes of the bank. */
-	const said = (l) => { const d = l.message.match(DAY); return d ? `Payconiq van ${Number(d[3])}/${Number(d[2])}` : l.message.split(' ').filter((w) => !/^(?=.*\d)[\w./-]{18,}$/.test(w)).join(' ') }
+	const said = (l) => { const d = l.message.match(DAY); return d ? $t`Payconiq van ${Number(d[3])}/${Number(d[2])}` : l.message.split(' ').filter((w) => !/^(?=.*\d)[\w./-]{18,}$/.test(w)).join(' ') }
 
 	/**
 	 * For every line of an account: is it in the books already, and if not, what is it?
@@ -236,7 +236,7 @@
 		for (const r of rows) {
 			if (r.state === 'done') continue
 			const kind = r.amount > 0 ? 'income' : 'expense', abs = Math.abs(r.amount), g = guess(r)
-			Object.assign(r, { category: g.category, text: name(r, g.like), sure: g.sure, why: g.category ? g.like.length ? 'zoals vorige keer' : 'op basis van de woorden' : '', other: null, fee: null, line: null, half: null })
+			Object.assign(r, { category: g.category, text: name(r, g.like), sure: g.sure, why: g.category ? g.like.length ? $t('zoals vorige keer') : $t('op basis van de woorden') : '', other: null, fee: null, line: null, half: null })
 			if (r.costs && !g.like.length) r.text = 'Bankkosten'
 			if (r.costs && g.like.length && r.category) r.sure = true
 			if (r.state === 'found') continue
@@ -247,18 +247,18 @@
 				// The other account may have its half already, from its own statement.
 				const half = o.entries.find((e) => e.account === to && e.amount === -r.amount && days(e.date, r.date) <= 3 && !halfUsed.has(e.id) && (!e.category || moved(e.category)))
 				if (half) halfUsed.add(half.id)
-				Object.assign(r, { other: half ? null : to, half: half?.id || null, category: like(kind, /transfer|overboeking/i), sure: true, why: half ? 'eigen rekening, de andere kant staat er al' : 'eigen rekening', text: `Overboeking ${r.amount > 0 ? 'van' : 'naar'} ${o.names?.get(to) || 'eigen rekening'}` })
+				Object.assign(r, { other: half ? null : to, half: half?.id || null, category: like(kind, /transfer|overboeking/i), sure: true, why: half ? $t('eigen rekening, de andere kant staat er al') : $t('eigen rekening'), text: `Overboeking ${r.amount > 0 ? 'van' : 'naar'} ${o.names?.get(to) || 'eigen rekening'}` })
 				continue
 			}
 			if (kind === 'income') {
 				const said = new Set(words(r.message + ' ' + r.name)), open = o.fees.filter((f) => !feeUsed.has(f.id) && f.left === abs)
 				const exact = r.digits && open.find((f) => f.digits === r.digits), named = open.filter((f) => f.words.length > 1 && f.words.every((x) => said.has(x)))
 				const f = exact || (named.length === 1 ? named[0] : null)
-				if (f) { feeUsed.add(f.id); Object.assign(r, { fee: f.id, category: f.text ? f.category : like('income', /^lidgeld/i), text: f.text || `Lidgeld ${f.who}`, sure: !!exact, why: `${exact ? 'mededeling' : 'naam en bedrag'} van ${f.text ? 'een bestelling' : exact ? 'het lidgeld' : 'een open lidgeld'}` }); continue }
+				if (f) { feeUsed.add(f.id); Object.assign(r, { fee: f.id, category: f.text ? f.category : like('income', /^lidgeld/i), text: f.text || `Lidgeld ${f.who}`, sure: !!exact, why: $t`${exact ? $t('mededeling') : $t('naam en bedrag')} van ${f.text ? $t('een bestelling') : exact ? $t('het lidgeld') : $t('een open lidgeld')}` }); continue }
 			}
-			if (!r.category && r.costs) Object.assign(r, { category: like('expense', /bankkost|^bank/i), sure: true, why: 'kosten van de bank' })
+			if (!r.category && r.costs) Object.assign(r, { category: like('expense', /bankkost|^bank/i), sure: true, why: $t('kosten van de bank') })
 			// Between two own accounts, but which one is not known: then a person says so.
-			if (r.category && moved(r.category)) Object.assign(r, { category: null, sure: false, why: 'lijkt een overboeking: kies de rekening' })
+			if (r.category && moved(r.category)) Object.assign(r, { category: null, sure: false, why: $t('lijkt een overboeking: kies de rekening') })
 		}
 		rows.extra = mine.filter((e) => !used.has(e.id) && e.date >= o.from && e.date <= o.until)
 		return rows

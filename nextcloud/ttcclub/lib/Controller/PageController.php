@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace OCA\TtcClub\Controller;
 
 use OCA\TtcClub\AppInfo\Application;
+use OCA\TtcClub\Service\Words;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -12,7 +13,7 @@ use OCP\IRequest;
 use OCP\Util;
 
 class PageController extends Controller {
-	public function __construct(IRequest $request) {
+	public function __construct(IRequest $request, private Words $words) {
 		parent::__construct(Application::ID, $request);
 	}
 
@@ -20,7 +21,9 @@ class PageController extends Controller {
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/')]
 	public function index(): TemplateResponse {
-		Util::addScript(Application::ID, 'lang');
+		foreach ($this->words->board() as $file) {
+			Util::addScript(Application::ID, $file);
+		}
 		Util::addScript(Application::ID, 'coda');
 		Util::addScript(Application::ID, 'score');
 		Util::addScript(Application::ID, 'chat');

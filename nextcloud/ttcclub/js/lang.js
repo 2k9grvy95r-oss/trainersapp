@@ -2,7 +2,7 @@
    words of the chosen language (words-fr.js, words-en.js) and shows the Dutch when there is none. What people type is never translated. */
 (() => {
 	'use strict'
-	const words = window.ttcWords || {}, tag = document.documentElement.lang.slice(0, 2), lang = window.ttcWords && ['fr', 'en'].includes(tag) ? tag : 'nl'
+	const words = window.ttcWords || {}, lang = window.ttcLang || 'nl'
 	const fill = (text, x) => text.replace(/\{(\d)\}/g, (_, n) => String(x[n] ?? ''))
 	window.$lang = lang
 	window.$loc = { nl: 'nl-BE', fr: 'fr-BE', en: 'en-GB' }[lang]
@@ -14,7 +14,7 @@
 		if (Object.hasOwn(words, s)) return words[s]
 		shapes ??= Object.keys(words).filter((k) => /\{\d\}/.test(k) && k.replace(/\{\d\}/g, '').trim().length > 3).sort((a, b) => b.length - a.length)
 			.map((k) => { const at = []; return [new RegExp('^' + k.split(/(\{\d\})/).map((p) => /^\{\d\}$/.test(p) ? (at.push(p[1]), '(.+?)') : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$', 's'), at, k] })
-		for (const [re, at, k] of shapes) { const m = s.match(re); if (m) return fill(words[k], Object.fromEntries(at.map((n, i) => [n, words[m[i + 1]] ?? m[i + 1]]))) }
+		for (const [re, at, k] of shapes) { const m = s.match(re); if (m) return fill(words[k], Object.fromEntries(at.map((n, i) => [n, window.$tx(m[i + 1])]))) }
 		return s
 	}
 	/** The choice of the language; the page opens again in it. */
