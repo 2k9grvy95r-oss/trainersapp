@@ -323,12 +323,21 @@
 		}
 		return card(several() ? $t`Hoe ziet ${p.first} het zelf?` : $t('Hoe zie jij het?'), last.day ? [h('p', { class: 'small' }, $t`Ingevuld op ${full(last.day)}`), h('dl', { class: 'marks' }, ASPECTS.filter(([n]) => last[n]).map(([n, t]) => h('div', {}, h('dt', {}, t), h('dd', { 'aria-label': $t`${last[n]} op 5` }, '●'.repeat(last[n]) + '○'.repeat(5 - last[n]))))), last.note && h('p', { class: 'details' }, last.note)] : h('p', {}, $t('Geef jezelf een cijfer en zeg waar je aan wilt werken. Je trainers lezen het.')), btn(last.day ? $t('Opnieuw invullen') : $t('Invullen'), async () => open()))
 	}
-	const followCards = (p) => {
+	// What to work on, with exercises. Asked only when this page is open, once per member.
+	const advice = {}, rates = window.ttcRate({ h, say: (...x) => say(...x), drawing: (n) => `${document.body.dataset.base}/api/club/drawing/${encodeURIComponent(n)}?v=1` })
+	const adviceCard = (p) => {
+		const box = h('div', {}, h('p', {}, $t('Laden…')))
+		advice[p.id] ||= api('GET', 'club/advice/' + p.id)
+		advice[p.id].then((a) => box.replaceChildren(rates.mine(a) || h('p', {}, $t('Hier komt wat al goed gaat, waar je aan kunt werken en welke oefeningen daarbij helpen. Je trainers hebben nog te weinig ingevuld.')))).catch((e) => { delete advice[p.id]; box.replaceChildren(h('p', {}, e.message)) })
+		return card(several() ? $t`Waar ${p.first} aan kan werken` : $t('Waar je aan kunt werken'), box)
+	}
+	const followCards = (p, look = false) => {
 		const f = me.follow?.[p.id]
 		if (!f) return []
 		return [
 			f.injuries.length > 0 && card($t('Blessure'), h('ul', {}, f.injuries.map((i) => row(null, i.what, [$t`Sinds ${full(i.start_date)}, ${TRAIN[i.training]}`, i.expected_return && $t`Verwacht terug op ${full(i.expected_return)}`]))), h('p', { class: 'small' }, $t('Klopt dit niet meer, of wil je niet dat de club dit bijhoudt? Zeg het aan je trainer.'))),
 			f.goals.length > 0 && card($t('Doelen'), h('ul', {}, f.goals.map((g) => row(null, g.title, [g.note, g.target_date && $t`Tegen ${full(g.target_date)}`], g.status === 'achieved' ? h('span', { class: 'tag' }, $t('Gehaald')) : null)))),
+			f.advice && (look ? adviceCard(p) : true),
 			f.tests?.length > 0 && card($t('Fysieke testen'), h('ul', {}, f.tests.map((t) => { const a = t.list.at(-1), b = t.list.at(-2), n = (v) => Number(v.value.replace(',', '.')), unit = t.unit ? ` ${t.unit}` : ''; return row(null, t.name, [$t`${a.value}${unit} op ${full(a.day)}`, b && $t`Vorige keer ${b.value}${unit}`], b && n(a) !== n(b) && (n(a) > n(b)) !== t.lower ? h('span', { class: 'tag' }, $t('Beter')) : null) }))),
 			f.self && selfCard(p, f.self),
 			...f.assessments.slice(0, 3).map((a) => card($t`Van je trainer, ${full(a.day)}`, h('dl', { class: 'marks' }, ASPECTS.filter(([n]) => a[n]).map(([n, t]) => h('div', {}, h('dt', {}, t), h('dd', { 'aria-label': $t`${a[n]} op 5` }, '●'.repeat(a[n]) + '○'.repeat(5 - a[n]))))),
@@ -511,7 +520,7 @@
 		}, null, null, 'card'],
 		fee: [$t('Lidgeld'), (p) => [card(null, p.fees.length ? h('ul', {}, p.fees.map((f) => row(null, `${f.name} ${f.season}`, [euro(f.amount), f.paid_on && $t`betaald op ${full(f.paid_on)}`], f.open && f.left > 0 ? btn($t('Betalen'), async () => pay(p, f), { class: 'main' }) : [h('span', { class: 'tag' }, $t('Betaald')), more.attest(f)]))) : h('p', {}, $t('Er is geen lidgeld aangerekend.')), me.attest && p.fees.some((f) => !f.open) && h('p', { class: 'small' }, $t('Met het attest vraag je een tegemoetkoming aan bij je ziekenfonds.')))], () => { const left = me.people.flatMap((p) => p.fees).reduce((t, f) => t + (f.open ? Math.max(0, f.left) : 0), 0); return left > 0 ? $t`${euro(left)} te betalen` : me.people.some((p) => p.fees.length) ? $t('Betaald') : '' }, null, 'fee'],
 		claims: [$t('Onkostennota’s'), () => [more.claims()], null, () => !!more.claims(), 'claims'],
-		follow: [$t('Van je trainer'), (p) => { const list = followCards(p); return list.length ? list : [card(null, h('p', {}, $t('Er staat nog niets.')))] }, null, () => me.people.some((p) => followCards(p).length), 'follow'],
+		follow: [$t('Van je trainer'), (p) => { const list = followCards(p, true); return list.length ? list : [card(null, h('p', {}, $t('Er staat nog niets.')))] }, null, () => me.people.some((p) => followCards(p).length), 'follow'],
 		device: [$t('Taal, meldingen en toestellen'), () => [
 				card($t('Taal'), $langs(h)),
 				pushCard(),

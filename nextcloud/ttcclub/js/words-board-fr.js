@@ -1779,7 +1779,6 @@ Object.assign(window.ttcWords, {
 	"Deze oefening is er niet.": "Cet exercice n’existe pas.",
 	"Deze tekening is er niet.": "Ce dessin n’existe pas.",
 	"Deze oefening is er niet meer.": "Cet exercice n’existe plus.",
-	"Iemand anders wijzigde deze voorbereiding intussen. Herlaad de pagina.": "Quelqu’un d’autre a modifié cette préparation entre-temps. Rechargez la page.",
 	"Er is al een sjabloon met deze naam.": "Il existe déjà un modèle avec ce nom.",
 	"Maak hoogstens 20 delen.": "Créez au maximum 20 parties.",
 	"Vul de minuten in als een getal van 1 tot 300.": "Indiquez les minutes par un nombre de 1 à 300.",
@@ -2094,7 +2093,6 @@ Object.assign(window.ttcWords, {
 	"Gekocht op": "Acheté le",
 	"Waarde per stuk": "Valeur par pièce",
 	"Staat": "État",
-	"Goed": "Bon",
 	"Versleten": "Usé",
 	"Stuk": "Cassé",
 	"Sponsorafspraken": "Accords de sponsoring",
@@ -2156,5 +2154,9 @@ Object.assign(window.ttcWords, {
 	"Dit is ook een lid. Na het aanmelden als lid staat in de app bovenaan de knop Trainer. Een aparte code is niet nodig.": "C’est aussi un membre. Après connexion comme membre, le bouton Entraîneur se trouve en haut de l’app. Un code séparé n’est pas nécessaire.",
 	"Dit is ook een lid, maar de toegang voor leden staat uit. Maak dus een code.": "C’est aussi un membre, mais l’accès des membres est désactivé. Créez donc un code.",
 	"Geeft {0} training?": "{0} donne des entraînements ?",
-	"Naar de trainersfiche": "Vers la fiche d’entraîneur"
+	"Naar de trainersfiche": "Vers la fiche d’entraîneur",
+	"Wat gaat goed en wat is moeilijk?": "Ce qui va bien et ce qui est difficile",
+	"Beoordeelde oefeningen": "Exercices évalués",
+	"Eigen scores van spelers": "Notes propres des joueurs",
+	"Spelers na een training": "Joueurs après un entraînement"
 })

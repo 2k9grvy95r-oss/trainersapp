@@ -90,6 +90,49 @@ class TrainerController extends Controller {
 		return $this->in(fn (array $trainer) => $this->coach->program($trainer, $training));
 	}
 
+	/** @param list<array> $blocks see Drills::save */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 900, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/trainer/program/{training}')]
+	public function prepare(string $training, array $blocks, string $rev = ''): JSONResponse {
+		return $this->in(fn (array $trainer) => $this->coach->prepare($trainer, $training, $blocks, $rev));
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 900, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/trainer/propose/{training}')]
+	public function propose(string $training, int $seed = 0): JSONResponse {
+		return $this->in(fn (array $trainer) => $this->coach->propose($trainer, $training, $seed));
+	}
+
+	/** How a training went, part by part and per player. */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 900, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/trainer/rate/{training}')]
+	public function rates(string $training): JSONResponse {
+		return $this->in(fn (array $trainer) => $this->coach->rate($trainer, $training, null));
+	}
+
+	/** @param array<string, mixed> $values see Rating::set */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 900, period: 300)]
+	#[FrontpageRoute(verb: 'POST', url: '/mijn/api/trainer/rate/{training}')]
+	public function rate(string $training, array $values): JSONResponse {
+		return $this->in(fn (array $trainer) => $this->coach->rate($trainer, $training, $values));
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 900, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/trainer/player/{player}')]
+	public function player(string $player): JSONResponse {
+		return $this->in(fn (array $trainer) => $this->coach->player($trainer, $player));
+	}
+
 	/** A drawing of a card, for any trainer who is in; the browser asks for it as a picture, so without the header. */
 	#[PublicPage]
 	#[NoCSRFRequired]

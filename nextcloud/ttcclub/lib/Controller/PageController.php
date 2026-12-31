@@ -35,6 +35,7 @@ class PageController extends Controller {
 		Util::addScript(Application::ID, 'club');
 		Util::addScript(Application::ID, 'vendor/film');
 		Util::addScript(Application::ID, 'run');
+		Util::addScript(Application::ID, 'rate');
 		Util::addScript(Application::ID, 'drills');
 		Util::addScript(Application::ID, 'away');
 		Util::addScript(Application::ID, 'entry');
@@ -52,6 +53,7 @@ class PageController extends Controller {
 		Util::addStyle(Application::ID, 'club');
 		Util::addStyle(Application::ID, 'drills');
 		Util::addStyle(Application::ID, 'run');
+		Util::addStyle(Application::ID, 'rate');
 		Util::addStyle(Application::ID, 'figures');
 		Util::addStyle(Application::ID, 'away');
 		return new TemplateResponse(Application::ID, 'main');

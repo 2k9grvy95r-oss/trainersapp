@@ -1289,7 +1289,7 @@
 	const join = window.ttcJoin({ entry, h, api, btn, say, ask, editor, child, table, show, by, today, go, copy: copyText, base, start: () => start, card: cardOfPart })
 	Object.assign(VIEWS, join.views, trainers.views)
 	const drills = window.ttcDrills({ h, api, btn, run, say, ask, editor, show, by, today, go, base, start: () => start })
-	Object.assign(VIEWS, drills.views, window.ttcSport({ week: join.week, preparation: drills.preparation, lineup: window.ttcLineup, main: () => main, h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
+	Object.assign(VIEWS, drills.views, window.ttcSport({ week: join.week, preparation: drills.preparation, advice: drills.advice, lineup: window.ttcLineup, main: () => main, h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
 
 	// --- chat: its own page, for it has no records ---
 	const talk = window.ttcTalk({ h, api, say, options: (title, acts) => acts.length && ask(title, null, acts), form: (title, body, text, f) => ask(title, body, [[text, f, 'primary']]) })

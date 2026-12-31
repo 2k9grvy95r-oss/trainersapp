@@ -3,14 +3,18 @@ window.ttcMineTrainer = (k) => {
 	'use strict'
 	const { h, api, btn, say, sheet, card, row, date, day, big, full, draw, extra } = k
 	let d = null, open = null // the training that is shown
-	const run = window.ttcRun({ h, drawing: (n) => `${document.body.dataset.base}/api/trainer/drawing/${encodeURIComponent(n)}?v=1` }), programs = {}
+	const drawing = (n) => `${document.body.dataset.base}/api/trainer/drawing/${encodeURIComponent(n)}?v=1`, programs = {}, rates = window.ttcRate({ h, say, drawing })
+	const judge = (id, title, part = null) => rates.open(title, { get: () => api('GET', 'trainer/rate/' + id), set: (values) => api('POST', 'trainer/rate/' + id, { values }) }, part)
+	const mayJudge = (id) => { const t = d.trainings.find((x) => x.id === id); return d.rates && !!t && past(t) && !t.cancelled }
+	const run = window.ttcRun({ h, drawing, rate: { may: mayJudge, fits: rates.ratable, open: judge, say } })
+	const propose = (t) => btn($t('Voorstel volgens de spelers'), async () => rates.propose($t('Voorstel voor deze training'), { full: programs[t.id]?.length > 0, get: (seed) => api('GET', `trainer/propose/${t.id}?seed=${seed}`), plan: (b) => run.plan(b, t.start), use: async (blocks, rev) => { programs[t.id] = (await api('POST', 'trainer/program/' + t.id, { blocks, rev })).blocks; d = await api('GET', 'trainer'); draw() } }), { class: 'wide' })
 	/** What was prepared in Club, and the clock to give it. */
 	const program = (t) => {
-		if (!t.prepared && !programs[t.id]?.length) return t.day >= d.today && card($t('Voorbereiding'), h('p', {}, $t('Deze training is nog niet voorbereid.')))
+		if (!t.prepared && !programs[t.id]?.length) return t.day >= d.today && card($t('Voorbereiding'), h('p', {}, $t('Deze training is nog niet voorbereid.')), propose(t))
 		const b = programs[t.id]
 		if (typeof b === 'string') return card($t('Voorbereiding'), h('p', {}, b))
 		if (!b) return card($t('Voorbereiding'), h('p', {}, $t('Laden…')))
-		return b.length > 0 && card($t('Voorbereiding'), btn(run.busy(t.id) ? $t('Terug naar de chrono') : $t('Training starten met chrono'), async () => run.open(t.id, group(t.group).name, b, draw), { class: 'main wide' }), run.plan(b, t.start))
+		return b.length > 0 && card($t('Voorbereiding'), btn(run.busy(t.id) ? $t('Terug naar de chrono') : $t('Training starten met chrono'), async () => run.open(t.id, group(t.group).name, b, draw), { class: 'main wide' }), run.plan(b, t.start), t.day >= d.today && propose(t))
 	}
 	const fetchProgram = async (id) => { try { programs[id] = (await api('GET', 'trainer/program/' + id)).blocks } catch (e) { programs[id] = e.message } if (open === id) draw() }
 	const STATUS = { present: [$t('Aanwezig'), ''], late: [$t('Te laat'), 'wait2'], excused: [$t('Verwittigd'), 'wait2'], absent: [$t('Afwezig'), 'off'] }
@@ -36,18 +40,19 @@ window.ttcMineTrainer = (k) => {
 		const can = past(t) && !t.cancelled
 		return [
 			t.cancelled && card(null, h('p', {}, h('strong', {}, $t('Deze training gaat niet door.'))), t.day >= d.today && btn($t('Toch laten doorgaan'), async () => put('training', { training: t.id, cancelled: false }, $t('De training gaat door.')))),
+			mayJudge(t.id) && card($t('Hoe ging de training?'), h('p', {}, $t('Geef per oefening een cijfer aan de groep en tik wie opviel. Daaruit komen de werkpunten van je spelers en het voorstel voor de volgende training.')), btn($t('Beoordelen'), async () => judge(t.id, group(t.group).name), { class: 'main wide' })),
 			!t.cancelled && program(t),
 			card($t`Spelers (${t.players.length})`, t.players.length ? h('ul', { class: 'lines' }, t.players.map((p) => row(null, name(p.id), [p.reply === 'yes' ? $t('Zei: komt') : p.reply === 'no' ? $t`Zei: komt niet${p.reason ? `, ${p.reason}` : ''}` : null], can ? tick(t, p) : p.reply ? h('span', { class: 'tag' + (p.reply === 'yes' ? '' : ' off') }, p.reply === 'yes' ? $t('Komt') : $t('Komt niet')) : null))) : h('p', {}, group(t.group).free ? $t('Nog niemand ingeschreven.') : $t('Er zitten nog geen spelers in deze groep.')),
 				can && left(t) > 0 && btn(left(t) === t.players.length ? $t('Iedereen aanwezig') : $t('De rest is aanwezig'), async () => put('presence', { training: t.id, status: Object.fromEntries(t.players.filter((p) => !p.status).map((p) => [p.id, 'present'])) }, $t('Bewaard.')), { class: 'wide' }),
 				!can && !t.cancelled && t.players.length > 0 && h('p', { class: 'small' }, $t('Aanwezigheden vul je in vanaf de dag van de training.'))),
 			t.trials.length > 0 && card($t('Komt proberen'), h('ul', { class: 'lines' }, t.trials.map((x) => row(null, x.name, x.came === 'yes' ? $t('Is gekomen') : x.came === 'no' ? $t('Is niet gekomen') : null, can && h('div', { class: 'pick' }, btn($t('Ja'), async () => put('trial', { training: t.id, id: x.id, came: x.came === 'yes' ? null : true }), { 'aria-pressed': String(x.came === 'yes'), 'aria-label': $t`${x.name} is gekomen` }), btn($t('Nee'), async () => put('trial', { training: t.id, id: x.id, came: x.came === 'no' ? null : false }), { 'aria-pressed': String(x.came === 'no'), 'aria-label': $t`${x.name} is niet gekomen` })))))),
 			card($t('Wat gaan we doen?'), t.plan && h('p', { class: 'details' }, t.plan), btn(t.plan ? $t('Wijzigen') : $t('Invullen'), async () => text(t, 'plan', $t('Wat gaan we doen?'), $t('De spelers en de ouders lezen dit vooraf.')))),
-			card($t('Hoe ging het?'), t.report && h('p', { class: 'details' }, t.report), btn(t.report ? $t('Wijzigen') : $t('Invullen'), async () => text(t, 'report', $t('Hoe ging het?'), $t('Alleen de trainers en het bestuur lezen dit.')))),
+			card($t('Verslag'), t.report && h('p', { class: 'details' }, t.report), btn(t.report ? $t('Wijzigen') : $t('Invullen'), async () => text(t, 'report', $t('Verslag'), $t('Alleen de trainers en het bestuur lezen dit.')))),
 			!t.cancelled && t.day >= d.today && btn($t('Training aflassen'), async () => sheet($t('Training aflassen?'), h('p', {}, $t('De spelers en de ouders zien dat ze niet doorgaat. Wie meldingen heeft, krijgt een bericht.')), (close) => btn($t('Aflassen'), async () => { await put('training', { training: t.id, cancelled: true }, $t('De training is afgelast.')); close() }, { class: 'main wide' })), { class: 'wide' })]
 	}
 	const home = () => {
 		const now = d.trainings.filter((t) => t.day === d.today), todo = d.trainings.filter((t) => t.day < d.today && !t.cancelled && t.players.length && left(t) === t.players.length).reverse(), next = d.trainings.filter((t) => t.day > d.today), done = d.trainings.filter((t) => t.day < d.today && !todo.includes(t)).reverse(), list = (x) => h('ul', { class: 'lines' }, x.map(line))
-		const people = (g) => sheet(g.name, g.players.length ? h('ul', { class: 'lines plain' }, g.players.slice().sort((a, b) => name(a).localeCompare(name(b), 'nl')).map((p) => row(null, name(p), null, (d.phones[p] || []).map(([who, tel]) => h('a', { class: 'button', href: 'tel:' + tel.replace(/[^\d+]/g, ''), 'aria-label': $t`Bel ${who} van ${name(p)}` }, who === 'Eigen nummer' ? $t('Bellen') : who.split(' ')[0]))))) : h('p', {}, $t('Nog geen spelers.')))
+		const people = (g) => sheet(g.name, g.players.length ? h('ul', { class: 'lines plain' }, g.players.slice().sort((a, b) => name(a).localeCompare(name(b), 'nl')).map((p) => row(null, name(p), null, [d.rates && btn($t('Werkpunten'), async () => rates.person(name(p), () => api('GET', 'trainer/player/' + p)), { 'aria-label': $t`Werkpunten van ${name(p)}` }), ...(d.phones[p] || []).map(([who, tel]) => h('a', { class: 'button', href: 'tel:' + tel.replace(/[^\d+]/g, ''), 'aria-label': $t`Bel ${who} van ${name(p)}` }, who === 'Eigen nummer' ? $t('Bellen') : who.split(' ')[0]))]))) : h('p', {}, $t('Nog geen spelers.')))
 		return [
 			!d.groups.length && card(null, h('p', {}, $t('Het bestuur heeft je nog geen groep gegeven.'))),
 			now.length > 0 && card($t('Vandaag'), list(now)), todo.length > 0 && card($t('Nog in te vullen'), list(todo)),

@@ -11,7 +11,7 @@ class Coach {
 	private const BACK = 21;
 	private const AHEAD = 28;
 
-	public function __construct(private Kit $kit, private Store $store, private Door $door, private Sport $sport, private Join $join, private Away $away, private Drills $drills) {
+	public function __construct(private Kit $kit, private Store $store, private Door $door, private Sport $sport, private Join $join, private Away $away, private Drills $drills, private Rating $rating, private Advice $advice) {
 	}
 
 	/** @return array<string, array> the active groups of this trainer, by id */
@@ -91,7 +91,7 @@ class Coach {
 		foreach (array_merge([], ...array_values($players)) as $p) {
 			$names[$p] ??= $this->kit->name($p);
 		}
-		return ['name' => $trainer['data']['name'], 'today' => Books::today(), 'names' => (object)$names, 'phones' => (object)(empty($trainer['data']['contact']) ? [] : $this->phones($players)), 'trainings' => $list,
+		return ['name' => $trainer['data']['name'], 'today' => Books::today(), 'rates' => $this->rating->on(), 'names' => (object)$names, 'phones' => (object)(empty($trainer['data']['contact']) ? [] : $this->phones($players)), 'trainings' => $list,
 			'groups' => array_map(static fn (string $id, array $g) => ['id' => $id, 'name' => $g['data']['name'], 'free' => !empty($g['data']['free']), 'players' => $players[$id]], array_keys($groups), array_values($groups))];
 	}
 
@@ -120,6 +120,30 @@ class Coach {
 	public function program(array $trainer, string $training): array {
 		$this->training($trainer['uuid'], $training);
 		return ['blocks' => $this->drills->told($training)];
+	}
+
+	/** Written by a trainer: a proposal they take over. */
+	public function prepare(array $trainer, string $training, array $blocks, string $rev): array {
+		$this->training($trainer['uuid'], $training);
+		return $this->drills->save($training, $blocks, $rev, self::who($trainer)) + $this->program($trainer, $training);
+	}
+
+	public function rate(array $trainer, string $training, ?array $values): array {
+		$t = $this->training($trainer['uuid'], $training);
+		return $values === null ? $this->rating->get($t) : $this->rating->set($t, $values, self::who($trainer));
+	}
+
+	/** A training for these players. A trainer from outside does not see the assessments, so they are not used either. */
+	public function propose(array $trainer, string $training, int $seed): array {
+		return $this->advice->training($this->training($trainer['uuid'], $training), 'coach', true, $seed);
+	}
+
+	/** What a player of an own group can work on. */
+	public function player(array $trainer, string $player): array {
+		if (!in_array($player, array_merge([], ...array_values($this->players($this->groups($trainer['uuid'])))), true)) {
+			throw new \InvalidArgumentException('Deze speler zit niet in jouw groepen.');
+		}
+		return $this->advice->player($player, 'coach');
 	}
 
 	/** @param array<string, ?string> $status player => present, late, excused, absent or nothing */

@@ -2,7 +2,7 @@
    The clock goes by the time of day and is kept on the device, so a locked screen or loading the page again changes nothing. */
 window.ttcRun = (k) => {
 	'use strict'
-	const { h, drawing } = k, film = window.ttcFilm
+	const { h, drawing, rate } = k, film = window.ttcFilm
 	const DAY = 86400000
 	const read = (id) => { try { const s = JSON.parse(localStorage.getItem('ttc-run')); return s?.id === id && Date.now() - s.began < DAY / 2 ? s : null } catch { return null } }
 	const write = (s) => { try { s ? localStorage.setItem('ttc-run', JSON.stringify(s)) : localStorage.removeItem('ttc-run') } catch { /* then only as long as this page is open */ } }
@@ -19,7 +19,7 @@ window.ttcRun = (k) => {
 
 	const open = (id, title, blocks, closed = () => {}) => {
 		const length = blocks.map((b) => minutes(b) * 60000), last = blocks.length - 1
-		let s = read(id), sound = null, lock = null, shown = -1
+		let s = read(id), sound = null, lock = null, shown = -1, ended = null
 		if (!s || s.i > last) s = { id, began: Date.now(), i: 0, used: 0, since: null, done: false }
 		const spent = () => s.used + (s.since === null ? 0 : Date.now() - s.since)
 		// A phone gives sound only after a tap, so it is made ready at "Start".
@@ -29,7 +29,7 @@ window.ttcRun = (k) => {
 			navigator.vibrate?.([300, 150, 300])
 		}
 		const awake = async (on) => { try { if (!on) { await lock?.release(); lock = null } else if (!lock || lock.released) lock = await navigator.wakeLock.request('screen') } catch { /* then the screen goes dark by itself */ } }
-		const go = (i) => { s = { ...s, i, used: 0, since: s.since === null ? null : Date.now(), done: false }; write(s); draw() }
+		const go = (i) => { ended = null; s = { ...s, i, used: 0, since: s.since === null ? null : Date.now(), done: false }; write(s); draw() }
 		const press = () => {
 			ready()
 			s = s.done ? { ...s, i: 0, used: 0, since: Date.now(), done: false } : s.since === null ? { ...s, since: Date.now() } : { ...s, used: spent(), since: null }
@@ -37,10 +37,13 @@ window.ttcRun = (k) => {
 		}
 		const face = h('div', { class: 'run-clock', role: 'timer' }), bar = h('div', { class: 'run-bar', 'aria-hidden': 'true' }, h('i')), of = h('p', { class: 'run-of' }), name = h('h2', { tabindex: -1 }), main = h('button', { type: 'button', class: 'run-main', onclick: press }), body = h('div', { class: 'run-body' }), next = h('p', { class: 'run-next', role: 'status' })
 		const back = h('button', { type: 'button', onclick: () => go(s.i - 1) }, $t('Vorige')), on = h('button', { type: 'button', onclick: () => go(s.i + 1) }, $t('Volgende')), again = h('button', { type: 'button', class: 'run-again', onclick: () => go(s.i) }, $t('Dit deel opnieuw'))
+		// How the part went: right after it, or any time while it is on.
+		const judged = () => s.done ? null : ended !== null && rate.fits(blocks[ended]) ? ended : s.i
+		const judge = rate?.may(id) && h('button', { type: 'button', class: 'run-judge', onclick: () => { const i = judged(); rate.open(id, i === null ? title : blocks[i].name, i).then(() => { ended = null; draw() }).catch((e) => rate.say(e.message, true)) } })
 		const tick = () => {
 			let rang = false
 			while (s.since !== null && length[s.i] > 0 && spent() >= length[s.i]) { // also the parts that passed while the screen was off
-				rang = true
+				rang = true; ended = s.i
 				s = s.i < last ? { ...s, i: s.i + 1, since: s.since + length[s.i] - s.used, used: 0 } : { ...s, used: length[s.i], since: null, done: true }
 			}
 			if (rang) { write(s); signal(); if (s.done) awake(false); return draw() }
@@ -57,10 +60,11 @@ window.ttcRun = (k) => {
 			back.disabled = s.i === 0; on.disabled = s.i === last
 			next.textContent = s.i < last ? $t`Straks: ${blocks[s.i + 1].name}` : $t('Dit is het laatste deel.')
 			if (shown !== s.i) { shown = s.i; body.replaceChildren(...[b.info && h('p', { class: 'run-info' }, b.info), items(b)].filter(Boolean)); d.scrollTop = 0 }
+			if (judge) { const i = judged(); judge.hidden = i !== null && !rate.fits(blocks[i]); judge.textContent = i === null ? $t('Hoe ging de training?') : i === s.i ? $t('Dit deel beoordelen') : $t`Hoe ging ${blocks[i].name}?`; judge.classList.toggle('now', i !== s.i) }
 			tick()
 		}
 		const seen = () => { if (document.visibilityState === 'visible') { tick(); if (s.since !== null) awake(true) } }
-		const d = h('dialog', { class: 'run', 'aria-label': title }, h('div', { class: 'run-in' }, h('div', { class: 'run-top' }, h('span', {}, title), h('button', { type: 'button', onclick: () => d.close() }, $t('Sluiten'))), of, name, face, bar, h('div', { class: 'run-acts' }, back, main, on), again, next, body, h('p', { class: 'run-hint' }, $t('Op het einde van elk deel hoor je een signaal en begint het volgende. Laat dit scherm open: is je gsm vergrendeld, dan loopt de tijd door, maar zonder geluid.'))))
+		const d = h('dialog', { class: 'run', 'aria-label': title }, h('div', { class: 'run-in' }, h('div', { class: 'run-top' }, h('span', {}, title), h('button', { type: 'button', onclick: () => d.close() }, $t('Sluiten'))), of, name, face, bar, h('div', { class: 'run-acts' }, back, main, on), judge, again, next, body, h('p', { class: 'run-hint' }, $t('Op het einde van elk deel hoor je een signaal en begint het volgende. Laat dit scherm open: is je gsm vergrendeld, dan loopt de tijd door, maar zonder geluid.'))))
 		const beat = setInterval(tick, 250)
 		document.addEventListener('visibilitychange', seen)
 		d.addEventListener('close', () => { clearInterval(beat); document.removeEventListener('visibilitychange', seen); awake(false); sound?.close().catch(() => {}); d.remove(); closed() })
