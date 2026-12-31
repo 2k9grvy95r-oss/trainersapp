@@ -71,6 +71,7 @@ class JoinParts {
 				self::of('date', 'until', 'Toegang tot en met (mag leeg blijven)'),
 				self::of('bool', 'contact', 'Ziet ook telefoonnummers (van een minderjarige die van de ouders)', ['default' => false]),
 				self::text('note', 'Nota', 300),
+				self::text('member', 'Lid', 36, $fixed), // then the page of this member shows the trainings too, without a code
 			]),
 			self::part('account_group', 'Groepen van een trainer', 'account', [self::of('ref', 'account', 'Trainer', ['part' => 'account'] + $key), self::of('ref', 'group', 'Groep', ['part' => 'training_group'] + $key)], ['key' => ['account', 'group']]),
 			// Not the document itself: only that it was shown, and of which day it is.

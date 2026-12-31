@@ -991,5 +991,6 @@ window.ttcWords = {
 	"Nieuwe aanmelding: {0}": "New sign-up: {0}",
 	"Wil lid worden.": "Wants to become a member.",
 	"Komt proberen op {0} bij {1}.": "Coming to try on {0} with {1}.",
-	"Iemand meldde een bericht in de chat": "Someone reported a message in the chat"
+	"Iemand meldde een bericht in de chat": "Someone reported a message in the chat",
+	"Ook bestuurslid?": "Also a board member?"
 }

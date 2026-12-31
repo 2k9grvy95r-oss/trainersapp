@@ -25,6 +25,7 @@ use OCP\IURLGenerator;
  */
 class TrainerController extends Controller {
 	public const COOKIE = 'ttc_trainer';
+	private const MEMBER = 'ttc_mijn'; // see InsideMine
 
 	public function __construct(IRequest $request, private Door $door, private Coach $coach, private Store $store, private Kit $kit, private Access $access, private IURLGenerator $urls) {
 		parent::__construct(Application::ID, $request);
@@ -45,6 +46,11 @@ class TrainerController extends Controller {
 		}
 		$d = $this->door->device($this->token());
 		$trainer = $d === null ? null : $this->door->trainer($d['who']);
+		if ($trainer === null) { // a member who is a trainer too needs no second code
+			$d = $this->door->device((string)($this->request->getCookie(self::MEMBER) ?? ''));
+			$trainer = $d === null ? null : $this->door->coachOf($d['who']);
+			$d = ['renew' => false];
+		}
 		if ($trainer === null) {
 			return $this->no('Meld je opnieuw aan als trainer.', Http::STATUS_UNAUTHORIZED);
 		}
@@ -121,6 +127,23 @@ class TrainerController extends Controller {
 		}
 	}
 
+	/** A member becomes a trainer too. Only for who may see the members. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/trainer')]
+	public function add(string $member): JSONResponse {
+		$p = $this->store->part('account');
+		$of = $this->store->part('player');
+		if ($p === null || $of === null || empty($p['enabled']) || $this->access->level($p) !== 'write' || $this->access->level($of) === 'none') {
+			return $this->no('Je mag dit onderdeel hier niet wijzigen.', Http::STATUS_FORBIDDEN);
+		}
+		try {
+			$id = $this->coach->add($member, $this->access->name());
+		} catch (\InvalidArgumentException $e) {
+			return $this->no($e->getMessage(), Http::STATUS_CONFLICT);
+		}
+		return new JSONResponse(['id' => $id]);
+	}
+
 	/** @param list<string> $groups */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/trainer/{id}/groups')]
@@ -150,6 +173,7 @@ class TrainerController extends Controller {
 	public function close(string $id): JSONResponse {
 		return $this->board($id, function (array $r, string $who) {
 			$this->door->close(Door::TRAINER . $r['uuid']);
+			$this->coach->unlink($r['uuid'], $who);
 			$this->store->log('cloud', $who, 'closed', 'account', $r['uuid'], $r['data']['name']);
 		});
 	}

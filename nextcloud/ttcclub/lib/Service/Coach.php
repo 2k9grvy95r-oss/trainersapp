@@ -160,7 +160,38 @@ class Coach {
 	/** The groups to choose from, and who is in. */
 	public function choices(): array {
 		$groups = array_filter($this->kit->live('training_group'), static fn (array $g) => !empty($g['data']['active']));
-		return ['groups' => array_values(array_map(static fn (array $g) => ['id' => $g['uuid'], 'name' => $g['data']['name']], $groups)), 'on' => $this->door->coaches(), 'door' => (object)$this->door->trainers()];
+		$in = $this->door->inside();
+		$members = array_column(array_column($this->door->members(), 'r'), null, 'uuid');
+		$linked = [];
+		foreach ($this->kit->live('account') as $a) {
+			$m = $a['data']['member'] ?? null;
+			$m !== null && isset($members[$m]) && $linked[$a['uuid']] = ['id' => $m, 'in' => isset($in[$m])];
+		}
+		return ['members' => (object)$linked, 'open' => $this->door->open(), 'groups' => array_values(array_map(static fn (array $g) => ['id' => $g['uuid'], 'name' => $g['data']['name']], $groups)), 'on' => $this->door->coaches(), 'door' => (object)$this->door->trainers()];
+	}
+
+	/** A member who also trains: a card with what the club knows, or the one that is there already. Gives its id. */
+	public function add(string $member, string $who): string {
+		$m = array_values(array_filter($this->door->members(), static fn (array $m) => $m['r']['uuid'] === $member))[0] ?? throw new \InvalidArgumentException('Dit lid bestaat niet meer.');
+		$name = trim($m['r']['data']['first_name'] . ' ' . $m['r']['data']['last_name']);
+		$id = null;
+		foreach ($this->kit->live('account') as $a) {
+			$has = $a['data']['member'] ?? null;
+			if ($has === $member) {
+				return $a['uuid'];
+			}
+			if ($has === null && mb_strtolower($a['data']['name']) === mb_strtolower($name) && in_array(Door::mail($a['data']['email'] ?? null) ?: '', ['', ...$m['own']], true)) {
+				$id = $a['uuid'];
+			}
+		}
+		$tel = $m['card']['data']['mobile'] ?? $m['card']['data']['phone'] ?? null;
+		$this->kit->write('account', $id ??= Kit::uuid(), static fn (?array $now) => ['member' => $member] + ($now === null ? ['name' => mb_substr($name, 0, 120), 'email' => $m['own'][0] ?? null, 'phone' => $tel === null ? null : mb_substr($tel, 0, 40)] : []), $who);
+		return $id;
+	}
+
+	/** The page of the member no longer shows the trainings. */
+	public function unlink(string $id, string $who): void {
+		$this->kit->write('account', $id, static fn (?array $now) => empty($now['member']) ? null : ['member' => null], $who);
 	}
 
 	/** Exactly these groups. @param list<string> $groups */

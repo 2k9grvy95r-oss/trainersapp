@@ -2147,5 +2147,14 @@ Object.assign(window.ttcWords, {
 	"Deze kalender bestaat niet meer.": "Ce calendrier n’existe plus.",
 	"Toestemming algemeen": "Autorisation générale",
 	"Toestemming voor sms": "Autorisation pour les SMS",
-	"Toestemming voor geboortedatum": "Autorisation pour la date de naissance"
+	"Toestemming voor geboortedatum": "Autorisation pour la date de naissance",
+	"Welk lid geeft training?": "Quel membre donne les entraînements ?",
+	"Club neemt de naam, het e-mailadres en de gsm over van de ledenkaart.": "Club reprend le nom, l’adresse e-mail et le GSM de la fiche de membre.",
+	"Kies een lid.": "Choisissez un membre.",
+	"Aangemeld als lid": "Connecté comme membre",
+	"Dit is ook een lid. In de app staat bovenaan de knop Trainer, zonder aparte code.": "C’est aussi un membre. Dans l’app, le bouton Entraîneur se trouve en haut, sans code séparé.",
+	"Dit is ook een lid. Na het aanmelden als lid staat in de app bovenaan de knop Trainer. Een aparte code is niet nodig.": "C’est aussi un membre. Après connexion comme membre, le bouton Entraîneur se trouve en haut de l’app. Un code séparé n’est pas nécessaire.",
+	"Dit is ook een lid, maar de toegang voor leden staat uit. Maak dus een code.": "C’est aussi un membre, mais l’accès des membres est désactivé. Créez donc un code.",
+	"Geeft {0} training?": "{0} donne des entraînements ?",
+	"Naar de trainersfiche": "Vers la fiche d’entraîneur"
 })
