@@ -467,7 +467,7 @@
 		}, 'primary']])
 	}
 	// --- bookkeeping: one book year, with the budget, the journal, the bank, expense notes and the till ---
-	let bookYear = null
+	let bookYear = null, calendar = false
 	let again = null
 	let reading = null // the statement being looked at: per account its lines, with what to do with them
 	let allEntries = false
@@ -666,11 +666,16 @@
 		const back = h('p', { class: 'ttc-back' }, h('a', { href: '#' + p.part }, '← ' + p.label))
 		const print = btn($t('Afdrukken of als PDF bewaren'), async () => window.print())
 
+		const turn = (n, text, label, as = name) => h('button', { type: 'button', 'aria-label': `${label}: ${as(n)}`, title: as(n), onclick: () => { bookYear = n; allEntries = false; redraw() } }, text)
+
 		// The year on one page, for the general assembly: laid out like the sheet the treasurer always made.
-		if (sub() === 'jaarverslag') {
+		// Per book year, or from January to December: each booking has its day, so both follow from the same bookings.
+		const perYear = calendar && month !== 1
+		const reportOf = (from, until, name) => {
+			const inYear = entries.filter((e) => e.data.entry_date >= from && e.data.entry_date < until), foot = perYear ? 'foot_year' : 'foot'
 			const notes = kid('fin_report').sort((a, b) => b.data.year - a.data.year)
 			const own = notes.find((r) => r.data.year === year), like = own || notes.find((r) => r.data.year < year) || notes[0]
-			const top = own?.data || { ...like?.data, foot: null }
+			const top = own?.data || { ...like?.data, [foot]: null }
 			// An account that is followed from a day in this year comes in with what was on it that day.
 			const start1 = total(accounts, (x) => x.at(from) + (x.start_on > from && x.start_on <= until ? x.start : 0)), end1 = total(accounts, (x) => x.at(until))
 			const names = new Map(cats.map((c) => [c.id, c.data.name.trim().toLowerCase()]))
@@ -688,7 +693,7 @@
 			const about = child(p, 'fin_report')
 			const fillIn = () => {
 				const field = (name, value, rows) => rows ? h('textarea', { rows, maxlength: fieldOf(about, name).max }, value || '') : h('input', { type: 'text', maxlength: fieldOf(about, name).max, value: value || '' })
-				const f = { club: field('club', top.club, 2), account: field('account', top.account, 2), mark: field('mark', top.mark), foot: field('foot', top.foot) }
+				const f = { club: field('club', top.club, 2), account: field('account', top.account, 2), mark: field('mark', top.mark), [foot]: field(foot, top[foot]) }
 				ask($t`Jaarverslag ${name(year)}: tekst op het blad`, [
 					h('div', { class: 'ttc-grid' }, Object.entries(f).map(([k, el]) => h('label', {}, fieldOf(about, k).label, el)))],
 				[[$t('Bewaren'), async () => {
@@ -697,6 +702,8 @@
 				}, 'primary']])
 			}
 			return [back, h('div', { class: 'ttc-row ttc-between ttc-head' }, h('h2', {}, $t`Jaarverslag ${name(year)}`), h('div', { class: 'ttc-row' }, about?.write && btn($t('Tekst op het blad'), async () => fillIn()), print)),
+				h('div', { class: 'ttc-row ttc-screen' }, month !== 1 && h('div', { class: 'ttc-segment two', role: 'group', 'aria-label': $t('Periode') }, [[false, $t('Per seizoen')], [true, $t('Per kalenderjaar')]].map(([v, text]) => h('button', { type: 'button', 'aria-pressed': String(perYear === v), onclick: () => { calendar = v; redraw() } }, text))),
+					h('div', { class: 'ttc-year', role: 'group', 'aria-label': $t('Jaar') }, turn(year - 1, '‹', $t('Vorig jaar'), name), h('strong', {}, name(year)), turn(year + 1, '›', $t('Volgend jaar'), name))),
 				h('article', { class: 'ttc-paper' },
 					(top.club || top.account || top.mark) && h('header', {}, h('p', {}, lined(top.club)), h('p', {}, lined(top.account)), h('p', {}, lined(top.mark))),
 					h('h3', {}, $t`Inkomsten - uitgaven ${name(year)}`),
@@ -705,8 +712,9 @@
 							row($t`overdracht ${name(year - 1)}`, start1, null, null, 'gap'), row($t`overdracht ${name(year + 1)}`, null, -end1, sumIn - sumOut),
 							row('TOTAAL', sumIn + start1, -sumOut - end1, sumIn + start1 - sumOut - end1, 'sum')))),
 					h('div', { class: 'ttc-owned' }, h('strong', {}, $t('tegoeden')), h('table', {}, h('tbody', {}, owned.map(([n, v]) => h('tr', {}, h('td', {}, n), cell(v))), h('tr', { class: 'sum' }, h('td', {}, 'TOTAAL'), cell(total(owned, (x) => x[1])))))),
-					top.foot && h('footer', {}, top.foot))]
+					top[foot] && h('footer', {}, top[foot]))]
 		}
+		if (sub() === 'jaarverslag') return perYear ? reportOf(`${year}-01-01`, `${year + 1}-01-01`, String) : reportOf(from, until, name)
 		// What one event brought in and cost.
 		const eventId = (sub() || '').startsWith('evenement-') ? sub().slice(10) : null
 		if (eventId) {
@@ -964,7 +972,6 @@
 				...(few.length < found.length ? [h('div', { class: 'ttc-row', style: 'margin-top:12px' }, btn($t`Alle ${found.length} boekingen tonen`, async () => { allEntries = true; fill() }))] : []))
 		}
 		fill()
-		const turn = (n, text, label) => h('button', { type: 'button', 'aria-label': `${label}: ${name(n)}`, title: name(n), onclick: () => { bookYear = n; allEntries = false; redraw() } }, text)
 		const fact = (label, v) => h('div', {}, h('dt', {}, label), h('dd', {}, euro(v)))
 		// Every month of the book year: what came in and what went out.
 		const months = Array.from({ length: 12 }, (_, n) => {

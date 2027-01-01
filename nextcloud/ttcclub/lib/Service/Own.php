@@ -121,6 +121,7 @@ class Own {
 			$text('account', 'Midden boven', 200),
 			$text('mark', 'Rechts boven', 60),
 			$text('foot', 'Onderaan', 120),
+			$text('foot_year', 'Onderaan, per kalenderjaar', 120),
 		]];
 	}
 

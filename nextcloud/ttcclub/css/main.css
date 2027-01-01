@@ -346,3 +346,4 @@ details.ttc-group > a { margin-left: 8px; }
 	body.ttc-own #ttc-nav { padding-top: calc(6px + env(safe-area-inset-top)); }
 	body.ttc-own #ttc-nav .ttc-in-app .ttc-out { display: flex !important; }
 }
+@media (max-width: 700px) { .ttc .ttc-segment.two { grid-template-columns: 1fr 1fr; } }
