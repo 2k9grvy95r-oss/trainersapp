@@ -467,13 +467,34 @@
 	/** Which cards stand on the start page, chosen on this phone. */
 	let widgets = []
 	const shownAt = () => { try { return JSON.parse(localStorage.getItem('ttc-home')) || {} } catch { return {} } }
+	/** All cards in the order chosen on this phone. One that is new since then comes after the one it follows from the start. */
+	const inOrder = () => {
+		const keys = widgets.map((w) => w[0]), order = (shownAt().order || []).filter((k, n, l) => keys.includes(k) && l.indexOf(k) === n)
+		keys.forEach((k, n) => { if (!order.includes(k)) order.splice(n ? order.indexOf(keys[n - 1]) + 1 : 0, 0, k) })
+		return order.map((k) => widgets.find((w) => w[0] === k))
+	}
 	const arrange = () => {
-		const now = shownAt()
-		sheet($t('Startpagina aanpassen'), [h('p', {}, $t('Kies wat je op je startpagina wilt zien. “Nog te doen” blijft altijd staan.')), h('div', { class: 'switches' }, widgets.filter(([k, , , there]) => k && there).map(([k, text, first]) => {
-			const c = h('input', { type: 'checkbox', role: 'switch', checked: now[k] ?? first })
-			c.addEventListener('change', () => { now[k] = c.checked; try { localStorage.setItem('ttc-home', JSON.stringify(now)) } catch { say($t('Dat lukte niet. Probeer opnieuw.'), true) } draw() })
-			return h('label', {}, h('span', {}, text), c)
-		}))])
+		const list = h('ul', { class: 'switches' })
+		const keep = (set) => { try { localStorage.setItem('ttc-home', JSON.stringify({ ...shownAt(), ...set })) } catch { say($t('Dat lukte niet. Probeer opnieuw.'), true) } draw() }
+		const fill = (focus) => {
+			const now = shownAt(), seen = inOrder().filter((w) => w[3])
+			const move = (n, by) => {
+				const order = inOrder().map((w) => w[0]), k = seen[n][0], to = seen[n + by][0]
+				order.splice(order.indexOf(k), 1)
+				order.splice(order.indexOf(to) + (by > 0 ? 1 : 0), 0, k)
+				keep({ order })
+				fill([k, by])
+			}
+			list.replaceChildren(...seen.map(([k, text, first], n) => {
+				const c = k === 'todo' ? h('small', {}, $t('altijd')) : h('input', { type: 'checkbox', role: 'switch', checked: now[k] ?? first })
+				if (k !== 'todo') c.addEventListener('change', () => keep({ [k]: c.checked }))
+				const arrow = (by, sign, label) => h('button', { type: 'button', class: 'move', disabled: !seen[n + by], 'aria-label': label, 'data-move': k + by, onclick: () => move(n, by) }, sign)
+				return h('li', {}, arrow(-1, '↑', $t`${text} naar boven`), arrow(1, '↓', $t`${text} naar onder`), h('label', {}, h('span', {}, text), c))
+			}))
+			if (focus) [focus[0] + focus[1], focus[0] + -focus[1]].map((x) => list.querySelector(`[data-move="${x}"]`)).find((b) => !b.disabled)?.focus()
+		}
+		fill()
+		sheet($t('Startpagina aanpassen'), [h('p', {}, $t('Kies wat je op je startpagina wilt zien. Met de pijlen zet je het in je eigen volgorde.')), list])
 	}
 	const PAGES = {
 		start: [$t('Start'), () => {
@@ -487,7 +508,7 @@
 				['live', $t('Live stand'), true, teams.length > 0, () => liveCard()],
 				['figures', $t('Cijfers'), true, teams.length > 0, () => shortFigures()],
 				['chat', $t('Nieuwe chatberichten'), true, me.chat !== null, () => me.chat > 0 && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, me.chat === 1 ? $t('1 nieuw chatbericht') : $t`${me.chat} nieuwe chatberichten`)), btn($t('Lezen'), async () => { page = 'chat'; room = null; draw() }, { class: 'main' })))],
-				[null, null, true, true, () => [pushHint(), jobs.length > 0 && card($t('Nog te doen'), h('ul', {}, jobs)), ...calls.map((e) => card($t`Helpers gezocht: ${e.title}`, h('p', { class: 'small' }, big(day(e.day))), more.call(e))), ...more.orders()]],
+				['todo', $t('Nog te doen'), true, true, () => [pushHint(), jobs.length > 0 && card($t('Nog te doen'), h('ul', {}, jobs)), ...calls.map((e) => card($t`Helpers gezocht: ${e.title}`, h('p', { class: 'small' }, big(day(e.day))), more.call(e))), ...more.orders()]],
 				['lineup', $t('Opstelling van mijn ploeg'), true, ours.length > 0, () => ours.map((t) => [t, t.matches.find((m) => m.who)]).filter((x) => x[1]).map(([t, m]) => lineupCard(t, m))],
 				['soon', $t('Binnenkort'), true, true, () => card($t('Binnenkort'), next.length ? h('ul', { class: 'lines' }, next.map((x) => x[2]())) : h('p', {}, $t('Er staat nog niets op de agenda.')))],
 				['trainings', $t('Volgende trainingen'), false, me.trainings.length > 0, () => card($t('Volgende trainingen'), few(me.trainings, trainingRow))],
@@ -499,7 +520,7 @@
 				['fee', $t('Lidgeld'), true, me.people.some((p) => p.fees.length), () => !jobs.length && me.people.some((p) => p.fees.length) && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, $t('Lidgeld'))), h('span', { class: 'tag' }, $t('Betaald'))))],
 			]
 			const chosen = shownAt()
-			return [...widgets.flatMap(([k, , first, there, make]) => there && (k === null || (chosen[k] ?? first)) ? make() : []), h('p', { class: 'arrange' }, btn($t('Startpagina aanpassen'), async () => arrange())), install()]
+			return [...inOrder().flatMap(([k, , first, there, make]) => there && (k === 'todo' || (chosen[k] ?? first)) ? make() : []), h('p', { class: 'arrange' }, btn($t('Startpagina aanpassen'), async () => arrange())), install()]
 		}, () => me.hello ? $t`Dag ${me.hello}` : $t('Welkom')],
 		agenda: [$t('Agenda'), () => {
 			const all = [...[...me.agenda, ...me.help].map((a) => [a.day, a.start, () => agendaRow(a)]), ...me.trainings.map((t) => [t.day, t.start, () => trainingRow(t)]), ...myMatches().map((m) => [m.day, m.time, () => matchRow(m)])]

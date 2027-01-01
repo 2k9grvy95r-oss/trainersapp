@@ -1646,7 +1646,7 @@
 				return h('label', {}, c, ' ', $tx(t.title))
 			})))], [])
 		const fill = () => {
-			const on = start.tiles.filter((t) => t.on)
+			const on = start.tiles.filter((t) => t.on).sort((a, b) => a.at - b.at) // in the order of the dashboard of Nextcloud
 			box.replaceChildren(h('div', { class: 'ttc-row ttc-between ttc-tiles-head' }, h('h3', {}, $t('Mijn widgets')), btn($t('Widgets kiezen'), async () => pick())),
 				on.length ? tiles(on, fill) : h('p', { class: 'ttc-muted' }, $t('Je hebt nog geen widgets gekozen. Ze tonen je in één oogopslag wat je belangrijk vindt.')))
 		}

@@ -50,13 +50,13 @@ class Tiles {
 		return isset(self::ALL[$id]) && isset($this->see->see()[self::ALL[$id][2]]);
 	}
 
-	/** @return list<array> those this user may see, with those on the dashboard marked */
+	/** @return list<array> those this user may see, with those on the dashboard marked, and their place there */
 	public function list(): array {
 		$on = $this->layout();
 		$out = [];
 		foreach (self::ALL as $id => [$group, $title, , $to]) {
 			if ($this->may($id)) {
-				$out[] = ['id' => $id, 'group' => $group, 'title' => $title, 'to' => $to, 'on' => in_array(self::name($id), $on, true)];
+				$out[] = ['id' => $id, 'group' => $group, 'title' => $title, 'to' => $to, 'on' => in_array(self::name($id), $on, true), 'at' => (int)array_search(self::name($id), $on, true)];
 			}
 		}
 		return $out;
