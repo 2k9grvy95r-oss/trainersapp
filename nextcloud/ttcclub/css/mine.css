@@ -168,3 +168,4 @@ button.up { min-height: 44px; margin: -12px 0 -4px; padding: 0 12px 0 0; backgro
 .langs button[aria-pressed=true] { background: var(--navy); color: #fff; }
 .door .langs button { background: transparent; color: #fff; border: 1px solid #6f8fc9; }
 .door .langs button[aria-pressed=true] { background: #fff; color: var(--navy); }
+.offline { background: #ffedb3; color: #5a3900; }

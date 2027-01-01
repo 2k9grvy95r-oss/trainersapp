@@ -17,3 +17,25 @@ self.addEventListener('notificationclick', (e) => {
 		await self.clients.openWindow(HOME + (at ? '#' + at : ''))
 	})())
 })
+
+// Without internet: the page for a trainer, with its files, the drawings and the films. The page itself puts them in the cache (see keep.js).
+const kept = async (url) => await caches.has('ttc-keep') ? (await caches.open('ttc-keep')).match(url, { ignoreVary: true }) : undefined
+self.addEventListener('fetch', (e) => {
+	const r = e.request, u = new URL(r.url)
+	if (r.method !== 'GET' || u.origin !== self.location.origin) return
+	if (r.mode === 'navigate') {
+		if (u.origin + u.pathname.replace(/\/$/, '') !== HOME) return
+		e.respondWith((async () => {
+			const net = fetch(r), old = await kept(HOME)
+			if (!old) return net
+			net.catch(() => {})
+			try {
+				const res = await Promise.race([net, new Promise((_, no) => setTimeout(() => no(new Error('slow')), 5000))])
+				if (res.status < 500) return res
+			} catch { /* no internet, or hardly */ }
+			return old
+		})())
+	} else if (u.pathname.includes('/ttcclub/') && (!u.pathname.includes('/api/') || u.pathname.includes('/api/trainer/drawing/'))) {
+		e.respondWith(kept(r.url).then((old) => old || fetch(r)))
+	}
+})

@@ -351,7 +351,10 @@ class MineController extends Controller {
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/mijn/sw.js')]
 	public function worker(): DataDisplayResponse {
-		return new DataDisplayResponse(str_replace('%ICON%', $this->urls->imagePath(Application::ID, 'mijn-192.png'), (string)file_get_contents(dirname(__DIR__, 2) . '/js/mine-sw.js')), Http::STATUS_OK, ['Content-Type' => 'text/javascript; charset=utf-8', 'Service-Worker-Allowed' => $this->urls->linkToRoute('ttcclub.mine.index'), 'Cache-Control' => 'no-cache']);
+		$res = new DataDisplayResponse(str_replace('%ICON%', $this->urls->imagePath(Application::ID, 'mijn-192.png'), (string)file_get_contents(dirname(__DIR__, 2) . '/js/mine-sw.js')), Http::STATUS_OK, ['Content-Type' => 'text/javascript; charset=utf-8', 'Service-Worker-Allowed' => $this->urls->linkToRoute('ttcclub.mine.index'), 'Cache-Control' => 'no-cache']);
+		// What the worker fetches itself, for use without internet, falls under its own policy: without this it may fetch nothing.
+		$res->setContentSecurityPolicy(new ContentSecurityPolicy());
+		return $res;
 	}
 
 	#[PublicPage]
