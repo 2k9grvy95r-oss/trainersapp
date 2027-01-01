@@ -30,12 +30,19 @@
 		for (const [k, v] of Object.entries(x)) if (!['records', 'data', 'options'].includes(k)) named(v)
 		return x
 	}
+	/**
+	 * What was read of a part since this page was opened, with the mark the server gave it (see Told.php): opening it again shows it at once,
+	 * and the server only says when it is still the same. It stays in this page and is gone when the page closes.
+	 */
+	const known = new Map(), keyOf = (path) => path.startsWith('part/') || path === 'home' ? path.replace(/\/sync$/, '') : null
+	const seen = (path) => { const k = known.get(path); return k && !k.old ? k.json : undefined }
 	const api = async (method, path, body) => {
 		let res
+		const key = body === undefined && keyOf(path), had = key && known.get(key)
 		try {
 			res = await fetch(base + '/api/' + path, {
 				method,
-				headers: { requesttoken: OC.requestToken, 'Content-Type': 'application/json', Accept: 'application/json' },
+				headers: { requesttoken: OC.requestToken, 'Content-Type': 'application/json', Accept: 'application/json', ...(had ? { 'X-Club-Tag': had.tag } : {}) },
 				body: body === undefined ? undefined : JSON.stringify(body),
 			})
 		} catch {
@@ -43,6 +50,10 @@
 		}
 		const json = await res.json().catch(() => null)
 		if (!res.ok || !json) throw Object.assign(new Error($tx(json?.error) || $t('Dat lukte niet. Probeer opnieuw.')), { status: res.status })
+		if (json.same === true && had) { had.old = false; return Object.assign(had.json, { last_sync: json.last_sync }) }
+		const tag = key && res.headers.get('X-Club-Tag')
+		if (tag) known.set(key, { tag, json })
+		else if (!key && method !== 'GET') for (const k of known.values()) k.old = true // after a change nothing is shown before the server has been asked
 		return named(json)
 	}
 	const when = (ms) => ms ? new Intl.DateTimeFormat($loc, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms)) : $t('nog niet')
@@ -1035,11 +1046,16 @@
 	// --- members: the list, one member with card, parents and fees, and the fees of a season ---
 	const fullName = (r) => `${r.data.last_name} ${r.data.first_name}`
 	const age = (r) => { const b = r.data.birth_date; if (!b) return null; const t = today(); return Number(t.slice(0, 4)) - Number(b.slice(0, 4)) - (t.slice(5) < b.slice(5) ? 1 : 0) }
-	const of = (p, name, r) => (p.children[name]?.records || []).filter((x) => x.data.player === r.id)
+	// Sorted out once per list that came in, because every row of the members asks for its own.
+	const sorted = new WeakMap(), once = (list, make) => { if (!sorted.has(list)) sorted.set(list, make(list)); return sorted.get(list) }
+	const of = (p, name, r) => {
+		const list = p.children[name]?.records
+		return list ? once(list, (l) => l.reduce((m, x) => m.set(x.data.player, [...(m.get(x.data.player) || []), x]), new Map())).get(r.id) || [] : []
+	}
 	const cardOf = (p, r) => of(p, 'member_card', r)[0]
 	const mailsOf = (p, r) => { const c = cardOf(p, r)?.data || {}; return [...new Set([c.email, c.email2, ...of(p, 'guardian', r).map((g) => g.data.email), r.data.login_email].filter(Boolean).map((x) => x.toLowerCase()))] }
 	const kindOf = (p, r) => val(p, r, r.data.membership ? 'membership' : 'member_status')
-	const plansOf = (p) => (p.children.fee_plan?.records || []).slice().sort((a, b) => b.data.season.localeCompare(a.data.season) || a.data.name.localeCompare(b.data.name, 'nl'))
+	const plansOf = (p) => once(p.children.fee_plan?.records || [], (l) => l.slice().sort((a, b) => b.data.season.localeCompare(a.data.season) || a.data.name.localeCompare(b.data.name, 'nl')))
 	const feeTag = (f) => h('span', { class: 'ttc-tag ' + (f.data.state === 'open' ? 'wait' : 'ok') }, f.data.state === 'open' ? (f.data.paid_cents > 0 ? $t`${euro(f.data.paid_cents)} betaald` : $t('Te betalen')) : $t('Betaald'))
 	const feesNow = (p, r) => { const now = new Set(plansOf(p).filter((x) => x.data.season === season()).map((x) => x.id)); return of(p, 'member_fee', r).filter((f) => now.has(f.data.plan)) }
 	const rank = (r, big = false) => { const t = (r.data.ranking || '–').trim(); return h('span', { class: `ttc-rank${big ? ' big' : ''} r-${/^[A-E]/i.test(t) ? t[0].toLowerCase() : 'n'}`, title: t === '–' ? $t('Geen klassement') : $t`Klassement ${t}` }, t.slice(0, 4)) }
@@ -1380,8 +1396,10 @@
 			...bin)
 	}
 	const sync = async (part) => {
+		if (start.alone) return // there is no app to compare with, so what was just read is right
 		try {
-			const p = await api('POST', `part/${part}/sync`)
+			const old = known.get('part/' + part)?.json, p = await api('POST', `part/${part}/sync`)
+			if (p === old) return
 			if (sub() !== 'afschrift' && !main.querySelector('dialog, .ttc-more[open]') && !['SELECT', 'INPUT'].includes(main.contains(document.activeElement) ? document.activeElement.tagName : '')) drawPart(p) // never under someone's hands
 		} catch { /* the page keeps what it shows */ }
 	}
@@ -1670,10 +1688,36 @@
 		return start.tiles.length > 0 && box
 	}
 	const openStart = async () => {
-		drawStart(null)
-		const got = {}
-		await Promise.all(start.parts.filter((p) => ['player', 'fin_category', 'board_action', 'board_meeting', 'volunteer_event', 'club_activity', 'board_calendar_item', 'training_group', 'ic_team', 'applicant'].includes(p.part)).map(async (p) => { try { got[p.part] = await api('GET', 'part/' + p.part) } catch { /* the rest still shows */ } }))
-		if (page() === 'start') drawStart(got)
+		const old = seen('home')
+		drawStart(old || null)
+		const got = await fresh(old, api('GET', 'home'))
+		if (got !== old) redrawn('start', () => drawStart(got))
+	}
+
+	/** Draws when something else came in, but never under someone's hands: then a little later, or not when they went on to another page. */
+	const redrawn = (part, f, at = location.hash) => {
+		if (location.hash !== at || page() !== part) return
+		const el = main.contains(document.activeElement) ? document.activeElement : null
+		if (document.querySelector('dialog[open], .ttc-more[open]') || ['SELECT', 'INPUT', 'TEXTAREA'].includes(el?.tagName)) return setTimeout(redrawn, 1000, part, f, at)
+		f()
+	}
+	/** A thin line at the top as soon as something takes longer than a moment. */
+	let waits = 0
+	const busy = async (promise) => {
+		const t = setTimeout(() => main.classList.add('ttc-busy'), 150)
+		waits++
+		try { return await promise } finally { clearTimeout(t); if (--waits === 0) main.classList.remove('ttc-busy') }
+	}
+	/** Without a connection what is on the screen stays there, with a word about it. */
+	const fresh = (old, promise) => promise.catch((e) => { if (!old || e.status) throw e; say(e.message, true); return old })
+	const openPart = async (here) => {
+		const path = 'part/' + here, old = seen(path)
+		if (old) drawPart(old)
+		const got = await (old ? fresh(old, api('GET', path)) : busy(api('GET', path)))
+		if (page() !== here) return
+		if (!old) drawPart(got)
+		else if (got !== old) redrawn(here, () => drawPart(known.get(path).json))
+		return sync(here)
 	}
 
 	let shown = ''
@@ -1684,14 +1728,14 @@
 		if (here !== shown) { search = ''; all = false; chip = null; allEntries = false; events = null; bookYear = null; shown = here; reading = null }
 		try {
 			if (here === 'chat' && start.parts.some((p) => p.part === 'chat')) return await drawChat()
-			if (here === 'koppeling' && start.admin) return drawAdmin(await api('GET', 'admin'))
-			if (here === 'personen' && start.admin) return people.draw(await api('GET', 'people'))
-			if (here === 'toegang' && hasDoor()) return drawDoor(await api('GET', 'door'))
+			if (here === 'koppeling' && start.admin) return drawAdmin(await busy(api('GET', 'admin')))
+			if (here === 'personen' && start.admin) return people.draw(await busy(api('GET', 'people')))
+			if (here === 'toegang' && hasDoor()) return drawDoor(await busy(api('GET', 'door')))
 			if (here.startsWith('overzicht-') && sights().includes(here.slice(10))) return sight(here.slice(10))
 			if (here === 'handtekening' && start.parts.length) return main.replaceChildren(...entry.own())
 			if (here === 'cijfers' && start.parts.some((p) => p.part === 'player')) return main.replaceChildren(...join.report())
-			if (start.parts.some((p) => p.part === here)) { drawPart(await api('GET', 'part/' + here)); return sync(here) }
-			if (here === 'start' && hasStart()) return openStart()
+			if (start.parts.some((p) => p.part === here)) return await openPart(here)
+			if (here === 'start' && hasStart()) return await openStart()
 			if (start.parts.length) return location.replace('#' + (hasStart() ? 'start' : start.parts[0].part))
 			if (start.admin) return go('koppeling')
 			main.replaceChildren(h('h2', {}, $t('Club')), h('p', {}, $t('Je hebt nog geen toegang tot een onderdeel. Vraag het aan een beheerder van Nextcloud.')))
