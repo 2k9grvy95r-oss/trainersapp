@@ -75,3 +75,6 @@
 /* On the dashboard the widget stays inside its panel and scrolls. */
 .panel--content > [data-id^="ttcclub"] { height: 100%; }
 .ttcw-swipe .ttcw-teams .ttcw-letter { display: none; }
+.ttcw-teams .ttcw-make { margin: 8px 8px 0; }
+.ttcw-teams .ttcw-make a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px; background: #07142f; color: #fff; font-weight: 600; text-decoration: none; }
+.ttcw-teams .ttcw-make a:hover, .ttcw-teams .ttcw-make a:focus-visible { background: #0a4fc4; }

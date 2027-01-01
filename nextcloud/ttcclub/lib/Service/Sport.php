@@ -479,20 +479,23 @@ class Sport {
 		}
 		foreach ($teams as &$t) {
 			usort($t['matches'], static fn (array $a, array $b) => [$a['day'], $a['time']] <=> [$b['day'], $b['time']]);
-			if ($t['mine']) { // who plays in the next match, as far as it was made known
-				foreach ($t['matches'] as &$m) {
-					if ($m['score'] === null && $m['day'] >= Books::today()) {
-						$who = $this->lineup($this->match($m['id']));
-						$m['who'] = array_values(array_map(static fn (array $x) => ['id' => $x['id'], 'name' => $x['name'], 'answer' => $x['answer'] ?? ($x['reply'] === 'no' ? 'no' : null)], array_filter($who, static fn (array $x) => $x['picked'])));
-						$m['can'] = ['yes' => [], 'maybe' => [], 'no' => [], 'none' => []];
-						foreach ($who as $x) {
-							$m['can'][$x['answer'] ?? $x['reply'] ?? 'none'][] = $x['name'];
-						}
+			// Who plays in the next match, as far as it was made known.
+			foreach ($t['matches'] as &$m) {
+				if ($m['score'] === null && $m['day'] >= Books::today()) {
+					// Only for who has to do with it: in the team, in the line-up, or signed up.
+					if (!$t['mine'] && array_filter($m['mine'], static fn (array $a) => $a['picked'] || in_array($a['reply'], ['yes', 'maybe'], true)) === []) {
 						break;
 					}
+					$who = $this->lineup($this->match($m['id']));
+					$m['who'] = array_values(array_map(static fn (array $x) => ['id' => $x['id'], 'name' => $x['name'], 'answer' => $x['answer'] ?? ($x['reply'] === 'no' ? 'no' : null)], array_filter($who, static fn (array $x) => $x['picked'])));
+					$m['can'] = ['yes' => [], 'maybe' => [], 'no' => [], 'none' => []];
+					foreach ($who as $x) {
+						$m['can'][$x['answer'] ?? $x['reply'] ?? 'none'][] = $x['name'];
+					}
+					break;
 				}
-				unset($m);
 			}
+			unset($m);
 		}
 		unset($t);
 		usort($teams, static fn (array $a, array $b) => [!$a['mine'], $a['name'], $a['division']] <=> [!$b['mine'], $b['name'], $b['division']]);

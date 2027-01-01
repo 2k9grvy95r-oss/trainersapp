@@ -18,6 +18,11 @@ class Extra {
 					$wishes[$player] ??= ['never' => [], 'note' => null];
 				}
 			}
+			foreach ($ids as $player) {
+				if ($this->squads->plays($player)) {
+					$wishes[$player] ??= ['never' => [], 'note' => null];
+				}
+			}
 			foreach ($wishes === [] ? [] : $this->kit->live('ic_wish') as $r) {
 				if (isset($wishes[$r['data']['player']])) {
 					$wishes[$r['data']['player']] = ['never' => array_map('intval', array_filter(explode(',', (string)$r['data']['never']))), 'note' => $r['data']['note'] ?? null];

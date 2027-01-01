@@ -2209,6 +2209,6 @@ Object.assign(window.ttcWords, {
 	"{0} antwoord": "{0} réponse",
 	"Er loopt geen enquête.": "Aucune enquête en cours.",
 	"open tot {0}": "ouverte jusqu’au {0}",
-	"Staat hier vanzelf, omdat deze speler dit seizoen het vaakst voor deze ploeg speelde. Zet de speler bij een andere ploeg om dat te veranderen.": "Figure ici automatiquement, car ce joueur a le plus souvent joué pour cette équipe cette saison. Ajoutez-le à une autre équipe pour changer cela.",
-	"Nog niemand. Wie voor deze ploeg speelt, komt hier vanzelf bij. Elke aangesloten speler kan zich op de gsm voor elke wedstrijd aanmelden.": "Encore personne. Ceux qui jouent pour cette équipe s’ajoutent automatiquement. Chaque joueur affilié peut se proposer pour chaque match sur son téléphone."
+	"Je hoeft hier niemand te zetten. Elke speler met een lidnummer meldt zich op de gsm aan per wedstrijd. Wie je hier toch zet, hoort vast bij deze ploeg.": "Vous ne devez mettre personne ici. Chaque joueur affilié s’inscrit par match sur son téléphone. Qui vous ajoutez malgré tout fait partie de l’équipe de façon fixe.",
+	"Wie de vergaderingen van het bestuur mag zien, mag ook altijd ploegen opstellen.": "Ceux qui peuvent voir les réunions du comité peuvent aussi toujours composer les équipes."
 })

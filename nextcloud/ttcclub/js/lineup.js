@@ -20,7 +20,7 @@ window.ttcLineup = (k, s) => {
 	/** Everything the rules need, worked out once for a page. */
 	const read = (p) => {
 		const teams = new Map(p.records.map((t) => [t.id, { t, cat: category(t.data.division), top: /super/i.test(t.data.division || ''), rank: /^[A-Z]$/.test(t.data.name) ? t.data.name.charCodeAt(0) - 65 : null, members: new Set() }]))
-		for (const [team, list] of Object.entries(p.squads || {})) for (const id of Object.keys(list)) teams.get(team)?.members.add(id)
+		for (const x of kids(p, 'ic_member')) teams.get(x.data.team)?.members.add(x.data.player)
 		const index = new Map(kids(p, 'ic_index').map((x) => [x.data.player, x.data])), wish = new Map(kids(p, 'ic_wish').map((x) => [x.data.player, x.data]))
 		const picks = new Map(), all = []
 		for (const x of kids(p, 'ic_pick')) picks.has(x.data.match) ? picks.get(x.data.match).set(x.data.player, x.data) : picks.set(x.data.match, new Map([[x.data.player, x.data]]))
@@ -104,8 +104,8 @@ window.ttcLineup = (k, s) => {
 				el.addEventListener('click', async () => { bad.textContent = ''; el.disabled = true; try { if (id !== now) await put(n, id); d.close() } catch (e) { bad.textContent = e.message; el.disabled = false } })
 				return el
 			}
-			const everyone = options(p).map(([id]) => id).sort(order(b, cat)), own = everyone.filter((id) => x.team.members.has(id) || x.answers.get(id)?.reply), others = everyone.filter((id) => !own.includes(id))
-			const fill = () => { const q = find.value.trim().toLowerCase(), f = (l) => l.filter((id) => !q || nameOf(p, id).toLowerCase().includes(q)), a = f(own), c = f(others); list.replaceChildren(...[a.length > 0 && h('h4', {}, $t('De ploeg')), ...a.map(row), c.length > 0 && h('h4', {}, $t('Andere leden')), ...c.map(row), !a.length && !c.length && h('p', { class: 'ttc-muted' }, $t('Niemand gevonden.'))].filter(Boolean)) }
+			const everyone = options(p).map(([id]) => id).sort(order(b, cat)), signed = everyone.filter((id) => ['yes', 'maybe'].includes(x.answers.get(id)?.reply)), own = everyone.filter((id) => !signed.includes(id) && x.team.members.has(id)), others = everyone.filter((id) => !signed.includes(id) && !own.includes(id))
+			const fill = () => { const q = find.value.trim().toLowerCase(), f = (l) => l.filter((id) => !q || nameOf(p, id).toLowerCase().includes(q)), s = f(signed), a = f(own), c = f(others); list.replaceChildren(...[s.length > 0 && h('h4', {}, $t('Aangemeld')), ...s.map(row), a.length > 0 && h('h4', {}, $t('De ploeg')), ...a.map(row), c.length > 0 && h('h4', {}, $t('Andere leden')), ...c.map(row), !s.length && !a.length && !c.length && h('p', { class: 'ttc-muted' }, $t('Niemand gevonden.'))].filter(Boolean)) }
 			fill()
 			d.addEventListener('close', () => d.remove())
 			k.main().append(d)

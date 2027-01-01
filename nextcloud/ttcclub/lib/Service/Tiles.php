@@ -324,7 +324,7 @@ class Tiles {
 				}, $places), 'can' => $this->can($this->squads->of($id), $asked[$m['id']] ?? [], $names, $m['date'])];
 		}
 		usort($out, static fn (array $a, array $b) => strnatcasecmp($a['name'], $b['name']));
-		return ['teams' => array_slice($out, 0, 8), 'more' => max(0, count($out) - 8), 'empty' => 'Er zijn geen wedstrijden meer gepland.'];
+		return ['teams' => array_slice($out, 0, 8), 'more' => max(0, count($out) - 8), 'write' => $this->access->level($this->see->see()['ic_team']) === 'write', 'empty' => 'Er zijn geen wedstrijden meer gepland.'];
 	}
 
 	private function results(): array {

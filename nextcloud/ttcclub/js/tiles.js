@@ -19,10 +19,10 @@ window.ttcTiles = (() => {
 	const CAN = [['yes', '✓', $t('Kan spelen')], ['maybe', '?', $t('Misschien')], ['no', '✕', $t('Kan niet')], ['none', '–', $t('Nog geen antwoord')]]
 	const can = (c) => { const l = CAN.filter(([k]) => c[k].length); return l.length ? h('ul', 'ttcw-can', ...l.map(([k, sign, text]) => { const i = h('i', '', sign); i.setAttribute('aria-hidden', 'true'); return h('li', 'ttcw-can-' + k, i, h('span', '', h('b', '', `${text} (${c[k].length})`), ' ' + c[k].join(', '))) })) : null }
 	/** A match with who plays: the letter of the team, the match, whether the players know it, and the places. */
-	const team = (x) => h('li', '', link(x.to, '', h('span', 'ttcw-letter', x.name), h('span', 'ttcw-text', h('strong', '', $t`Tegen ${x.against}`), small(x.small)), h('span', 'ttcw-state ttcw-state-' + x.state, STATES[x.state])), x.state === 'none' ? null : h('ol', 'ttcw-places', ...x.places.map(place)), can(x.can), Object.values(x.can).some((l) => l.length) ? null : h('p', 'ttcw-none ttcw-small', $t('Nog niemand heeft zich aangemeld.')))
+	const team = (x, write) => h('li', '', link(x.to, '', h('span', 'ttcw-letter', x.name), h('span', 'ttcw-text', h('strong', '', $t`Tegen ${x.against}`), small(x.small)), h('span', 'ttcw-state ttcw-state-' + x.state, STATES[x.state])), x.state === 'none' ? null : h('ol', 'ttcw-places', ...x.places.map(place)), can(x.can), Object.values(x.can).some((l) => l.length) ? null : h('p', 'ttcw-none ttcw-small', $t('Nog niemand heeft zich aangemeld.')), write ? h('p', 'ttcw-make', link(x.to, '', x.state === 'none' ? $t('Ploeg opstellen') : $t('Opstelling wijzigen'))) : null)
 	/** One team at a time: swipe to the next one, or choose its letter. */
-	const teams = (all) => {
-		const list = h('ul', 'ttcw-teams', ...all.map(team))
+	const teams = (all, write) => {
+		const list = h('ul', 'ttcw-teams', ...all.map((x) => team(x, write)))
 		if (all.length < 2) return list
 		const tabs = all.map((x, n) => {
 			const b = h('button', 'ttcw-tab ttcw-tab-' + x.state, x.name)
@@ -44,7 +44,7 @@ window.ttcTiles = (() => {
 			d.note && d.bars.length ? h('p', 'ttcw-small', $tx(d.note)) : null,
 			d.bars.length ? h('ul', 'ttcw-bars', ...d.bars.map(bar)) : null,
 			d.rows.length ? h('ul', 'ttcw-rows', ...d.rows.map(row)) : null,
-			d.teams?.length ? teams(d.teams) : null,
+			d.teams?.length ? teams(d.teams, d.write) : null,
 			d.more > 0 ? link(to, 'ttcw-rest', $t`En nog ${d.more}`) : null,
 			bare ? h('p', 'ttcw-small', $tx(d.empty)) : null,
 		].filter(Boolean)

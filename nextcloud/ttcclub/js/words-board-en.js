@@ -2194,6 +2194,6 @@ Object.assign(window.ttcWords, {
 	"{0} antwoord": "{0} answer",
 	"Er loopt geen enquête.": "No survey is running.",
 	"open tot {0}": "open until {0}",
-	"Staat hier vanzelf, omdat deze speler dit seizoen het vaakst voor deze ploeg speelde. Zet de speler bij een andere ploeg om dat te veranderen.": "Listed here automatically, because this player played most often for this team this season. Add the player to another team to change that.",
-	"Nog niemand. Wie voor deze ploeg speelt, komt hier vanzelf bij. Elke aangesloten speler kan zich op de gsm voor elke wedstrijd aanmelden.": "Nobody yet. Whoever plays for this team is added automatically. Every affiliated player can sign up for any match on the phone."
+	"Je hoeft hier niemand te zetten. Elke speler met een lidnummer meldt zich op de gsm aan per wedstrijd. Wie je hier toch zet, hoort vast bij deze ploeg.": "You don’t have to put anyone here. Every player with a federation number signs up per match on the phone. Whoever you do add belongs to this team for good.",
+	"Wie de vergaderingen van het bestuur mag zien, mag ook altijd ploegen opstellen.": "Whoever may see the board meetings may also always set up teams."
 })

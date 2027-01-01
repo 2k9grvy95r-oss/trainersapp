@@ -7,7 +7,20 @@ use OCP\IUserSession;
 
 /** Who sees or changes which part. Administrators of this Nextcloud: everything but the strict parts. */
 class Access {
-	public function __construct(private IGroupManager $groups, private IUserSession $session) {
+	/** @var array<string, bool> */
+	private array $board = [];
+
+	public function __construct(private IGroupManager $groups, private IUserSession $session, private Store $store) {
+	}
+
+	/** Who is on the board: whoever may see its meetings through a group. */
+	private function board(): bool {
+		$uid = $this->uid();
+		if (!isset($this->board[$uid])) {
+			$p = $this->store->part('board_meeting');
+			$this->board[$uid] = !empty($p['enabled']) && array_filter(array_keys($p['access'] ?? []), fn (int|string $g) => $this->groups->isInGroup($uid, (string)$g)) !== [];
+		}
+		return $this->board[$uid];
 	}
 
 	public function uid(): string {
@@ -29,6 +42,10 @@ class Access {
 		}
 		// Injuries and what trainers write about a player: also an administrator only through a group.
 		if ($this->admin() && empty($part['rules']['strict'])) {
+			return 'write';
+		}
+		// Every member of the board may put players in a line-up (Nico, 1 January 2027).
+		if (in_array('ic_team', [$part['part'], $part['parent'] ?? null], true) && $this->board()) {
 			return 'write';
 		}
 		$level = 'none';
