@@ -20,6 +20,7 @@ use OCA\TtcClub\Service\Sport;
 use OCA\TtcClub\Service\Store;
 use OCA\TtcClub\Service\Vttl;
 use OCA\TtcClub\Service\Sync;
+use OCA\TtcClub\Service\Tiles;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -31,6 +32,7 @@ use OCP\IRequest;
 class RecordController extends Controller {
 	public function __construct(
 		IRequest $request,
+		private Tiles $tiles,
 		private Vttl $vttl,
 		private Away $away,
 		private Store $store,
@@ -94,7 +96,7 @@ class RecordController extends Controller {
 				$parts[] = ['part' => $p['part'], 'label' => $p['label'], 'level' => $level];
 			}
 		}
-		return new JSONResponse(['parts' => $parts, 'admin' => $this->access->admin(), 'alone' => $this->store->alone()]);
+		return new JSONResponse(['parts' => $parts, 'admin' => $this->access->admin(), 'alone' => $this->store->alone(), 'tiles' => $this->tiles->list()]);
 	}
 
 	/** The widget on the dashboard; it only holds what this user may see. */
@@ -102,6 +104,30 @@ class RecordController extends Controller {
 	#[FrontpageRoute(verb: 'GET', url: '/api/widget')]
 	public function widget(): JSONResponse {
 		return new JSONResponse($this->overview->get());
+	}
+
+	/** What these widgets show; those that are not for this user are left out. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/tiles')]
+	public function tiles(string $ids = ''): JSONResponse {
+		$out = [];
+		foreach (array_slice(array_unique(explode(',', $ids)), 0, 40) as $id) {
+			$tile = $this->tiles->get($id);
+			$tile === null || $out[$id] = $tile;
+		}
+		return new JSONResponse((object)$out);
+	}
+
+	/** A favourite: on the dashboard of Nextcloud and on the start page here, or not any more. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/tiles/{id}')]
+	public function favourite(string $id, bool $on): JSONResponse {
+		try {
+			$this->tiles->favourite($id, $on);
+		} catch (\InvalidArgumentException $e) {
+			return $this->no($e->getMessage());
+		}
+		return new JSONResponse($this->tiles->list());
 	}
 
 	#[NoAdminRequired]

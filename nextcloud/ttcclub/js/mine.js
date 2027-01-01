@@ -461,22 +461,41 @@
 		return card($t('Zet je club op je beginscherm'), h('p', {}, ios ? $t('Tik onderaan in Safari op Delen en kies “Zet op beginscherm”. Open de app dan daar en meld je nog één keer aan. ') + (set.mails ? $t('Vraag daarvoor een nieuwe code.') : $t('De code van het bestuur werkt op drie toestellen.')) : $t('Open het menu van je browser en kies “Toevoegen aan startscherm”.')),
 			btn($t('Begrepen'), async () => { localStorage.setItem('ttc-mijn-hint', '1'); draw() }))
 	}
+	/** Which cards stand on the start page, chosen on this phone. */
+	let widgets = []
+	const shownAt = () => { try { return JSON.parse(localStorage.getItem('ttc-home')) || {} } catch { return {} } }
+	const arrange = () => {
+		const now = shownAt()
+		sheet($t('Startpagina aanpassen'), [h('p', {}, $t('Kies wat je op je startpagina wilt zien. “Nog te doen” blijft altijd staan.')), h('div', { class: 'switches' }, widgets.filter(([k, , , there]) => k && there).map(([k, text, first]) => {
+			const c = h('input', { type: 'checkbox', role: 'switch', checked: now[k] ?? first })
+			c.addEventListener('change', () => { now[k] = c.checked; try { localStorage.setItem('ttc-home', JSON.stringify(now)) } catch { say($t('Dat lukte niet. Probeer opnieuw.'), true) } draw() })
+			return h('label', {}, h('span', {}, text), c)
+		}))])
+	}
 	const PAGES = {
 		start: [$t('Start'), () => {
 			const jobs = [...todo(), ...club.todo()], help = me.help.filter((e) => e.rows.some((r) => r.left > 0)), calls = me.help.filter((e) => me.calls[e.id] && me.people.some((p) => !me.calls[e.id].mine[p.id]))
 			const next = [...me.agenda.map((a) => [a.day, a.start, () => agendaRow(a)]), ...me.trainings.map((t) => [t.day, t.start, () => trainingRow(t)]), ...myMatches().map((m) => [m.day, m.time, () => matchRow(m)])]
 				.sort((a, b) => a[0].localeCompare(b[0]) || String(a[1] || '').localeCompare(String(b[1] || ''))).slice(0, 5)
-			return [
-				liveCard(), shortFigures(),
-				me.chat > 0 && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, me.chat === 1 ? $t('1 nieuw chatbericht') : $t`${me.chat} nieuwe chatberichten`)), btn($t('Lezen'), async () => { page = 'chat'; room = null; draw() }, { class: 'main' }))),
-				pushHint(),
-				jobs.length > 0 && card($t('Nog te doen'), h('ul', {}, jobs)),
-				...calls.map((e) => card($t`Helpers gezocht: ${e.title}`, h('p', { class: 'small' }, big(day(e.day))), more.call(e))),
-				...more.orders(),
-				card($t('Binnenkort'), next.length ? h('ul', { class: 'lines' }, next.map((x) => x[2]())) : h('p', {}, $t('Er staat nog niets op de agenda.'))),
-				help.length > 0 && card($t('Helpers gezocht'), h('ul', {}, help.map((e) => row(date(e.day), e.title, $t`Nog ${e.rows.reduce((t, r) => t + r.left, 0)} plaatsen vrij`, btn($t('Bekijken'), async () => helpers(e)))))),
-				!jobs.length && me.people.some((p) => p.fees.length) && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, $t('Lidgeld'))), h('span', { class: 'tag' }, $t('Betaald')))),
-				install()]
+			const few = (list, f) => h('ul', { class: 'lines' }, list.slice(0, 3).map(f)), teams = me.competition?.teams || [], ours = teams.filter((t) => t.mine)
+			const done = ours.flatMap((t) => t.matches).filter((m, n, l) => m.score && l.findIndex((x) => x.id === m.id) === n).sort((a, b) => b.day.localeCompare(a.day)), places = ours.map((t) => [t, t.table.find((r) => r.ours)]).filter((x) => x[1])
+			/** What can stand on this page: a name to choose it by, whether it stands there from the start, and the card. A card without anything to show is left out. */
+			widgets = [
+				['live', $t('Live stand'), true, teams.length > 0, () => liveCard()],
+				['figures', $t('Cijfers'), true, teams.length > 0, () => shortFigures()],
+				['chat', $t('Nieuwe chatberichten'), true, me.chat !== null, () => me.chat > 0 && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, me.chat === 1 ? $t('1 nieuw chatbericht') : $t`${me.chat} nieuwe chatberichten`)), btn($t('Lezen'), async () => { page = 'chat'; room = null; draw() }, { class: 'main' })))],
+				[null, null, true, true, () => [pushHint(), jobs.length > 0 && card($t('Nog te doen'), h('ul', {}, jobs)), ...calls.map((e) => card($t`Helpers gezocht: ${e.title}`, h('p', { class: 'small' }, big(day(e.day))), more.call(e))), ...more.orders()]],
+				['soon', $t('Binnenkort'), true, true, () => card($t('Binnenkort'), next.length ? h('ul', { class: 'lines' }, next.map((x) => x[2]())) : h('p', {}, $t('Er staat nog niets op de agenda.')))],
+				['trainings', $t('Volgende trainingen'), false, me.trainings.length > 0, () => card($t('Volgende trainingen'), few(me.trainings, trainingRow))],
+				['matches', $t('Mijn wedstrijden'), false, teams.length > 0, () => myMatches().length > 0 && card($t('Mijn wedstrijden'), few(myMatches(), (m) => matchRow(m)))],
+				['results', $t('Uitslagen van mijn ploeg'), false, ours.length > 0, () => done.length > 0 && card($t('Uitslagen van mijn ploeg'), few(done, (m) => matchRow(m)))],
+				['standing', $t('Stand van mijn ploeg'), false, ours.length > 0, () => places.length > 0 && card($t('Stand van mijn ploeg'), h('ul', { class: 'lines' }, places.map(([t, r]) => row(h('span', { class: 'place' }, String(r.pos)), $t`Ploeg ${t.name}`, t.division, h('span', { class: 'tag' }, $t`${r.points} ptn.`)))))],
+				['activities', $t('Activiteiten van de club'), false, me.agenda.length > 0, () => card($t('Activiteiten van de club'), few(me.agenda, (a) => agendaRow(a)))],
+				['helpers', $t('Helpers gezocht'), true, me.help.length > 0, () => help.length > 0 && card($t('Helpers gezocht'), h('ul', {}, help.map((e) => row(date(e.day), e.title, $t`Nog ${e.rows.reduce((t, r) => t + r.left, 0)} plaatsen vrij`, btn($t('Bekijken'), async () => helpers(e))))))],
+				['fee', $t('Lidgeld'), true, me.people.some((p) => p.fees.length), () => !jobs.length && me.people.some((p) => p.fees.length) && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, $t('Lidgeld'))), h('span', { class: 'tag' }, $t('Betaald'))))],
+			]
+			const chosen = shownAt()
+			return [...widgets.flatMap(([k, , first, there, make]) => there && (k === null || (chosen[k] ?? first)) ? make() : []), h('p', { class: 'arrange' }, btn($t('Startpagina aanpassen'), async () => arrange())), install()]
 		}, () => me.hello ? $t`Dag ${me.hello}` : $t('Welkom')],
 		agenda: [$t('Agenda'), () => {
 			const all = [...[...me.agenda, ...me.help].map((a) => [a.day, a.start, () => agendaRow(a)]), ...me.trainings.map((t) => [t.day, t.start, () => trainingRow(t)]), ...myMatches().map((m) => [m.day, m.time, () => matchRow(m)])]

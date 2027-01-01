@@ -23,3 +23,19 @@
 .ttcw-late { flex: none; padding: 1px 9px; border-radius: 20px; font-size: 12px; font-weight: 600; background: color-mix(in srgb, #d92c2c 17%, var(--color-main-background)); color: color-mix(in srgb, #c01d1d 60%, var(--color-main-text)); }
 .ttcw-more { display: block; width: fit-content; margin: 6px auto 0; padding: 7px 18px; border-radius: 9px; font-weight: 600; background: var(--color-background-dark); }
 .ttcw-more:hover { background: var(--color-background-hover); }
+/* The widgets for one thing, here and in the app. */
+.ttcw-big { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 2px 8px 10px; }
+.ttcw-big :is(dt, dd) { display: block; width: auto; padding: 0; }
+.ttcw-big dt { margin: 0; font-size: 13px; font-weight: 400; color: var(--color-text-maxcontrast); text-align: start; }
+.ttcw-big dd { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ttcw-bars { list-style: none; margin: 4px 8px 10px; padding: 0; }
+.ttcw-bars li { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; padding: 4px 0; font-size: 14px; }
+.ttcw-bars li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ttcw-bars b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ttcw-line { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--color-background-dark); overflow: hidden; }
+.ttcw-line i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #0a4fc4; }
+@media (prefers-color-scheme: dark) { [data-theme-default] .ttcw-line i { background: #5b93f5; } }
+[data-theme-dark] .ttcw-line i, [data-theme-dark-highcontrast] .ttcw-line i { background: #5b93f5; }
+.ttcw-rows { list-style: none; margin: 0; padding: 0; }
+.ttcw-value { flex: none; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ttcw-rest { display: block; width: fit-content; margin: 4px 8px 6px; font-size: 13px; text-decoration: underline; }

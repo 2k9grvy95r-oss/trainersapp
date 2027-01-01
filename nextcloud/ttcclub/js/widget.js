@@ -1,14 +1,6 @@
 // The club on the dashboard of Nextcloud. What it shows comes from lib/Service/Overview.php; the names in it are only ever set as text.
 (() => {
-	const h = (tag, cls, ...kids) => {
-		const el = document.createElement(tag)
-		if (cls) el.className = cls
-		el.append(...kids.filter((k) => k !== null && k !== undefined && k !== ''))
-		return el
-	}
-	const link = (to, cls, ...kids) => { const a = h('a', cls, ...kids); a.href = OC.generateUrl('/apps/ttcclub/') + (to ? '#' + to : ''); return a }
-	const MONTH = /(?<=\b\d{1,2} )(jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)\b/g
-	const small = (text) => text ? h('span', 'ttcw-small', $tx(text).replace(MONTH, (m) => $t(m))) : null
+	const { h, link, small, body, get } = window.ttcTiles
 	const list = (title, lines) => h('section', '', h('h3', '', title), h('ul', '', ...lines.map((l) => h('li', '', l))))
 	const draw = (box, { facts, todo, count, soon }) => box.replaceChildren(...[
 		facts.length ? h('div', 'ttcw-facts', ...facts.map((f) => link(f.to, '', h('span', '', $tx(f.label)), h('strong', '', f.big), small(f.small)))) : null,
@@ -27,5 +19,25 @@
 			box.replaceChildren(h('p', 'ttcw-small', $t('De clubgegevens konden niet geladen worden.')), link('', 'ttcw-more', $t('Naar Club')))
 		}
 	}
-	document.addEventListener('DOMContentLoaded', () => OCA.Dashboard?.register('ttcclub', start))
+	// The others, each for one thing. Those on the dashboard ask for their data together.
+	let asked = null
+	const ask = (id) => {
+		if (!asked) {
+			const ids = []
+			asked = { ids, got: new Promise((done, fail) => setTimeout(() => { asked = null; get(ids).then(done, fail) }, 30)) }
+		}
+		asked.ids.push(id)
+		return asked.got
+	}
+	const tile = (id) => async (el) => {
+		const box = h('div', 'ttcw', h('p', 'ttcw-small', $t('Laden…')))
+		el.replaceChildren(box)
+		try { const got = (await ask(id))[id]; box.replaceChildren(...body(got, ''), link(`overzicht-${got.group}`, 'ttcw-more', $t('Naar Club'))) } catch {
+			box.replaceChildren(h('p', 'ttcw-small', $t('De clubgegevens konden niet geladen worden.')), link('', 'ttcw-more', $t('Naar Club')))
+		}
+	}
+	document.addEventListener('DOMContentLoaded', () => {
+		const all = document.getElementById('initial-state-ttcclub-widgets')
+		for (const id of all ? JSON.parse(atob(all.value)) : []) OCA.Dashboard?.register(id, id === 'ttcclub' ? start : tile(id.slice(8)))
+	})
 })()
