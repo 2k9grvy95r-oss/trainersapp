@@ -74,7 +74,9 @@ class Rating {
 
 	/** Everything to fill in the sheet of one training. */
 	public function get(array $training): array {
-		$this->open($training);
+		if (!$this->on()) { // to look at it may be before the day: a phone keeps it for a hall without internet
+			throw new \InvalidArgumentException('Zet eerst Opvolging aan bij de onderdelen.');
+		}
 		$id = $training['uuid'];
 		$of = fn (string $part): array => array_filter(array_column($this->kit->live($part), 'data'), static fn (array $d) => $d['training'] === $id);
 		$rows = $this->rows($id);

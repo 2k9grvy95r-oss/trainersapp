@@ -38,6 +38,7 @@ $file = static fn (string $path): string => \OCP\Server::get(\OCP\IURLGenerator:
 <?php emit_script_tag($file('js/vendor/film.js')); ?>
 <?php emit_script_tag($file('js/run.js')); ?>
 <?php emit_script_tag($file('js/rate.js')); ?>
+<?php emit_script_tag($file('js/keep.js')); ?>
 <?php emit_script_tag($file('js/mine-trainer.js')); ?>
 <?php emit_script_tag($file('js/mine.js')); ?>
 </head>

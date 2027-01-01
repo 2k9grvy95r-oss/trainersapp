@@ -31,9 +31,10 @@ window.ttcRate = (k) => {
 		const state = h('p', { class: 'run-hint', role: 'status' }), again = h('button', { type: 'button', hidden: true, onclick: () => send() }, $t('Opnieuw proberen'))
 		let busy = null
 		const send = () => busy ||= (async () => {
+			let later = false
 			try {
-				while (waiting.length) { state.textContent = $t('Bewaren…'); await io.set(waiting[0]); waiting.shift() }
-				state.textContent = $t('Bewaard.'); again.hidden = true
+				while (waiting.length) { state.textContent = $t('Bewaren…'); later = !await io.set(waiting[0]); waiting.shift() }
+				state.textContent = later ? $t('Bewaard op je gsm. Het wordt verstuurd zodra er weer internet is.') : $t('Bewaard.'); again.hidden = true
 				return true
 			} catch (e) { state.textContent = $t`Nog niet bewaard: ${e.message}`; again.hidden = false; return false } finally { busy = null }
 		})()

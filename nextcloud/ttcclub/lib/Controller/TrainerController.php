@@ -107,6 +107,15 @@ class TrainerController extends Controller {
 		return $this->in(fn (array $trainer) => $this->coach->propose($trainer, $training, $seed));
 	}
 
+	/** To give trainings without internet. */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 120, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/trainer/pack')]
+	public function pack(): JSONResponse {
+		return $this->in(fn (array $trainer) => $this->coach->pack($trainer));
+	}
+
 	/** How a training went, part by part and per player. */
 	#[PublicPage]
 	#[NoCSRFRequired]

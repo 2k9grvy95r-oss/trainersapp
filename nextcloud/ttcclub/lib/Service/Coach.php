@@ -91,7 +91,7 @@ class Coach {
 		foreach (array_merge([], ...array_values($players)) as $p) {
 			$names[$p] ??= $this->kit->name($p);
 		}
-		return ['name' => $trainer['data']['name'], 'today' => Books::today(), 'rates' => $this->rating->on(), 'names' => (object)$names, 'phones' => (object)(empty($trainer['data']['contact']) ? [] : $this->phones($players)), 'trainings' => $list,
+		return ['id' => $trainer['uuid'], 'name' => $trainer['data']['name'], 'today' => Books::today(), 'rates' => $this->rating->on(), 'names' => (object)$names, 'phones' => (object)(empty($trainer['data']['contact']) ? [] : $this->phones($players)), 'trainings' => $list,
 			'groups' => array_map(static fn (string $id, array $g) => ['id' => $id, 'name' => $g['data']['name'], 'free' => !empty($g['data']['free']), 'players' => $players[$id]], array_keys($groups), array_values($groups))];
 	}
 
@@ -120,6 +120,21 @@ class Coach {
 	public function program(array $trainer, string $training): array {
 		$this->training($trainer['uuid'], $training);
 		return ['blocks' => $this->drills->told($training)];
+	}
+
+	/** All there is to give the trainings of these weeks without internet: see js/keep.js. */
+	public function pack(array $trainer): array {
+		$groups = $this->groups($trainer['uuid']);
+		$rates = $this->rating->on();
+		$out = ['programs' => [], 'rates' => []];
+		foreach ($this->kit->live('training') as $r) {
+			$t = $r['data'];
+			if (isset($groups[$t['group']]) && empty($t['cancelled']) && $t['date'] >= self::shift(-7) && $t['date'] <= self::shift(14) && count($out['programs']) < 40) {
+				$out['programs'][$r['uuid']] = $this->drills->told($r['uuid']);
+				$rates && $out['rates'][$r['uuid']] = $this->rating->get($r);
+			}
+		}
+		return array_map(static fn (array $x) => (object)$x, $out);
 	}
 
 	/** Written by a trainer: a proposal they take over. */
