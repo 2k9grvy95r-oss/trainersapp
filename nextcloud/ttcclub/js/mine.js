@@ -463,7 +463,8 @@
 	}
 	/** Who plays in the next match of your team, as the trainer made it known. */
 	const lineupCard = (t, m) => card($t`Opstelling ploeg ${t.name}`, h('p', { class: 'small' }, `${big(day(m.day))}${m.time ? `, ${m.time}` : ''}: ${m.home_team} – ${m.away_team}`),
-		m.who.length ? h('ol', { class: 'team' }, m.who.map((x, n) => h('li', { class: me.people.some((p) => p.id === x.id) ? 'me' : null }, h('b', {}, String(n + 1)), h('span', {}, x.name), x.answer && h('small', { class: x.answer }, x.answer === 'yes' ? $t('Bevestigd') : $t('Kan toch niet'))))) : h('p', {}, $t('De opstelling is nog niet bekend.')))
+		m.who.length ? h('ol', { class: 'team' }, m.who.map((x, n) => h('li', { class: me.people.some((p) => p.id === x.id) ? 'me' : null }, h('b', {}, String(n + 1)), h('span', {}, x.name), x.answer && h('small', { class: x.answer }, x.answer === 'yes' ? $t('Bevestigd') : $t('Kan toch niet'))))) : h('p', {}, $t('De opstelling is nog niet bekend.')),
+		m.can && h('ul', { class: 'can' }, [['yes', '✓', $t('Kan spelen')], ['maybe', '?', $t('Misschien')], ['no', '✕', $t('Kan niet')], ['none', '–', $t('Nog geen antwoord')]].filter(([k]) => m.can[k].length).map(([k, sign, text]) => h('li', { class: k }, h('i', { 'aria-hidden': 'true' }, sign), h('span', {}, h('b', {}, `${text} (${m.can[k].length})`), ' ' + m.can[k].join(', '))))))
 	/** Which cards stand on the start page, chosen on this phone. */
 	let widgets = []
 	const shownAt = () => { try { return JSON.parse(localStorage.getItem('ttc-home')) || {} } catch { return {} } }

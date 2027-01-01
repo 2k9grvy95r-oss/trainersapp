@@ -364,3 +364,9 @@ details.ttc-group > a { margin-left: 8px; }
 .ttc .ttc-pick label { flex-direction: row; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; font-weight: 500; }
 .ttc .ttc-pick input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; }
 .ttc-tiles > .ttc-card > .ttc-row { margin-bottom: 0; flex-wrap: nowrap; }
+.ttc .ttc-order { list-style: none; margin: 4px 0 0; padding: 0; }
+.ttc-order li { display: flex; align-items: center; gap: 6px; min-height: 48px; }
+.ttc-order li + li { border-top: 1px solid var(--color-border); }
+.ttc-order span { margin-inline-start: 8px; font-weight: 600; }
+.ttc .ttc-order .ttc-move { flex: none; width: 44px; min-height: 42px; margin: 0; padding: 0; font-size: 18px; }
+.ttc .ttc-order .ttc-move:disabled { opacity: .35; }

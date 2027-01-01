@@ -118,6 +118,14 @@ class RecordController extends Controller {
 		return new JSONResponse((object)$out);
 	}
 
+	/** The favourites in another order, here and on the dashboard of Nextcloud. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/tiles')]
+	public function order(array $ids): JSONResponse {
+		$this->tiles->order($ids);
+		return new JSONResponse($this->tiles->list());
+	}
+
 	/** A favourite: on the dashboard of Nextcloud and on the start page here, or not any more. */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/tiles/{id}')]

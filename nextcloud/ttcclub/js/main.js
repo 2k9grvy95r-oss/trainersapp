@@ -1639,14 +1639,30 @@
 		tiles(start.tiles.filter((t) => t.group === group)))
 	/** The favourites on the start page, and the list to choose them from. */
 	const mine = () => {
-		const box = h('div', {}), pick = () => ask($t('Widgets kiezen'), [h('p', { class: 'ttc-muted' }, $t('Wat je aanzet, staat op je startpagina in Club en op het dashboard van Nextcloud.')),
+		const chosen = () => start.tiles.filter((t) => t.on).sort((a, b) => a.at - b.at) // in the order of the dashboard of Nextcloud
+		const order = h('div', {})
+		/** The chosen ones with arrows; the same order counts on the dashboard of Nextcloud. */
+		const drawOrder = (focus) => {
+			const on = chosen()
+			const move = (n, by) => async () => {
+				const ids = on.map((t) => t.id)
+				ids.splice(n + by, 0, ...ids.splice(n, 1))
+				start.tiles = await api('POST', 'tiles', { ids })
+				fill()
+				drawOrder([on[n].id, by])
+			}
+			const arrow = (n, by, sign, label) => { const b = h('button', { type: 'button', class: 'ttc-move', 'aria-label': label, 'data-move': on[n].id + by, disabled: !on[n + by] }, sign); b.addEventListener('click', run(b, move(n, by))); return b }
+			order.replaceChildren(...(on.length > 1 ? [h('fieldset', { class: 'ttc-pick' }, h('legend', {}, $t('Volgorde')), h('ol', { class: 'ttc-order' }, on.map((t, n) => h('li', {}, arrow(n, -1, '↑', $t`${$tx(t.title)} naar boven`), arrow(n, 1, '↓', $t`${$tx(t.title)} naar onder`), h('span', {}, $tx(t.title))))))] : []))
+			if (focus) [focus[0] + focus[1], focus[0] + -focus[1]].map((x) => order.querySelector(`[data-move="${x}"]`)).find((b) => b && !b.disabled)?.focus()
+		}
+		const box = h('div', {}), pick = () => (drawOrder(), ask)($t('Widgets kiezen'), [h('p', { class: 'ttc-muted' }, $t('Wat je aanzet, staat op je startpagina in Club en op het dashboard van Nextcloud.')), order,
 			...SIGHT.map((g, n) => [GROUPS[n][0], start.tiles.filter((t) => t.group === g)]).filter(([, l]) => l.length).map(([name, l]) => h('fieldset', { class: 'ttc-pick' }, h('legend', {}, name), l.map((t) => {
 				const c = h('input', { type: 'checkbox', role: 'switch', checked: t.on })
-				c.addEventListener('change', async () => { c.disabled = true; try { await favourite(t.id, c.checked); fill() } catch (e) { c.checked = !c.checked; say(e.message, true) } c.disabled = false })
+				c.addEventListener('change', async () => { c.disabled = true; try { await favourite(t.id, c.checked); fill(); drawOrder() } catch (e) { c.checked = !c.checked; say(e.message, true) } c.disabled = false })
 				return h('label', {}, c, ' ', $tx(t.title))
 			})))], [])
 		const fill = () => {
-			const on = start.tiles.filter((t) => t.on).sort((a, b) => a.at - b.at) // in the order of the dashboard of Nextcloud
+			const on = chosen()
 			box.replaceChildren(h('div', { class: 'ttc-row ttc-between ttc-tiles-head' }, h('h3', {}, $t('Mijn widgets')), btn($t('Widgets kiezen'), async () => pick())),
 				on.length ? tiles(on, fill) : h('p', { class: 'ttc-muted' }, $t('Je hebt nog geen widgets gekozen. Ze tonen je in één oogopslag wat je belangrijk vindt.')))
 		}

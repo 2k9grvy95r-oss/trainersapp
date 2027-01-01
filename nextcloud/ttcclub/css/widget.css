@@ -56,3 +56,12 @@
 .ttcw-places .ttcw-p-no { background: color-mix(in srgb, #d92c2c 14%, var(--color-main-background)); }
 .ttcw-places .ttcw-p-no i { color: color-mix(in srgb, #c01d1d 75%, var(--color-main-text)); }
 .ttcw-places .ttcw-p-open { background: none; outline: 1px dashed var(--color-border-dark); outline-offset: -1px; color: var(--color-text-maxcontrast); }
+.ttcw-can { list-style: none; margin: 7px 8px 0; padding: 0; font-size: 13px; line-height: 1.35; }
+.ttcw-can li { display: flex; gap: 8px; padding: 2px 0; }
+.ttcw-can i { flex: none; width: 18px; height: 18px; border-radius: 50%; font-style: normal; font-weight: 700; font-size: 12px; line-height: 18px; text-align: center; background: var(--color-background-dark); }
+.ttcw-can span { min-width: 0; overflow-wrap: anywhere; }
+.ttcw-can-yes i { background: color-mix(in srgb, #1f9d55 22%, var(--color-main-background)); color: color-mix(in srgb, #0f7a3c 75%, var(--color-main-text)); }
+.ttcw-can-maybe i { background: color-mix(in srgb, #ffc21b 36%, var(--color-main-background)); color: color-mix(in srgb, #a86400 45%, var(--color-main-text)); }
+.ttcw-can-no i { background: color-mix(in srgb, #d92c2c 17%, var(--color-main-background)); color: color-mix(in srgb, #c01d1d 70%, var(--color-main-text)); }
+/* On the dashboard the widget stays inside its panel and scrolls. */
+.panel--content > [data-id^="ttcclub"] { height: 100%; }

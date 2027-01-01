@@ -16,8 +16,10 @@ window.ttcTiles = (() => {
 	const bar = (b) => { const line = h('i', ''); line.style.width = Math.max(0, Math.min(100, b.share)) + '%'; return h('li', '', h('span', '', say(b)), h('b', '', $tx(b.value)), h('div', 'ttcw-line', line)) }
 	const STATES = { told: $t('Bekend'), draft: $t('Concept'), none: $t('Nog leeg') }, SAID = { yes: ['✓', $t('bevestigd')], no: ['✕', $t('kan niet')] }
 	const place = (p, n) => h('li', p ? 'ttcw-p-' + (p.said || 'wait') : 'ttcw-p-open', h('b', '', String(n + 1)), h('span', '', p ? p.name || $t('Onbekend') : $t('Nog vrij')), p?.said ? (() => { const s = h('i', '', SAID[p.said][0]); s.setAttribute('role', 'img'); s.setAttribute('aria-label', SAID[p.said][1]); return s })() : null)
+	const CAN = [['yes', '✓', $t('Kan spelen')], ['maybe', '?', $t('Misschien')], ['no', '✕', $t('Kan niet')], ['none', '–', $t('Nog geen antwoord')]]
+	const can = (c) => { const l = CAN.filter(([k]) => c[k].length); return l.length ? h('ul', 'ttcw-can', ...l.map(([k, sign, text]) => { const i = h('i', '', sign); i.setAttribute('aria-hidden', 'true'); return h('li', 'ttcw-can-' + k, i, h('span', '', h('b', '', `${text} (${c[k].length})`), ' ' + c[k].join(', '))) })) : null }
 	/** A match with who plays: the letter of the team, the match, whether the players know it, and the places. */
-	const team = (x) => h('li', '', link(x.to, '', h('span', 'ttcw-letter', x.name), h('span', 'ttcw-text', h('strong', '', $t`Tegen ${x.against}`), small(x.small)), h('span', 'ttcw-state ttcw-state-' + x.state, STATES[x.state])), x.state === 'none' ? null : h('ol', 'ttcw-places', ...x.places.map(place)))
+	const team = (x) => h('li', '', link(x.to, '', h('span', 'ttcw-letter', x.name), h('span', 'ttcw-text', h('strong', '', $t`Tegen ${x.against}`), small(x.small)), h('span', 'ttcw-state ttcw-state-' + x.state, STATES[x.state])), x.state === 'none' ? null : h('ol', 'ttcw-places', ...x.places.map(place)), can(x.can))
 	/** What stands in the widget. */
 	const body = (d, to) => {
 		const bare = !d.rows.length && !d.bars.length && !d.facts.length && !d.teams?.length
