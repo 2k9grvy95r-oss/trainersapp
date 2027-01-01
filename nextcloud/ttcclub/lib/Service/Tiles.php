@@ -85,6 +85,17 @@ class Tiles {
 		$this->users->setValueString($this->access->uid(), 'dashboard', 'layout', implode(',', $all));
 	}
 
+	/** Puts these in this order, on the places they have together; what else stands on the dashboard stays where it is. */
+	public function order(array $ids): void {
+		$all = $this->layout();
+		$new = array_values(array_intersect(array_unique(array_map(self::name(...), array_filter($ids, 'is_string'))), $all));
+		$at = array_keys(array_intersect($all, $new));
+		foreach ($at as $n => $place) {
+			$all[$place] = $new[$n];
+		}
+		$this->users->setValueString($this->access->uid(), 'dashboard', 'layout', implode(',', $all));
+	}
+
 	/**
 	 * What a widget shows, all in one shape: facts (big figures), rows (with or without a day in front), bars (share 0 to 100), teams (a match
 	 * with who plays on each place), and what it
@@ -244,14 +255,39 @@ class Tiles {
 		return (int)($team['size'] ?? 0) ?: ($few ? 3 : 4);
 	}
 
-	/** The next match of each team, with who stands on each place and what they said to it. */
+	/** What someone said to a match: yes, maybe, no, or null. Their word to the line-up counts first, then to the match, then being away. */
+	private function said(string $player, array $pick, string $day): ?string {
+		return $pick['answer'] ?? $pick['reply'] ?? ($this->away->on($player, $day, 'match') !== null ? 'no' : null);
+	}
+
+	/** @return array<string, list<string>> the names of the players of the team, and of who else answered, by what they said */
+	private function can(array $team, array $asked, array $names, string $day): array {
+		$out = ['yes' => [], 'maybe' => [], 'no' => [], 'none' => []];
+		foreach (array_unique([...$team, ...array_keys($asked)]) as $p) {
+			$said = $this->said($p, $asked[$p] ?? [], $day);
+			if (isset($names[$p]) && ($said !== null || in_array($p, $team, true) || !empty($asked[$p]['picked']))) {
+				$out[$said ?? 'none'][] = $names[$p];
+			}
+		}
+		foreach ($out as &$l) {
+			sort($l, SORT_NATURAL | SORT_FLAG_CASE);
+		}
+		return $out;
+	}
+
+	/** The next match of each team, with who stands on each place, and who said they can play, who cannot and who said nothing yet. */
 	private function lineup(): array {
 		[$all, $teams] = $this->season();
-		$picks = [];
+		$picks = $asked = [];
 		foreach ($this->see->data('ic_pick') as $p) {
+			$asked[$p['match']][$p['player']] = $p;
 			if (!empty($p['picked'])) {
 				$picks[$p['match']][] = $p;
 			}
+		}
+		$members = [];
+		foreach ($this->see->data('ic_member') as $r) {
+			$members[$r['team']][] = $r['player'];
 		}
 		$names = array_map(static fn (array $p) => self::who($p), array_column($this->see->data('player'), null, 'id'));
 		$next = [];
@@ -287,12 +323,9 @@ class Tiles {
 					if ($p === null) {
 						return null;
 					}
-					$said = $p['answer'] ?? (($p['reply'] ?? null) === 'no' ? 'no' : null);
-					if ($said === null && ($p['reply'] ?? null) === null && $this->away->on($p['player'], $m['date'], 'match') !== null) {
-						$said = 'no';
-					}
-					return ['name' => $names[$p['player']] ?? null, 'said' => $said];
-				}, $places)];
+					$said = $this->said($p['player'], $p, $m['date']);
+					return ['name' => $names[$p['player']] ?? null, 'said' => $said === 'no' || ($p['answer'] ?? null) === 'yes' ? $said : null];
+				}, $places), 'can' => $this->can($members[$id] ?? [], $asked[$m['id']] ?? [], $names, $m['date'])];
 		}
 		usort($out, static fn (array $a, array $b) => strnatcasecmp($a['name'], $b['name']));
 		return ['teams' => array_slice($out, 0, 8), 'more' => max(0, count($out) - 8), 'empty' => 'De komende twee weken is er geen wedstrijd.'];

@@ -1157,6 +1157,7 @@ window.ttcWords = {
 	"altijd": "always",
 	"{0} naar boven": "Move {0} up",
 	"{0} naar onder": "Move {0} down",
+	"Nog geen antwoord": "No answer yet",
 	"Taal": "Language",
 	"Taal, meldingen en toestellen": "Language, notifications and devices",
 	" tot ": " to ",
