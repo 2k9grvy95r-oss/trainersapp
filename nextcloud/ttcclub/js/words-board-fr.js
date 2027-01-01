@@ -2208,5 +2208,7 @@ Object.assign(window.ttcWords, {
 	"Deze en volgende maand staat er niets op de jaarkalender.": "Rien au calendrier annuel ce mois-ci et le mois prochain.",
 	"{0} antwoord": "{0} réponse",
 	"Er loopt geen enquête.": "Aucune enquête en cours.",
-	"open tot {0}": "ouverte jusqu’au {0}"
+	"open tot {0}": "ouverte jusqu’au {0}",
+	"Je hoeft hier niemand te zetten. Elke speler met een lidnummer meldt zich op de gsm aan per wedstrijd. Wie je hier toch zet, hoort vast bij deze ploeg.": "Vous ne devez mettre personne ici. Chaque joueur affilié s’inscrit par match sur son téléphone. Qui vous ajoutez malgré tout fait partie de l’équipe de façon fixe.",
+	"Wie de vergaderingen van het bestuur mag zien, mag ook altijd ploegen opstellen.": "Ceux qui peuvent voir les réunions du comité peuvent aussi toujours composer les équipes."
 })

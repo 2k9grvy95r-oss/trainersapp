@@ -4,7 +4,7 @@ namespace OCA\TtcClub\Service;
 
 /** What members and parents can do beside their own card, in one answer for their page. */
 class Extra {
-	public function __construct(private Kit $kit, private Claims $claims, private Orders $orders, private Calls $calls, private Attest $attest, private Shop $shop, private Ladder $ladder, private Tour $tour, private Camps $camps, private Surveys $surveys, private Away $away) {
+	public function __construct(private Kit $kit, private Claims $claims, private Orders $orders, private Calls $calls, private Attest $attest, private Shop $shop, private Ladder $ladder, private Tour $tour, private Camps $camps, private Surveys $surveys, private Away $away, private Squads $squads) {
 	}
 
 	/** @param list<array> $people see Door::people() */
@@ -13,11 +13,14 @@ class Extra {
 		$notes = $this->claims->mine($who);
 		$wishes = [];
 		if ($this->kit->on('ic_team')) {
-			$teams = $this->kit->byId('ic_team');
-			$season = max(['', ...array_map(static fn (array $r) => $r['data']['season'], $teams)]);
-			foreach ($this->kit->live('ic_member') as $r) {
-				if (in_array($r['data']['player'], $ids, true) && ($teams[$r['data']['team']]['data']['season'] ?? null) === $season) {
-					$wishes[$r['data']['player']] ??= ['never' => [], 'note' => null];
+			foreach ($this->squads->all() as $list) {
+				foreach (array_intersect($ids, array_map('strval', array_keys($list))) as $player) {
+					$wishes[$player] ??= ['never' => [], 'note' => null];
+				}
+			}
+			foreach ($ids as $player) {
+				if ($this->squads->plays($player)) {
+					$wishes[$player] ??= ['never' => [], 'note' => null];
 				}
 			}
 			foreach ($wishes === [] ? [] : $this->kit->live('ic_wish') as $r) {

@@ -9,7 +9,7 @@ namespace OCA\TtcClub\Service;
 class Lineup {
 	private const GONE = 'Deze wedstrijd staat niet meer op de kalender.';
 
-	public function __construct(private Kit $kit, private Store $store) {
+	public function __construct(private Kit $kit, private Store $store, private Squads $squads) {
 	}
 
 	/** @return list<string> */
@@ -107,17 +107,13 @@ class Lineup {
 	}
 
 	// --- who drives ----------------------------------------------------------------------------
-	/** Whether this member has something to do with the match: in the team, or in the line-up. */
+	/** Whether this member has something to do with the match: in the team, in the line-up, or signed up. */
 	private function belongs(array $match, string $player): bool {
 		if (in_array($player, self::published($match['data']), true)) {
 			return true;
 		}
-		foreach ($this->kit->live('ic_member') as $r) {
-			if ($r['data']['team'] === $match['data']['team'] && $r['data']['player'] === $player) {
-				return true;
-			}
-		}
-		return false;
+		$id = Fields::keyId(['match', 'player'], ['match' => $match['uuid'], 'player' => $player]);
+		return $this->squads->in($match['data']['team'], $player) || in_array($this->store->some('ic_pick', [$id])[$id]['data']['reply'] ?? null, ['yes', 'maybe'], true);
 	}
 
 	private function name(string $player): string {

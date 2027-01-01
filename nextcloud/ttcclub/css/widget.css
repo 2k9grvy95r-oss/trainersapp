@@ -40,8 +40,17 @@
 .ttcw-value { flex: none; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ttcw-rest { display: block; width: fit-content; margin: 4px 8px 6px; font-size: 13px; text-decoration: underline; }
 .ttcw-teams { list-style: none; margin: 0; padding: 0; }
+.ttcw-swipe .ttcw-teams { display: flex; align-items: flex-start; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.ttcw-swipe .ttcw-teams::-webkit-scrollbar { display: none; }
 .ttcw-teams > li { padding: 4px 0 8px; }
-.ttcw-teams > li + li { border-top: 1px solid var(--color-border); }
+.ttcw-swipe .ttcw-teams > li { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.ttcw-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 8px 6px; }
+.ttcw-tabs .ttcw-tab { position: relative; flex: none; width: 40px; min-width: 0; height: 40px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 10px; background: var(--color-background-dark); color: var(--color-main-text); font: 400 16px/1 "Archivo Kop", system-ui, sans-serif; cursor: pointer; }
+.ttcw-tabs .ttcw-tab[aria-pressed=true] { background: #07142f; color: #ffe01b; }
+.ttcw-tabs .ttcw-tab:focus-visible { outline: 2px solid var(--color-main-text); outline-offset: 2px; }
+.ttcw-tab::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #d92c2c; }
+.ttcw-tab-told::after { background: #1f9d55; }
+.ttcw-tab-draft::after { background: #ffc21b; }
 .ttcw-letter { flex: none; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; box-sizing: border-box; border-radius: 9px; background: #07142f; color: #ffe01b; font: 400 17px/1 "Archivo Kop", system-ui, sans-serif; }
 .ttcw-state { flex: none; padding: 2px 9px; border-radius: 12px; font-size: 12px; line-height: 1.25; font-weight: 600; text-align: center; }
 .ttcw-state-told { background: color-mix(in srgb, #1f9d55 18%, var(--color-main-background)); color: color-mix(in srgb, #0f7a3c 65%, var(--color-main-text)); }
@@ -65,3 +74,7 @@
 .ttcw-can-no i { background: color-mix(in srgb, #d92c2c 17%, var(--color-main-background)); color: color-mix(in srgb, #c01d1d 70%, var(--color-main-text)); }
 /* On the dashboard the widget stays inside its panel and scrolls. */
 .panel--content > [data-id^="ttcclub"] { height: 100%; }
+.ttcw-swipe .ttcw-teams .ttcw-letter { display: none; }
+.ttcw-teams .ttcw-make { margin: 8px 8px 0; }
+.ttcw-teams .ttcw-make a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px; background: #07142f; color: #fff; font-weight: 600; text-decoration: none; }
+.ttcw-teams .ttcw-make a:hover, .ttcw-teams .ttcw-make a:focus-visible { background: #0a4fc4; }

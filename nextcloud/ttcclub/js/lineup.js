@@ -104,8 +104,8 @@ window.ttcLineup = (k, s) => {
 				el.addEventListener('click', async () => { bad.textContent = ''; el.disabled = true; try { if (id !== now) await put(n, id); d.close() } catch (e) { bad.textContent = e.message; el.disabled = false } })
 				return el
 			}
-			const everyone = options(p).map(([id]) => id).sort(order(b, cat)), own = everyone.filter((id) => x.team.members.has(id) || x.answers.get(id)?.reply), others = everyone.filter((id) => !own.includes(id))
-			const fill = () => { const q = find.value.trim().toLowerCase(), f = (l) => l.filter((id) => !q || nameOf(p, id).toLowerCase().includes(q)), a = f(own), c = f(others); list.replaceChildren(...[a.length > 0 && h('h4', {}, $t('De ploeg')), ...a.map(row), c.length > 0 && h('h4', {}, $t('Andere leden')), ...c.map(row), !a.length && !c.length && h('p', { class: 'ttc-muted' }, $t('Niemand gevonden.'))].filter(Boolean)) }
+			const everyone = options(p).map(([id]) => id).sort(order(b, cat)), signed = everyone.filter((id) => ['yes', 'maybe'].includes(x.answers.get(id)?.reply)), own = everyone.filter((id) => !signed.includes(id) && x.team.members.has(id)), others = everyone.filter((id) => !signed.includes(id) && !own.includes(id))
+			const fill = () => { const q = find.value.trim().toLowerCase(), f = (l) => l.filter((id) => !q || nameOf(p, id).toLowerCase().includes(q)), s = f(signed), a = f(own), c = f(others); list.replaceChildren(...[s.length > 0 && h('h4', {}, $t('Aangemeld')), ...s.map(row), a.length > 0 && h('h4', {}, $t('De ploeg')), ...a.map(row), c.length > 0 && h('h4', {}, $t('Andere leden')), ...c.map(row), !s.length && !a.length && !c.length && h('p', { class: 'ttc-muted' }, $t('Niemand gevonden.'))].filter(Boolean)) }
 			fill()
 			d.addEventListener('close', () => d.remove())
 			k.main().append(d)

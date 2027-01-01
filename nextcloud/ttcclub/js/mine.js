@@ -239,7 +239,9 @@
 	}
 	const first = (id) => me.people.find((p) => p.id === id)?.first || ''
 	/** Whether someone can play; and once the line-up is known, whether that is right. */
-	const matchAnswers = (m) => m.day < today() || m.score ? [] : m.mine.filter((x) => x.picked || x.team).map((x) => {
+	/** Of another team only on the page of that team, unless they said they can play. */
+	const about = (x) => x.picked || x.team || x.reply === 'yes' || x.reply === 'maybe'
+	const matchAnswers = (m, all) => m.day < today() || m.score ? [] : m.mine.filter((x) => all || about(x)).map((x) => {
 		const base = { who: first(x.player), title: `${m.home_team} – ${m.away_team}`, under: [big(day(m.day)), m.time].filter(Boolean).join(', '), note: x.note }
 		return x.picked ? { ...base, hint: $t('is opgesteld'), now: x.answer, tag: { yes: several() ? $t('Speelt') : $t('Je speelt'), no: $t('Kan toch niet') }, words: { yes: $t('Oké, ik speel'), no: $t('Kan toch niet') }, ask: $t('Bericht (mag leeg blijven)'),
 			put: async (v, note) => update(await api('POST', 'confirm', { match: m.id, player: x.player, ok: v === 'yes', note }), v === 'yes' ? $t('Bevestigd.') : $t('Doorgegeven aan wie de ploeg opstelt.')) }
@@ -247,8 +249,8 @@
 				put: async (v, note) => update(await api('POST', 'available', { match: m.id, player: x.player, reply: v, note }), $t('Doorgegeven.')) }
 	})
 	const scoreTag = (m) => { if (!m.score) return null; const [a, b] = m.home ? m.score : [m.score[1], m.score[0]]; return h('span', { class: 'tag ' + (a > b ? '' : a < b ? 'off' : 'wait2') }, `${m.score.join('-')}${m.score_note ? ` ${m.score_note}` : ''}${m.going ? $t(' tussenstand') : ''}`) }
-	const matchRow = (m) => {
-		const list = matchAnswers(m), told = !several() && list.length === 1 && !list[0].now && (list[0].hint ? $t('Je bent opgesteld. Kun je spelen?') : $t('Kun je spelen?'))
+	const matchRow = (m, all) => {
+		const list = matchAnswers(m, all), told = !several() && list.length === 1 && !list[0].now && (list[0].hint ? $t('Je bent opgesteld. Kun je spelen?') : $t('Kun je spelen?'))
 		return answers(row(date(m.day), `${m.home_team} – ${m.away_team}`, [m.time, told], scoreTag(m), () => matchSheet(m).catch((e) => say(e.message, true))), list)
 	}
 	const matchSheet = async (m) => {
@@ -282,7 +284,9 @@
 		sheet($t('Live vandaag'), box)
 		const t = setInterval(() => { if (!box.isConnected) return clearInterval(t); if (!document.hidden && document.querySelectorAll('dialog').length === 1) refresh().catch(() => {}) }, 12000)
 	}
-	const myMatches = () => (me.competition?.teams || []).flatMap((t) => t.matches).filter((m) => m.mine.length && m.day >= today() && !m.score).filter((m, n, l) => l.findIndex((x) => x.id === m.id) === n)
+	const myMatches = () => (me.competition?.teams || []).flatMap((t) => t.matches).filter((m) => m.mine.some(about) && m.day >= today() && !m.score).filter((m, n, l) => l.findIndex((x) => x.id === m.id) === n)
+	/** The next match of every team for which they did not sign up yet. */
+	const openMatches = () => { const own = new Set(myMatches().map((m) => m.id)); return (me.competition?.teams || []).map((t) => t.matches.find((m) => m.day >= today() && !m.score)).filter((m, n, l) => m?.mine.length && !own.has(m.id) && l.findIndex((x) => x?.id === m.id) === n).sort((a, b) => a.day.localeCompare(b.day) || String(a.time || '').localeCompare(String(b.time || ''))) }
 	const playsToday = () => (me.competition?.teams || []).some((t) => t.matches.some((m) => m.day === today()))
 	const liveCard = () => playsToday() && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, $t('Wedstrijden vandaag')), h('span', {}, $t('Volg de stand of tel mee'))), btn($t('Live'), live, { class: 'main', 'aria-label': $t('Live bekijken') })))
 
@@ -510,8 +514,9 @@
 				['figures', $t('Cijfers'), true, teams.length > 0, () => shortFigures()],
 				['chat', $t('Nieuwe chatberichten'), true, me.chat !== null, () => me.chat > 0 && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, me.chat === 1 ? $t('1 nieuw chatbericht') : $t`${me.chat} nieuwe chatberichten`)), btn($t('Lezen'), async () => { page = 'chat'; room = null; draw() }, { class: 'main' })))],
 				['todo', $t('Nog te doen'), true, true, () => [pushHint(), jobs.length > 0 && card($t('Nog te doen'), h('ul', {}, jobs)), ...calls.map((e) => card($t`Helpers gezocht: ${e.title}`, h('p', { class: 'small' }, big(day(e.day))), more.call(e))), ...more.orders()]],
-				['lineup', $t('Opstelling van mijn ploeg'), true, ours.length > 0, () => ours.map((t) => [t, t.matches.find((m) => m.who)]).filter((x) => x[1]).map(([t, m]) => lineupCard(t, m))],
+				['lineup', $t('Opstelling van mijn ploeg'), true, teams.length > 0, () => teams.map((t) => [t, t.matches.find((m) => m.who)]).filter((x) => x[1]).map(([t, m]) => lineupCard(t, m))],
 				['soon', $t('Binnenkort'), true, true, () => card($t('Binnenkort'), next.length ? h('ul', { class: 'lines' }, next.map((x) => x[2]())) : h('p', {}, $t('Er staat nog niets op de agenda.')))],
+				['signup', $t('Aanmelden voor een wedstrijd'), true, teams.length > 0, () => { const open = openMatches(); return open.length > 0 && card($t('Aanmelden voor een wedstrijd'), h('p', { class: 'small' }, $t('Voor welke ploeg kun je spelen? Wie de ploeg opstelt, ziet het meteen.')), few(open, (m) => matchRow(m, true)), open.length > 3 && h('details', {}, h('summary', {}, $t`Nog ${open.length - 3} tonen`), h('ul', { class: 'more lines' }, open.slice(3).map((m) => matchRow(m, true))))) }],
 				['trainings', $t('Volgende trainingen'), false, me.trainings.length > 0, () => card($t('Volgende trainingen'), few(me.trainings, trainingRow))],
 				['matches', $t('Mijn wedstrijden'), false, teams.length > 0, () => myMatches().length > 0 && card($t('Mijn wedstrijden'), few(myMatches(), (m) => matchRow(m)))],
 				['results', $t('Uitslagen van mijn ploeg'), false, ours.length > 0, () => done.length > 0 && card($t('Uitslagen van mijn ploeg'), few(done, (m) => matchRow(m)))],
@@ -534,7 +539,8 @@
 			const more = (list, f) => [h('ul', { class: 'lines' }, list.slice(0, 5).map(f)), list.length > 5 && h('details', {}, h('summary', {}, $t`Alle ${list.length} tonen`), h('ul', { class: 'more lines' }, list.slice(5).map(f)))]
 			return [liveCard(),
 				teams.length > 1 && h('label', {}, $t('Ploeg'), (() => { const s = h('select', { onchange: (e) => { team = e.target.value; draw() } }, teams.map((x) => h('option', { value: x.id }, $t`Ploeg ${x.name}${x.mine ? $t(' (jouw ploeg)') : ''}, ${x.division}`))); s.value = t.id; return s })()),
-				card($t('Volgende wedstrijden'), next.length ? more(next, (m) => matchRow(m)) : h('p', {}, $t('Er zijn geen wedstrijden meer gepland.'))),
+				!t.mine && next.some((m) => m.mine.length) && h('p', { class: 'small' }, $t('Je kunt je voor deze ploeg aanmelden. Wie de ploeg opstelt, ziet het meteen.')),
+				card($t('Volgende wedstrijden'), next.length ? more(next, (m) => matchRow(m, true)) : h('p', {}, $t('Er zijn geen wedstrijden meer gepland.'))),
 				done.length > 0 && card($t('Uitslagen'), more(done, (m) => matchRow(m))),
 				t.table.length > 0 && card($t('Stand'), h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, $t('Ploeg')), h('th', {}, $t('Gesp.')), h('th', {}, $t('Ptn.')))), h('tbody', {}, t.table.map((r) => h('tr', { class: r.ours ? 'ours' : null }, h('td', {}, String(r.pos)), h('td', {}, r.team), h('td', {}, String(r.played)), h('td', {}, String(r.points))))))),
 				h('p', { class: 'small' }, $t('Kalender, uitslagen en stand komen van de tafeltennisfederatie (VTTL).'))]

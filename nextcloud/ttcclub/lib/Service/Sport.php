@@ -7,7 +7,7 @@ class Sport {
 	/** These show players by name, also to someone who may not see the list of members. */
 	public const NAMES = ['training_group', 'ic_team', 'assessment', 'injury', 'shop_item', 'ladder', 'club_tour', 'camp'];
 
-	public function __construct(private Store $store, private Door $door, private Notes $notes, private Away $away) {
+	public function __construct(private Store $store, private Door $door, private Notes $notes, private Away $away, private Squads $squads) {
 	}
 
 	public function on(string $part): bool {
@@ -232,15 +232,10 @@ class Sport {
 		if ($m['date'] < Books::today() || $m['score_home'] !== null) {
 			throw new \InvalidArgumentException('Deze wedstrijd is al gespeeld.');
 		}
-		if (!$this->inTeam($m['team'], $player)) {
-			throw new \InvalidArgumentException('Deze speler zit niet in deze ploeg.');
+		if (!$this->squads->may($m['team'], $player)) {
+			throw new \InvalidArgumentException('Deze speler heeft geen lidnummer van de federatie. Vraag het aan het bestuur.');
 		}
 		$this->put('ic_pick', ['match' => $match, 'player' => $player], ['reply' => $reply, 'note' => $note], $who);
-	}
-
-	private function inTeam(string $team, string $player): bool {
-		$id = Fields::keyId(['team', 'player'], ['team' => $team, 'player' => $player]);
-		return isset($this->store->some('ic_member', [$id])[$id]);
 	}
 
 	private static function day(string $d): string {
@@ -272,7 +267,8 @@ class Sport {
 		$names = $this->names();
 		$out = [];
 		$known = Lineup::published($match['data']);
-		foreach ([...$known, ...array_map(static fn (array $r) => $r['data']['player'], array_filter($this->live('ic_member'), static fn (array $r) => $r['data']['team'] === $match['data']['team']))] as $p) {
+		$said = array_map(static fn (array $r) => $r['data']['player'], array_filter($this->live('ic_pick'), static fn (array $r) => $r['data']['match'] === $match['uuid'] && !empty($r['data']['reply'])));
+		foreach ([...$known, ...$this->squads->of($match['data']['team']), ...$said] as $p) {
 			$at = array_search($p, $known, true);
 			$out[$p] ??= ['picked' => $at !== false, 'at' => $at === false ? 99 : $at, 'reply' => null, 'note' => null, 'answer' => null];
 		}
@@ -444,9 +440,9 @@ class Sport {
 			return null;
 		}
 		$mine = [];
-		foreach ($this->live('ic_member') as $r) {
-			if (in_array($r['data']['player'], $ids, true)) {
-				$mine[$r['data']['team']][] = $r['data']['player'];
+		foreach ($this->squads->all() as $team => $list) {
+			foreach (array_intersect($ids, array_map('strval', array_keys($list))) as $player) {
+				$mine[$team][] = $player;
 			}
 		}
 		$tables = [];
@@ -472,30 +468,34 @@ class Sport {
 			}
 			$about = [];
 			$known = Lineup::published($d);
-			foreach (array_unique([...$mine[$d['team']] ?? [], ...array_intersect($known, $ids)]) as $player) {
+			$ahead = $d['score_home'] === null && $d['date'] >= Books::today();
+			foreach (array_unique([...$mine[$d['team']] ?? [], ...array_intersect($known, $ids), ...($ahead ? array_filter($ids, fn (string $p) => $this->squads->may($d['team'], $p)) : [])]) as $player) {
 				$p = $picks[$r['uuid']][$player] ?? [];
 				$gone = isset($p['reply']) || isset($p['answer']) ? null : $this->away->on($player, $d['date'], 'match');
 				$about[] = ['player' => $player, 'reply' => $p['reply'] ?? ($gone === null ? null : 'no'), 'note' => $p['note'] ?? $gone['note'] ?? null, 'away' => $gone !== null, 'picked' => in_array($player, $known, true), 'answer' => $p['answer'] ?? null, 'team' => in_array($player, $mine[$d['team']] ?? [], true)];
 			}
 			$teams[$d['team']]['matches'][] = ['id' => $r['uuid'], 'day' => $d['date'], 'time' => $d['start_time'], 'home' => $d['home'], 'home_team' => $d['home_team'], 'away_team' => $d['away_team'], 'venue' => $d['venue'],
-				'score' => $d['score_home'] === null ? null : [$d['score_home'], $d['score_away']], 'score_note' => $d['score_note'], 'going' => $d['score_home'] !== null && $d['date'] === Books::today() && empty($d['final']), 'lines' => $d['lines'] !== null, 'known' => $known !== [], 'note' => isset($mine[$d['team']]) || $about !== [] ? $d['note'] : null, 'mine' => $about];
+				'score' => $d['score_home'] === null ? null : [$d['score_home'], $d['score_away']], 'score_note' => $d['score_note'], 'going' => $d['score_home'] !== null && $d['date'] === Books::today() && empty($d['final']), 'lines' => $d['lines'] !== null, 'known' => $known !== [], 'note' => isset($mine[$d['team']]) || array_filter($about, static fn (array $a) => $a['picked'] || $a['reply'] === 'yes') !== [] ? $d['note'] : null, 'mine' => $about];
 		}
 		foreach ($teams as &$t) {
 			usort($t['matches'], static fn (array $a, array $b) => [$a['day'], $a['time']] <=> [$b['day'], $b['time']]);
-			if ($t['mine']) { // who plays in the next match, as far as it was made known
-				foreach ($t['matches'] as &$m) {
-					if ($m['score'] === null && $m['day'] >= Books::today()) {
-						$who = $this->lineup($this->match($m['id']));
-						$m['who'] = array_values(array_map(static fn (array $x) => ['id' => $x['id'], 'name' => $x['name'], 'answer' => $x['answer'] ?? ($x['reply'] === 'no' ? 'no' : null)], array_filter($who, static fn (array $x) => $x['picked'])));
-						$m['can'] = ['yes' => [], 'maybe' => [], 'no' => [], 'none' => []];
-						foreach ($who as $x) {
-							$m['can'][$x['answer'] ?? $x['reply'] ?? 'none'][] = $x['name'];
-						}
+			// Who plays in the next match, as far as it was made known.
+			foreach ($t['matches'] as &$m) {
+				if ($m['score'] === null && $m['day'] >= Books::today()) {
+					// Only for who has to do with it: in the team, in the line-up, or signed up.
+					if (!$t['mine'] && array_filter($m['mine'], static fn (array $a) => $a['picked'] || in_array($a['reply'], ['yes', 'maybe'], true)) === []) {
 						break;
 					}
+					$who = $this->lineup($this->match($m['id']));
+					$m['who'] = array_values(array_map(static fn (array $x) => ['id' => $x['id'], 'name' => $x['name'], 'answer' => $x['answer'] ?? ($x['reply'] === 'no' ? 'no' : null)], array_filter($who, static fn (array $x) => $x['picked'])));
+					$m['can'] = ['yes' => [], 'maybe' => [], 'no' => [], 'none' => []];
+					foreach ($who as $x) {
+						$m['can'][$x['answer'] ?? $x['reply'] ?? 'none'][] = $x['name'];
+					}
+					break;
 				}
-				unset($m);
 			}
+			unset($m);
 		}
 		unset($t);
 		usort($teams, static fn (array $a, array $b) => [!$a['mine'], $a['name'], $a['division']] <=> [!$b['mine'], $b['name'], $b['division']]);
