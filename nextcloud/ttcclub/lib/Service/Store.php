@@ -12,7 +12,27 @@ class Store {
 	private const JSON = ['data', 'base', 'times', 'fields', 'new_fields', 'key_fields', 'rules', 'access', 'detail', 'cloud', 'app'];
 	private const INT = ['id', 'sort', 'enabled', 'last_sync', 'remote_count', 'locked_until', 'version', 'dirty', 'blocked', 'rev', 'changed_at', 'deleted_at', 'is_open', 'created_at', 'at'];
 
+	private const LEAN = ['id', 'part', 'uuid', 'data', 'version', 'dirty', 'blocked', 'rev', 'changed_at', 'changed_by', 'deleted_at'];
+
+	/**
+	 * What was read during this request: most pages ask for the same parts many times. Every write empties it, and within a transaction
+	 * the records are always read again, for there it matters what someone else just wrote.
+	 * @var array<string, list<array>>
+	 */
+	private array $read = [];
+	/** @var ?list<array> */
+	private ?array $parts = null;
+	/** @var array<string, list<array>>|null */
+	private ?array $issues = null;
+	private int $inside = 0;
+
 	public function __construct(private IDBConnection $db, private IAppConfig $config) {
+	}
+
+	/** Reads everything again from here on; for work that takes long, such as the background job. */
+	public function fresh(): void {
+		$this->read = [];
+		$this->parts = $this->issues = null;
 	}
 
 	/** The club works without the Tafeltennis App: everything stays here, so nothing ever waits to be sent. */
@@ -57,9 +77,9 @@ class Store {
 	}
 
 	/** @return list<array<string, mixed>> */
-	private function select(string $table, array $where, string $order = 'id', string $dir = 'ASC', ?int $limit = null): array {
+	private function select(string $table, array $where, string $order = 'id', string $dir = 'ASC', ?int $limit = null, array $columns = ['*']): array {
 		$q = $this->db->getQueryBuilder();
-		$q->select('*')->from('ttcclub_' . $table)->orderBy($order, $dir);
+		$q->select(...$columns)->from('ttcclub_' . $table)->orderBy($order, $dir);
 		$this->where($q, $where);
 		if ($limit !== null) {
 			$q->setMaxResults($limit);
@@ -71,6 +91,7 @@ class Store {
 	}
 
 	private function insert(string $table, array $values): void {
+		$table === 'log' || $this->fresh();
 		$q = $this->db->getQueryBuilder();
 		$q->insert('ttcclub_' . $table);
 		foreach ($values as $k => $v) {
@@ -81,6 +102,7 @@ class Store {
 	}
 
 	private function update(string $table, array $values, array $where): int {
+		$this->fresh();
 		$q = $this->db->getQueryBuilder();
 		$q->update('ttcclub_' . $table);
 		foreach ($values as $k => $v) {
@@ -94,6 +116,9 @@ class Store {
 	// --- parts ---------------------------------------------------------------------------------
 	/** In the order of the app: a parent before what belongs to it. A part with a parent follows its settings and rights. */
 	public function parts(): array {
+		if ($this->parts !== null) {
+			return $this->parts;
+		}
 		$parts = array_column($this->select('part', [], 'sort'), null, 'part');
 		foreach ($parts as &$p) {
 			$parent = $p['parent'] === null ? null : $parts[$p['parent']] ?? null;
@@ -104,7 +129,7 @@ class Store {
 				$p['direction'] = 'in';
 			}
 		}
-		return array_values($parts);
+		return $this->parts = array_values($parts);
 	}
 
 	public function part(string $part): ?array {
@@ -140,6 +165,7 @@ class Store {
 		$q->update('ttcclub_part')->set('locked_until', $q->createNamedParameter(time() + $seconds, IQueryBuilder::PARAM_INT))
 			->where($q->expr()->eq('part', $q->createNamedParameter($part)))
 			->andWhere($q->expr()->lt('locked_until', $q->createNamedParameter(time(), IQueryBuilder::PARAM_INT)));
+		$this->fresh();
 		return $q->executeStatement() === 1;
 	}
 
@@ -149,7 +175,12 @@ class Store {
 
 	// --- records -------------------------------------------------------------------------------
 	public function records(string $part): array {
-		return $this->select('record', ['part' => $part]);
+		if (isset($this->read[$part]) && $this->inside === 0) {
+			return $this->read[$part];
+		}
+		// Without the app nothing is compared any more: what both sides agreed on, and when, is then left where it is.
+		$rows = $this->alone() ? array_map(static fn (array $r) => $r + ['base' => null, 'times' => null], $this->select('record', ['part' => $part], columns: self::LEAN)) : $this->select('record', ['part' => $part]);
+		return $this->inside === 0 ? $this->read[$part] = $rows : $rows;
 	}
 
 	public function dirty(string $part): array {
@@ -263,11 +294,21 @@ class Store {
 			$this->where($q, $where);
 			$q->executeStatement();
 		}
+		$this->fresh();
 	}
 
 	// --- issues --------------------------------------------------------------------------------
 	public function issues(?string $part = null): array {
-		return $this->select('issue', ['is_open' => 1] + ($part === null ? [] : ['part' => $part]), 'created_at', 'DESC', 200);
+		if ($part === null) {
+			return $this->select('issue', ['is_open' => 1], 'created_at', 'DESC', 200);
+		}
+		if ($this->issues === null) { // once for all parts: mostly there are none
+			$this->issues = [];
+			foreach ($this->select('issue', ['is_open' => 1], 'created_at', 'DESC') as $i) {
+				$this->issues[$i['part']][] = $i;
+			}
+		}
+		return array_slice($this->issues[$part] ?? [], 0, 200);
 	}
 
 	public function issue(int $id): ?array {
@@ -325,10 +366,13 @@ class Store {
 			}
 			$q->executeStatement();
 		}
+		$this->fresh();
 	}
 
 	public function atomic(callable $f): mixed {
 		$this->db->beginTransaction();
+		$this->inside++;
+		$this->fresh();
 		try {
 			$r = $f();
 			$this->db->commit();
@@ -336,6 +380,9 @@ class Store {
 		} catch (\Throwable $e) {
 			$this->db->rollBack();
 			throw $e;
+		} finally {
+			$this->inside--;
+			$this->fresh();
 		}
 	}
 }

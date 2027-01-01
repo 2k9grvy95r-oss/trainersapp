@@ -5,6 +5,7 @@ namespace OCA\TtcClub\Controller;
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Door;
 use OCA\TtcClub\Service\Mine;
+use OCA\TtcClub\Service\Told;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
@@ -40,7 +41,7 @@ trait InsideMine {
 			return $this->no('Meld je aan.', Http::STATUS_UNAUTHORIZED);
 		}
 		try {
-			$res = $f($people, $d['who']) ?? new JSONResponse($this->all($people, $d['who']));
+			$res = $f($people, $d['who']) ?? new Told($this->request, $this->all($people, $d['who']));
 		} catch (\InvalidArgumentException $e) {
 			return $this->no($e->getMessage(), Http::STATUS_CONFLICT);
 		}

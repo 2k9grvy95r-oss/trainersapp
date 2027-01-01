@@ -1203,5 +1203,7 @@ window.ttcWords = {
 	"Wil lid worden.": "Wants to become a member.",
 	"Komt proberen op {0} bij {1}.": "Coming to try on {0} with {1}.",
 	"Iemand meldde een bericht in de chat": "Someone reported a message in the chat",
-	"Ook bestuurslid?": "Also a board member?"
+	"Ook bestuurslid?": "Also a board member?",
+	"Geen internet. Dit is van {0}.": "No internet. This is from {0}.",
+	"Je agenda en je club staan ook op dit toestel, zodat je ze zonder internet kan lezen. Afmelden wist dat.": "Your calendar and your club are also on this device, so that you can read them without internet. Signing out clears that."
 }

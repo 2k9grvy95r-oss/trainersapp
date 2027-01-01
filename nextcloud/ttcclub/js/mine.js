@@ -22,19 +22,40 @@
 		el.append(...kids.flat(9).filter((x) => x !== null && x !== undefined && x !== false))
 		return el
 	}
+	/**
+	 * The own page as it was last time stands on this phone (at most a month), so that opening shows it at once, also in a hall without internet.
+	 * Address, injuries, assessments and expenses are left out. Signing out clears it.
+	 */
+	const HELD = 'ttc-me'
+	const hold = (x) => {
+		try {
+			if (!x) { localStorage.removeItem(HELD); if (!coach.kept()) window.ttcPack.drop('ttc-page'); return }
+			const { claims, follow, ...rest } = x
+			localStorage.setItem(HELD, JSON.stringify({ at: Date.now(), me: { ...rest, claims: null, follow: {}, people: x.people.map((p) => ({ ...p, card: null, birth_date: null })) } }))
+		} catch { /* no room: then it is fetched each time */ }
+	}
+	const held = () => { try { const x = JSON.parse(localStorage.getItem(HELD)); return x && Date.now() - x.at < 30 * 86400000 ? x : null } catch { return null } }
+	let since = 0 // when what is shown was fetched, as long as the club itself did not answer
+	let last = null // the last answer with its mark: then the club only says that nothing changed
 	const api = async (method, path, body, quiet) => {
 		let res
 		try {
-			res = await fetch(set.base + '/api/' + path, { method, headers: { 'X-Mijn': '1', 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'same-origin', body: body && JSON.stringify(body),
+			res = await fetch(set.base + '/api/' + path, { method, headers: { 'X-Mijn': '1', 'Content-Type': 'application/json', Accept: 'application/json', ...(path === 'me' && last?.me === me && me ? { 'X-Club-Tag': last.tag } : {}) }, credentials: 'same-origin', body: body && JSON.stringify(body),
 				// In a hall with hardly any internet a trainer goes on with what is on the phone.
-				signal: coach.kept() && /^(me|trainer)/.test(path) ? AbortSignal.timeout?.(['me', 'trainer'].includes(path) ? 8000 : 20000) : undefined })
+				signal: (coach.kept() || since) && /^(me|trainer)/.test(path) ? AbortSignal.timeout?.(['me', 'trainer'].includes(path) ? 8000 : 20000) : undefined })
 		} catch { throw Object.assign(new Error($t('Geen verbinding. Probeer opnieuw.')), { offline: true }) }
 		const json = await res.json().catch(() => null)
 		if (res.status === 401 && path.startsWith('trainer')) { coach.clear(); set.trainer = ''; if (me) me.trainer = false; role = 'me'; me ? draw() : door(); throw Object.assign(new Error($t('Meld je opnieuw aan als trainer.')), { out: true }) }
+		if (res.status === 401) hold(null)
 		if (res.status === 401 && quiet) throw Object.assign(new Error(), { out: true })
 		if (res.status === 401) { me = null; door(); throw Object.assign(new Error($t('Meld je opnieuw aan.')), { out: true }) }
 		if (res.status === 429) throw new Error($t('Dat waren veel pogingen. Wacht enkele minuten en probeer opnieuw.'))
 		if (!res.ok || !json) throw Object.assign(new Error($tx(json?.error) || $t('Dat lukte niet. Probeer opnieuw.')), { status: res.status })
+		if (path !== 'me' || method !== 'GET') return json
+		since = 0
+		if (json.same === true) return me
+		last = { tag: res.headers.get('X-Club-Tag'), me: json }
+		hold(json)
 		return json
 	}
 	const euro = (c) => new Intl.NumberFormat($loc, { style: 'currency', currency: 'EUR' }).format(c / 100)
@@ -78,7 +99,7 @@
 		try { await navigator.clipboard.writeText(text) } catch { throw new Error($t('Kopiëren lukt niet op dit toestel. Hou je vinger op de tekst.')) }
 		say($t('Gekopieerd.'))
 	}, { 'aria-label': $t('Kopieer ') + text })
-	const update = (next, text) => { me = next; draw(); if (text) say(text) }
+	const update = (next, text) => { me = next; hold(next); draw(); if (text) say(text) }
 
 	// --- signing in ---
 	/** A code of a member or of a trainer; the club knows which. Someone can be both on one phone. */
@@ -553,7 +574,7 @@
 				card(several() ? $t('Jullie gegevens') : $t('Jouw gegevens'), h('ul', { class: 'menu' }, Object.entries(OWN).filter(([, x]) => !x[3] || x[3]()).map(([id, [text, , right, , pic]]) => line(pic, text, right?.(), () => { own = id; under('card') }))))]
 		}, () => $t('Meer')],
 		club: [$t('Meer'), club.body, () => club.title()],
-		card: [$t('Meer'), () => OWN[own][1](person()), () => OWN[own][0]],
+		card: [$t('Meer'), () => since && ['me', 'follow', 'claims'].includes(own) ? [card(null, h('p', {}, $t('Dit staat niet op je gsm. Het kan zodra er weer internet is.')))] : OWN[own][1](person()), () => OWN[own][0]],
 	}
 	// The pages under "Meer": name, what it shows, what the menu says beside it, when it is there, sign.
 	const OWN = {
@@ -577,10 +598,10 @@
 		device: [$t('Taal, meldingen en toestellen'), () => [
 				card($t('Taal'), $langs(h)),
 				pushCard(),
-				card($t('Dit toestel'), h('p', {}, $t('Je blijft op dit toestel aangemeld.')), h('div', { class: 'row' }, btn($t('Nog een toestel aanmelden'), async () => {
+				card($t('Dit toestel'), h('p', {}, $t('Je blijft op dit toestel aangemeld.')), h('p', { class: 'small' }, $t('Je agenda en je club staan ook op dit toestel, zodat je ze zonder internet kan lezen. Afmelden wist dat.')), h('div', { class: 'row' }, btn($t('Nog een toestel aanmelden'), async () => {
 					const { code } = await api('POST', 'again')
 					sheet($t('Nog een toestel aanmelden'), [h('p', {}, $t('Open op het andere toestel dit adres en geef de code in. De code werkt 30 minuten.')), h('p', {}, h('strong', {}, location.origin + location.pathname)), h('p', { style: 'font-size:30px;font-weight:700;letter-spacing:2px' }, code)])
-				}), board(), set.coaches && !set.trainer && !me.trainer && btn($t('Ook trainer?'), async () => another()), btn($t('Afmelden'), async () => { if (!set.trainer) await coach.empty(); await api('POST', 'out'); stay(true); me = null; if (!set.trainer) { await coach.clear(); return door() } role = 'trainer'; if (!coach.ready()) await coach.load(); draw() })))], () => SUPPORT ? me.push.on ? $t('Aan') : $t('Uit') : '', null, 'device'],
+				}), board(), set.coaches && !set.trainer && !me.trainer && btn($t('Ook trainer?'), async () => another()), btn($t('Afmelden'), async () => { if (!set.trainer) await coach.empty(); await api('POST', 'out'); stay(true); me = null; hold(null); if (!set.trainer) { await coach.clear(); return door() } role = 'trainer'; if (!coach.ready()) await coach.load(); draw() })))], () => SUPPORT ? me.push.on ? $t('Aan') : $t('Uit') : '', null, 'device'],
 	}
 	let own = 'me'
 	const person = () => me.people.find((x) => x.id === who) || me.people[0]
@@ -605,18 +626,40 @@
 		const y = scrollY
 		box.replaceChildren(
 			h('header', { class: 'top' }, !low && roles(), low ? h('button', { type: 'button', class: 'up', onclick: () => { if (history.state?.under) history.back(); else { page = 'more'; draw(); scrollTo(0, 0) } } }, $t('‹ Meer')) : h('p', {}, page === 'start' ? big(day(today())) : me.club), h('h1', {}, title()), page === 'card' && ['me', 'fee', 'follow'].includes(own) && several() && h('div', { class: 'who' }, me.people.map((x) => h('button', { type: 'button', 'aria-pressed': String(x === p), onclick: () => { who = x.id; draw() } }, x.first)))),
-			h('main', {}, body().filter(Boolean)),
+			h('main', {}, off && since ? h('p', { class: 'off', role: 'status' }, $t`Geen internet. Dit is van ${new Intl.DateTimeFormat($loc, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' }).format(new Date(since))}.`) : null, body().filter(Boolean)),
 			h('nav', { 'aria-label': $t('Menu') }, Object.entries(PAGES).filter(([k]) => !['club', 'card'].includes(k) && (k !== 'sport' || me.competition?.teams.length) && (k !== 'chat' || me.chat !== null)).map(([k, [text]]) => h('button', { type: 'button', 'aria-current': page === k || (low && k === 'more') ? 'page' : null, onclick: () => { page = k; draw(); scrollTo(0, 0) } }, h('span', {}, icon(k), k === 'chat' && h('b', { class: 'new', hidden: !me.chat }, me.chat > 99 ? '99+' : String(me.chat))), text))))
 		scrollTo(0, y)
 	}
-	const load = async () => { me = await api('GET', 'me'); if (!room && role === 'me') draw(); warm() }
-	const warm = () => { if (set.trainer || me?.trainer) coach.load().catch(() => {}) } // puts the trainings on this phone
+	let off = false // the club could not be reached
+	/** Nobody is filling something in, so the page may change. */
+	const calm = () => !room && role === 'me' && !document.querySelector('dialog') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
+	const load = async () => { me = await api('GET', 'me'); off = false; if (!room && role === 'me') draw(); warm() }
+	/** Asks the club again, and draws only when something changed. */
+	const renew = async () => {
+		const old = me, was = off
+		try { me = await api('GET', 'me'); off = false } catch (e) { if (!e.offline || !since) throw e; off = true }
+		if ((me !== old || was !== off) && calm()) draw()
+		warm()
+	}
+	let packing = false
+	/** Puts the trainings on this phone; for who is no trainer only the page itself, when it is quiet (see keep.js). */
+	const warm = () => {
+		if (set.trainer || me?.trainer) return void coach.load().catch(() => {})
+		if (!me || packing) return
+		packing = true
+		setTimeout(() => { if (me) window.ttcPack.page(set).catch(() => { packing = false }) }, 3000)
+	}
 	const failed = (e) => { if (!e.out) box.replaceChildren(h('div', { class: 'wait' }, h('p', {}, e.message), h('p', { style: 'margin-top:16px' }, btn($t('Opnieuw'), begin)))) }
 	/** Opens what someone is on this phone: the own page, else that of the trainer, else the board; else the door. */
 	const begin = async () => {
 		const at = location.hash.slice(1), code = new URLSearchParams(at).get('code')
-		try { me = await api('GET', 'me', undefined, true) } catch (e) {
+		const old = !code && at !== 'trainer' ? held() : null
+		if (old) { me = old.me; since = old.at; draw() }
+		try { me = await api('GET', 'me', undefined, true); off = false } catch (e) {
+			const away = e.offline || e.status >= 500 // the club can't be reached; anything else is its answer
+			if (!away) { me = null; since = 0; hold(null) } else if (old) off = true
 			if (e.offline && coach.kept() && !code) { role = 'trainer'; await coach.load().catch(() => {}); return draw() }
+			if (old && away) { draw(); if (at) { history.replaceState(null, '', location.pathname); jump(at) } return }
 			if (!e.out && set.open) return failed(e)
 		}
 		if (set.account && !code && !stay() && (!me || !set.trainer)) await enterAs().catch(() => {})
@@ -626,12 +669,13 @@
 			if (role === 'trainer') return
 			if (!me) return set.staff && at !== 'lid' ? location.replace(set.board) : door()
 		} catch (e) { return failed(e) }
-		draw()
+		if (!old || calm()) draw()
 		if (at && !code) { history.replaceState(null, '', location.pathname); jump(at) }
 		pushSame().catch(() => {})
 		warm()
 	}
 	begin()
 	// Back after a while: show what changed meanwhile, but never under someone's hands.
-	document.addEventListener('visibilitychange', () => { if (document.hidden || document.querySelector('dialog')) return; if (role === 'trainer') coach.load().then(draw).catch(() => {}); else if (me) load().catch(() => {}) })
+	document.addEventListener('visibilitychange', () => { if (document.hidden || document.querySelector('dialog')) return; if (role === 'trainer') coach.load().then(draw).catch(() => {}); else if (me) renew().catch(() => {}) })
+	addEventListener('online', () => { if (me && off) renew().catch(() => {}) })
 })()

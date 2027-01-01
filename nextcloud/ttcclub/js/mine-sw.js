@@ -19,7 +19,13 @@ self.addEventListener('notificationclick', (e) => {
 })
 
 // Without internet: the page for a trainer, with its files, the drawings and the films. The page itself puts them in the cache (see keep.js).
-const kept = async (url) => await caches.has('ttc-keep') ? (await caches.open('ttc-keep')).match(url, { ignoreVary: true }) : undefined
+// A member has the page too, without drawings and films.
+const kept = async (url) => {
+	for (const name of ['ttc-keep', 'ttc-page']) {
+		const r = await caches.has(name) && await (await caches.open(name)).match(url, { ignoreVary: true })
+		if (r) return r
+	}
+}
 self.addEventListener('fetch', (e) => {
 	const r = e.request, u = new URL(r.url)
 	if (r.method !== 'GET' || u.origin !== self.location.origin) return
@@ -35,6 +41,8 @@ self.addEventListener('fetch', (e) => {
 			} catch { /* no internet, or hardly */ }
 			return old
 		})())
+	} else if (u.origin + u.pathname.replace(/\/$/, '') === HOME) {
+		return // the page reads itself, to see which files a new version has
 	} else if (u.pathname.includes('/ttcclub/') && (!u.pathname.includes('/api/') || u.pathname.includes('/api/trainer/drawing/'))) {
 		e.respondWith(kept(r.url).then((old) => old || fetch(r)))
 	}

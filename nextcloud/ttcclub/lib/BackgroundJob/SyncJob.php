@@ -25,18 +25,10 @@ class SyncJob extends TimedJob {
 	}
 
 	protected function run($argument): void {
-		$this->sync->all();
-		$this->store->purge();
-		$this->door->purge();
-		$this->sport->purge();
-		$this->vttl->tick();
-		$this->chat->purge();
-		$this->claims->purge();
-		$this->orders->purge();
-		$this->rules->purge();
-		$this->away->purge();
-		$this->notes->purge();
-		$this->notes->send();
-		$this->figures->tick(); // last: this one may take a while
+		foreach ([$this->sync->all(...), $this->store->purge(...), $this->door->purge(...), $this->sport->purge(...), $this->vttl->tick(...), $this->chat->purge(...), $this->claims->purge(...), $this->orders->purge(...),
+			$this->rules->purge(...), $this->away->purge(...), $this->notes->purge(...), $this->notes->send(...), $this->figures->tick(...)] as $step) { // the last one may take a while
+			$this->store->fresh(); // someone may have changed something meanwhile
+			$step();
+		}
 	}
 }

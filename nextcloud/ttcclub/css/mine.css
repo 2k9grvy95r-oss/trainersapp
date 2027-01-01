@@ -196,3 +196,5 @@ button.up { min-height: 44px; margin: -12px 0 -4px; padding: 0 12px 0 0; backgro
 .can .yes i { background: #d5f0df; color: #0c5a2e; }
 .can .maybe i { background: #ffedb3; color: #6b4300; }
 .can .no i { background: #fbdcdc; color: #8f1616; }
+
+.off { margin: 0; padding: 10px 14px; border-radius: 12px; background: #fff3d6; color: #5a3d00; font-size: 14px; }

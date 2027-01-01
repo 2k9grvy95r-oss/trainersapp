@@ -1,3 +1,31 @@
+/** Puts the page with its files in a cache of this phone, so that it opens without internet (see mine-sw.js). */
+window.ttcPack = async (set, CACHE, more = [], films = false) => {
+	await navigator.serviceWorker.register(set.base + '/sw.js', { scope: set.base })
+	const res = await fetch(set.base, { credentials: 'same-origin' })
+	if (!res.ok || res.redirected) throw new Error($t('Dat lukte niet. Probeer opnieuw.'))
+	// Read from the page itself: after a new version these are the files of that version.
+	const doc = new DOMParser().parseFromString(await res.clone().text(), 'text/html'), abs = (u) => new URL(u, location.origin).href
+	const want = [...doc.querySelectorAll('script[src]')].map((s) => s.getAttribute('src')).concat([...doc.querySelectorAll('link[rel=stylesheet], link[rel=icon], link[rel=apple-touch-icon]')].map((l) => l.getAttribute('href')), doc.body.dataset.logo).map(abs)
+	want.push(...want.filter((u) => u.includes('css/mine.css')).map((u) => new URL('fonts/archivo-kop.woff2', u).href)) // the letters of the titles
+	const film = want.find((u) => u.includes('js/vendor/film.js'))
+	if (film && films) want.push(film.replace('film.js', 'film3d.js'), ...['skin.jpg', 'shoes.jpg', 'hair.webp', 'eyes.webp'].map((n) => film.replace(/js\/vendor\/film\.js.*/, 'img/3d/' + n)))
+	want.push(...more.map(abs))
+	const c = await caches.open(CACHE), there = new Set((await c.keys()).map((r) => r.url)), todo = want.filter((u) => !there.has(u))
+	while (todo.length) await Promise.all(todo.splice(0, 6).map((u) => c.add(new Request(u, { credentials: 'same-origin' }))))
+	await c.put(abs(set.base), res) // last: the page is only there when all its files are
+	const all = new Set([...want, abs(set.base)])
+	for (const u of there) if (!all.has(u)) await c.delete(u)
+}
+/** The same for a member, once for each version of the page; without the films. */
+window.ttcPack.page = async (set) => {
+	if (!('serviceWorker' in navigator && 'caches' in window)) return
+	const now = JSON.stringify([...document.querySelectorAll('script[src], link[href]')].map((x) => x.src || x.href).concat(Object.values(set)))
+	try { if (localStorage.getItem('ttc-page') === now && await caches.has('ttc-page')) return } catch { return }
+	await window.ttcPack(set, 'ttc-page')
+	try { localStorage.setItem('ttc-page', now) } catch { /* then again next time */ }
+}
+window.ttcPack.drop = (name) => { if ('caches' in window) caches.delete(name).catch(() => {}) }
+
 /* A training without internet, for a trainer: what is needed in the hall stands on the phone beforehand, and what is filled in there waits
    until there is internet. The page, the drawings and the films are in the cache (see mine-sw.js), the trainings in this browser.
    Signing out as a trainer clears it; what was not sent yet belongs to one trainer and is never sent for another. */
@@ -72,23 +100,7 @@ window.ttcKeep = (k) => {
 	}
 
 	// --- putting it on the phone ---
-	const files = async (names) => {
-		await navigator.serviceWorker.register(set.base + '/sw.js', { scope: set.base })
-		const res = await fetch(set.base, { credentials: 'same-origin' })
-		if (!res.ok || res.redirected) throw new Error($t('Dat lukte niet. Probeer opnieuw.'))
-		// Read from the page itself: after a new version these are the files of that version.
-		const doc = new DOMParser().parseFromString(await res.clone().text(), 'text/html'), abs = (u) => new URL(u, location.origin).href
-		const want = [...doc.querySelectorAll('script[src]')].map((s) => s.getAttribute('src')).concat([...doc.querySelectorAll('link[rel=stylesheet], link[rel=icon], link[rel=apple-touch-icon]')].map((l) => l.getAttribute('href')), doc.body.dataset.logo).map(abs)
-		want.push(...want.filter((u) => u.includes('css/mine.css')).map((u) => new URL('fonts/archivo-kop.woff2', u).href)) // the letters of the titles
-		const film = want.find((u) => u.includes('js/vendor/film.js'))
-		if (film) want.push(film.replace('film.js', 'film3d.js'), ...['skin.jpg', 'shoes.jpg', 'hair.webp', 'eyes.webp'].map((n) => film.replace(/js\/vendor\/film\.js.*/, 'img/3d/' + n)))
-		want.push(...names.map((n) => abs(`${set.base}/api/trainer/drawing/${encodeURIComponent(n)}?v=1`)))
-		const c = await caches.open(CACHE), there = new Set((await c.keys()).map((r) => r.url)), todo = want.filter((u) => !there.has(u))
-		while (todo.length) await Promise.all(todo.splice(0, 6).map((u) => c.add(new Request(u, { credentials: 'same-origin' }))))
-		await c.put(abs(set.base), res) // last: the page is only there when all its files are
-		const all = new Set([...want, abs(set.base)])
-		for (const u of there) if (!all.has(u)) await c.delete(u)
-	}
+	const files = (names) => window.ttcPack(set, CACHE, names.map((n) => `${set.base}/api/trainer/drawing/${encodeURIComponent(n)}?v=1`), true)
 	const pack = async (now = false) => !can || (!now && Date.now() - S.packed < FRESH) ? null : packing ||= (async () => {
 		try {
 			const got = await api('GET', 'trainer/pack')
