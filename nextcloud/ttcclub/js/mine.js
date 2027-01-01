@@ -461,6 +461,9 @@
 		return card($t('Zet je club op je beginscherm'), h('p', {}, ios ? $t('Tik onderaan in Safari op Delen en kies “Zet op beginscherm”. Open de app dan daar en meld je nog één keer aan. ') + (set.mails ? $t('Vraag daarvoor een nieuwe code.') : $t('De code van het bestuur werkt op drie toestellen.')) : $t('Open het menu van je browser en kies “Toevoegen aan startscherm”.')),
 			btn($t('Begrepen'), async () => { localStorage.setItem('ttc-mijn-hint', '1'); draw() }))
 	}
+	/** Who plays in the next match of your team, as the trainer made it known. */
+	const lineupCard = (t, m) => card($t`Opstelling ploeg ${t.name}`, h('p', { class: 'small' }, `${big(day(m.day))}${m.time ? `, ${m.time}` : ''}: ${m.home_team} – ${m.away_team}`),
+		m.who.length ? h('ol', { class: 'team' }, m.who.map((x, n) => h('li', { class: me.people.some((p) => p.id === x.id) ? 'me' : null }, h('b', {}, String(n + 1)), h('span', {}, x.name), x.answer && h('small', { class: x.answer }, x.answer === 'yes' ? $t('Bevestigd') : $t('Kan toch niet'))))) : h('p', {}, $t('De opstelling is nog niet bekend.')))
 	/** Which cards stand on the start page, chosen on this phone. */
 	let widgets = []
 	const shownAt = () => { try { return JSON.parse(localStorage.getItem('ttc-home')) || {} } catch { return {} } }
@@ -485,6 +488,7 @@
 				['figures', $t('Cijfers'), true, teams.length > 0, () => shortFigures()],
 				['chat', $t('Nieuwe chatberichten'), true, me.chat !== null, () => me.chat > 0 && card(null, h('div', { class: 'row' }, h('div', { class: 'text' }, h('strong', {}, me.chat === 1 ? $t('1 nieuw chatbericht') : $t`${me.chat} nieuwe chatberichten`)), btn($t('Lezen'), async () => { page = 'chat'; room = null; draw() }, { class: 'main' })))],
 				[null, null, true, true, () => [pushHint(), jobs.length > 0 && card($t('Nog te doen'), h('ul', {}, jobs)), ...calls.map((e) => card($t`Helpers gezocht: ${e.title}`, h('p', { class: 'small' }, big(day(e.day))), more.call(e))), ...more.orders()]],
+				['lineup', $t('Opstelling van mijn ploeg'), true, ours.length > 0, () => ours.map((t) => [t, t.matches.find((m) => m.who)]).filter((x) => x[1]).map(([t, m]) => lineupCard(t, m))],
 				['soon', $t('Binnenkort'), true, true, () => card($t('Binnenkort'), next.length ? h('ul', { class: 'lines' }, next.map((x) => x[2]())) : h('p', {}, $t('Er staat nog niets op de agenda.')))],
 				['trainings', $t('Volgende trainingen'), false, me.trainings.length > 0, () => card($t('Volgende trainingen'), few(me.trainings, trainingRow))],
 				['matches', $t('Mijn wedstrijden'), false, teams.length > 0, () => myMatches().length > 0 && card($t('Mijn wedstrijden'), few(myMatches(), (m) => matchRow(m)))],

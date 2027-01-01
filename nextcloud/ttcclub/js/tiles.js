@@ -14,14 +14,19 @@ window.ttcTiles = (() => {
 	const row = (r) => h('li', '', link(r.to, '', r.month ? h('span', 'ttcw-day', r.day ? h('b', '', r.day) : null, month(r.month), r.year ? h('span', 'ttcw-year', r.year) : null) : null,
 		h('span', 'ttcw-text', h('strong', '', say(r)), small(r.small)), r.value ? h('span', 'ttcw-value', $tx(r.value)) : null, r.late ? h('span', 'ttcw-late', $tx(r.late)) : null))
 	const bar = (b) => { const line = h('i', ''); line.style.width = Math.max(0, Math.min(100, b.share)) + '%'; return h('li', '', h('span', '', say(b)), h('b', '', $tx(b.value)), h('div', 'ttcw-line', line)) }
+	const STATES = { told: $t('Bekend'), draft: $t('Concept'), none: $t('Nog leeg') }, SAID = { yes: ['✓', $t('bevestigd')], no: ['✕', $t('kan niet')] }
+	const place = (p, n) => h('li', p ? 'ttcw-p-' + (p.said || 'wait') : 'ttcw-p-open', h('b', '', String(n + 1)), h('span', '', p ? p.name || $t('Onbekend') : $t('Nog vrij')), p?.said ? (() => { const s = h('i', '', SAID[p.said][0]); s.setAttribute('role', 'img'); s.setAttribute('aria-label', SAID[p.said][1]); return s })() : null)
+	/** A match with who plays: the letter of the team, the match, whether the players know it, and the places. */
+	const team = (x) => h('li', '', link(x.to, '', h('span', 'ttcw-letter', x.name), h('span', 'ttcw-text', h('strong', '', $t`Tegen ${x.against}`), small(x.small)), h('span', 'ttcw-state ttcw-state-' + x.state, STATES[x.state])), x.state === 'none' ? null : h('ol', 'ttcw-places', ...x.places.map(place)))
 	/** What stands in the widget. */
 	const body = (d, to) => {
-		const bare = !d.rows.length && !d.bars.length && !d.facts.length
+		const bare = !d.rows.length && !d.bars.length && !d.facts.length && !d.teams?.length
 		return [
 			d.facts.length ? h('dl', 'ttcw-big', ...d.facts.map((f) => h('div', '', h('dt', '', $tx(f.label)), h('dd', '', f.big), small(f.small)))) : null,
 			d.note && d.bars.length ? h('p', 'ttcw-small', $tx(d.note)) : null,
 			d.bars.length ? h('ul', 'ttcw-bars', ...d.bars.map(bar)) : null,
 			d.rows.length ? h('ul', 'ttcw-rows', ...d.rows.map(row)) : null,
+			d.teams?.length ? h('ul', 'ttcw-teams', ...d.teams.map(team)) : null,
 			d.more > 0 ? link(to, 'ttcw-rest', $t`En nog ${d.more}`) : null,
 			bare ? h('p', 'ttcw-small', $tx(d.empty)) : null,
 		].filter(Boolean)

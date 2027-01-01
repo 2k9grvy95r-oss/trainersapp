@@ -39,3 +39,20 @@
 .ttcw-rows { list-style: none; margin: 0; padding: 0; }
 .ttcw-value { flex: none; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ttcw-rest { display: block; width: fit-content; margin: 4px 8px 6px; font-size: 13px; text-decoration: underline; }
+.ttcw-teams { list-style: none; margin: 0; padding: 0; }
+.ttcw-teams > li { padding: 4px 0 8px; }
+.ttcw-teams > li + li { border-top: 1px solid var(--color-border); }
+.ttcw-letter { flex: none; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; box-sizing: border-box; border-radius: 9px; background: #07142f; color: #ffe01b; font: 400 17px/1 "Archivo Kop", system-ui, sans-serif; }
+.ttcw-state { flex: none; padding: 2px 9px; border-radius: 12px; font-size: 12px; line-height: 1.25; font-weight: 600; text-align: center; }
+.ttcw-state-told { background: color-mix(in srgb, #1f9d55 18%, var(--color-main-background)); color: color-mix(in srgb, #0f7a3c 65%, var(--color-main-text)); }
+.ttcw-state-draft { background: color-mix(in srgb, #ffc21b 32%, var(--color-main-background)); color: color-mix(in srgb, #a86400 45%, var(--color-main-text)); }
+.ttcw-state-none { background: color-mix(in srgb, #d92c2c 17%, var(--color-main-background)); color: color-mix(in srgb, #c01d1d 60%, var(--color-main-text)); }
+.ttcw-places { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 4px 8px 0; padding: 0; }
+.ttcw-places li { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 4px 8px; border-radius: 8px; font-size: 13px; background: var(--color-background-dark); }
+.ttcw-places span { flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.ttcw-places b { font-variant-numeric: tabular-nums; color: var(--color-text-maxcontrast); }
+.ttcw-places i { font-style: normal; font-weight: 700; }
+.ttcw-places .ttcw-p-yes i { color: color-mix(in srgb, #0f7a3c 75%, var(--color-main-text)); }
+.ttcw-places .ttcw-p-no { background: color-mix(in srgb, #d92c2c 14%, var(--color-main-background)); }
+.ttcw-places .ttcw-p-no i { color: color-mix(in srgb, #c01d1d 75%, var(--color-main-text)); }
+.ttcw-places .ttcw-p-open { background: none; outline: 1px dashed var(--color-border-dark); outline-offset: -1px; color: var(--color-text-maxcontrast); }

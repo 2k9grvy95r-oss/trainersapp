@@ -21,6 +21,7 @@ class Tiles {
 		'trainings' => ['sport', 'Trainingen', 'training', 'training_group'],
 		'presence' => ['sport', 'Aanwezigheden', 'training_presence', 'training_group'],
 		'matches' => ['sport', 'Volgende wedstrijden', 'ic_match', 'ic_team'],
+		'lineup' => ['sport', 'Ploegopstelling', 'ic_pick', 'ic_team'],
 		'results' => ['sport', 'Laatste uitslagen', 'ic_match', 'ic_team'],
 		'standings' => ['sport', 'Stand van de ploegen', 'ic_table', 'ic_team'],
 		'events' => ['activiteiten', 'Evenementen', 'volunteer_event', 'volunteer_event'],
@@ -41,7 +42,7 @@ class Tiles {
 
 	private string $now;
 
-	public function __construct(private Overview $see, private Access $access, private IUserConfig $users, private IAppConfig $config) {
+	public function __construct(private Overview $see, private Access $access, private IUserConfig $users, private IAppConfig $config, private Away $away) {
 		$this->now = Books::today();
 	}
 
@@ -85,14 +86,15 @@ class Tiles {
 	}
 
 	/**
-	 * What a widget shows, all in one shape: facts (big figures), rows (with or without a day in front), bars (share 0 to 100), and what it
+	 * What a widget shows, all in one shape: facts (big figures), rows (with or without a day in front), bars (share 0 to 100), teams (a match
+	 * with who plays on each place), and what it
 	 * says when there is nothing. "own" marks a text that someone typed, which is never translated.
 	 */
 	public function get(string $id): ?array {
 		if (!$this->may($id)) {
 			return null;
 		}
-		return $this->$id() + ['group' => self::ALL[$id][0], 'facts' => [], 'rows' => [], 'bars' => [], 'more' => 0, 'empty' => 'Er is nu niets te tonen.'];
+		return $this->$id() + ['group' => self::ALL[$id][0], 'facts' => [], 'rows' => [], 'bars' => [], 'teams' => [], 'more' => 0, 'empty' => 'Er is nu niets te tonen.'];
 	}
 
 	private static function fact(string $label, string|int $big, string $small = ''): array {
@@ -233,6 +235,67 @@ class Tiles {
 		[$all] = $this->season();
 		return $this->rows(array_map(static fn (array $m) => ['date' => $m['date'], 'text' => $m['home_team'] . ' – ' . $m['away_team'], 'own' => true, 'small' => Overview::join(', ', [$m['start_time'] ?? null, $m['home'] ? 'thuis' : 'uit']), 'to' => 'ic_team/m-' . $m['id']],
 			array_values(array_filter($all, fn (array $m) => $m['date'] >= $this->now && $m['score_home'] === null)))) + ['empty' => 'Er zijn geen wedstrijden meer gepland.'];
+	}
+
+	/** How many play for a team. The same rule as in js/lineup.js. */
+	private static function size(array $team): int {
+		$d = mb_strtolower((string)($team['division'] ?? ''));
+		$few = preg_match('/\b(beker|coupe|cup|pokal)\b|vrije\s?tijd|loisir|freizeit|recrea|(veteran|v[ée]t[ée]ran|senioren|jeugd|jeune|jugend|-\s?19|junior|cadet|kadet|miniem|minime|benjamin|dames|damen|femmes)[^-]*$/u', $d);
+		return (int)($team['size'] ?? 0) ?: ($few ? 3 : 4);
+	}
+
+	/** The next match of each team, with who stands on each place and what they said to it. */
+	private function lineup(): array {
+		[$all, $teams] = $this->season();
+		$picks = [];
+		foreach ($this->see->data('ic_pick') as $p) {
+			if (!empty($p['picked'])) {
+				$picks[$p['match']][] = $p;
+			}
+		}
+		$names = array_map(static fn (array $p) => self::who($p), array_column($this->see->data('player'), null, 'id'));
+		$next = [];
+		foreach ($all as $m) {
+			if ($m['date'] >= $this->now && $m['date'] <= $this->shift(14) && $m['score_home'] === null) {
+				$next[$m['team']] ??= $m;
+			}
+		}
+		$out = [];
+		foreach ($next as $id => $m) {
+			$list = $picks[$m['id']] ?? [];
+			usort($list, static fn (array $a, array $b) => ($a['position'] ?? 99) <=> ($b['position'] ?? 99));
+			$places = array_fill(0, self::size($teams[$id]), null);
+			$rest = [];
+			foreach ($list as $p) {
+				$n = (int)($p['position'] ?? 0);
+				if ($n >= 1 && $n <= 12 && !isset($places[$n - 1])) {
+					$places = array_pad($places, $n, null);
+					$places[$n - 1] = $p;
+				} else {
+					$rest[] = $p;
+				}
+			}
+			foreach ($rest as $p) {
+				$n = array_search(null, $places, true);
+				$places[$n === false ? count($places) : $n] = $p;
+			}
+			$told = Lineup::published($m);
+			$now = array_column(array_filter($places), 'player');
+			$out[] = ['name' => $teams[$id]['name'], 'against' => $m[$m['home'] ? 'away_team' : 'home_team'], 'small' => Overview::join(', ', [$this->see->day($m['date']), $m['start_time'] ?? null, $m['home'] ? 'thuis' : 'uit']), 'to' => 'ic_team/m-' . $m['id'],
+				'state' => $now === [] ? 'none' : ($now === $told ? 'told' : 'draft'),
+				'places' => array_map(function (?array $p) use ($names, $m): ?array {
+					if ($p === null) {
+						return null;
+					}
+					$said = $p['answer'] ?? (($p['reply'] ?? null) === 'no' ? 'no' : null);
+					if ($said === null && ($p['reply'] ?? null) === null && $this->away->on($p['player'], $m['date'], 'match') !== null) {
+						$said = 'no';
+					}
+					return ['name' => $names[$p['player']] ?? null, 'said' => $said];
+				}, $places)];
+		}
+		usort($out, static fn (array $a, array $b) => strnatcasecmp($a['name'], $b['name']));
+		return ['teams' => array_slice($out, 0, 8), 'more' => max(0, count($out) - 8), 'empty' => 'De komende twee weken is er geen wedstrijd.'];
 	}
 
 	private function results(): array {
