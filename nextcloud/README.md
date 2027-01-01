@@ -80,3 +80,5 @@ exemplaar van de clubgegevens en houdt dat in twee richtingen gelijk met de Tafe
   Datums die in de app bij een herhaalde activiteit zijn overgeslagen, kent Nextcloud niet.
 - Oefenbank (`lib/Service/Drills.php`, `js/drills.js`): de oefenkaarten en tekeningen zitten in `data/oefenkaarten.zip` (gemaakt met `scripts/import/pack_for_nextcloud.py`; verhoog dan `version` in `js/drills.js`) en zijn
   alleen te lezen. Eigen oefeningen van de club zijn gegevens van het onderdeel `drill`. De voorbereiding van een training staat bij de training (`program`) en is alleen voor trainers; wie een oudere versie bewaart, krijgt een melding.
+
+The films of the exercises (`ttcclub/js/vendor/film.js` and `film3d.js`) are made by `film/build.mjs` out of the animation of the app.

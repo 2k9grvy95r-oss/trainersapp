@@ -11,7 +11,7 @@ class Coach {
 	private const BACK = 21;
 	private const AHEAD = 28;
 
-	public function __construct(private Kit $kit, private Store $store, private Door $door, private Sport $sport, private Join $join, private Away $away) {
+	public function __construct(private Kit $kit, private Store $store, private Door $door, private Sport $sport, private Join $join, private Away $away, private Drills $drills, private Rating $rating, private Advice $advice) {
 	}
 
 	/** @return array<string, array> the active groups of this trainer, by id */
@@ -85,13 +85,13 @@ class Coach {
 				$who[] = ['id' => $p, 'reply' => $d['reply'] ?? ($gone === null ? null : 'no'), 'reason' => $d['reason'] ?? $gone['note'] ?? null, 'status' => $d['status'] ?? null];
 			}
 			$list[] = ['id' => $r['uuid'], 'group' => $t['group'], 'day' => $t['date'], 'start' => $t['start_time'], 'end' => $t['end_time'] ?? null, 'location' => $t['location'] ?? null, 'cancelled' => !empty($t['cancelled']),
-				'plan' => $t['plan'] ?? null, 'report' => $t['report'] ?? null, 'players' => $who, 'trials' => array_map(static fn (array $x) => ['id' => $x['id'], 'name' => $x['name'], 'came' => $x['came']], $trials[$r['uuid']] ?? [])];
+				'plan' => $t['plan'] ?? null, 'report' => $t['report'] ?? null, 'prepared' => (int)($t['prepared'] ?? 0), 'players' => $who, 'trials' => array_map(static fn (array $x) => ['id' => $x['id'], 'name' => $x['name'], 'came' => $x['came']], $trials[$r['uuid']] ?? [])];
 		}
 		usort($list, static fn (array $a, array $b) => [$a['day'], $a['start']] <=> [$b['day'], $b['start']]);
 		foreach (array_merge([], ...array_values($players)) as $p) {
 			$names[$p] ??= $this->kit->name($p);
 		}
-		return ['name' => $trainer['data']['name'], 'today' => Books::today(), 'names' => (object)$names, 'phones' => (object)(empty($trainer['data']['contact']) ? [] : $this->phones($players)), 'trainings' => $list,
+		return ['name' => $trainer['data']['name'], 'today' => Books::today(), 'rates' => $this->rating->on(), 'names' => (object)$names, 'phones' => (object)(empty($trainer['data']['contact']) ? [] : $this->phones($players)), 'trainings' => $list,
 			'groups' => array_map(static fn (string $id, array $g) => ['id' => $id, 'name' => $g['data']['name'], 'free' => !empty($g['data']['free']), 'players' => $players[$id]], array_keys($groups), array_values($groups))];
 	}
 
@@ -114,6 +114,36 @@ class Coach {
 			}
 		}
 		return array_filter($out);
+	}
+
+	/** The preparation of a training of an own group, to give it. */
+	public function program(array $trainer, string $training): array {
+		$this->training($trainer['uuid'], $training);
+		return ['blocks' => $this->drills->told($training)];
+	}
+
+	/** Written by a trainer: a proposal they take over. */
+	public function prepare(array $trainer, string $training, array $blocks, string $rev): array {
+		$this->training($trainer['uuid'], $training);
+		return $this->drills->save($training, $blocks, $rev, self::who($trainer)) + $this->program($trainer, $training);
+	}
+
+	public function rate(array $trainer, string $training, ?array $values): array {
+		$t = $this->training($trainer['uuid'], $training);
+		return $values === null ? $this->rating->get($t) : $this->rating->set($t, $values, self::who($trainer));
+	}
+
+	/** A training for these players. A trainer from outside does not see the assessments, so they are not used either. */
+	public function propose(array $trainer, string $training, int $seed): array {
+		return $this->advice->training($this->training($trainer['uuid'], $training), 'coach', true, $seed);
+	}
+
+	/** What a player of an own group can work on. */
+	public function player(array $trainer, string $player): array {
+		if (!in_array($player, array_merge([], ...array_values($this->players($this->groups($trainer['uuid'])))), true)) {
+			throw new \InvalidArgumentException('Deze speler zit niet in jouw groepen.');
+		}
+		return $this->advice->player($player, 'coach');
 	}
 
 	/** @param array<string, ?string> $status player => present, late, excused, absent or nothing */
@@ -160,7 +190,38 @@ class Coach {
 	/** The groups to choose from, and who is in. */
 	public function choices(): array {
 		$groups = array_filter($this->kit->live('training_group'), static fn (array $g) => !empty($g['data']['active']));
-		return ['groups' => array_values(array_map(static fn (array $g) => ['id' => $g['uuid'], 'name' => $g['data']['name']], $groups)), 'on' => $this->door->coaches(), 'door' => (object)$this->door->trainers()];
+		$in = $this->door->inside();
+		$members = array_column(array_column($this->door->members(), 'r'), null, 'uuid');
+		$linked = [];
+		foreach ($this->kit->live('account') as $a) {
+			$m = $a['data']['member'] ?? null;
+			$m !== null && isset($members[$m]) && $linked[$a['uuid']] = ['id' => $m, 'in' => isset($in[$m])];
+		}
+		return ['members' => (object)$linked, 'open' => $this->door->open(), 'groups' => array_values(array_map(static fn (array $g) => ['id' => $g['uuid'], 'name' => $g['data']['name']], $groups)), 'on' => $this->door->coaches(), 'door' => (object)$this->door->trainers()];
+	}
+
+	/** A member who also trains: a card with what the club knows, or the one that is there already. Gives its id. */
+	public function add(string $member, string $who): string {
+		$m = array_values(array_filter($this->door->members(), static fn (array $m) => $m['r']['uuid'] === $member))[0] ?? throw new \InvalidArgumentException('Dit lid bestaat niet meer.');
+		$name = trim($m['r']['data']['first_name'] . ' ' . $m['r']['data']['last_name']);
+		$id = null;
+		foreach ($this->kit->live('account') as $a) {
+			$has = $a['data']['member'] ?? null;
+			if ($has === $member) {
+				return $a['uuid'];
+			}
+			if ($has === null && mb_strtolower($a['data']['name']) === mb_strtolower($name) && in_array(Door::mail($a['data']['email'] ?? null) ?: '', ['', ...$m['own']], true)) {
+				$id = $a['uuid'];
+			}
+		}
+		$tel = $m['card']['data']['mobile'] ?? $m['card']['data']['phone'] ?? null;
+		$this->kit->write('account', $id ??= Kit::uuid(), static fn (?array $now) => ['member' => $member] + ($now === null ? ['name' => mb_substr($name, 0, 120), 'email' => $m['own'][0] ?? null, 'phone' => $tel === null ? null : mb_substr($tel, 0, 40)] : []), $who);
+		return $id;
+	}
+
+	/** The page of the member no longer shows the trainings. */
+	public function unlink(string $id, string $who): void {
+		$this->kit->write('account', $id, static fn (?array $now) => empty($now['member']) ? null : ['member' => null], $who);
 	}
 
 	/** Exactly these groups. @param list<string> $groups */

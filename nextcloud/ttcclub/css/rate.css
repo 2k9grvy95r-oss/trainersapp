@@ -1,0 +1,48 @@
+/* Scores after a training, what a player can work on, and the proposal for a training. The window itself is that of the clock (run.css). */
+.rate-body, .rate-view, .rate-item, .rate-acts { display: flex; flex-direction: column; gap: 12px; }
+.rate h3, .rate-view h3 { margin: 6px 0 0; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.rate-view p, .rate-view dl, .rate-view dd, .rate-view ul { margin: 0; }
+.rate-item { padding: 14px; border: 1px solid #dbe3f0; border-radius: 14px; }
+.rate-item h3 { margin-top: 0; white-space: pre-line; }
+.rate-label { color: #4a5a78; font-size: 15px; }
+.rate-five { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.run.run .rate-five button { padding: 0; font-size: 20px; }
+.run.run .rate-five button[aria-pressed=true], .run.run .rate-hard button[aria-pressed=true] { background: #0a4fc4; color: #fff; }
+.rate-hard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.run.run .rate-hard button { padding: 4px; font-size: 14px; line-height: 1.2; }
+.rate-people { display: flex; flex-wrap: wrap; gap: 8px; }
+.run.run .rate-people button { display: flex; flex-direction: column; align-items: center; background: #fff; border: 2px solid #c6d3e8; font-size: 15px; line-height: 1.2; padding: 4px 14px; }
+.run.run .rate-people .up { background: #d5f0df; border-color: #0c5a2e; color: #0c3d20; }
+.run.run .rate-people .down { background: #ffedb3; border-color: #8a5a00; color: #5a3900; }
+.rate small { font-size: 13px; font-weight: 400; }
+.rate summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 600; }
+.rate summary small { color: #4a5a78; }
+.rate summary::after { content: "▾"; color: #0a4fc4; }
+.rate summary > :last-child { margin-inline-start: auto; }
+.rate details[open] > summary::after { content: "▴"; }
+.rate-person { border-top: 1px solid #dbe3f0; }
+.rate-row { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 10px; margin-bottom: 8px; }
+.rate label { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; font-weight: 600; }
+.rate label small { color: #4a5a78; }
+.rate textarea { width: 100%; min-height: 70px; margin: 0; padding: 10px; border: 1px solid #8a9ab5; border-radius: 10px; background: #fff; color: #07142f; font: inherit; font-size: 16px; font-weight: 400; }
+.rate-points { list-style: none; margin: 0; padding: 0; }
+.rate-points li { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-top: 1px solid #dbe3f0; }
+.rate-points li:first-child { border-top: 0; padding-top: 0; }
+.rate-points span { overflow-wrap: anywhere; }
+.rate-points small { color: #4a5a78; }
+.rate-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.rate-tags span { padding: 5px 12px; border-radius: 20px; background: #e4edfc; color: #07142f; font-size: 15px; font-weight: 600; }
+.rate-bars > div { display: grid; grid-template-columns: 90px 1fr; gap: 10px; padding: 4px 0; }
+.rate-bars dt { font-weight: 600; }
+.rate-bars dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.rate-bars i { flex: 1 1 90px; height: 10px; border-radius: 5px; background: #e4edfc; overflow: hidden; }
+.rate-bars b { display: block; height: 100%; background: #0a4fc4; }
+.rate-bars small { flex-basis: 100%; color: #4a5a78; }
+.rate-view .run-items img { max-height: 240px; }
+.rate-view summary { min-height: 40px; cursor: pointer; }
+.run.run button.run-judge { background: none; border: 2px solid #0a4fc4; color: #0a4fc4; }
+.run.run button.run-judge.now { background: #ffe01b; border-color: #ffe01b; color: #07142f; }
+.run.run button.run-judge[hidden] { display: none; }
+.run.run button[hidden] { display: none; }
+/* Nextcloud gives lists of terms a width and a side of their own. */
+.rate-bars dt, .rate-bars dd { width: auto; margin: 0; padding: 0; text-align: start; }

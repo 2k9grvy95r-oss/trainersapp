@@ -51,7 +51,7 @@ trait InsideMine {
 	}
 
 	private function all(array $people, string $who): array {
-		return ['club' => $this->club()] + $this->mine->get($people, $who) + $this->extra->mine($people, $who) + ['chat' => $people !== [] && $this->chat->on() ? array_sum(array_column($this->chat->list(['who' => $who, 'people' => $people]), 'unread')) : null,
+		return ['club' => $this->club(), 'trainer' => $this->door->coachOf($who) !== null] + $this->mine->get($people, $who) + $this->extra->mine($people, $who) + ['chat' => $people !== [] && $this->chat->on() ? array_sum(array_column($this->chat->list(['who' => $who, 'people' => $people]), 'unread')) : null,
 			'push' => ['key' => $this->push->key(), 'on' => $this->notes->has($this->door->id($this->token()))]];
 	}
 

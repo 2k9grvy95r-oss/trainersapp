@@ -10,6 +10,8 @@ class Drills {
 	private const PACK = __DIR__ . '/../../data/oefenkaarten.zip';
 	/** @var ?array<string, true> */
 	private ?array $keys = null;
+	/** @var ?array<string, array> */
+	private ?array $bank = null;
 
 	public function __construct(private Store $store, private Kit $kit, private IConfig $config) {
 	}
@@ -69,6 +71,46 @@ class Drills {
 	/** @param string $part training, or training_form for one that is kept to use again */
 	public function program(string $part, string $id): array {
 		return self::shown($this->kit->there($part, $id, 'Deze training bestaat niet meer.')['data']);
+	}
+
+	/** @return array<string, array> all cards by number, and those of the club. A variant (45a) has what its card (45) has, unless it says otherwise. */
+	public function bank(): array {
+		if ($this->bank !== null) {
+			return $this->bank;
+		}
+		$cards = array_column(json_decode($this->cards(), true), null, 'k');
+		foreach ($cards as $key => &$c) {
+			if (isset($c['w'])) {
+				$c['of'] = substr((string)$key, 0, -1);
+				$c += array_diff_key($cards[$c['of']] ?? [], ['p' => 1]);
+			}
+		}
+		unset($c);
+		foreach ($this->kit->live('drill') as $r) {
+			$cards[$r['uuid']] = ['k' => $r['uuid'], 'h' => $r['data']['title'], 't' => $r['data']['kind'] ?? null, 'p' => $r['data']['steps'] ?? null, 'i' => $r['data']['info'] ?? null, 'min' => $r['data']['minutes'] ?? null, 'own' => true];
+		}
+		return $this->bank = $cards;
+	}
+
+	/** A training to give it, with what is on the cards. @return list<array> */
+	public function told(string $training): array {
+		return $this->tell($this->program('training', $training)['blocks']);
+	}
+
+	/** @return list<array> the same for parts that are not kept yet */
+	public function tell(array $blocks): array {
+		$bank = array_filter(array_column(array_merge([], ...array_column($blocks, 'items')), 'card')) === [] ? [] : $this->bank();
+		foreach ($blocks as &$b) {
+			foreach ($b['items'] as &$i) {
+				$key = $i['card'] ?? null;
+				$c = $key === null ? null : $bank[$key] ?? null;
+				$i = array_filter(['title' => $c['h'] ?? $i['name'] ?? ($key === null ? $i['text'] ?? null : null), 'card' => $c === null || !empty($c['own']) ? null : $key, 'variant' => $c['w'] ?? null, 'text' => $c['p'] ?? null, 'info' => $c['i'] ?? null,
+					'repeat' => $c['b'] ?? null, 'draw' => $c['d'] ?? null, 'minutes' => $i['minutes'] ?? null, 'note' => $i['note'] ?? null], static fn ($v) => $v !== null && $v !== '');
+			}
+			unset($i);
+		}
+		unset($b);
+		return $blocks;
 	}
 
 	/** @param string $rev what the writer started from; when someone else wrote meanwhile, nothing is lost and the writer hears so */

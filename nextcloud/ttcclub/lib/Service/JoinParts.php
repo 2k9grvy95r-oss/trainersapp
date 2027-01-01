@@ -71,6 +71,7 @@ class JoinParts {
 				self::of('date', 'until', 'Toegang tot en met (mag leeg blijven)'),
 				self::of('bool', 'contact', 'Ziet ook telefoonnummers (van een minderjarige die van de ouders)', ['default' => false]),
 				self::text('note', 'Nota', 300),
+				self::text('member', 'Lid', 36, $fixed), // then the page of this member shows the trainings too, without a code
 			]),
 			self::part('account_group', 'Groepen van een trainer', 'account', [self::of('ref', 'account', 'Trainer', ['part' => 'account'] + $key), self::of('ref', 'group', 'Groep', ['part' => 'training_group'] + $key)], ['key' => ['account', 'group']]),
 			// Not the document itself: only that it was shown, and of which day it is.
@@ -92,6 +93,17 @@ class JoinParts {
 			self::part('self_view', 'Hoe de speler het zelf ziet', 'assessment', [
 				$player, self::of('date', 'day', 'Datum', $key), $stars('technique', 'Techniek'), $stars('physical', 'Fysiek'), $stars('mental', 'Mentaal'), $stars('behaviour', 'Gedrag'), self::text('note', 'Waar wil je aan werken?', 1000, $fixed + $long),
 			], ['strict' => true, 'nolog' => true, 'nocreate' => true, 'key' => ['player', 'day']]),
+			// What trainers give after a part of a training: one score for everyone who was there, and only for who stood out a score of their own. See Rating.
+			self::part('drill_rating', 'Beoordeelde oefeningen', 'assessment', [
+				self::of('ref', 'training', 'Training', ['part' => 'training'] + $key), self::text('item', 'Onderdeel', 60, $key), self::of('date', 'day', 'Datum', $fixed), self::text('title', 'Oefening', 160, $fixed), self::text('card', 'Kaart', 40, $fixed), self::text('kind', 'Soort', 20, $fixed),
+				$stars('score', 'Groep'), self::of('choice', 'hard', 'Moeilijkheid', $fixed + ['options' => [['easy', 'Te makkelijk'], ['ok', 'Goed'], ['hard', 'Te moeilijk']]]), self::text('note', 'Opmerking', 500, $fixed + $long), self::text('there', 'Wie er was', 8000, $fixed + $long), self::text('author', 'Door', 90, $fixed),
+			], ['strict' => true, 'nolog' => true, 'nocreate' => true, 'key' => ['training', 'item']]),
+			self::part('drill_score', 'Eigen scores van spelers', 'assessment', [
+				self::of('ref', 'training', 'Training', ['part' => 'training'] + $key), self::text('item', 'Onderdeel', 60, $key), $player, $stars('score', 'Score'),
+			], ['strict' => true, 'nolog' => true, 'nocreate' => true, 'key' => ['training', 'item', 'player']]),
+			self::part('training_view', 'Spelers na een training', 'assessment', [
+				self::of('ref', 'training', 'Training', ['part' => 'training'] + $key), $player, self::of('date', 'day', 'Datum', $fixed), $stars('physical', 'Fysiek'), $stars('mental', 'Mentaal'), $stars('behaviour', 'Gedrag'), self::text('note', 'Voor de speler en de ouders', 1000, $fixed + $long), self::text('internal', 'Alleen voor trainers', 1000, $fixed + $long), self::text('author', 'Door', 90, $fixed),
+			], ['strict' => true, 'nolog' => true, 'nocreate' => true, 'key' => ['training', 'player']]),
 		];
 		if (isset($offered['volunteer_event'])) {
 			$event = self::of('ref', 'event', 'Evenement', ['part' => 'volunteer_event'] + $key);

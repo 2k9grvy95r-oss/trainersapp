@@ -3,9 +3,11 @@ declare(strict_types=1);
 namespace OCA\TtcClub\Controller;
 
 use OCA\TtcClub\AppInfo\Application;
+use OCA\TtcClub\Service\Advice;
 use OCA\TtcClub\Service\Camps;
 use OCA\TtcClub\Service\Chat;
 use OCA\TtcClub\Service\Door;
+use OCA\TtcClub\Service\Drills;
 use OCA\TtcClub\Service\Extra;
 use OCA\TtcClub\Service\Fields;
 use OCA\TtcClub\Service\Ladder;
@@ -17,6 +19,7 @@ use OCA\TtcClub\Service\Surveys;
 use OCA\TtcClub\Service\Tour;
 use OCA\TtcClub\Service\WebPush;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -32,7 +35,7 @@ class MineClubController extends Controller {
 	use InsideMine;
 
 	public function __construct(IRequest $request, private Door $door, private Mine $mine, private Chat $chat, private Notes $notes, private WebPush $push, private Extra $extra, private IAppConfig $config,
-		private Shop $shop, private Ladder $ladder, private Tour $tour, private Camps $camps, private Surveys $surveys, private Sport $sport, private IURLGenerator $urls) {
+		private Shop $shop, private Ladder $ladder, private Tour $tour, private Camps $camps, private Surveys $surveys, private Sport $sport, private Advice $advice, private Drills $drills, private IURLGenerator $urls) {
 		parent::__construct(Application::ID, $request);
 	}
 
@@ -186,6 +189,34 @@ class MineClubController extends Controller {
 			$this->surveys->answer($id, $answers, $who, mb_substr($name, 0, 200));
 			return null;
 		});
+	}
+
+	/** What a player can work on, with exercises: for the same people as their follow-up. */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 300, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/club/advice/{player}')]
+	public function advice(string $player): Response {
+		return $this->in(function (array $people) use ($player) {
+			$m = $this->one($people, $player);
+			return in_array($player, $this->ids([$m]), true) ? new JSONResponse($this->advice->player($player, 'player')) : $this->no('Dit is alleen voor het lid zelf.', Http::STATUS_FORBIDDEN);
+		});
+	}
+
+	/** A drawing of an exercise, for who is in; the browser asks for it as a picture, so without the header. */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 900, period: 300)]
+	#[FrontpageRoute(verb: 'GET', url: '/mijn/api/club/drawing/{name}')]
+	public function drawing(string $name): Response {
+		if (!$this->door->open() || $this->door->device($this->token()) === null) {
+			return $this->no('Meld je aan.', Http::STATUS_UNAUTHORIZED);
+		}
+		try {
+			return DrillController::fixed($this->drills->drawing($name), 'image/webp');
+		} catch (\InvalidArgumentException $e) {
+			return $this->no($e->getMessage(), Http::STATUS_NOT_FOUND);
+		}
 	}
 
 	/** @param array<string, mixed> $values see Sport::self */

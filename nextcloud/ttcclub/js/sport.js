@@ -322,11 +322,18 @@ window.ttcSport = (k) => {
 		fill()
 		return [head($t('Opvolging'), $t('Beoordelingen, doelen en testen per speler'), child(p, 'fit_test') && btn($t('Fysieke testen'), async () => go('assessment/testen'))), ...notes, h('div', { class: 'ttc-row ttc-find' }, find), h('div', { class: 'ttc-sheet' }, box)]
 	}
+	/** What this player can work on, from what was given after trainings and what is written. */
+	const adviceCard = (p, id) => {
+		if (!child(p, 'drill_rating')) return null
+		const box = h('div', {}, h('p', { class: 'ttc-muted' }, $t('Laden…')))
+		k.advice(id).then((x) => box.replaceChildren(x)).catch((e) => box.replaceChildren(h('p', { class: 'ttc-note bad' }, e.message)))
+		return card($t('Wat gaat goed en wat is moeilijk?'), null, box)
+	}
 	const followPage = (p, id, refresh) => {
 		const goals = child(p, 'goal'), mine = p.records.filter((r) => r.data.player === id).sort(by((r) => r.data.day)).reverse(), g = kids(p, 'goal').filter((x) => x.data.player === id).sort(by((x) => ({ open: 0, achieved: 1, dropped: 2 })[x.data.status], (x) => x.data.target_date))
 		return [back('assessment', $t('Opvolging')), head(nameOf(p, id), p.names[id].ranking && $t`Klassement ${p.names[id].ranking}`, p.write && btn($t('Beoordeling toevoegen'), async () => editor(p, null, refresh, { title: $t`Beoordeling van ${p.names[id].first}`, set: { player: id }, start: { day: today() } }), 'primary')),
 			card($t('Doelen'), p.write && btn($t('Doel toevoegen'), async () => editor(goals, null, refresh, { title: $t('Nieuw doel'), set: { player: id } })), table(goals, g, ['title', 'target_date', 'status', [$t('Zichtbaar'), shared]], (x) => editor(goals, x, refresh), $t('Nog geen doelen.'))),
-			testsCard(p, id, refresh), selfCard(p, id),
+			adviceCard(p, id), testsCard(p, id, refresh), selfCard(p, id),
 			mine.length ? mine.map((r) => card(show(DATE, r.data.day), h('div', { class: 'ttc-row' }, shared(r), p.write && btn($t('Wijzigen'), async () => editor(p, r, refresh, { title: $t`Beoordeling van ${p.names[id].first}` }))), r.data.author && h('p', { class: 'ttc-muted ttc-small', style: 'margin-bottom:10px' }, $t`Door ${r.data.author}`),
 				h('dl', { class: 'ttc-facts' }, ASPECTS.map(([n, text]) => h('div', {}, h('dt', {}, text), h('dd', {}, stars(r.data[n]))))), ['strengths', 'next'].map((n) => r.data[n] && [h('h4', {}, n === 'strengths' ? $t('Wat gaat goed?') : $t('Waar werken we aan?')), h('p', { class: 'ttc-text' }, r.data[n])]))) : card($t('Beoordelingen'), null, h('p', { class: 'ttc-muted' }, $t('Nog geen beoordelingen.')))]
 	}

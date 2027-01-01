@@ -30,7 +30,7 @@ window.ttcDrills = (k) => {
 	const title = (c) => c.h || $t`Oefening ${c.k}`
 	const tags = (c) => [KINDS[c.t], SIDE[c.a], FORM[c.f], REG[c.r]].filter(Boolean).join(' · ')
 	const drawing = (c, cls = 'dr-draw') => c.d && h('img', { class: cls, src: `${base}/api/drill/drawing/${encodeURIComponent(c.d)}?v=${version}`, alt: $t`Tekening van oefening ${c.k}`, loading: 'lazy' })
-	const about = (c) => [drawing(c, 'dr-draw big'), c.w && h('p', { class: 'dr-variant' }, $t`Variatie: ${c.w}`), c.p && h('p', { class: 'ttc-text dr-steps' }, c.p), c.b && h('p', {}, $t`Herhalen vanaf ${c.b}`), c.i && h('p', { class: 'ttc-text' }, c.i), c.m && h('p', { class: 'ttc-text ttc-muted' }, c.m)]
+	const about = (c) => [drawing(c, 'dr-draw big'), window.ttcFilm.can(c.p, c.b) && btn($t('Filmpje bekijken'), async () => window.ttcFilm.open(h, title(c), c.p, c.b)), c.w && h('p', { class: 'dr-variant' }, $t`Variatie: ${c.w}`), c.p && h('p', { class: 'ttc-text dr-steps' }, c.p), c.b && h('p', {}, $t`Herhalen vanaf ${c.b}`), c.i && h('p', { class: 'ttc-text' }, c.i), c.m && h('p', { class: 'ttc-text ttc-muted' }, c.m)]
 
 	/** Searching the cards. tap(card, draw) is what happens on a tap; draw() shows the list again. */
 	const browser = (b, tap, kind = '') => {
@@ -78,12 +78,19 @@ window.ttcDrills = (k) => {
 	}
 
 	// --- preparing a training ------------------------------------------------------------------
-	const SIXTY = [[$t('Algemene opwarming'), 6, 'warmup', $t('Rustig inlopen met wisselende tempo’s en loopvormen, gewrichten losmaken, dynamisch rekken. Bij jeugd: een tikspel.')], [$t('Inspelen aan tafel'), 6, 'control', $t('Eenvoudige controle-oefeningen op rustig tempo. Voorhand op voorhand, dan rughand op rughand.')], [$t('Controle-oefening'), 12, 'control', $t('Techniek aanleren of vastzetten met volle concentratie. Start elke reeks met een opslag.')], [$t('Voetenwerk'), 12, 'footwork', $t('Verplaatsen met de juiste slag. Na 3 tot 4 minuten wisselen A en B.')], [$t('Tactisch, opslag en return'), 10, 'tactical', $t('Opslag en derde bal, op wedstrijdtempo.')], [$t('Wedstrijdvorm'), 8, '', $t('Vrij spel of sets met een opdracht.')], [$t('Afsluiting'), 6, '', $t('Uitspelen op rustig tempo, uitlopen en kort nabespreken.')]]
-		.map(([name, minutes, type, info]) => ({ name, minutes, ...(type ? { type } : {}), info, items: [] }))
+	const draw3 = (n) => `${base}/api/drill/drawing/${encodeURIComponent(n)}?v=${version}`, rates = window.ttcRate({ h, say, drawing: draw3 }), follows = () => start().parts.find((x) => x.part === 'assessment')?.level === 'write'
+	const judge = (id, title, part = null) => rates.open(title, { get: () => api('GET', 'drill/rate/' + id), set: (values) => api('POST', 'drill/rate/' + id, { values }) }, part)
+	const gone = new Set() // the trainings of which the day has come
 	const clock = (from, n) => { if (!from) return ''; const [a, b] = from.split(':').map(Number), m = a * 60 + b + n; return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
 	const minutesOf = (b) => b.minutes || b.items.reduce((t, i) => t + (i.minutes || 0), 0)
 	/** The card on the page of a training. It saves after every change. */
+	const chrono = window.ttcRun({ h, drawing: draw3, rate: { may: (id) => follows() && gone.has(id), fits: rates.ratable, open: judge, say } })
 	const preparation = (p, t) => {
+		if (t.data.date <= today()) gone.add(t.id)
+		const group = () => p.records.find((g) => g.id === t.data.group)?.data.name || $t('Training')
+		const judging = () => follows() && gone.has(t.id) && !editing && btn($t('Beoordelen'), async () => judge(t.id, group()))
+		const propose = () => rates.propose($t('Voorstel voor deze training'), { full: blocks.length > 0, get: (seed) => api('GET', `drill/propose/${t.id}?seed=${seed}`), plan: (x) => chrono.plan(x, t.data.start_time), use: (next) => keep(next) })
+		const told = () => blocks.map((x) => ({ ...x, items: x.items.map((i) => { const c = i.card && b?.all.get(i.card); return { title: c ? c.h : i.name || (i.card ? '' : i.text), card: i.card, variant: c?.w, text: c?.p, info: c?.i, repeat: c?.b, draw: c?.d, minutes: i.minutes, note: i.note } }) }))
 		const box = h('section', { class: 'ttc-card dr-prep' }, h('h3', {}, $t('Voorbereiding')), h('p', { class: 'ttc-muted' }, $t('Laden…')))
 		const length = t.data.end_time ? (Date.parse(`2000-01-01T${t.data.end_time}Z`) - Date.parse(`2000-01-01T${t.data.start_time}Z`)) / 60000 : 0
 		let blocks = [], rev = '', b = null, editing = false, going = Promise.resolve()
@@ -109,7 +116,7 @@ window.ttcDrills = (k) => {
 		const from = async () => { // start from something that is there
 			const forms = (p.children.training_form?.records || []).slice().sort(by((x) => x.data.name)), old = (p.children.training?.records || []).filter((x) => x.id !== t.id && x.data.prepared !== null && x.data.prepared !== undefined).sort((x, y) => y.data.date.localeCompare(x.data.date)).slice(0, 40)
 			const pick = h('select', { 'aria-label': $t('Beginnen van') }, h('option', { value: '60' }, $t('Training van 60 minuten')), forms.length > 0 && h('optgroup', { label: $t('Sjablonen van de club') }, forms.map((x) => h('option', { value: 'form/' + x.id }, x.data.name))), old.length > 0 && h('optgroup', { label: $t('Vorige trainingen') }, old.map((x) => h('option', { value: 'program/' + x.id }, `${day(x.data.date)}, ${p.records.find((g) => g.id === x.data.group)?.data.name || ''}`))))
-			ask($t('Beginnen van een voorbeeld'), [h('label', {}, $t('Welk voorbeeld?'), pick), blocks.length > 0 && h('p', { class: 'ttc-note' }, $t('Wat er nu staat, wordt vervangen.'))], [[$t('Overnemen'), async () => { await keep(pick.value === '60' ? structuredClone(SIXTY) : (await api('GET', 'drill/' + pick.value)).blocks) }, 'primary'], pick.querySelectorAll('optgroup').length > 0 && forms.length > 0 && [$t('Sjabloon wissen'), async () => { if (!pick.value.startsWith('form/')) throw new Error($t('Kies eerst een sjabloon van de club.')); await api('POST', `part/training_form/record/${pick.value.slice(5)}/delete`); p.children.training_form.records = p.children.training_form.records.filter((x) => x.id !== pick.value.slice(5)); say($t('Het sjabloon is gewist.')) }, 'error']])
+			ask($t('Beginnen van een voorbeeld'), [h('label', {}, $t('Welk voorbeeld?'), pick), blocks.length > 0 && h('p', { class: 'ttc-note' }, $t('Wat er nu staat, wordt vervangen.'))], [[$t('Overnemen'), async () => { await keep(pick.value === '60' ? rates.start() : (await api('GET', 'drill/' + pick.value)).blocks) }, 'primary'], pick.querySelectorAll('optgroup').length > 0 && forms.length > 0 && [$t('Sjabloon wissen'), async () => { if (!pick.value.startsWith('form/')) throw new Error($t('Kies eerst een sjabloon van de club.')); await api('POST', `part/training_form/record/${pick.value.slice(5)}/delete`); p.children.training_form.records = p.children.training_form.records.filter((x) => x.id !== pick.value.slice(5)); say($t('Het sjabloon is gewist.')) }, 'error']])
 		}
 		const line = (i, n, m) => {
 			const c = i.card && b?.all.get(i.card), text = i.card ? (c ? title(c) : i.name || $t`Oefening ${i.card}`) : i.text
@@ -119,16 +126,16 @@ window.ttcDrills = (k) => {
 		const draw = () => {
 			let at = 0
 			const total = blocks.reduce((s, x) => s + minutesOf(x), 0)
-			box.replaceChildren(h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, $t('Voorbereiding')), h('div', { class: 'ttc-row dr-tools' }, blocks.length > 0 && btn($t('Afdrukken'), async () => print()), p.write && blocks.length > 0 && !editing && btn($t('Bewerken'), async () => { editing = true; draw() }, 'primary'), editing && btn($t('Klaar'), async () => { editing = false; draw() }, 'primary'))),
+			box.replaceChildren(h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, $t('Voorbereiding')), h('div', { class: 'ttc-row dr-tools' }, blocks.length > 0 && !editing && btn(chrono.busy(t.id) ? $t('Terug naar de chrono') : $t('Starten met chrono'), async () => chrono.open(t.id, group(), told(), draw)), judging(), blocks.length > 0 && btn($t('Afdrukken'), async () => print()), p.write && blocks.length > 0 && !editing && btn($t('Bewerken'), async () => { editing = true; draw() }, 'primary'), editing && btn($t('Klaar'), async () => { editing = false; draw() }, 'primary'))),
 				...(blocks.length ? [h('p', { class: 'ttc-small ' + (length && total > length ? 'ttc-late' : 'ttc-muted') }, $t`${total} minuten${length ? $t` van ${length}` : ''}. Alleen trainers zien dit.`), h('ol', { class: 'dr-blocks' }, blocks.map((x, n) => {
 					const m = minutesOf(x), when = clock(t.data.start_time, at); at += m
 					return h('li', {}, h('div', { class: 'ttc-row ttc-between' }, h('h4', {}, x.name), h('span', { class: 'ttc-muted' }, [when, m && $t`${m} min`].filter(Boolean).join(' · '))), x.info && h('p', { class: 'ttc-text ttc-muted ttc-small' }, x.info), h('ul', {}, x.items.map((i, y) => line(i, n, y))),
 						editing && h('div', { class: 'ttc-row dr-acts' }, on() && btn($t('Oefening kiezen'), async () => choose(n)), btn($t('Vrije tekst'), async () => item(n, x.items.length)), btn($t('Deel wijzigen'), async () => block(n)), small('↑', $t`${x.name} hoger`, () => change((z) => { z.splice(n - 1, 0, ...z.splice(n, 1)) }), n === 0), small('↓', $t`${x.name} lager`, () => change((z) => { z.splice(n + 1, 0, ...z.splice(n, 1)) }), n === blocks.length - 1)))
-				})), editing && h('div', { class: 'ttc-row dr-acts' }, btn($t('Deel toevoegen'), async () => block(blocks.length)), btn($t('Beginnen van een voorbeeld'), from), btn($t('Bewaren als sjabloon'), async () => { const name = h('input', { maxlength: 80 }); ask($t('Bewaren als sjabloon'), h('label', {}, $t('Naam'), name), [[$t('Bewaren'), async () => { await api('POST', `drill/program/${t.id}/keep`, { name: name.value }); const now = await api('GET', 'part/training_group'); if (p.children.training_form) p.children.training_form.records = now.children.training_form.records; say($t('Bewaard als sjabloon.')) }, 'primary']]) }))]
-					: [h('p', { class: 'ttc-muted' }, $t('Deze training is nog niet voorbereid.')), p.write && h('div', { class: 'ttc-row dr-acts' }, btn($t('Beginnen van een voorbeeld'), async () => { editing = true; await from() }, 'primary'), btn($t('Leeg beginnen'), async () => { editing = true; block(0) }))]).filter(Boolean))
+				})), editing && h('div', { class: 'ttc-row dr-acts' }, btn($t('Deel toevoegen'), async () => block(blocks.length)), on() && btn($t('Voorstel volgens de spelers'), propose), btn($t('Beginnen van een voorbeeld'), from), btn($t('Bewaren als sjabloon'), async () => { const name = h('input', { maxlength: 80 }); ask($t('Bewaren als sjabloon'), h('label', {}, $t('Naam'), name), [[$t('Bewaren'), async () => { await api('POST', `drill/program/${t.id}/keep`, { name: name.value }); const now = await api('GET', 'part/training_group'); if (p.children.training_form) p.children.training_form.records = now.children.training_form.records; say($t('Bewaard als sjabloon.')) }, 'primary']]) }))]
+					: [h('p', { class: 'ttc-muted' }, $t('Deze training is nog niet voorbereid.')), p.write && h('div', { class: 'ttc-row dr-acts' }, on() && btn($t('Voorstel volgens de spelers'), propose, 'primary'), btn($t('Beginnen van een voorbeeld'), async () => { editing = true; await from() }), btn($t('Leeg beginnen'), async () => { editing = true; block(0) }))]).filter(Boolean))
 		}
 		Promise.all([api('GET', 'drill/program/' + t.id), on() ? load() : null]).then(([got, x]) => { blocks = got.blocks; rev = got.rev; b = x; draw() }).catch((e) => box.replaceChildren(h('h3', {}, $t('Voorbereiding')), h('p', { class: 'ttc-note bad' }, e.message)))
 		return box
 	}
-	return { views: { drill: { list: (p, refresh, redraw, notes) => page(p, refresh, notes) } }, preparation }
+	return { views: { drill: { list: (p, refresh, redraw, notes) => page(p, refresh, notes) } }, preparation, advice: async (id) => rates.view(await api('GET', 'drill/player/' + id)) }
 }

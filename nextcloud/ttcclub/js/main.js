@@ -1175,6 +1175,7 @@
 			fee && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, $t('Lidgeld')), fee.write && plansOf(p).length > 0 && btn($t('Lidgeld aanrekenen'), async () => askCharge(p, r, refresh))),
 				table(fee, fees.map((f) => ({ ...f, plan: plansOf(p).find((x) => x.id === f.data.plan) })).sort(by((f) => f.plan?.data.season)).reverse(), [[$t('Lidgeld'), (f) => [f.plan ? `${f.plan.data.name} ${f.plan.data.season}` : $t('Lidgeld'), f.data.paid_on && h('span', { class: 'ttc-under ttc-muted ttc-small' }, $t`betaald op ${val(fee, f, 'paid_on')}`)]], [$t('Status'), feeTag], [$t('Bedrag'), (f) => euro(f.data.amount_cents), 'num']],
 					(f) => settleFee(p, r, f, refresh), $t('Nog geen lidgeld.'))))),
+			r.data.active && trainers.mayAdd() && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('p', {}, $t`Geeft ${r.data.first_name} training?`), btn($t('Naar de trainersfiche'), async () => trainers.add(r.id)))),
 			p.write && r.data.active && start.parts.some((x) => x.part === 'member_past' && x.level === 'write') && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('p', {}, $t`Is ${r.data.first_name} gestopt?`), btn($t('Naar oud-leden'), async () => leaves(r)))),
 		]
 	}
@@ -1284,11 +1285,11 @@
 	Object.assign(VIEWS, window.ttcClub({ h, api, btn, run, say, ask, editor, child, table, show, by, today, go, sub, choose, download, euro, cents, base, money, fieldOf }))
 	const entry = window.ttcEntry({ pad: more.pad, picture: more.picture, h, api, btn, ask, say, today, go, card: cardOfPart })
 	const people = window.ttcPeople({ h, api, btn, say, ask, main, page, choose, code: async (who) => (await api('POST', 'door/codes', { who: [who] })), send: (...x) => join.send(...x), base })
-	const trainers = window.ttcTrainers({ h, api, btn, say, ask, editor, by, today, show, card: cardOfPart, send: (...x) => join.send(...x) })
+	const trainers = window.ttcTrainers({ start: () => start, go, choose, h, api, btn, say, ask, editor, by, today, show, card: cardOfPart, send: (...x) => join.send(...x) })
 	const join = window.ttcJoin({ entry, h, api, btn, say, ask, editor, child, table, show, by, today, go, copy: copyText, base, start: () => start, card: cardOfPart })
 	Object.assign(VIEWS, join.views, trainers.views)
 	const drills = window.ttcDrills({ h, api, btn, run, say, ask, editor, show, by, today, go, base, start: () => start })
-	Object.assign(VIEWS, drills.views, window.ttcSport({ week: join.week, preparation: drills.preparation, lineup: window.ttcLineup, main: () => main, h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
+	Object.assign(VIEWS, drills.views, window.ttcSport({ week: join.week, preparation: drills.preparation, advice: drills.advice, lineup: window.ttcLineup, main: () => main, h, api, btn, run, say, ask, editor, child, table, menu, show, by, today, go, sub, choose, download, start: () => start }))
 
 	// --- chat: its own page, for it has no records ---
 	const talk = window.ttcTalk({ h, api, say, options: (title, acts) => acts.length && ask(title, null, acts), form: (title, body, text, f) => ask(title, body, [[text, f, 'primary']]) })

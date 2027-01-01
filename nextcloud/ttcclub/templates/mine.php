@@ -24,6 +24,8 @@ $file = static fn (string $path): string => \OCP\Server::get(\OCP\IURLGenerator:
 <link rel="stylesheet" href="<?php p($file('css/club.css')); ?>">
 <link rel="stylesheet" href="<?php p($file('css/figures.css')); ?>">
 <link rel="stylesheet" href="<?php p($file('css/away.css')); ?>">
+<link rel="stylesheet" href="<?php p($file('css/run.css')); ?>">
+<link rel="stylesheet" href="<?php p($file('css/rate.css')); ?>">
 <?php foreach (\OCA\TtcClub\Service\Words::scripts($_['lang']) as $script) { emit_script_tag($file($script)); } ?>
 <?php emit_script_tag($file('js/score.js')); ?>
 <?php emit_script_tag($file('js/chat.js')); ?>
@@ -33,6 +35,9 @@ $file = static fn (string $path): string => \OCP\Server::get(\OCP\IURLGenerator:
 <?php emit_script_tag($file('js/tour.js')); ?>
 <?php emit_script_tag($file('js/mine-club.js')); ?>
 <?php emit_script_tag($file('js/figures.js')); ?>
+<?php emit_script_tag($file('js/vendor/film.js')); ?>
+<?php emit_script_tag($file('js/run.js')); ?>
+<?php emit_script_tag($file('js/rate.js')); ?>
 <?php emit_script_tag($file('js/mine-trainer.js')); ?>
 <?php emit_script_tag($file('js/mine.js')); ?>
 </head>

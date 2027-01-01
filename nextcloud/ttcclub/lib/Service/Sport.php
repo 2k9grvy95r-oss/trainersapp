@@ -519,6 +519,7 @@ class Sport {
 		$points = $people !== [] && $this->on('ic_team') ? array_column($this->live('ic_points'), 'data') : [];
 		$tests = $rows['fit_result'] === [] ? [] : array_column(array_map(static fn (array $r) => ['id' => $r['uuid']] + $r['data'], $this->live('fit_test')), null, 'id');
 		$trains = $people !== [] && $this->on('self_view') ? array_column(array_column($this->live('training_member'), 'data'), 'player', 'player') : [];
+		$rated = $this->on('drill_rating');
 		foreach ($people as $m) {
 			$id = $m['r']['uuid'];
 			$of = static fn (string $part, callable $f): array => array_values(array_filter($rows[$part], static fn (array $d) => $d['player'] === $id && $f($d)));
@@ -539,7 +540,7 @@ class Sport {
 			usort($fit, static fn (array $a, array $b) => strcasecmp($a['name'], $b['name']));
 			$self = $of('self_view', static fn () => true);
 			usort($self, static fn (array $a, array $b) => $b['day'] <=> $a['day']);
-			$out[$id] = ['tests' => $fit, 'self' => isset($trains[$id]) || $seen !== [] || $self !== [] ? ($pick(array_slice($self, 0, 1), ['day', 'technique', 'physical', 'mental', 'behaviour', 'note'])[0] ?? []) : null, 'assessments' => $pick(array_slice($seen, 0, 6), ['day', 'author', 'technique', 'physical', 'mental', 'behaviour', 'strengths', 'next']), 'goals' => $pick($of('goal', static fn (array $d) => !empty($d['shared']) && $d['status'] !== 'dropped'), ['title', 'target_date', 'status', 'note']),
+			$out[$id] = ['advice' => $rated && (isset($trains[$id]) || $seen !== [] || $self !== []), 'tests' => $fit, 'self' => isset($trains[$id]) || $seen !== [] || $self !== [] ? ($pick(array_slice($self, 0, 1), ['day', 'technique', 'physical', 'mental', 'behaviour', 'note'])[0] ?? []) : null, 'assessments' => $pick(array_slice($seen, 0, 6), ['day', 'author', 'technique', 'physical', 'mental', 'behaviour', 'strengths', 'next']), 'goals' => $pick($of('goal', static fn (array $d) => !empty($d['shared']) && $d['status'] !== 'dropped'), ['title', 'target_date', 'status', 'note']),
 				'injuries' => $pick($of('injury', static fn (array $d) => $d['status'] === 'active'), ['what', 'start_date', 'expected_return', 'training']), 'points' => $pick(array_slice($mine, -30), ['date', 'points']), 'figures' => $this->on('ic_team') && !empty($m['r']['data']['member_number'])];
 		}
 		return $out;

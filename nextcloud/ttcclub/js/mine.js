@@ -28,7 +28,7 @@
 			res = await fetch(set.base + '/api/' + path, { method, headers: { 'X-Mijn': '1', 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'same-origin', body: body && JSON.stringify(body) })
 		} catch { throw new Error($t('Geen verbinding. Probeer opnieuw.')) }
 		const json = await res.json().catch(() => null)
-		if (res.status === 401 && path.startsWith('trainer')) { set.trainer = ''; role = 'me'; me ? draw() : door(); throw Object.assign(new Error($t('Meld je opnieuw aan als trainer.')), { out: true }) }
+		if (res.status === 401 && path.startsWith('trainer')) { set.trainer = ''; if (me) me.trainer = false; role = 'me'; me ? draw() : door(); throw Object.assign(new Error($t('Meld je opnieuw aan als trainer.')), { out: true }) }
 		if (res.status === 401 && quiet) throw Object.assign(new Error(), { out: true })
 		if (res.status === 401) { me = null; door(); throw Object.assign(new Error($t('Meld je opnieuw aan.')), { out: true }) }
 		if (res.status === 429) throw new Error($t('Dat waren veel pogingen. Wacht enkele minuten en probeer opnieuw.'))
@@ -95,8 +95,10 @@
 	const another = () => { const input = h('input', { class: 'code', maxlength: 12, autocomplete: 'one-time-code', autocapitalize: 'characters', spellcheck: 'false', placeholder: $t('XXXX-XXXX') }); sheet($t('Nog een code ingeven'), [h('p', {}, $t('Ben je lid of ouder en ook trainer? Geef hier de andere code in. Je wisselt dan bovenaan.')), h('label', {}, $t('Je code'), input)], (close) => btn($t('Aanmelden'), async () => { await enter(input.value); close() }, { class: 'main wide' })) }
 	/** Who is more than one thing here changes at the top. The board works in Club itself, with the account of Nextcloud. */
 	const wasStaff = () => { try { return localStorage.getItem('ttc-staff') === '1' } catch { return false } }
+	/** For who is in as something else already: signs in to Nextcloud on this phone; then the board is in the switch at the top. */
+	const board = () => !set.staff && !wasStaff() && h('a', { class: 'button', href: set.board }, $t('Ook bestuurslid?'))
 	const roles = () => {
-		const all = [me && ['me', $t('Mijn club')], set.trainer && ['trainer', $t('Trainer')], (set.staff || wasStaff()) && ['staff', $t('Beheer')]].filter(Boolean)
+		const all = [me && ['me', $t('Mijn club')], (set.trainer || me?.trainer) && ['trainer', $t('Trainer')], (set.staff || wasStaff()) && ['staff', $t('Beheer')]].filter(Boolean)
 		try { localStorage.setItem('ttc-app', JSON.stringify(all.map((x) => x[0]))) } catch { /* only this visit */ }
 		return all.length < 2 ? null : h('div', { class: 'roles', role: 'group', 'aria-label': $t('Wat wil je zien?') }, all.map(([k, text]) => k === 'staff' ? h('a', { href: set.board }, text)
 			: h('button', { type: 'button', 'aria-pressed': String(role === k), onclick: async () => { try { if (k === 'trainer' && !coach.ready()) await coach.load(); role = k; page = 'start'; room = null; draw(); scrollTo(0, 0) } catch (e) { say(e.message, true) } } }, text)))
@@ -188,8 +190,8 @@
 
 	const more = window.ttcMineMore({ h, api, set, say, btn, sheet, copy, card, row, date, day, full, big, today, euro, update, several, me: () => me })
 
-	const coach = window.ttcMineTrainer({ h, api, btn, say, sheet, card, row, date, day, big, full, draw: () => draw(), extra: () => [install(), card($t('Dit toestel'), h('p', {}, $t('Je bent hier aangemeld als trainer. Vergrendel je gsm, want je ziet namen van spelers.')), h('div', { class: 'row' }, !me && btn($t('Ook lid of ouder?'), async () => another()),
-		btn($t('Afmelden als trainer'), async () => { await api('POST', 'trainer/out'); stay(true); set.trainer = ''; role = 'me'; me ? draw() : door() }))), card($t('Taal'), $langs(h))] })
+	const coach = window.ttcMineTrainer({ h, api, btn, say, sheet, card, row, date, day, big, full, draw: () => draw(), extra: () => [install(), card($t('Dit toestel'), h('p', {}, $t('Je bent hier aangemeld als trainer. Vergrendel je gsm, want je ziet namen van spelers.')), h('div', { class: 'row' }, board(), !me && btn($t('Ook lid of ouder?'), async () => another()),
+		set.trainer && btn($t('Afmelden als trainer'), async () => { await api('POST', 'trainer/out'); stay(true); set.trainer = ''; role = 'me'; me ? draw() : door() }))), card($t('Taal'), $langs(h))] })
 
 	const club = window.ttcMineClub({ h, api, set, say, btn, sheet, copy, card, row, date, day, full, big, euro, update, several, me: () => me, open: (f) => { f(); under('club') } })
 
@@ -321,12 +323,21 @@
 		}
 		return card(several() ? $t`Hoe ziet ${p.first} het zelf?` : $t('Hoe zie jij het?'), last.day ? [h('p', { class: 'small' }, $t`Ingevuld op ${full(last.day)}`), h('dl', { class: 'marks' }, ASPECTS.filter(([n]) => last[n]).map(([n, t]) => h('div', {}, h('dt', {}, t), h('dd', { 'aria-label': $t`${last[n]} op 5` }, '●'.repeat(last[n]) + '○'.repeat(5 - last[n]))))), last.note && h('p', { class: 'details' }, last.note)] : h('p', {}, $t('Geef jezelf een cijfer en zeg waar je aan wilt werken. Je trainers lezen het.')), btn(last.day ? $t('Opnieuw invullen') : $t('Invullen'), async () => open()))
 	}
-	const followCards = (p) => {
+	// What to work on, with exercises. Asked only when this page is open, once per member.
+	const advice = {}, rates = window.ttcRate({ h, say: (...x) => say(...x), drawing: (n) => `${document.body.dataset.base}/api/club/drawing/${encodeURIComponent(n)}?v=1` })
+	const adviceCard = (p) => {
+		const box = h('div', {}, h('p', {}, $t('Laden…')))
+		advice[p.id] ||= api('GET', 'club/advice/' + p.id)
+		advice[p.id].then((a) => box.replaceChildren(rates.mine(a) || h('p', {}, $t('Hier komt wat al goed gaat, waar je aan kunt werken en welke oefeningen daarbij helpen. Je trainers hebben nog te weinig ingevuld.')))).catch((e) => { delete advice[p.id]; box.replaceChildren(h('p', {}, e.message)) })
+		return card(several() ? $t`Waar ${p.first} aan kan werken` : $t('Waar je aan kunt werken'), box)
+	}
+	const followCards = (p, look = false) => {
 		const f = me.follow?.[p.id]
 		if (!f) return []
 		return [
 			f.injuries.length > 0 && card($t('Blessure'), h('ul', {}, f.injuries.map((i) => row(null, i.what, [$t`Sinds ${full(i.start_date)}, ${TRAIN[i.training]}`, i.expected_return && $t`Verwacht terug op ${full(i.expected_return)}`]))), h('p', { class: 'small' }, $t('Klopt dit niet meer, of wil je niet dat de club dit bijhoudt? Zeg het aan je trainer.'))),
 			f.goals.length > 0 && card($t('Doelen'), h('ul', {}, f.goals.map((g) => row(null, g.title, [g.note, g.target_date && $t`Tegen ${full(g.target_date)}`], g.status === 'achieved' ? h('span', { class: 'tag' }, $t('Gehaald')) : null)))),
+			f.advice && (look ? adviceCard(p) : true),
 			f.tests?.length > 0 && card($t('Fysieke testen'), h('ul', {}, f.tests.map((t) => { const a = t.list.at(-1), b = t.list.at(-2), n = (v) => Number(v.value.replace(',', '.')), unit = t.unit ? ` ${t.unit}` : ''; return row(null, t.name, [$t`${a.value}${unit} op ${full(a.day)}`, b && $t`Vorige keer ${b.value}${unit}`], b && n(a) !== n(b) && (n(a) > n(b)) !== t.lower ? h('span', { class: 'tag' }, $t('Beter')) : null) }))),
 			f.self && selfCard(p, f.self),
 			...f.assessments.slice(0, 3).map((a) => card($t`Van je trainer, ${full(a.day)}`, h('dl', { class: 'marks' }, ASPECTS.filter(([n]) => a[n]).map(([n, t]) => h('div', {}, h('dt', {}, t), h('dd', { 'aria-label': $t`${a[n]} op 5` }, '●'.repeat(a[n]) + '○'.repeat(5 - a[n]))))),
@@ -509,14 +520,14 @@
 		}, null, null, 'card'],
 		fee: [$t('Lidgeld'), (p) => [card(null, p.fees.length ? h('ul', {}, p.fees.map((f) => row(null, `${f.name} ${f.season}`, [euro(f.amount), f.paid_on && $t`betaald op ${full(f.paid_on)}`], f.open && f.left > 0 ? btn($t('Betalen'), async () => pay(p, f), { class: 'main' }) : [h('span', { class: 'tag' }, $t('Betaald')), more.attest(f)]))) : h('p', {}, $t('Er is geen lidgeld aangerekend.')), me.attest && p.fees.some((f) => !f.open) && h('p', { class: 'small' }, $t('Met het attest vraag je een tegemoetkoming aan bij je ziekenfonds.')))], () => { const left = me.people.flatMap((p) => p.fees).reduce((t, f) => t + (f.open ? Math.max(0, f.left) : 0), 0); return left > 0 ? $t`${euro(left)} te betalen` : me.people.some((p) => p.fees.length) ? $t('Betaald') : '' }, null, 'fee'],
 		claims: [$t('Onkostennota’s'), () => [more.claims()], null, () => !!more.claims(), 'claims'],
-		follow: [$t('Van je trainer'), (p) => { const list = followCards(p); return list.length ? list : [card(null, h('p', {}, $t('Er staat nog niets.')))] }, null, () => me.people.some((p) => followCards(p).length), 'follow'],
+		follow: [$t('Van je trainer'), (p) => { const list = followCards(p, true); return list.length ? list : [card(null, h('p', {}, $t('Er staat nog niets.')))] }, null, () => me.people.some((p) => followCards(p).length), 'follow'],
 		device: [$t('Taal, meldingen en toestellen'), () => [
 				card($t('Taal'), $langs(h)),
 				pushCard(),
 				card($t('Dit toestel'), h('p', {}, $t('Je blijft op dit toestel aangemeld.')), h('div', { class: 'row' }, btn($t('Nog een toestel aanmelden'), async () => {
 					const { code } = await api('POST', 'again')
 					sheet($t('Nog een toestel aanmelden'), [h('p', {}, $t('Open op het andere toestel dit adres en geef de code in. De code werkt 30 minuten.')), h('p', {}, h('strong', {}, location.origin + location.pathname)), h('p', { style: 'font-size:30px;font-weight:700;letter-spacing:2px' }, code)])
-				}), set.coaches && !set.trainer && btn($t('Ook trainer?'), async () => another()), btn($t('Afmelden'), async () => { await api('POST', 'out'); stay(true); me = null; if (!set.trainer) return door(); role = 'trainer'; if (!coach.ready()) await coach.load(); draw() })))], () => SUPPORT ? me.push.on ? $t('Aan') : $t('Uit') : '', null, 'device'],
+				}), board(), set.coaches && !set.trainer && !me.trainer && btn($t('Ook trainer?'), async () => another()), btn($t('Afmelden'), async () => { await api('POST', 'out'); stay(true); me = null; if (!set.trainer) return door(); role = 'trainer'; if (!coach.ready()) await coach.load(); draw() })))], () => SUPPORT ? me.push.on ? $t('Aan') : $t('Uit') : '', null, 'device'],
 	}
 	let own = 'me'
 	const person = () => me.people.find((x) => x.id === who) || me.people[0]
@@ -554,7 +565,7 @@
 		if (set.account && !code && !stay() && (!me || !set.trainer)) await enterAs().catch(() => {})
 		try {
 			if (code) { await (me || set.trainer ? enter(code).catch((e) => { history.replaceState(null, '', location.pathname); say(e.message, true) }) : door()); if (!me && !set.trainer) return }
-			else if (set.trainer && (!me || at === 'trainer')) { await coach.load(); role = 'trainer'; history.replaceState(null, '', location.pathname); return draw() }
+			else if ((set.trainer || me?.trainer) && (!me || at === 'trainer')) { await coach.load(); role = 'trainer'; history.replaceState(null, '', location.pathname); return draw() }
 			if (role === 'trainer') return
 			if (!me) return set.staff && at !== 'lid' ? location.replace(set.board) : door()
 		} catch (e) { return failed(e) }

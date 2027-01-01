@@ -84,6 +84,27 @@ class Door {
 		return $r !== null && $r['deleted_at'] === null && !empty($r['data']['active']) && ($r['data']['until'] ?? '9999') >= Books::today() ? $r : null;
 	}
 
+	/** The trainer that this member is, for who is in with the own address of that member; not for a parent. */
+	public function coachOf(string $who): ?array {
+		$self = !$this->open() || !$this->coaches() ? [] : array_column(array_column(array_filter($this->people($who), static fn (array $m) => $m['is'] === 'self'), 'r'), null, 'uuid');
+		foreach ($self === [] ? [] : $this->live('account') as $a) {
+			if (isset($self[$a['data']['member'] ?? '']) && ($r = $this->trainer(self::TRAINER . $a['uuid'])) !== null) {
+				return $r;
+			}
+		}
+		return null;
+	}
+
+	/** The members that are in on some phone. @return array<string, true> */
+	public function inside(): array {
+		$who = array_flip(array_column($this->select(['kind' => 'device']), 'who'));
+		$out = [];
+		foreach ($this->open() ? $this->members() : [] as $m) {
+			array_intersect_key($who, array_flip([$m['r']['uuid'], ...$m['own']])) !== [] && $out[$m['r']['uuid']] = true;
+		}
+		return $out;
+	}
+
 	/** Codes and devices of the trainers, by trainer. @return array<string, array{devices: int, seen_at: ?int, code_until: ?int}> */
 	public function trainers(): array {
 		$out = [];

@@ -160,9 +160,12 @@ test("live dubbel: opslag, wissel van kant en time-out", async ({ page }) => {
   // Set 2: the others start, and choose who.
   await page.getByRole("group", { name: "Wie slaat eerst op in deze set?" }).getByRole("button", { name: "Yves Tegen" }).click();
   await expect(them).toContainText("Yves Tegen slaat op");
+  // Taps are saved one after the other: loading the page again before the last one is in would drop it.
+  const saved = page.waitForResponse((r) => r.url().endsWith("/rpc/live_umpire") && r.request().postDataJSON()?.p_action === "timeout" && r.ok());
   await page.getByRole("button", { name: "Time-out voor Xander Tegen / Yves Tegen" }).click();
   await expect(page.getByRole("timer")).toHaveText(/Time-out: (60|5\d) s/);
   // Everything is saved: the same after loading the page again.
+  await saved;
   await expect(async () => {
     await page.reload();
     await expect(page.getByRole("timer")).toHaveText(/Time-out: \d+ s/, { timeout: 2000 });
