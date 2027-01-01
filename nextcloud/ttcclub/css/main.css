@@ -347,3 +347,20 @@ details.ttc-group > a { margin-left: 8px; }
 	body.ttc-own #ttc-nav .ttc-in-app .ttc-out { display: flex !important; }
 }
 @media (max-width: 700px) { .ttc .ttc-segment.two { grid-template-columns: 1fr 1fr; } }
+.ttc-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; align-items: start; }
+.ttc .ttc-tiles > .ttc-card { margin: 0; }
+.ttc .ttc-tiles h3 { margin: 0; }
+.ttc .ttc-tiles h3 a { color: inherit; }
+.ttc-tiles .ttcw { height: auto; margin: 4px -8px 0; padding: 0; }
+.ttc .ttcw a { color: var(--color-main-text); text-decoration: none; }
+.ttc .ttcw ul { list-style: none; }
+.ttc-tiles-head { margin: 26px 0 12px; }
+.ttc .ttc-star { margin: -6px -6px -6px 0; width: 44px; min-height: 44px; padding: 10px; flex: none; border: 0; border-radius: 50%; background: none; color: var(--color-text-maxcontrast); }
+.ttc .ttc-star:hover { background: var(--color-background-hover); }
+.ttc .ttc-star svg { width: 24px; height: 24px; }
+.ttc .ttc-star[aria-pressed=true] svg path { fill: #ffe01b; stroke: #8a5a00; }
+.ttc-pick { margin: 0 0 14px; padding: 0; border: 0; }
+.ttc-pick legend { font-weight: 700; }
+.ttc .ttc-pick label { flex-direction: row; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; font-weight: 500; }
+.ttc .ttc-pick input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; }
+.ttc-tiles > .ttc-card > .ttc-row { margin-bottom: 0; flex-wrap: nowrap; }

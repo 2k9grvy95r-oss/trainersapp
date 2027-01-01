@@ -4,15 +4,13 @@ namespace OCA\TtcClub\Dashboard;
 
 use OCA\TtcClub\AppInfo\Application;
 use OCA\TtcClub\Service\Overview;
-use OCA\TtcClub\Service\Words;
 use OCP\Dashboard\IConditionalWidget;
 use OCP\Dashboard\IIconWidget;
 use OCP\IURLGenerator;
-use OCP\Util;
 
 /** The club on the dashboard. Who may see nothing in this app does not get it. */
 class ClubWidget implements IConditionalWidget, IIconWidget {
-	public function __construct(private IURLGenerator $urls, private Overview $overview, private Words $words) {
+	public function __construct(private IURLGenerator $urls, private Overview $overview, private Scripts $scripts) {
 	}
 
 	public function getId(): string {
@@ -44,9 +42,6 @@ class ClubWidget implements IConditionalWidget, IIconWidget {
 	}
 
 	public function load(): void {
-		foreach ([...$this->words->board(), 'widget'] as $file) {
-			Util::addScript(Application::ID, $file);
-		}
-		Util::addStyle(Application::ID, 'widget');
+		$this->scripts->load($this->getId());
 	}
 }

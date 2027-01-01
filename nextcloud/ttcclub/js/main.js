@@ -109,7 +109,7 @@
 		personen: 'M9 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM2.5 19.5c.5-3.4 3-5.3 6.5-5.3s6 1.900 6.5 5.300M16 5a3.300 3.300 0 0 1 0 6.400M18 14.600c2 .7 3.200 2.300 3.500 4.900', account: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c.6-3.6 3.4-5.6 7-5.6M15 17.5l2 2 4-4.5', training_group: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2', ic_team: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 4.5 3.4 4.8M17 6h3c0 3-1.2 4.5-3.4 4.8M12 14v3.5M8.5 20h7', assessment: 'M4 19h16M6 15l4-4 3 3 5-7M14.5 7H18v3.5', injury: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
 		chat: 'M4 5h16v11H10l-5 4v-4H4z', phone: 'M6 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L16 12l5 2v4a2.5 2.5 0 0 1-2.5 2.5C10.5 20.5 3.5 13.5 3.5 5.5A2.5 2.5 0 0 1 6 3z', mail: 'M3 6h18v13H3zM3 7l9 7 9-7',
 	}
-	Object.assign(ICONS, { handtekening: 'M4 20h16M4 15c3-8 6-11 7.5-10S9 15 11 15s2.5-4 4-4 .5 4 2.5 4H20', applicant: 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20c0-4 3-6 7-6 1.6 0 3 .3 4.2 1M18 14v7M14.5 17.5h7', clearance: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5', cijfers: 'M4 20h16M6.5 20v-7M12 20V5M17.5 20v-11', drill: 'M4 5a3 3 0 0 1 3-2h13v15H7a3 3 0 0 0-3 3zM4 5v16h16M9 8h7M9 12h5', shop_item: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', survey: 'M5 3h14v18H5zM8.5 8h7M8.5 12h7M8.5 16h4', ladder: 'M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8', club_tour: 'M4 5h5v5h6M4 19h5v-5h6M15 8v8h5', camp: 'M12 4L3 20h18zM12 12l-4 8M12 12l4 8' })
+	Object.assign(ICONS, { overzicht: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z', handtekening: 'M4 20h16M4 15c3-8 6-11 7.5-10S9 15 11 15s2.5-4 4-4 .5 4 2.5 4H20', applicant: 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20c0-4 3-6 7-6 1.6 0 3 .3 4.2 1M18 14v7M14.5 17.5h7', clearance: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5', cijfers: 'M4 20h16M6.5 20v-7M12 20V5M17.5 20v-11', drill: 'M4 5a3 3 0 0 1 3-2h13v15H7a3 3 0 0 0-3 3zM4 5v16h16M9 8h7M9 12h5', shop_item: 'M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5', survey: 'M5 3h14v18H5zM8.5 8h7M8.5 12h7M8.5 16h4', ladder: 'M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8', club_tour: 'M4 5h5v5h6M4 19h5v-5h6M15 8v8h5', camp: 'M12 4L3 20h18zM12 12l-4 8M12 12l4 8' })
 	const icon = (name) => {
 		const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), line = document.createElementNS('http://www.w3.org/2000/svg', 'path')
 		el.setAttribute('viewBox', '0 0 24 24'); el.setAttribute('aria-hidden', 'true'); el.setAttribute('class', 'ttc-icon')
@@ -120,6 +120,8 @@
 
 	// --- navigation ---
 	const GROUPS = [[$t('Leden'), ['player', 'applicant', 'member_past', 'chat']], [$t('Sport'), ['training_group', 'account', 'ic_team', 'drill', 'assessment', 'injury']], [$t('Activiteiten'), ['volunteer_event', 'event_order', 'club_activity', 'club_tour', 'ladder', 'camp']], [$t('Geld'), ['fin_category', 'shop_item', 'sponsor']], [$t('Bestuur'), ['board_meeting', 'board_action', 'board_calendar_item', 'survey', 'material', 'clearance']]]
+	/** Each group has one page with all its widgets; the name in the address, in the order of GROUPS. */
+	const SIGHT = ['leden', 'sport', 'activiteiten', 'geld', 'bestuur'], sights = () => SIGHT.filter((g) => start.tiles.filter((t) => t.group === g).length > 1)
 	// With many parts only the group in use is open, plus what someone opened.
 	const MANY = 12, opened = new Set((() => { try { return JSON.parse(localStorage.getItem('ttcclub-menu') || '[]') } catch { return [] } })())
 	const go = (hash) => { location.hash = hash }
@@ -141,8 +143,9 @@
 	}
 	const drawNav = () => {
 		const here = page(), placed = GROUPS.flatMap((g) => g[1])
-		const item = (hash, text) => h('a', { href: '#' + hash, 'aria-current': here === hash ? 'page' : null }, icon(hash), text)
+		const item = (hash, text) => h('a', { href: '#' + hash, 'aria-current': here === hash ? 'page' : null }, icon(hash.startsWith('overzicht-') ? 'overzicht' : hash), text)
 		const groups = [...GROUPS.map(([name, parts]) => [name, parts.map((x) => start.parts.find((p) => p.part === x)).filter(Boolean)]), [$t('Andere'), start.parts.filter((p) => !placed.includes(p.part))]].map(([name, parts]) => [name, parts.map((p) => [p.part, p.label])])
+		for (const g of sights()) groups[SIGHT.indexOf(g)][1].unshift(['overzicht-' + g, $t('Overzicht')])
 		if (start.parts.some((p) => p.part === 'player')) groups.find((g) => g[0] === $t('Bestuur'))[1].push(['cijfers', $t('Cijfers van de club')])
 		groups.push([$t('Beheer'), [start.parts.length > 0 && ['handtekening', $t('Mijn handtekening')], hasDoor() && ['toegang', $t('Toegang leden')], start.admin && ['personen', $t('Personen en groepen')], start.admin && ['koppeling', adminName()]].filter(Boolean)])
 		const fold = groups.reduce((n, g) => n + g[1].length, 0) > MANY
@@ -155,7 +158,7 @@
 		}
 		const list = h('div', { class: 'ttc-nav-list', id: 'ttc-nav-list' }, hasStart() && item('start', $t('Start')), h('div', { class: 'ttc-groups' }, groups.filter((g) => g[1].length).map(block)))
 		const toggle = h('button', { type: 'button', class: 'ttc-nav-toggle', 'aria-expanded': 'false', 'aria-controls': 'ttc-nav-list', onclick: () => { toggle.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) } },
-			icon('menu'), here === 'start' ? $t('Start') : here === 'koppeling' ? adminName() : here === 'toegang' ? $t('Toegang leden') : here === 'personen' ? $t('Personen en groepen') : here === 'cijfers' ? $t('Cijfers van de club') : here === 'handtekening' ? $t('Mijn handtekening') : start.parts.find((p) => p.part === here)?.label || $t('Club'))
+			icon('menu'), here === 'start' ? $t('Start') : here === 'koppeling' ? adminName() : here === 'toegang' ? $t('Toegang leden') : here === 'personen' ? $t('Personen en groepen') : here === 'cijfers' ? $t('Cijfers van de club') : here === 'handtekening' ? $t('Mijn handtekening') : here.startsWith('overzicht-') ? $t('Overzicht') : start.parts.find((p) => p.part === here)?.label || $t('Club'))
 		nav.classList.remove('open')
 		const full = start.parts.length + (start.admin ? 1 : 0) + (hasDoor() ? 1 : 0) > 1
 		list.append($langs(h), h('div', { class: 'ttc-in-app' }, !roles.length && h('a', { href: `${base}/mijn#lid` }, icon('player'), $t('Mijn eigen pagina')), h('a', { class: 'ttc-out', href: OC.generateUrl('/').replace(/index\.php\/$/, '') }, icon('menu'), $t('Naar Nextcloud'))))
@@ -1609,7 +1612,46 @@
 				(shows('fin_category', 'board_action', 'applicant') || may('training_group') || may('ic_team')) && h('section', { class: 'ttc-card' }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, $t('Te doen')), may('applicant') && part('applicant')?.form.open && btn($t('Nieuw lid uitnodigen'), async () => join.invite(part('applicant')))), todo.length ? h('ul', { class: 'ttc-todo' }, todo.map(([to, text, small, late, pic]) => h('li', {}, h('a', { href: '#' + to }, icon(pic || to), h('span', {}, h('strong', {}, text), small && h('span', { class: 'ttc-muted ttc-small' }, small)), late && h('span', { class: 'ttc-tag bad' }, late))))) : h('p', { class: 'ttc-muted' }, $t('Alles is bijgewerkt.'))),
 				shows('board_meeting', 'volunteer_event', 'club_activity', 'board_calendar_item', 'training_group', 'ic_team') && h('section', { class: 'ttc-card' }, h('h3', {}, $t('Binnenkort')), soon.length ? h('ul', { class: 'ttc-todo' }, soon.slice(0, 6).map(([d, to, text, small]) => h('li', {}, h('a', { href: '#' + to }, h('time', { datetime: d }, h('b', {}, day(d, { day: 'numeric' })), day(d, { month: 'short' }).replace('.', ''), d.slice(0, 4) !== now.slice(0, 4) && ' ' + d.slice(0, 4)), h('span', {}, h('strong', {}, text), small && h('span', { class: 'ttc-muted ttc-small' }, small)))))) : h('p', { class: 'ttc-muted' }, $t('Er staat niets gepland.')),
 					duty.length > 0 && [h('h4', {}, $t('Op de jaarkalender')), h('ul', { class: 'ttc-todo slim' }, duty.map((r) => h('li', {}, h('a', { href: '#board_calendar_item' }, h('span', {}, r.data.title), h('span', { class: 'ttc-muted ttc-small' }, [MONTHS[r.data.month - 1], r.data.owner].filter(Boolean).join(', '))))))]))
-				: h('p', { class: 'ttc-muted' }, $t('Laden…')))
+				: h('p', { class: 'ttc-muted' }, $t('Laden…')), ...(got ? [mine()].filter(Boolean) : []))
+	}
+	// --- widgets: the same ones as on the dashboard of Nextcloud, see Tiles.php ---
+	const STAR = 'M12 3.5l2.6 5.4 5.900.8-4.300 4.100 1.050 5.900L12 16.900l-5.250 2.800 1.050-5.900L3.500 9.700l5.900-.8z'
+	const favourite = async (id, on) => { start.tiles = await api('POST', 'tiles/' + id, { on }) }
+	/** A card for each of these, filled as soon as the data are there. */
+	const tiles = (list, changed) => {
+		const box = h('div', { class: 'ttc-tiles' }), at = {}
+		for (const t of list) {
+			const star = () => {
+				const b = h('button', { type: 'button', class: 'ttc-star', 'aria-pressed': String(t.on), 'aria-label': t.on ? $t`${$tx(t.title)} van je startpagina halen` : $t`${$tx(t.title)} op je startpagina zetten`, title: t.on ? $t('Staat op je startpagina') : $t('Op je startpagina zetten') }), svg = icon('overzicht')
+				svg.firstChild.setAttribute('d', STAR)
+				b.append(svg)
+				b.addEventListener('click', run(b, async () => { await favourite(t.id, !t.on); Object.assign(t, start.tiles.find((x) => x.id === t.id)); changed ? changed() : b.replaceWith(star()) }))
+				return b
+			}
+			at[t.id] = h('div', { class: 'ttcw' }, h('p', { class: 'ttcw-small' }, $t('Laden…')))
+			box.append(h('section', { class: 'ttc-card', 'aria-label': $tx(t.title) }, h('div', { class: 'ttc-row ttc-between' }, h('h3', {}, h('a', { href: '#' + t.to }, $tx(t.title))), star()), at[t.id]))
+		}
+		if (list.length) window.ttcTiles.get(list.map((t) => t.id)).then((got) => { for (const t of list) at[t.id].replaceChildren(...window.ttcTiles.body(got[t.id], t.to)) }).catch((e) => { for (const el of Object.values(at)) el.replaceChildren(h('p', { class: 'ttcw-small' }, e.message)) })
+		return box
+	}
+	const sight = (group) => main.replaceChildren(
+		h('div', { class: 'ttc-head' }, h('h2', {}, GROUPS[SIGHT.indexOf(group)][0]), h('p', { class: 'ttc-muted' }, $t('Met de ster zet je een widget op je startpagina: hier in Club en op het dashboard van Nextcloud.'))),
+		tiles(start.tiles.filter((t) => t.group === group)))
+	/** The favourites on the start page, and the list to choose them from. */
+	const mine = () => {
+		const box = h('div', {}), pick = () => ask($t('Widgets kiezen'), [h('p', { class: 'ttc-muted' }, $t('Wat je aanzet, staat op je startpagina in Club en op het dashboard van Nextcloud.')),
+			...SIGHT.map((g, n) => [GROUPS[n][0], start.tiles.filter((t) => t.group === g)]).filter(([, l]) => l.length).map(([name, l]) => h('fieldset', { class: 'ttc-pick' }, h('legend', {}, name), l.map((t) => {
+				const c = h('input', { type: 'checkbox', role: 'switch', checked: t.on })
+				c.addEventListener('change', async () => { c.disabled = true; try { await favourite(t.id, c.checked); fill() } catch (e) { c.checked = !c.checked; say(e.message, true) } c.disabled = false })
+				return h('label', {}, c, ' ', $tx(t.title))
+			})))], [])
+		const fill = () => {
+			const on = start.tiles.filter((t) => t.on).sort((a, b) => a.at - b.at) // in the order of the dashboard of Nextcloud
+			box.replaceChildren(h('div', { class: 'ttc-row ttc-between ttc-tiles-head' }, h('h3', {}, $t('Mijn widgets')), btn($t('Widgets kiezen'), async () => pick())),
+				on.length ? tiles(on, fill) : h('p', { class: 'ttc-muted' }, $t('Je hebt nog geen widgets gekozen. Ze tonen je in één oogopslag wat je belangrijk vindt.')))
+		}
+		fill()
+		return start.tiles.length > 0 && box
 	}
 	const openStart = async () => {
 		drawStart(null)
@@ -1629,6 +1671,7 @@
 			if (here === 'koppeling' && start.admin) return drawAdmin(await api('GET', 'admin'))
 			if (here === 'personen' && start.admin) return people.draw(await api('GET', 'people'))
 			if (here === 'toegang' && hasDoor()) return drawDoor(await api('GET', 'door'))
+			if (here.startsWith('overzicht-') && sights().includes(here.slice(10))) return sight(here.slice(10))
 			if (here === 'handtekening' && start.parts.length) return main.replaceChildren(...entry.own())
 			if (here === 'cijfers' && start.parts.some((p) => p.part === 'player')) return main.replaceChildren(...join.report())
 			if (start.parts.some((p) => p.part === here)) { drawPart(await api('GET', 'part/' + here)); return sync(here) }

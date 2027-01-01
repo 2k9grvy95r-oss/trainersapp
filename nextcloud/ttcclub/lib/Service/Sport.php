@@ -482,6 +482,15 @@ class Sport {
 		}
 		foreach ($teams as &$t) {
 			usort($t['matches'], static fn (array $a, array $b) => [$a['day'], $a['time']] <=> [$b['day'], $b['time']]);
+			if ($t['mine']) { // who plays in the next match, as far as it was made known
+				foreach ($t['matches'] as &$m) {
+					if ($m['score'] === null && $m['day'] >= Books::today()) {
+						$m['who'] = array_values(array_map(static fn (array $x) => ['id' => $x['id'], 'name' => $x['name'], 'answer' => $x['answer'] ?? ($x['reply'] === 'no' ? 'no' : null)], array_filter($this->lineup($this->match($m['id'])), static fn (array $x) => $x['picked'])));
+						break;
+					}
+				}
+				unset($m);
+			}
 		}
 		unset($t);
 		usort($teams, static fn (array $a, array $b) => [!$a['mine'], $a['name'], $a['division']] <=> [!$b['mine'], $b['name'], $b['division']]);

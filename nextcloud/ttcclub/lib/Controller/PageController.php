@@ -24,6 +24,7 @@ class PageController extends Controller {
 		foreach ($this->words->board() as $file) {
 			Util::addScript(Application::ID, $file);
 		}
+		Util::addScript(Application::ID, 'tiles');
 		Util::addScript(Application::ID, 'coda');
 		Util::addScript(Application::ID, 'score');
 		Util::addScript(Application::ID, 'chat');
@@ -46,6 +47,7 @@ class PageController extends Controller {
 		Util::addScript(Application::ID, 'sport');
 		Util::addScript(Application::ID, 'main', 'coda');
 		Util::addStyle(Application::ID, 'main');
+		Util::addStyle(Application::ID, 'widget');
 		Util::addStyle(Application::ID, 'score');
 		Util::addStyle(Application::ID, 'chat');
 		Util::addStyle(Application::ID, 'order');
