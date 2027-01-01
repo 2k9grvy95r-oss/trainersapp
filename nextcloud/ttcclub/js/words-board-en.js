@@ -2193,5 +2193,7 @@ Object.assign(window.ttcWords, {
 	"Deze en volgende maand staat er niets op de jaarkalender.": "Nothing on the yearly calendar this month and the next.",
 	"{0} antwoord": "{0} answer",
 	"Er loopt geen enquête.": "No survey is running.",
-	"open tot {0}": "open until {0}"
+	"open tot {0}": "open until {0}",
+	"Staat hier vanzelf, omdat deze speler dit seizoen het vaakst voor deze ploeg speelde. Zet de speler bij een andere ploeg om dat te veranderen.": "Listed here automatically, because this player played most often for this team this season. Add the player to another team to change that.",
+	"Nog niemand. Wie voor deze ploeg speelt, komt hier vanzelf bij. Elke aangesloten speler kan zich op de gsm voor elke wedstrijd aanmelden.": "Nobody yet. Whoever plays for this team is added automatically. Every affiliated player can sign up for any match on the phone."
 })

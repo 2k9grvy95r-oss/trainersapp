@@ -20,7 +20,7 @@ window.ttcLineup = (k, s) => {
 	/** Everything the rules need, worked out once for a page. */
 	const read = (p) => {
 		const teams = new Map(p.records.map((t) => [t.id, { t, cat: category(t.data.division), top: /super/i.test(t.data.division || ''), rank: /^[A-Z]$/.test(t.data.name) ? t.data.name.charCodeAt(0) - 65 : null, members: new Set() }]))
-		for (const x of kids(p, 'ic_member')) teams.get(x.data.team)?.members.add(x.data.player)
+		for (const [team, list] of Object.entries(p.squads || {})) for (const id of Object.keys(list)) teams.get(team)?.members.add(id)
 		const index = new Map(kids(p, 'ic_index').map((x) => [x.data.player, x.data])), wish = new Map(kids(p, 'ic_wish').map((x) => [x.data.player, x.data]))
 		const picks = new Map(), all = []
 		for (const x of kids(p, 'ic_pick')) picks.has(x.data.match) ? picks.get(x.data.match).set(x.data.player, x.data) : picks.set(x.data.match, new Map([[x.data.player, x.data]]))

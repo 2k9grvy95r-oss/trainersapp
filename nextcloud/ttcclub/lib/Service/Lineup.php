@@ -9,7 +9,7 @@ namespace OCA\TtcClub\Service;
 class Lineup {
 	private const GONE = 'Deze wedstrijd staat niet meer op de kalender.';
 
-	public function __construct(private Kit $kit, private Store $store) {
+	public function __construct(private Kit $kit, private Store $store, private Squads $squads) {
 	}
 
 	/** @return list<string> */
@@ -112,12 +112,7 @@ class Lineup {
 		if (in_array($player, self::published($match['data']), true)) {
 			return true;
 		}
-		foreach ($this->kit->live('ic_member') as $r) {
-			if ($r['data']['team'] === $match['data']['team'] && $r['data']['player'] === $player) {
-				return true;
-			}
-		}
-		return false;
+		return $this->squads->in($match['data']['team'], $player);
 	}
 
 	private function name(string $player): string {

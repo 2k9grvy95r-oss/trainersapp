@@ -42,7 +42,7 @@ class Tiles {
 
 	private string $now;
 
-	public function __construct(private Overview $see, private Access $access, private IUserConfig $users, private IAppConfig $config, private Away $away) {
+	public function __construct(private Overview $see, private Access $access, private IUserConfig $users, private IAppConfig $config, private Away $away, private Squads $squads) {
 		$this->now = Books::today();
 	}
 
@@ -285,14 +285,10 @@ class Tiles {
 				$picks[$p['match']][] = $p;
 			}
 		}
-		$members = [];
-		foreach ($this->see->data('ic_member') as $r) {
-			$members[$r['team']][] = $r['player'];
-		}
 		$names = array_map(static fn (array $p) => self::who($p), array_column($this->see->data('player'), null, 'id'));
 		$next = [];
 		foreach ($all as $m) {
-			if ($m['date'] >= $this->now && $m['date'] <= $this->shift(14) && $m['score_home'] === null) {
+			if ($m['date'] >= $this->now && $m['score_home'] === null) {
 				$next[$m['team']] ??= $m;
 			}
 		}
@@ -325,10 +321,10 @@ class Tiles {
 					}
 					$said = $this->said($p['player'], $p, $m['date']);
 					return ['name' => $names[$p['player']] ?? null, 'said' => $said === 'no' || ($p['answer'] ?? null) === 'yes' ? $said : null];
-				}, $places), 'can' => $this->can($members[$id] ?? [], $asked[$m['id']] ?? [], $names, $m['date'])];
+				}, $places), 'can' => $this->can($this->squads->of($id), $asked[$m['id']] ?? [], $names, $m['date'])];
 		}
 		usort($out, static fn (array $a, array $b) => strnatcasecmp($a['name'], $b['name']));
-		return ['teams' => array_slice($out, 0, 8), 'more' => max(0, count($out) - 8), 'empty' => 'De komende twee weken is er geen wedstrijd.'];
+		return ['teams' => array_slice($out, 0, 8), 'more' => max(0, count($out) - 8), 'empty' => 'Er zijn geen wedstrijden meer gepland.'];
 	}
 
 	private function results(): array {
