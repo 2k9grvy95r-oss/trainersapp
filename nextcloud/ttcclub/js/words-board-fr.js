@@ -2158,5 +2158,11 @@ Object.assign(window.ttcWords, {
 	"Wat gaat goed en wat is moeilijk?": "Ce qui va bien et ce qui est difficile",
 	"Beoordeelde oefeningen": "Exercices évalués",
 	"Eigen scores van spelers": "Notes propres des joueurs",
-	"Spelers na een training": "Joueurs après un entraînement"
+	"Spelers na een training": "Joueurs après un entraînement",
+	"Per kalenderjaar": "Par année civile",
+	"Periode": "Période",
+	"Jaar": "Année",
+	"Vorig jaar": "Année précédente",
+	"Volgend jaar": "Année suivante",
+	"Onderaan, per kalenderjaar": "En bas, par année civile"
 })
